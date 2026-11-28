@@ -4,7 +4,7 @@ import { ForgeSheet } from "./Forge";
 import { SalvageConfirmation, BulkSalvageConfirmation } from "./Salvage";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
-import { canUseItem, findInstance, isFightActive, isItemLocked, previewSalvage, previewBulkSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
+import { applyPendingBuild, canUseItem, cloneProfile, findInstance, isFightActive, isItemLocked, previewSalvage, previewBulkSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { MenuPages, Sheet } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
@@ -356,9 +356,12 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const canEquip = canUseItem(candidate.item, classId);
   const hero = profile.character.activeClassId;
-  const preview = canEquip
-    ? { ...profile.equipment, ...profile.pending?.equipment, [slot]: pickInstance(profile, candidate, slot) }
-    : undefined;
+  let previewProfile = profile;
+  if (canEquip && (profile.pending?.activeClassId || profile.pending?.equipment)) {
+    previewProfile = cloneProfile(profile);
+    applyPendingBuild(previewProfile, session.content);
+  }
+  const preview = canEquip ? { ...previewProfile.equipment, [slot]: pickInstance(profile, candidate, slot) } : undefined;
   return (
     <div className="stack">
       <div className="compare item-compare-head">
@@ -366,7 +369,7 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
           {preview && <SpriteImage name={hero} profile={profile} className="compare-portrait" />}
         </ItemColumn>
         <ItemColumn title="NEW" item={candidate.item}>
-          {preview && <SpriteImage name={classId} profile={profile} equipment={preview} className="compare-portrait" />}
+          {preview && <SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" />}
         </ItemColumn>
       </div>
       <div className="comparison-stats">{rows.map(r=><div className="comparison-stat" key={r.key}><div className="small muted">{r.label}</div><div className="comparison-values"><span>{r.current ? r.format(r.current) : "—"}</span><span className={r.candidate>r.current?"delta-up":r.candidate<r.current?"delta-down":""}>{r.candidate ? r.format(r.candidate) : "—"} {r.candidate>r.current?"▲":r.candidate<r.current?"▼":""}</span></div></div>)}</div>
