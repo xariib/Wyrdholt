@@ -356,8 +356,8 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const canEquip = canUseItem(candidate.item, classId);
   const hero = profile.character.activeClassId;
-  const preview = canUseItem(candidate.item, hero)
-    ? { ...profile.equipment, [slot]: pickInstance(profile, candidate, slot) }
+  const preview = canEquip
+    ? { ...profile.equipment, ...profile.pending?.equipment, [slot]: pickInstance(profile, candidate, slot) }
     : undefined;
   return (
     <div className="stack">
@@ -366,7 +366,7 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
           {preview && <SpriteImage name={hero} profile={profile} className="compare-portrait" />}
         </ItemColumn>
         <ItemColumn title="NEW" item={candidate.item}>
-          {preview && <SpriteImage name={hero} profile={profile} equipment={preview} className="compare-portrait" />}
+          {preview && <SpriteImage name={classId} profile={profile} equipment={preview} className="compare-portrait" />}
         </ItemColumn>
       </div>
       <div className="comparison-stats">{rows.map(r=><div className="comparison-stat" key={r.key}><div className="small muted">{r.label}</div><div className="comparison-values"><span>{r.current ? r.format(r.current) : "—"}</span><span className={r.candidate>r.current?"delta-up":r.candidate<r.current?"delta-down":""}>{r.candidate ? r.format(r.candidate) : "—"} {r.candidate>r.current?"▲":r.candidate<r.current?"▼":""}</span></div></div>)}</div>
