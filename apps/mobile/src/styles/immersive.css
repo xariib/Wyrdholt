@@ -619,13 +619,20 @@
 .menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:0; z-index:4; background:var(--bg); padding-block:6px; }
 .menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }
 .menu-sections [aria-pressed="true"] { color:var(--gold); border-color:var(--gold-deep); background:var(--panel-3); }
-.talent-branches, .talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .class-actions .btn { padding-inline:4px; font-size:12px; }
-.talent-branches section { display:grid; gap:5px; align-content:start; }
-.talent-branches h3, .hunt-row h3 { font-size:14px; }
-.talent-node { min-height:44px; padding:6px; font-size:12px; }
-.talent-node[data-learned="true"] { color:var(--green-bright); }
-.talent-node[aria-pressed="true"] { border-color:var(--gold); }
+.hunt-row h3, .skill-detail h3 { font-size:15px; }
+.skill-budget { display:flex; gap:4px 12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; }
+.skill-path { display:grid; gap:2px; }
+.skill-path small, .talent-node small { font-weight:normal; font-size:11px; }
+.skill-line { display:grid; gap:7px; margin-top:8px; }
+.skill-line .talent-node { position:relative; display:grid; grid-template-columns:38px 1fr auto; align-items:center; gap:6px; text-align:left; min-height:44px; padding:6px 9px; }
+.skill-level { color:var(--gold); font-size:12px; }
+.talent-node + .talent-node::before { content:""; position:absolute; left:27px; bottom:100%; height:8px; border-left:2px solid var(--line); }
+.talent-node[data-state="learned"] small { color:var(--green-bright); }
+.talent-node[data-state="locked"] small { color:var(--muted); }
+.skill-path[aria-pressed="true"], .talent-node[aria-pressed="true"] { border-color:var(--gold); background:var(--panel-3); }
+.skill-detail { border-left:2px solid var(--gold-deep); padding-left:10px; }
 .hunt-row { border-top:1px solid var(--line); padding-top:8px; }
 .immersive .compact-loadout { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:6px; }
 .immersive .compact-loadout .slot-card { grid-column:auto; grid-row:auto; display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; align-self:stretch; gap:4px 6px; min-height:80px; padding:7px 6px; border:1px solid var(--line); border-radius:var(--radius-m); background:var(--panel); }

@@ -342,7 +342,7 @@ export interface TalentDef {
 
 export interface TalentTreeDef {
   classId: Id;
-  branches: { name: string; nodes: TalentDef[] }[];
+  branches: { name: string; description?: string; nodes: TalentDef[] }[];
 }
 
 export interface PromotionDef {
@@ -526,6 +526,8 @@ export interface ContentSnapshot {
   longTerm?: { promotions: PromotionDef[]; seasons: SeasonDef[] };
   hunts?: HuntDef[];
   talentTrees?: TalentTreeDef[];
+  /** Previous catalog for finishing fights pinned before the level-tree update. */
+  masteryTalentCatalog?: { contentVersion: string; trees: TalentTreeDef[] };
   social?: { dungeons: DungeonDef[]; raids: RaidDef[] };
 }
 

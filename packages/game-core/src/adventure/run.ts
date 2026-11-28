@@ -99,10 +99,11 @@ export class FightCache {
 }
 
 export function heroStatsFor(profile: Profile, content: ContentIndex, cache?: FightCache, build = currentBuild(profile)): HeroStats {
+  content = content.forFightVersion(profile.contentVersion);
   const make = (): HeroStats => resolveHeroStats(content, build, equippedInstances(profile, build));
   if (!cache) return make();
   const rank = masteryRank(content, build.classId, build.masteryXp);
-  return cache.hero(buildKey(build, rank), make);
+  return cache.hero(`${content.hash}|${buildKey(build, rank)}`, make);
 }
 
 export function prepareFight(
@@ -111,6 +112,7 @@ export function prepareFight(
   run: RunState,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean },
 ): PreparedFight {
+  content = content.forFightVersion(profile.contentVersion);
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
@@ -120,7 +122,7 @@ export function prepareFight(
   // Offline catch-up passes `reuseFights: false`: every fight is new, so skip the fight-cache key.
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
-    ? `${seed}|${buildKey(build)}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
+    ? `${content.hash}|${seed}|${buildKey(build)}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
     : "";
   if (useFightCache) {
     const cached = options.cache?.get(key, options.recordEvents);

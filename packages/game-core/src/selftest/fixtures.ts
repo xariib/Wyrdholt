@@ -131,8 +131,8 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
-    id: "hunt-warrior-bloodsteel",
-    description: "A Warrior Hunt with Bloodsteel skills and specialist Epic gear settles offline",
+    id: "hunt-warrior-red-blade",
+    description: "A Warrior Hunt with Red Blade skills and specialist Epic gear settles offline",
     run(content) {
       const p = baseProfile(content, 901, "warrior", "mage");
       const at = 1_795_392_000_000;
@@ -141,7 +141,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       zoneProgress(p, "greenfields").cleared = true;
       equipNew(content, p, ["precision_iron_vow", "tempo_venom_grips_warrior", "bulwark_ironbark_mantle_warrior"]);
       const chosen = applyCommand(p, content, { type: "setTalents", classId: "warrior",
-        talentIds: ["warrior_honed_edge", "warrior_find_weakness", "warrior_headsman"] }, { contentTimeMs: at });
+        talentIds: ["warrior_notch", "warrior_sword_grip", "warrior_open_wound"] }, { contentTimeMs: at });
       if (!chosen.ok) throw new Error(chosen.error);
       const started = applyCommand(p, content, { type: "startBoss", bossId: "hunt_brambleback", tier: 1, autoPush: false }, { contentTimeMs: at });
       if (!started.ok) throw new Error(started.error);

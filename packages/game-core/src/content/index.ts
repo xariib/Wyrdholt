@@ -58,6 +58,21 @@ export class ContentIndex {
   readonly levelTotals: number[];
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
+  private previousTalentContent?: ContentIndex;
+
+  get usesMasteryTalents(): boolean {
+    return this.snapshot.contentVersion === "emberbound-content/0.10.0-hunts-and-talents";
+  }
+
+  forFightVersion(version: string): ContentIndex {
+    if (version !== this.snapshot.masteryTalentCatalog?.contentVersion) return this;
+    if (this.previousTalentContent) return this.previousTalentContent;
+    const { masteryTalentCatalog, ...catalog } = this.snapshot;
+    return this.previousTalentContent = new ContentIndex({
+      ...catalog, contentVersion: version, talentTrees: masteryTalentCatalog.trees,
+    });
+  }
+
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
@@ -141,7 +156,7 @@ export class ContentIndex {
     const talentIds = new Set<string>();
     for (const tree of this.talentTrees.values()) {
       if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== 2
-        || tree.branches.some(branch => branch.nodes.length !== 3)) throw new Error(`Invalid talent tree ${tree.classId}`);
+        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : 4))) throw new Error(`Invalid talent tree ${tree.classId}`);
       for (const node of tree.branches.flatMap(branch => branch.nodes)) {
         if (!node.id.startsWith(`${tree.classId}_`) || talentIds.has(node.id)
           || Object.values(node.stats ?? {}).some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error(`Invalid talent ${node.id}`);

@@ -28,10 +28,16 @@ Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and
 
 ## Skill trees and weekly Hunts
 
-Each playable class has two three-node branches. Mastery ranks 3, 6, 9 and 12
-each grant a point for that class. Nodes require their earlier branch nodes.
-Refunds are free, and refunding a node also refunds its descendants. Skills
-edited during combat take effect at the next fight boundary.
+Character levels 2, 5, 8, 16, 23 and 30 each grant one point to each learned class. Each class spends its own points and keeps its choices when switched out. The four steps in each path require character levels 2, 8, 16 and 30 plus the previous skill in that path. Six level points and one class Hunt bonus allow a specialist to complete one path and learn three skills in the other.
+
+| Class | First path | Second path |
+| --- | --- | --- |
+| Warrior | Red Blade builds and consumes bleeding wounds. | Shieldwall retaliates when enemies hit through to health. |
+| Monk | Gale Fist uses haste windows for extra strikes. | Stone Form heals on rhythmic hits and counters incoming attacks. |
+| Mage | Cinderweaving stacks embers and deals area damage. | Mirrorcraft starts behind a ward and replenishes it during combat. |
+| Ranger | Forked Bow spreads shots and poison through packs. | Adder Fang stacks venom on a single target for a burst. |
+
+Skills trigger during automatic combat. Refunds are free. Refunding a skill also frees all points spent further down that path. Edits made during combat apply after the fight. On upgrade, characters can freely choose new skills with their level points and earned Hunt bonus. A fight already running under the previous catalog settles with its original build.
 
 Greenfields, Darkwood and Ashen Mountains each unlock a weekly Hunt on clear.
 Enter manually from Challenges. Combat is automatic and victories award XP,

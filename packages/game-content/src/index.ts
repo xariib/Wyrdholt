@@ -4,6 +4,7 @@ import { CLASSES, mageTrack, monkTrack, rangerTrack, warriorTrack } from "./clas
 import { ENEMIES } from "./enemies";
 import { ITEMS } from "./items";
 import { HUNTS, HUNT_ITEMS } from "./hunts";
+import { TALENT_TREES as MASTERY_TREES } from "./masteryTalents";
 import { TALENT_TREES } from "./talents";
 import { LONG_TERM } from "./longTerm";
 import { SOCIAL } from "./social";
@@ -26,7 +27,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.10.0-hunts-and-talents";
+export const CONTENT_VERSION = "emberbound-content/0.11.0-level-skills";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -94,6 +95,7 @@ export const CONTENT: ContentSnapshot = {
   social: SOCIAL,
   hunts: HUNTS,
   talentTrees: TALENT_TREES,
+  masteryTalentCatalog: { contentVersion: "emberbound-content/0.10.0-hunts-and-talents", trees: MASTERY_TREES },
 };
 
 export { FORGE_V1 } from "./forge";

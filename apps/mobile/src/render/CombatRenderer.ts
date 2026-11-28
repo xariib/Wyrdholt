@@ -66,6 +66,7 @@ const PROJECTILE_ACTORS = new Set(["mage", "ranger", "spider"]);
 const CLASS_PROCS = new Set(["combo_strike", "flowing_combo", "retaliation", "relentless_finish", "split_arrow", "venom_burst", "piercing_strike"]);
 /** Item-owned status lines are named `status:mechanic` (bleed:rend); colour by the family. */
 const STATUS_FAMILIES: Record<string, string> = {
+  talent_bleed: "bleed", gale_step: "haste", adder_venom: "poison", briar_venom: "poison",
   nightshade: "poison", talent_ember_burn: "ember_burn", momentum_burn: "burn", splinter: "bleed",
   quickening: "haste", iron_rhythm: "haste", silkstep: "haste", watercourse: "haste", ghost_step: "haste", stillwater_rhythm: "haste",
 };

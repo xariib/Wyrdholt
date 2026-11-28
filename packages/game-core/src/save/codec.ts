@@ -4,7 +4,7 @@ import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import type { Profile } from "../profile/types";
 import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
-import { MASTERY_TALENT_POINTS, MAX_TALENT_POINTS } from "../character/talents";
+import { TALENT_POINT_LEVELS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
 
 /**
@@ -364,7 +364,7 @@ function forgeProblem(profile: Profile): string | null {
 }
 
 function talentIdsValid(ids: unknown, classId: string, huntPoint: boolean): boolean {
-  const cap = huntPoint ? MAX_TALENT_POINTS : MASTERY_TALENT_POINTS;
+  const cap = huntPoint ? MAX_TALENT_POINTS : TALENT_POINT_LEVELS.length;
   return Array.isArray(ids) && ids.length <= cap && ids.every((id, index) =>
     typeof id === "string" && id.length <= 80 && /^[a-z0-9_]+$/.test(id) && id.startsWith(`${classId}_`)
     && (index === 0 || ids[index - 1] < id));

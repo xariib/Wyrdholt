@@ -2,7 +2,7 @@ import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemInstance, typ
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { masteryRank, resolveClassMechanics } from "./progression";
-import { selectedTalents } from "./talents";
+import { talentsForBuild } from "./talents";
 
 export interface HeroStats {
   classId: string;
@@ -55,7 +55,7 @@ export function resolveHeroStats(
     .filter((t) => t.unlockRank <= rank)
     .map((t) => ({ name: t.name, source: "class" as const }));
 
-  for (const talent of selectedTalents(content.talentTrees.get(cls.id), rank, build.talentIds ?? [], build.huntTalentPoint === true)) {
+  for (const talent of talentsForBuild(content, build)) {
     hp += talent.stats?.hp ?? 0;
     attack += talent.stats?.attack ?? 0;
     armor += talent.stats?.armor ?? 0;

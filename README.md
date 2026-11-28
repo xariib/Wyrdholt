@@ -10,7 +10,7 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Open **Menu** for the encyclopedia, backup export, backup restore, or a confirmed restart. On Android 10 and later, **Back up save** exports a JSON file to **Downloads/Wyrdholt**. A backup can also be restored from the character creation screen.
 
-Open **Character → Skill tree** to spend points from your class Mastery. After
+Open **Character → Skill tree** to spend character-level points in each learned class’s own tree. The first choice opens at level 2 and triggers automatically in combat. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.

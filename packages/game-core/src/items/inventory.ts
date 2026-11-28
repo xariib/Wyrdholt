@@ -1,3 +1,4 @@
+import { refundRetiredTalents } from "../character/talents";
 import { SLOT_ORDER, type BuildSnapshot, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
 import { ASHEN_CROWN, ashenCrownAt } from "../boss/artifact";
 import { promotionCleared } from "../boss/progress";
@@ -96,6 +97,7 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
+  const refunded = !!content.snapshot.masteryTalentCatalog && refundRetiredTalents(profile, content);
   let migrated = false;
   for (const instance of profile.inventory.instances) {
     const item = content.item(instance.baseId);
@@ -113,7 +115,7 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
   const changed = (migrated || incompatible ? reconcileEquipment(profile, content, true) : false) || migrated;
   discardIncompatiblePendingGear(profile, content, profile.pending?.activeClassId ?? profile.character.activeClassId);
   profile.contentVersion = content.snapshot.contentVersion;
-  return changed;
+  return changed || refunded;
 }
 
 /** Instances that cannot be consumed (equipped or queued). Used by a future Forge. */

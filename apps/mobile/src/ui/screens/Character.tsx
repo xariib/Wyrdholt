@@ -1,4 +1,4 @@
-import { ASHEN_CROWN, ashenCrownAt, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
+import { ASHEN_CROWN, ashenCrownAt, talentPoints, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
 import { Bar } from "../components/Common";
@@ -64,6 +64,8 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
   const next = nextMilestone(content, classId, rank);
   const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
   const tree = content.talentTrees.get(classId);
+  const spent = profile.pending?.talents?.[classId] ?? profile.character.talents?.[classId] ?? [];
+  const available = talentPoints(profile.character.level, profile.character.huntTalentClasses?.includes(classId)) - spent.length;
   const [treeOpen, setTreeOpen] = useState(false);
   return (
     <section
@@ -92,14 +94,14 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
       </div>
       {promotion && <div className="small gold">{promotion.name} promotion · +{pct(promotion.attackBp)} Attack</div>}
       <div className={role === "Alternate" && tree ? "class-actions" : ""}>
-        {tree && <button className="btn block" aria-label={`${cls.name} skill tree`} onClick={() => setTreeOpen(true)}>Skill tree</button>}
+        {tree && <button className="btn block" aria-label={`${cls.name} skill tree`} onClick={() => setTreeOpen(true)}>Skill tree{available > 0 && ` · ${available} free`}</button>}
         {role === "Alternate" && (
           <button className="btn block" disabled={queued} onClick={() => session.dispatch({ type: "setActiveClass", classId })}>
             {queued ? "Switch queued" : `Make ${cls.name} active`}
           </button>
         )}
       </div>
-      {tree && treeOpen && <SkillTree profile={profile} tree={tree} rank={rank} onClose={() => setTreeOpen(false)} />}
+      {tree && treeOpen && <SkillTree profile={profile} tree={tree} onClose={() => setTreeOpen(false)} />}
       <details className="menu-disclosure">
         <summary>Techniques & combat effects</summary>
         <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>

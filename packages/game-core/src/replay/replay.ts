@@ -1,8 +1,7 @@
 import type { BossFightRecord, CombatEvent, CombatRecord, FightRecord, ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
-import { masteryRank } from "../character/progression";
-import { selectedTalents } from "../character/talents";
+import { talentsForBuild } from "../character/talents";
 import { ArraySink, NULL_SINK, simulateFight, type FightSummary } from "../combat/engine";
 import { buildBossEncounter, buildEncounter, type BossEncounterSetup, type EncounterSetup } from "../encounter/budget";
 import { canonicalJson } from "../hash/canonical";
@@ -38,6 +37,7 @@ export function executeRecord(
   record: CombatRecord,
   options: ExecuteOptions,
 ): ExecutedFight<EncounterSetup | BossEncounterSetup> {
+  content = content.forFightVersion(record.contentVersion);
   const instances = new Map<number, ItemInstance>();
   for (const i of record.itemInstances) instances.set(i.id, i);
   const hero = options.hero ?? resolveHeroStats(content, record.build, instances);
@@ -73,6 +73,7 @@ export interface ReplayResult<RecordType extends CombatRecord = FightRecord> {
 }
 
 export function checkRecordCompatibility(content: ContentIndex, record: CombatRecord): void {
+  content = content.forFightVersion(record.contentVersion);
   const format = record.format;
   if (format !== "emberbound-fight-record/1" && format !== "emberbound-fight-record/2" && format !== "emberbound-fight-record/3" && format !== "emberbound-boss-fight-record/1") {
     throw new ReplayMismatchError(`Unsupported record format ${String(format)}`);
@@ -91,11 +92,11 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     || (!boss && (format === "emberbound-fight-record/3") !== (promoted === true))) {
     throw new ReplayMismatchError("Invalid promotion for this fight record");
   }
-  const { talentIds, huntTalentPoint, classId, masteryXp } = record.build;
+  const { talentIds, huntTalentPoint, classId } = record.build;
   const tree = content.talentTrees.get(classId);
   if (huntTalentPoint !== undefined && (huntTalentPoint !== true || talentIds === undefined)
     || talentIds !== undefined && (!Array.isArray(talentIds) || talentIds.length === 0 || !tree
-      || selectedTalents(tree, masteryRank(content, classId, masteryXp), talentIds, huntTalentPoint === true).length !== talentIds.length)) {
+      || talentsForBuild(content, record.build).length !== talentIds.length)) {
     throw new ReplayMismatchError("Invalid talent selection for this fight record");
   }
   if (season && boss) {

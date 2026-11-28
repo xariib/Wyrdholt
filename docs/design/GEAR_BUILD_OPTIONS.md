@@ -1,7 +1,7 @@
 # Gear build options
 
 Browser verified; balance and human playtesting remain open.
-Content version `emberbound-content/0.10.0-hunts-and-talents`.
+Content version `emberbound-content/0.11.0-level-skills`.
 
 Every class has three additional gear choices in each of the six slots at Rare,
 Epic and Legendary. These 216 definitions supplement all existing gear. Players

@@ -28,6 +28,8 @@ try {
       }
       page.on('pageerror', error => report.errors.push(error.message));
       const profile = createProfile(content, { name: 'Menus', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 42, nowWallMs: Date.now() });
+      profile.character.level = 5;
+      profile.character.xp = content.levelTotals[4];
       profile.character.masteryXp.monk = content.masteryTotals(content.classDef('monk').masteryTrackId)[5];
       const items = CONTENT.items.filter(item => item.classId === 'monk');
       for (const item of items) {
@@ -113,12 +115,17 @@ try {
       await page.keyboard.press('Shift+Tab');
       assert(await skills.evaluate(el => el.contains(document.activeElement)), 'Keyboard focus left the skill tree');
       await expect(skills).toContainText('2 of 2 points available');
-      await skills.getByRole('button', { name: 'Centered Strike', exact: true }).click();
+      await skills.getByRole('button', { name: /Lv 8 Light Hands/ }).click();
       await expect(skills.getByRole('button', { name: 'Spend 1 point' })).toBeDisabled();
-      await skills.getByRole('button', { name: 'Quick Hands', exact: true }).click();
+      await expect(skills).toContainText('Requires character level 8');
+      await skills.getByRole('button', { name: /Stone Form/ }).click();
+      await expect(skills.getByRole('region', { name: 'Selected skill' })).toContainText('Every third hit heals');
+      await skills.getByRole('button', { name: /Gale Fist/ }).click();
+      await skills.getByRole('button', { name: /Lv 2 Gale Step/ }).click();
       await skills.getByRole('button', { name: 'Spend 1 point' }).click();
       await skills.getByRole('button', { name: 'Apply skills' }).click();
       await expect(skills.getByRole('status')).toHaveText('Skills applied.');
+      await skills.screenshot({ path: resolve(out, `skills-${width}.png`) });
       await page.keyboard.press('Escape');
       await expect(page.getByRole('button', { name: 'Monk skill tree', exact: true })).toBeFocused();
       await page.locator('.class-card').first().getByText('Techniques & combat effects', { exact: true }).click();
@@ -154,11 +161,11 @@ try {
         await page.getByRole('button', { name: 'Make Mage active', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Switch queued', exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
-        await skills.getByRole('button', { name: 'Centered Strike', exact: true }).click();
+        await skills.getByRole('button', { name: /Lv 8 Light Hands/ }).click();
         for (let seconds = 0; seconds < 60 && await page.locator('[data-role="Active"][data-class="monk"]').count(); seconds++)
           await page.clock.runFor(1000);
         await expect(page.locator('[data-role="Active"][data-class="mage"]')).toBeVisible();
-        await expect(skills.getByRole('button', { name: 'Centered Strike', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await expect(skills.getByRole('button', { name: /Lv 8 Light Hands/ })).toHaveAttribute('aria-pressed', 'true');
       }
       report.cases.push({ width, height, gearScroll: scroll, gearActions: true, retainedSelectionAndFilters: true, classes: true, challengeCategories: true, saveMenu: true, encyclopedia: true });
       console.log(`PASS ${width}×${height}: gear ${scroll}px scroll, inventory/copy pages, equip, classes, challenges, save menu and encyclopedia.`);
