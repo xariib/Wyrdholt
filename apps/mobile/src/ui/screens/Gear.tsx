@@ -355,11 +355,19 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   const inFight = isFightActive(profile);
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const canEquip = canUseItem(candidate.item, classId);
+  const hero = profile.character.activeClassId;
+  const preview = canUseItem(candidate.item, hero)
+    ? { ...profile.equipment, [slot]: pickInstance(profile, candidate, slot) }
+    : undefined;
   return (
     <div className="stack">
       <div className="compare item-compare-head">
-        <ItemColumn title="CURRENT" item={current} />
-        <ItemColumn title="NEW" item={candidate.item} />
+        <ItemColumn title="CURRENT" item={current}>
+          {preview && <SpriteImage name={hero} profile={profile} className="compare-portrait" />}
+        </ItemColumn>
+        <ItemColumn title="NEW" item={candidate.item}>
+          {preview && <SpriteImage name={hero} profile={profile} equipment={preview} className="compare-portrait" />}
+        </ItemColumn>
       </div>
       <div className="comparison-stats">{rows.map(r=><div className="comparison-stat" key={r.key}><div className="small muted">{r.label}</div><div className="comparison-values"><span>{r.current ? r.format(r.current) : "—"}</span><span className={r.candidate>r.current?"delta-up":r.candidate<r.current?"delta-down":""}>{r.candidate ? r.format(r.candidate) : "—"} {r.candidate>r.current?"▲":r.candidate<r.current?"▼":""}</span></div></div>)}</div>
       <div className="compare comparison-effects"><div><div className="slot-label">CURRENT EFFECT</div><strong>{current?.effect?.name ?? "None"}</strong><p>{current?.effect?.description}</p></div><div><div className="slot-label">NEW EFFECT</div><strong>{candidate.item.effect?.name ?? "None"}</strong><p>{candidate.item.effect?.description}</p></div></div>
@@ -378,8 +386,16 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   );
 }
 
-function ItemColumn({ title, item }: { title: string; item: ItemDef | null }) {
+function ItemColumn({ title, item, children }: { title: string; item: ItemDef | null; children?: ReactNode }) {
   const content = session.content;
   const color = item ? rarityColor(content,item.rarity) : "var(--text-faint)";
-  return <div className="compare-col"><div className="slot-label">{title}</div><div className="item-name">{item?.name ?? "Nothing"}</div><div className="rarity" style={{color}}>{item?content.rarity(item.rarity).name:"Empty slot"}</div></div>;
+  return <div className="compare-col">
+    <div className="slot-label">{title}</div>
+    <div className="compare-art">
+      {children}
+      {item && <ItemIcon item={item} icon={item.icon} rarityColor={color} size={32} />}
+    </div>
+    <div className="item-name">{item?.name ?? "Nothing"}</div>
+    <div className="rarity" style={{ color }}>{item ? content.rarity(item.rarity).name : "Empty slot"}</div>
+  </div>;
 }

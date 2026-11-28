@@ -29,6 +29,14 @@ for (const cls of HERO_CLASSES) {
     }
     looks.push({ label: `${cls} · mixed ${mix + 1}`, look });
   }
+  for (const rarity of ['rare', 'epic', 'legendary']) for (const style of ['precision', 'tempo', 'bulwark']) {
+    const look = bareAppearance(cls);
+    for (const slot of GEAR_SLOTS) {
+      const item = CONTENT.items.find(i => i.classId === cls && i.slot === slot && i.rarity === rarity && i.id.startsWith(style + '_'));
+      assert(item); look.slots[slot] = gearSkin(item, cls);
+    }
+    looks.push({ label: `${cls} · ${rarity} ${style}`, look, style });
+  }
 }
 const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0 },
   plugins: [{ name: 'gear-review-fixture', configureServer(s) { s.middlewares.use('/gear-review', (_req, res) => {
@@ -48,7 +56,7 @@ try {
     const { asset: sourceAsset } = await import('/src/art/manifest.ts');
     const { heroAnimationAsset } = await import('/src/art/heroAnimation.ts');
     const asset = id => heroAnimationAsset(sourceAsset(id));
-    const { loadRefinedHero, REFINED_PIXEL_SCALE: R } = await import('/src/art/refinedPixelArt.ts');
+    const { loadRefinedHero, refinedBodySocket, REFINED_PIXEL_SCALE: R } = await import('/src/art/refinedPixelArt.ts');
     await Promise.all(['monk', 'warrior', 'mage', 'ranger'].map(loadRefinedHero));
     document.body.style.cssText = 'margin:20px;background:#101d23;color:#dfddc7;font:14px system-ui;display:grid;grid-template-columns:repeat(6,1fr);gap:12px';
     const hash = canvas => {
@@ -57,7 +65,8 @@ try {
       return h >>> 0;
     };
     const clipping = [], unchangedSlots = [], duplicates = [], iconDuplicates = [];
-    const detached = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
+    const exposedFeet = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
+    const silhouettes = {};
     let frames = 0, attachmentFrames = 0;
     for (const { label, look } of looks) {
       const id = `characters/${look.classId}`;
@@ -80,16 +89,19 @@ try {
           if (edge) clipping.push(`${label}/${pose}/${a.frames.indexOf(f)}`);
         }
         for (const slot of slots) {
-          if (!look.slots[slot]) continue;
+          if (pose === 'flash' || !look.slots[slot]) continue;
           const removed = { ...look, slots: { ...look.slots } }; delete removed.slots[slot];
-          if (pose !== 'flash' && hash(atlas) === hash(gearAtlas(a, removed))) unchangedSlots.push(`${label}/${pose}/${slot}`);
+          const without = gearAtlas(a, removed);
+          const pixels = without.getContext('2d').getImageData(0, 0, without.width, without.height).data;
+          if (!data.some((value, i) => value !== pixels[i])) unchangedSlots.push(`${label}/${pose}/${slot}`);
+          without.width = 0;
         }
       }
     }
     // Each named item must change actual pixels, not only a data attribute or rarity border.
     const classIcons = new Map(), bodyAtlases = new Map();
     for (const cls of ['monk', 'mage', 'warrior', 'ranger']) for (const slot of slots) {
-      const seen = new Map(), icons = new Map(), neutralIcons = new Map();
+      const seen = new Map(), icons = new Map(), neutralIcons = new Map(), outlines = new Set();
       const starter = looks.find(l => l.label === `${cls} · common`).look;
       for (const item of items.filter(i => i.classId === cls && i.slot === slot)) {
         const skin = gearSkin(item, cls);
@@ -108,6 +120,7 @@ try {
         if (classIcons.has(familyKey)) classDuplicates.push([item.id, classIcons.get(familyKey)]);
         classIcons.set(familyKey, item.id);
         const icon = gearIcon(skin), rgba = icon.getContext('2d').getImageData(0, 0, icon.width, icon.height).data;
+        outlines.add(rgba.filter((_, i) => i % 4 === 3).join(','));
         if (rgba.some((n, i) => i % 4 === 3 && n !== 0 && n !== 255)) nonPixelAlpha.push(`${item.id}/icon`);
         // Inspect each connected equipment component against the posed anatomy.
         // Both layers are produced by the real renderer using identical joints.
@@ -122,30 +135,86 @@ try {
             attachmentFrames++;
             const fw=a.width*R,fh=a.height*R;
             const visited = new Set(), alpha = (data, x, y) => data[((f.y*R + y) * gear.width + f.x*R + x) * 4 + 3];
+            const hands = cls === 'monk' ? ['near', 'far'] : [cls === 'ranger' ? 'far' : 'near'];
+            const mounts = { head: ['head'], chest: ['chest'], weapon: hands, gloves: ['near', 'far'],
+              ring: [cls === 'ranger' ? 'near' : 'far'], boots: [] };
+            for (const socket of mounts[slot]) {
+              const [sx, sy] = refinedBodySocket(look, pose, frameIndex, socket);
+              const cx = Math.round((a.anchor.x + sx) * R), cy = Math.round((a.anchor.y + sy) * R);
+              const radius = slot === 'head' || slot === 'chest' ? 6 : 3;
+              let contact = false;
+              for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+                if (dx * dx + dy * dy <= radius * radius && alpha(gd, cx + dx, cy + dy) && alpha(bd, cx + dx, cy + dy)) contact = true;
+              }
+              if (!contact) missedMounts.push(`${item.id}/${pose}/${frameIndex}/${socket}`);
+            }
+            if (slot === 'boots' && pose !== 'death') {
+              // Measure the actual posed bare foot under each boot independently.
+              // The Mage's robe falls between the feet, outside these ankle lanes.
+              const center = a.anchor.x * R, floor = a.anchor.y * R;
+              for (const side of [-1, 1]) {
+                const xs = side < 0 ? [center - 33, center - 6] : [center + 11, center + 33];
+                let skin = 0, covered = 0;
+                for (let y = floor - (cls === 'mage' ? 3 : 8); y < floor; y++) {
+                  for (let x = xs[0]; x <= xs[1]; x++) {
+                    if (!alpha(bd, x, y)) continue;
+                    skin++;
+                    if (alpha(gd, x, y)) covered++;
+                  }
+                }
+                if (skin && covered / skin < .95) exposedFeet.push({ item: item.id, pose, frameIndex, side, covered, skin });
+              }
+            }
             for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
               if (!alpha(gd, x, y) || visited.has(y * fw + x)) continue;
               const queue = [[x, y]]; visited.add(y * fw + x);
-              let touches = false;
+              let touches = false, overlap = 0;
               for (let n = 0; n < queue.length; n++) {
                 const [px, py] = queue[n];
+                if (alpha(bd, px, py)) overlap++;
                 if (alpha(gd, px, py) !== 255) nonPixelAlpha.push(`${item.id}/${pose}/${frameIndex}`);
                 if (!px || !py || px === fw - 1 || py === fh - 1) clipping.push(`${item.id}/${pose}/${frameIndex}`);
-                for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
                   const nx = px + dx, ny = py + dy, key = ny * fw + nx;
                   if (nx < 0 || ny < 0 || nx >= fw || ny >= fh) continue;
                   if (alpha(bd, nx, ny)) touches = true;
                   if (alpha(gd, nx, ny) && !visited.has(key)) { visited.add(key); queue.push([nx, ny]); }
                 }
               }
-              if (!touches) detached.push(`${item.id}/${pose}/${frameIndex}: ${queue.length}px at ${x},${y}`);
+              if (!touches || (queue.length >= 8 && !overlap)) detached.push(`${item.id}/${pose}/${frameIndex}: ${queue.length}px at ${x},${y}`);
             }
           }
         }
       }
+      silhouettes[cls + '/' + slot] = { items: seen.size, silhouettes: outlines.size };
     }
-    return { frames, attachmentFrames, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, nonPixelAlpha, looks: looks.length };
+    return { frames, attachmentFrames, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, nonPixelAlpha, silhouettes, looks: looks.length };
   }, { looks, items: CONTENT.items, slots: GEAR_SLOTS });
   await page.screenshot({ path: resolve(out, 'equipment-progression.png'), fullPage: true });
+  await page.evaluate(looks => {
+    const art = new Map([...document.body.children].map(cell => [cell.textContent, cell.querySelector('canvas')]));
+    const table = document.createElement('table');
+    table.style.cssText = 'width:1160px;background:#101d23;border-spacing:4px;font:14px system-ui;color:#dfddc7';
+    const tiers = table.createTHead().insertRow(); tiers.insertCell();
+    for (const name of ['Briar · Rare', 'Storm · Epic', 'Dawn · Legendary']) {
+      const cell = tiers.insertCell(); cell.colSpan = 3; cell.textContent = name;
+      cell.style.cssText = 'color:#e6c78c;font-size:19px;text-align:center;padding:12px;background:#21343b';
+    }
+    const styles = table.tHead.insertRow(); styles.insertCell();
+    for (let i = 0; i < 3; i++) for (const name of ['Precision', 'Tempo', 'Bulwark']) {
+      const cell = styles.insertCell(); cell.textContent = name; cell.style.cssText = 'text-align:center;padding:6px';
+    }
+    for (const cls of ['monk', 'mage', 'warrior', 'ranger']) {
+      const row = table.insertRow(), title = row.insertCell(); title.textContent = cls;
+      title.style.cssText = 'text-transform:capitalize;padding:8px;font-weight:600';
+      for (const outfit of looks.filter(entry => entry.style && entry.look.classId === cls)) {
+        const canvas = art.get(outfit.label); canvas.style.display = 'block';
+        row.insertCell().append(canvas);
+      }
+    }
+    document.body.replaceChildren(table);
+  }, looks);
+  await page.locator('table').screenshot({ path: resolve(out, 'specialization-outfits.png') });
   const identity = await page.evaluate(async looks => {
     const { gearAtlas } = await import('/src/art/gearArt.ts');
     const { asset: sourceAsset } = await import('/src/art/manifest.ts');
@@ -190,7 +259,11 @@ try {
   assert.deepEqual(errors, []); assert.deepEqual(report.clipping, []);
   assert.deepEqual(report.unchangedSlots, []); assert.deepEqual(report.duplicates, []); assert.deepEqual(report.iconDuplicates, []);
   assert.deepEqual(report.neutralDuplicates, []); assert.deepEqual(report.classDuplicates, []);
-  assert.deepEqual(report.detached, []); assert.deepEqual(report.nonPixelAlpha, []);
+  assert.deepEqual(report.exposedFeet, []); assert.deepEqual(report.detached, []); assert.deepEqual(report.nonPixelAlpha, []);
+  assert.deepEqual(report.missedMounts, []);
+  for (const [slot, counts] of Object.entries(report.silhouettes)) {
+    assert(counts.items >= 14 && counts.silhouettes === counts.items, `${slot}: ${JSON.stringify(counts)}`);
+  }
   const equips = [];
   for (const cls of HERO_CLASSES) {
     console.log(`Checking ${cls}: empty start, queued crown, reload`);
@@ -217,6 +290,11 @@ try {
     await app.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
     await app.locator('[data-slot="head"]').click();
     await app.locator('.slot-inventory .list-item').filter({ hasText: 'Cinder Crown' }).click();
+    const previews = await app.locator('.compare-portrait').evaluateAll(nodes => nodes.map(n => n.dataset.appearance));
+    assert.equal(previews[0], before.key);
+    assert(previews[1].includes(baseId));
+    assert.equal(await app.evaluate(() => window.__emberRenderer.heroAppearance.key), before.key);
+    await app.screenshot({ path: resolve(out, `${cls}-compare.png`), animations: 'disabled' });
     await app.getByRole('button', { name: /^Equip .*Cinder Crown$/ }).scrollIntoViewIfNeeded();
     await app.evaluate(async () => {
       const { session } = await import('/src/game/session.ts');

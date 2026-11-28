@@ -43,6 +43,38 @@ try {
       const title = document.createElement('h2'); title.textContent = look.classId; document.body.append(title);
       const strip = refinedAtlas(a, look); strip.style.cssText = 'display:block;image-rendering:pixelated;background:#20333a'; document.body.append(strip);
       const legend = document.createElement('p'); legend.textContent = 'Gather → wind-up → release → contact hold → follow-through → settle → return → ready'; document.body.append(legend);
+      // Use the glyph's lowest opaque row on each side, independent of its rig.
+      // A whole-sprite hop or a sliding ranged stance should fail here even if
+      // the hand, weapon and clothing still line up with one another.
+      const body = refinedAtlas(a, look, 'body');
+      const idle = asset(`characters/${look.classId}`);
+      const idleBody = refinedAtlas(idle, look, 'body');
+      const contacts = (canvas, atlas, frame) => {
+        const cx = atlas.anchor.x * 2, floor = atlas.anchor.y * 2;
+        const width = atlas.width * 2;
+        const pixels = canvas.getContext('2d').getImageData(frame.x * 2, frame.y * 2, width, atlas.height * 2).data;
+        return [[cx - 34, cx - 6], [cx + 11, cx + 34]].map(([left, right]) => {
+          for (let y = floor; y >= floor - 8; y--) {
+            const xs = [];
+            for (let x = left; x <= right; x++) if (pixels[(y * width + x) * 4 + 3]) xs.push(x - cx);
+            if (xs.length) return { x: (xs[0] + xs.at(-1)) / 2, y: y - floor };
+          }
+          throw new Error(`${look.classId}: missing foot contact`);
+        });
+      };
+      const rest = contacts(idleBody, idle, idle.frames[0]);
+      for (const [index, frame] of a.frames.entries()) {
+        const feet = contacts(body, a, frame);
+        if (look.classId === 'ranger' || look.classId === 'mage') {
+          if (feet.some((foot, side) => foot.y !== rest[side].y || Math.abs(foot.x - rest[side].x) > 1.5))
+            throw new Error(`${look.classId}: foot slid during attack key ${index}`);
+        } else {
+          if (!feet.some((foot, side) => foot.y === rest[side].y))
+            throw new Error(`${look.classId}: both feet lifted during attack key ${index}`);
+          if (index === 1 && feet[1].y >= rest[1].y)
+            throw new Error(`${look.classId}: lead foot did not step into contact`);
+        }
+      }
       const hashes = new Set();
       for (const f of a.frames) {
         const data = strip.getContext('2d').getImageData(f.x * 2, 0, a.width * 2, a.height * 2).data;

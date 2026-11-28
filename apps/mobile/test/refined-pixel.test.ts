@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
-import { REFINED_CLASSES, refinedGearFamilies } from "../src/art/refinedPixelSources";
+import { REFINED_CLASSES, refinedGearFamilies, wardrobeFamilies } from "../src/art/refinedPixelSources";
 import { gearSkin } from "../src/art/gearSkins";
 
 beforeEach(() => vi.resetModules());
@@ -15,18 +15,18 @@ function fakeImages() {
   vi.stubGlobal("Image", FakeImage); return FakeImage.all;
 }
 describe("refined pixel artwork", () => {
-  it("maps live class items to illustrated cells, retaining source cuts for build materials", () => {
+  it("assigns every named class item its own illustrated cell", () => {
     for (const cls of REFINED_CLASSES) {
-      const families = refinedGearFamilies(cls);
-      expect(families).toHaveLength(32); expect(new Set(families).size).toBe(32);
-      const items = CONTENT.items.filter(i => i.classId === cls).map(i => gearSkin(i, cls).family);
-      expect([...families].sort()).toEqual([...new Set(items)].sort());
+      const families = [...refinedGearFamilies(cls), ...wardrobeFamilies(cls)];
+      expect(new Set(families).size).toBe(89);
+      const items = CONTENT.items.filter(i => i.classId === cls).map(i => gearSkin(i, cls).illustration);
+      expect(families.sort()).toEqual(items.sort());
     }
   });
   it("shares concurrent requests and releases failed source images", async () => {
     const images = fakeImages(), art = await import("../src/art/refinedPixelAssets");
     const results = Promise.allSettled([art.loadRefinedHero("warrior"), art.loadRefinedHero("warrior"), art.loadRefinedHero("mage")]);
-    expect(images).toHaveLength(3);
+    expect(images).toHaveLength(5);
     images.forEach(i => i.onerror?.());
     expect((await results).every(r => r.status === "rejected")).toBe(true);
     expect(art.refinedReady("warrior")).toBe(false); expect(art.refinedDecodedBytes()).toBe(0);
@@ -37,7 +37,7 @@ describe("refined pixel artwork", () => {
     const first = expect(art.loadRefinedHero("monk")).rejects.toThrow("Invalid refined pixel atlas");
     images.forEach(i => i.onload?.()); await first;
     const retry = expect(art.loadRefinedHero("monk")).rejects.toThrow("unavailable");
-    expect(images).toHaveLength(4); images.slice(2).forEach(i => i.onerror?.()); await retry;
+    expect(images).toHaveLength(6); images.slice(3).forEach(i => i.onerror?.()); await retry;
   });
   it("times out missing images so artwork cannot block play", async () => {
     vi.useFakeTimers(); fakeImages(); const art = await import("../src/art/refinedPixelAssets");

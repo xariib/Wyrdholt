@@ -31,3 +31,18 @@ export function refinedGearFamilies(cls: HeroClass): readonly string[] {
 export function refinedGearSource(cls: HeroClass) {
     return { file: `art/refined-pixel/${cls}-gear-v1.png`, width: 1774, height: 887 };
 }
+
+// Each row is a complete six-slot outfit in weapon, head, chest, gloves,
+// boots, ring order. Keys refer to the named item, independently of its stats.
+export function wardrobeFamilies(cls: HeroClass): string[] {
+    const rows = [2, 3, 4].flatMap(index => {
+        const pieces = [weapons[cls][index], shared.heads[index], shared.chests[index],
+            [...shared.glovesA, ...shared.glovesB][index], shared.boots[index],
+            [...shared.ringsA, ...shared.ringsB][index]];
+        return ["precision", "tempo", "bulwark"].flatMap(style => pieces.map(piece => `${style}_${piece}`));
+    });
+    return [...rows, "hunt_brambleback", "hunt_gloamweaver", "hunt_cindermaw"];
+}
+export function wardrobeSource(cls: HeroClass) {
+    return { file: `art/refined-pixel/${cls}-wardrobe.png`, width: 384, height: 640 };
+}

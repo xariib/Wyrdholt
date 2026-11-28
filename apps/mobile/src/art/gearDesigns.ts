@@ -78,7 +78,8 @@ export const NAMED_GEAR: Record<string, NamedDesign> = {
     stillwater_fists: piece("weapon", ["#72a0a0", "#3c5d72", "#bde0d1", "#d8c795"]),
 };
 export const CLASS_CUT = { monk: 0, warrior: 1, mage: 2, ranger: 3 } as const;
-// Specializations retain the source piece's cut, with distinct authored materials.
+// The code-drawn loading fallback uses class cuts and these style palettes.
+// The finished wardrobe uses a dedicated illustration for each named item.
 const BUILD_MATERIALS: Record<string, Palette> = {
     precision: ["#a5b5c2", "#485867", "#e2edf2", "#cb6d67"],
     tempo: ["#679d92", "#354f55", "#b8d9bd", "#e0c38a"],

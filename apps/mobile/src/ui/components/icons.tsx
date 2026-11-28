@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
 
@@ -84,14 +84,14 @@ function LegacyItemIcon({ icon, rarityColor, size }: { icon: string; rarityColor
   );
 }
 
-export function SpriteImage({ name, className, portrait = false, profile }: { name: string; className?: string; portrait?: boolean; profile?: Profile }) {
-  if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} profile={profile} />;
+export function SpriteImage({ name, className, portrait = false, profile, equipment }: { name: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
+  if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} profile={profile} equipment={equipment} />;
   return <LegacySprite name={name} className={className} />;
 }
 
-function EquippedSprite({ name, className, portrait, profile }: { name: HeroClass; className?: string; portrait: boolean; profile?: Profile }) {
+function EquippedSprite({ name, className, portrait, profile, equipment }: { name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
   const ready = useRefinedHero(name);
-  const look = profile ? equippedAppearance(profile, session.content, profile.equipment, name) : starterAppearance(name, session.content);
+  const look = profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content);
   const images = useMemo(() => {
     const atlas = portraitAtlas(name, look);
     const first = document.createElement("canvas"); first.width = actorPack[name]!.animations.idle.frame[0]! * (ready ? REFINED_PIXEL_SCALE : 1); first.height = atlas.height;
@@ -144,7 +144,8 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
     };
   }, [clip, failed]);
   return <span className="production-portrait" data-actor={name} data-appearance={appearanceKey} data-logical-height="48" data-visual-height={clip.frame[1]}>
-    <span className="portrait-window" style={{ width: clip.frame[0]! * 3, height: clip.frame[1]! * 3 }}>
+    <span className="portrait-window" style={{ width: clip.frame[0]! * 3, height: clip.frame[1]! * 3,
+      "--foot-x": `${clip.anchor[0]! * 3}px`, "--foot-y": `${clip.anchor[1]! * 3}px` } as CSSProperties}>
       <img ref={image} className="pixelated" src={failed ? fallback : source} onError={() => setFailed(true)} alt={name} draggable={false}
         style={{ width: clip.frame[0]! * 3 * (failed ? 1 : clip.ms.length), height: clip.frame[1]! * 3 }} />
     </span>

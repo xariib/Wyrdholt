@@ -1,5 +1,6 @@
 import type { HeroClass } from "./gearSkins";
-import { REFINED_CLASSES, REFINED_LINEUP, refinedGearFamilies, refinedGearSource } from "./refinedPixelSources";
+import { Pixels } from "./pixels";
+import { REFINED_CLASSES, REFINED_LINEUP, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
 export interface PixelRaster {
     canvas: HTMLCanvasElement;
     rgba: Uint8ClampedArray;
@@ -10,6 +11,7 @@ export const refinedBodies = new Map<HeroClass, PixelRaster>();
 export const refinedStrikes = new Map<HeroClass, PixelRaster>();
 export const refinedItems = new Map<string, PixelRaster>();
 const requests = new Map<string, Promise<void>>();
+const readyClasses = new Set<HeroClass>();
 const sourceBytes = new Map<string, number>();
 export function raster(width: number, height: number): PixelRaster {
     const canvas = document.createElement("canvas");
@@ -21,8 +23,31 @@ export function pixelsOf(canvas: HTMLCanvasElement): PixelRaster {
     return { canvas, width: canvas.width, height: canvas.height,
         rgba: canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data };
 }
+function mountWeaponDetails(family: string, cut: PixelRaster): PixelRaster {
+    if (family !== "stormcaller" && family !== "willow_focus" && family !== "venomstring") return cut;
+    const ctx = cut.canvas.getContext("2d")!, pen = new Pixels(ctx);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-over";
+    if (family === "stormcaller") {
+        // A silver collet seats the crystal between the staff's two tines.
+        pen.poly("#817e9b", [[8,12],[12,14],[16,11],[13,18],[9,19]]);
+        pen.line("#817e9b", [22,4], [20,8], 2);
+    } else if (family === "willow_focus") {
+        // Connect each leaf cluster to its parent twig at native resolution.
+        pen.line("#695635", [3,18], [8,11], 2);
+        pen.line("#695635", [5,28], [7,22], 2);
+        pen.line("#695635", [28,20], [31,12], 2);
+    } else {
+        // Thorns need a two-pixel root to survive the bow's rotated frames.
+        pen.line("#665337", [9,12], [13,16], 2);
+        pen.line("#665337", [13,3], [18,8], 2);
+        pen.line("#665337", [0,38], [5,41], 2);
+    }
+    ctx.restore();
+    return pixelsOf(cut.canvas);
+}
 export function refinedReady(cls: HeroClass): boolean {
-    return refinedBodies.has(cls) && refinedStrikes.has(cls) && refinedGearFamilies(cls).every(f => refinedItems.has(`${cls}/${f}`));
+    return readyClasses.has(cls);
 }
 export function refinedDecodedBytes(): number {
     return [...sourceBytes.values()].reduce((n, b) => n + b, 0)
@@ -154,10 +179,19 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
             const prepared = refinedGearFamilies(cls).map((family, index) => {
                 const cell = crop(source, index % 8, Math.floor(index / 8), 8, 4);
                 const scale = 60 / Math.max(cell.width, cell.height);
-                return [`${cls}/${family}`, native(cell, Math.max(1, Math.round(cell.width * scale)), Math.max(1, Math.round(cell.height * scale)))] as const;
+                const cut = native(cell, Math.max(1, Math.round(cell.width * scale)), Math.max(1, Math.round(cell.height * scale)));
+                return [`${cls}/${family}`, mountWeaponDetails(family, cut)] as const;
             });
             for (const [key, item] of prepared)
                 refinedItems.set(key, item);
         }),
+        load(`wardrobe/${cls}`, wardrobeSource(cls), source => {
+            // These sheets are already authored on the native grid. Trim cell
+            // padding only; the bow landmarks use these exact pixels.
+            const cells = wardrobeFamilies(cls).map((name, i) =>
+                [`${cls}/${name}`, crop(source, i % 6, Math.floor(i / 6), 6, 10)] as const);
+            for (const [key, cell] of cells) refinedItems.set(key, cell);
+        }),
     ]);
+    readyClasses.add(cls);
 }

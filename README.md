@@ -76,7 +76,9 @@ native-scale formations, shared textures and disposal in a real browser. Evidenc
 stays in ignored `tools/smoke/out/enemy-art`.
 
 The four heroes use detailed pixel artwork in combat and portraits, with separate
-illustrated idle/attack poses and 128 individually illustrated class items.
+illustrated idle/attack poses and 356 individually illustrated class items.
+Each class has 14–16 looks per slot. Gear comparison shows both outfits side by
+side before equipping a piece.
 See the [refined pixel character contract](docs/design/REFINED_PIXEL_CHARACTERS.md)
 for source artwork, reference credits, equipment attachment and rendering details.
 

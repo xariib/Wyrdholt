@@ -18,7 +18,8 @@ gate and contributes its own combat effect. Precision weapons boost finishing
 damage, Tempo weapons grant haste, and Bulwark weapons retaliate. The other slots
 offer combinations of armor piercing, extra strikes, splash damage, healing, wards
 and damage over time. Effects have unique source IDs for deterministic event
-attribution. Materials distinguish the three styles and retain the source class cut.
+attribution. Each style, class, tier and slot has its own equipment illustration
+in the inventory, comparison preview and combat renderer.
 
 ## Provisional stat tuning
 

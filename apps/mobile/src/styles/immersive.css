@@ -642,6 +642,14 @@
 .immersive .compact-loadout .badge-dot { position:absolute; left:6px; bottom:5px; top:auto; right:auto; width:36px; margin:0; line-height:1; font-size:8px; text-align:center; }
 .compact-loadout .slot-card > .item-icon { align-self:start; margin-top:5px; }
 .gear-appearance { display:grid; place-items:center; min-height:220px; }
+.compare-portrait { display:block; width:100%; height:clamp(76px, 14vh, 128px); object-fit:contain; }
+.compare-art { display:grid; align-items:end; }
+.compare-art > * { grid-area:1 / 1; }
+.compare-art .item-icon { justify-self:end; }
+.gear-appearance .portrait-window {
+  background: radial-gradient(ellipse 43px 5px at var(--foot-x) var(--foot-y),
+    rgb(3 10 13 / 65%) 0%, rgb(3 10 13 / 33%) 54%, transparent 100%);
+}
 .build-summary { border:0; padding-top:0; }
 .menu-disclosure { border-top:1px solid var(--line); }
 .menu-disclosure > summary { min-height:44px; padding:12px 4px; cursor:pointer; font-size:13px; color:var(--text-dim); }

@@ -11,14 +11,16 @@ export const UNARMED_ATTACK: ProductionClip = {
 
 /** Pixel offsets only: attacks and damage still belong to the prepared combat log. */
 export function characterOffset(name: string, pose: Pose, frame: number, elapsed: number, _phase = 0, attackName = name): readonly [number, number] {
-  const ranged = attackName === "mage" || attackName === "ranger" || attackName === "spider";
   if (pose === "death") return [0, 0];
   if (pose === "hit") return [-Math.round((name === "warrior" ? 2 : 3) * Math.max(0, 1 - elapsed / 180)), 0];
   if (pose === "attack") {
     // Anticipation, contact, follow-through, recovery. Preserve the native sprite scale.
-    const stride = ranged ? name === "ranger" ? [-3, 1, 2, 0] : [-1, 0, 1, 0]
+    // Bow and staff users brace in place. The atlas carries their upper-body
+    // recoil, and melee foot lifts are local to one leg of the illustration.
+    if (attackName === "ranger" || attackName === "mage") return [0, 0];
+    const stride = attackName === "spider" ? [-1, 0, 1, 0]
       : name === "warrior" ? [-3, 6, 5, 0] : [-2, name === "monk" ? 9 : 7, 4, 0];
-    return [stride[frame] ?? 0, !ranged && frame === 1 && (name === "monk" || name === "ranger") ? -1 : 0];
+    return [stride[frame] ?? 0, 0];
   }
   // Breathing and weight shifts live in the illustrated sprites. Every species
   // rests on the same ground plane, including spirits and the middle enemy slot.

@@ -18,6 +18,11 @@ image-generation tool. They are not ripped game sprites or claimed to be manuall
 drawn pixel by pixel. Full prompts and reference credits are recorded in
 `docs/art/refined-pixel-prompts.json`.
 
+The wardrobe uses a separate drawing for each slot and locates its pivot within
+the artwork. The rigging references describe interchangeable attachments and
+per-sprite pivots. [Spine skin attachments](https://esotericsoftware.com/spine-skins)
+and [Aseprite slice pivots](https://aseprite.org/docs/slices/).
+
 ## Local sources
 
 All project-bound images are under `apps/mobile/public/art/refined-pixel`:
@@ -27,6 +32,10 @@ All project-bound images are under `apps/mobile/public/art/refined-pixel`:
   attack poses. No equipment is baked into the bodies.
 - `monk-gear-v1.png`, `warrior-gear-v1.png`, `mage-gear-v1.png`,
   `ranger-gear-v1.png`: 32 distinct equipment illustrations per class.
+- The four `*-wardrobe.png` sheets add 57 native-grid illustrations per class.
+  Each of the first nine rows holds a six-piece outfit. The last row holds the
+  three Hunt rewards. The full catalog has 356 item illustrations, with 14–16
+  in each class and slot. [Wardrobe generation prompts](../art/wardrobe-prompts.json)
 
 `refinedPixelSources.ts` maps each live named item to its exact atlas cell. No
 rarity-based artwork selection or item-instance randomization is used. Different
@@ -39,12 +48,19 @@ copies of the same named item have the same appearance. All six slots mix freely
   tall within a 128 × 128 frame; there are two native pixels per logical pixel.
 - Headpieces, garments, gloves, boots, rings and weapons use their own illustrations.
   Face and limb foreground masks preserve the character's anatomy and layering.
-- Idle and attack have separately measured wrists, elbows, head and foot positions.
-  Equipment is attached to those landmarks. Weapon grip positions are measured
-  from the illustrated shaft or handle, with fingers drawn over the grip.
+- The specialization headpieces have measured forehead positions for each class.
+  Long ribbons, cheek guards and feathers extend around that point. Worn rings
+  expose the setting and front band above the glove or fist wrap. The Gear
+  comparison shows both outfits using
+  the player's other equipped pieces.
+- Boots follow the ankle, instep and sole of each illustrated foot. The Mage's
+  robe hem overlaps the boot shafts. Gloves align their cuff and palm with the
+  forearm. Painted fingers or glove leather cover the weapon grip. Each Ranger
+  bow has two measured nocks for its animated string.
 - Attacks compose eight visual keys from the illustrated ready and strike bodies.
   Each class has its own weight shift, crouch, weapon rotation and recovery.
-  Equipment follows the same body transform; limbs retain their drawn proportions.
+  Melee steps lift one foot during anticipation and recovery. Equipped Rangers
+  and Mages brace on their idle footprints. Clothing follows the same motion.
   The four playback phases and their release/contact timestamps are preserved.
   Recoil and falling transform the composed character together.
 - The same artwork composes combat, portraits and equipment icons. The loading
@@ -56,8 +72,9 @@ copies of the same named item have the same appearance. All six slots mix freely
 
 ## Checks and acceptance
 
-The gear browser check covers 56 outfits, 1,064 complete pose frames and 2,304
-individual equipment attachment frames, plus distinct illustrated item/class
+The gear browser check covers 92 outfits, 1,748 complete pose frames and 6,408
+individual equipment attachment frames. It checks each boot against the bare foot under it,
+contact at the intended hand, forehead or chest, distinct per-slot icon silhouettes, illustrated item/class
 icons in grayscale, pixel alpha, clipping, portrait/combat agreement, actual equip
 UI behavior, queued changes and reload persistence. Run the README's character
 animation, unarmed combat and combat layout checks against the production build.
@@ -93,6 +110,6 @@ hero. Archived production PNGs and their original metadata remain unchanged.
 The expanded geometry lives only in the composed hero texture bank.
 
 Run `node --import tsx tools/visual/attack-readability-check.mjs` for all eight keys,
-all 20 weapon variants, staff/face clearance, actual Pixi playback and the decoded
+all 56 weapon variants, staff/face clearance, actual Pixi playback and the decoded
 texture budget. The ignored `tools/smoke/out/attack-readability` directory contains
 the frame sheet, combat release screenshot, four-character animation video and reports.
