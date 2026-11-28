@@ -491,6 +491,7 @@ try {
   assert(beforeRestore.ok && beforeRestore.profile.character.name === "Backup Tester");
   await menuPage.getByRole("button", { name: "Confirm restore", exact: true }).tap();
   await navigation.getByRole("button", { name: "Adventure", exact: true }).and(menuPage.locator('[aria-current="page"]')).waitFor();
+  await menuPage.locator(".header").getByText("Restore Tester", { exact: true }).waitFor();
   const replaced = parseSave((await storage(menu.observer, {}, true)).main);
   assert(replaced.ok && replaced.profile.character.name === "Restore Tester");
   await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
@@ -517,6 +518,7 @@ try {
   assert.equal((await storage(menu.observer, {}, true)).main, null);
   await restore.getByRole("button", { name: "Confirm restore", exact: true }).tap();
   await menuPage.getByRole("navigation", { name: "Game navigation" }).waitFor();
+  await menuPage.locator(".header").getByText("Backup Tester", { exact: true }).waitFor();
   const restored = parseSave((await storage(menu.observer, {}, true)).main);
   assert(restored.ok && restored.profile.character.name === "Backup Tester");
   report.checks.push({ name: "player-menu-backup-download-restart-restore-and-encyclopedia", passed: true });
