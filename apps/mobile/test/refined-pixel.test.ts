@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
-import { REFINED_CLASSES, refinedGearFamilies, wardrobeFamilies } from "../src/art/refinedPixelSources";
+import { REFINED_CLASSES, RIFT_GEAR_SOURCES, refinedGearFamilies, wardrobeFamilies } from "../src/art/refinedPixelSources";
 import { gearSkin } from "../src/art/gearSkins";
 
 beforeEach(() => vi.resetModules());
@@ -17,8 +17,9 @@ function fakeImages() {
 describe("refined pixel artwork", () => {
   it("assigns every named class item its own illustrated cell", () => {
     for (const cls of REFINED_CLASSES) {
-      const families = [...refinedGearFamilies(cls), ...wardrobeFamilies(cls)];
-      expect(new Set(families).size).toBe(89);
+      const families = [...refinedGearFamilies(cls), ...wardrobeFamilies(cls), ...Object.keys(RIFT_GEAR_SOURCES)];
+      expect(new Set(families).size).toBe(91);
+      for (const { family } of Object.values(RIFT_GEAR_SOURCES)) expect(refinedGearFamilies(cls)).toContain(family);
       const items = CONTENT.items.filter(i => i.classId === cls).map(i => gearSkin(i, cls).illustration);
       expect(families.sort()).toEqual(items.sort());
     }

@@ -1,6 +1,6 @@
 import type { MechanicDef, MasteryTrackDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "./index";
-import { resolveClassMechanics } from "../character/progression";
+import { applyTechniqueBonus, resolveClassMechanics } from "../character/progression";
 import { BP } from "../math/fixed";
 
 /**
@@ -41,6 +41,14 @@ export function validateKits(content: ContentIndex): void {
         throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`);
       }
       for (const m of kit) checkMechanic(m, label);
+      for (const stat of content.talentTrees.get(cls.id)?.statTracks ?? []) {
+        for (const { techniqueBonus } of stat.ranks) {
+          if (techniqueBonus) applyTechniqueBonus(kit, techniqueBonus);
+        }
+      }
+      if (content.talentTrees.get(cls.id)?.statTracks) {
+        for (const m of kit) checkMechanic(m, `${label} stat upgrades`);
+      }
       checkKitReferences(kit, label);
     }
   }

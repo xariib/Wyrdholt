@@ -285,8 +285,10 @@ export interface ItemDef {
   rarity: Id;
   stats: StatBlock;
   effect?: ItemEffectDef;
-  /** Loot eligibility uses encounter level, not character level. */
+  /** Minimum encounter level for an Adventure drop. */
   minEncounterLevel: number;
+  /** Character level at which this item joins loot and Forge pools. Owned copies stay usable. */
+  minFindLevel?: number;
   /** Descriptive build tags (FAST ATTACKS, CRIT, POISON...). */
   tags: string[];
   icon: string;
@@ -316,6 +318,7 @@ export interface SoloBossTierDef {
   hpBudget: number;
   /** Raw damage per second, x100. */
   dpsBudget100: number;
+  levelPressure?: { level: number; damageBpPerLevel: number };
 }
 
 export interface SoloBossDef extends Omit<EnemyArchetypeDef, "hpWeight" | "damageWeight"> {
@@ -330,6 +333,28 @@ export interface HuntDef {
   mastery: number;
   gold: number;
   rewards: Record<Id, Id>;
+  rift?: {
+    half: 0 | 1;
+    shards: number;
+    /** Budgets between these character levels are interpolated at fight entry. */
+    scaling: (SoloBossTierDef & { level: number })[];
+  };
+}
+
+export interface RiftArtDef {
+  id: Id;
+  classId: Id;
+  name: string;
+  description: string;
+  ranks: { cost: number; mechanic: MechanicDef }[];
+}
+
+export interface EquippedRiftArt { id: Id; rank: number }
+
+export interface TechniqueStatBonus {
+  mechanicId: Id;
+  field: "potencyBp" | "durationMs" | "cooldownMs";
+  amount: number;
 }
 
 export interface TalentDef {
@@ -338,11 +363,20 @@ export interface TalentDef {
   description: string;
   stats?: StatBlock;
   mechanic?: MechanicDef;
+  techniqueBonus?: TechniqueStatBonus;
+}
+
+export interface StatTrackDef {
+  name: string;
+  group: "basic" | "class";
+  ranks: TalentDef[];
 }
 
 export interface TalentTreeDef {
   classId: Id;
   branches: { name: string; description?: string; nodes: TalentDef[] }[];
+  /** Classes with stat training commit to one combat path. Older trees allowed both. */
+  statTracks?: StatTrackDef[];
 }
 
 export interface PromotionDef {
@@ -400,6 +434,10 @@ export interface StageDef {
   hpBudget: number;
   /** Total raw damage per second of the whole group, x100. */
   dpsBudget100: number;
+  /** Extra damage per level below this encounter, up to two levels, in basis points. */
+  underlevelDamageBpPerLevel?: Bp;
+  /** Additional damage for each level below a telegraphed boss target. */
+  levelPressure?: SoloBossTierDef["levelPressure"];
   /** 1–3 archetype ids. Members share the budgets. */
   enemies: Id[];
   ruleIds?: Id[];
@@ -497,6 +535,8 @@ export interface ContentConfig {
   minAttackIntervalMs: number;
   levelXp: ProgressionDef;
   maxCharacterLevel: number;
+  /** Adventure stage and cache character XP from this level onward. */
+  lateAdventureXp?: { fromLevel: number; rateBp: Bp };
   masteryStageBase10: number;
   masteryStagePerLevel10: number;
   masteryBossMultiplier: number;
@@ -525,9 +565,18 @@ export interface ContentSnapshot {
   soloBosses?: SoloBossDef[];
   longTerm?: { promotions: PromotionDef[]; seasons: SeasonDef[] };
   hunts?: HuntDef[];
+  riftArts?: RiftArtDef[];
+  previousRiftCatalog?: { contentVersion: string; zones: ZoneDef[] };
   talentTrees?: TalentTreeDef[];
+  previousSkillCatalog?: { contentVersion: string; trees: TalentTreeDef[] };
   /** Previous catalog for finishing fights pinned before the level-tree update. */
   masteryTalentCatalog?: { contentVersion: string; trees: TalentTreeDef[] };
+  /** Released Adventure tuning used by in-flight fights and replays. */
+  previousAdventureCatalog?: { contentVersion: string; config: ContentConfig; zone: ZoneDef };
+  /** Catalog before staged Legendary discoveries and the upper Ashen King retune. */
+  previousBuildCatalog?: { contentVersion: string; soloBosses: SoloBossDef[] };
+  /** Optional conditions a player may select when rehearsing an Adventure stage. */
+  sparringRules?: RuleDef[];
   social?: { dungeons: DungeonDef[]; raids: RaidDef[] };
 }
 
@@ -577,6 +626,7 @@ export interface BuildSnapshot {
   talentIds?: Id[];
   /** The first Hunt victory earned a bonus skill point for this class. */
   huntTalentPoint?: true;
+  riftArt?: EquippedRiftArt;
 }
 
 export interface EncounterRef {

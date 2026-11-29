@@ -8,7 +8,7 @@ export interface ClassEffect {
   description: string;
 }
 
-/** Mastery can replace these parameters; show their resolved values in the build. */
+/** Show the combat values after Mastery and stat training. */
 function upgradedMechanicDescription(mechanic: MechanicDef): string | null {
   const hits = (every: number) => every === 1 ? "Every hit" : `Every ${every} hits`;
   const status = (id: string) => id.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
@@ -21,6 +21,10 @@ function upgradedMechanicDescription(mechanic: MechanicDef): string | null {
       return `Your hits deal ${pct(mechanic.bonusBp)} more damage to enemies at or below ${pct(mechanic.thresholdBp)} health.`;
     case "nth_hit_haste":
       return `${hits(mechanic.every)}, gain ${pct(mechanic.hasteBp)} attack speed for ${mechanic.durationMs / 1000}s.`;
+    case "nth_hit_heal":
+      return `${hits(mechanic.every)}, heal for ${pct(mechanic.potencyBp)} attack. ${mechanic.cooldownMs / 1000}s cooldown.`;
+    case "ward":
+      return `Every ${mechanic.every} attacks, gain ward equal to ${pct(mechanic.potencyBp)} attack, up to ${pct(mechanic.capBp)} max health.`;
     case "nth_hit_extra_damage":
       return `${hits(mechanic.every)}, deal an extra ${pct(mechanic.potencyBp)} attack as ${mechanic.damageType} damage${mechanic.requiresStatus ? ` while ${status(mechanic.requiresStatus)} is active` : ""}${mechanic.requiresTargetHpBelowBp !== undefined ? ` to enemies at or below ${pct(mechanic.requiresTargetHpBelowBp)} health` : ""}.`;
     case "on_hit_echo":
@@ -38,16 +42,15 @@ function upgradedMechanicDescription(mechanic: MechanicDef): string | null {
 export function classEffectDetails(content: ContentIndex, stats: HeroStats): ClassEffect[] {
   const cls = content.classDef(stats.classId);
   const techniques = content.track(cls.masteryTrackId).techniques.filter(technique => technique.unlockRank <= stats.masteryRank);
-  const patched = new Set(techniques.flatMap(technique => (technique.patch ?? []).map(patch => patch.mechanicId)));
   const mechanics = stats.mechanics.filter((_, index) => stats.mechanicSources[index] === "class");
   const effects = techniques.map(technique => {
     let description = technique.description;
-    if (!technique.patch?.length && technique.add?.some(mechanic => patched.has(mechanic.id))) {
-      const current = technique.add.map(original => {
-        const resolved = mechanics.find(mechanic => mechanic.id === original.id);
-        return resolved ? upgradedMechanicDescription(resolved) : null;
-      });
-      if (current.every(text => text !== null)) description = current.join(" ");
+    const originals = technique.add ?? [];
+    const current = originals.map(original => mechanics.find(mechanic => mechanic.id === original.id) ?? original);
+    if (!technique.patch?.length && originals.some((original, i) => Object.entries(original).some(
+      ([key, value]) => typeof value === "number" && Reflect.get(current[i]!, key) !== value))) {
+      const descriptions = current.map(upgradedMechanicDescription);
+      if (descriptions.every(text => text !== null)) description = descriptions.join(" ");
     }
     return { id: technique.id, name: technique.name, description };
   });
@@ -57,6 +60,10 @@ export function classEffectDetails(content: ContentIndex, stats: HeroStats): Cla
     }
   }
   const promotion = content.promotions.get(cls.id);
+  for (const art of content.riftArts.values()) {
+    const mechanic = mechanics.find(m => m.id === art.id);
+    if (mechanic) effects.push({ id: art.id, name: art.name, description: upgradedMechanicDescription(mechanic) ?? art.description });
+  }
   if (promotion && stats.activeEffects.some(effect => effect.source === "class" && effect.name === promotion.name)) {
     effects.push({
       id: `promotion-${cls.id}`,

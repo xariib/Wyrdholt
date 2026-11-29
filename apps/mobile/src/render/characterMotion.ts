@@ -4,9 +4,10 @@ import type { HeroClass } from "../art/gearSkins";
 import { actorPack, type ProductionClip } from "../art/darkwood";
 
 /** A readable full-body step and return; haste never turns the travel into a flicker. */
+const unarmedPhases = [440, 200, 240, 440] as const;
 export const UNARMED_ATTACK: ProductionClip = {
   ...actorPack.monk!.animations.attack,
-  ms: [320, 140, 180, 320], min_ms: [80, 100, 60, 80], crit_hold_ms: 220, min_cycle_ms: 960,
+  ms: [...unarmedPhases], min_ms: [210, 120, 140, 220], crit_hold_ms: 300, min_cycle_ms: unarmedPhases.reduce((sum, ms) => sum + ms, 0),
 };
 
 /** Pixel offsets only: attacks and damage still belong to the prepared combat log. */
@@ -39,7 +40,7 @@ export function smoothAttackOffset(name: string, attackName: string, frame: numb
 /** Close the visual distance for a bare-handed strike; HUD and simulation positions stay fixed. */
 export function unarmedApproach(distance: number, elapsed: number, durations: readonly number[], classId: string = "monk"): number {
   const reach = Math.max(0, distance - (CLASS_BODIES[classId as HeroClass]?.reach ?? 26));
-  const [windupMs = 320, contactMs = 140, followThroughMs = 180, returnMs = 320] = durations;
+  const [windupMs = unarmedPhases[0], contactMs = unarmedPhases[1], followThroughMs = unarmedPhases[2], returnMs = unarmedPhases[3]] = durations;
   const t = Math.min(1, Math.max(0, elapsed / Math.max(1, windupMs)));
   const weight = classId === "warrior" ? t * t : classId === "mage" ? t * t * (3 - 2 * t)
     : classId === "ranger" ? 1 - (1 - t) * (1 - t) : t * t * (3 - 2 * t);

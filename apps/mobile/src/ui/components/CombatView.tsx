@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { session } from "../../game/session";
+import { session, type CombatFrame } from "../../game/session";
 import type { CombatRenderer } from "../../render/CombatRenderer";
 import { perfMonitor } from "../../platform/perfMonitor";
 import { DEV_TOOLS } from "../../platform/device";
@@ -26,7 +26,9 @@ function loadRendererModule() {
  * subscribes to session frames directly. The renderer is disposable — it is
  * recreated after a WebGL context loss or a failed start.
  */
-export function CombatView({ active, heroSprite, background }: { active: boolean; heroSprite: string; background: string }) {
+export function CombatView({ active, heroSprite, background, practice }: {
+  active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<CombatRenderer | null>(null);
@@ -73,7 +75,7 @@ export function CombatView({ active, heroSprite, background }: { active: boolean
         let lastText = "", lastWidth = "", lastWard = "";
         let appearanceKey = "";
         let appearanceProfile = session.getSnapshot().profile;
-        unsubscribe = session.onFrame((frame) => {
+        const draw = (frame: CombatFrame) => {
           const profile = session.getSnapshot().profile;
           if (profile) {
             // The current fight owns its build. A queued equip must not change its skin.
@@ -83,7 +85,7 @@ export function CombatView({ active, heroSprite, background }: { active: boolean
             const key = `${classId}:${GEAR_SLOTS.map(s => equipment[s] ?? "-").join("|")}`;
             // A restored profile can reuse instance IDs for different gear.
             if (profile !== appearanceProfile || key !== appearanceKey) {
-              renderer.setHeroAppearance(equippedAppearance(profile, session.content, equipment, classId));
+              renderer.setHeroAppearance(equippedAppearance(profile, session.content, equipment, classId, practice?.record.itemInstances));
               appearanceKey = key;
               appearanceProfile = profile;
             }
@@ -102,7 +104,23 @@ export function CombatView({ active, heroSprite, background }: { active: boolean
             const text = `Ward ${Math.ceil(vitals.ward100 / 100)} / ${Math.ceil(vitals.wardCap100 / 100)}`;
             if (lastWard !== text) ward.textContent = lastWard = text;
           }
-        });
+        };
+        if (practice) {
+          let elapsedMs = 0, previous = performance.now(), request = 0, frameId = 0;
+          const play = (now: number) => {
+            if (activeRef.current && !document.hidden) {
+              elapsedMs = Math.min(practice.summary.durationMs, elapsedMs + Math.min(100, now - previous));
+              draw({ activity: "idle", run: null, fight: practice, lastFight: null, elapsedMs,
+                heroMaxHp100: practice.hero.maxHp100, carriedHp100: null, frameId: ++frameId });
+            }
+            previous = now;
+            if (elapsedMs < practice.summary.durationMs) request = requestAnimationFrame(play);
+          };
+          request = requestAnimationFrame(play);
+          unsubscribe = () => cancelAnimationFrame(request);
+        } else {
+          unsubscribe = session.onFrame(draw);
+        }
         setFailed(null);
       })
       .catch((error: unknown) => {
@@ -116,7 +134,7 @@ export function CombatView({ active, heroSprite, background }: { active: boolean
       rendererRef.current?.destroy();
       rendererRef.current = null;
     };
-  }, [generation]);
+  }, [generation, practice]);
 
   useEffect(() => {
     rendererRef.current?.setVisible(active);

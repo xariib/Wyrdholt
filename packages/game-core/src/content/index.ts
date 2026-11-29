@@ -5,6 +5,7 @@ import type {
   EnemyArchetypeDef,
   ItemDef,
   HuntDef,
+  RiftArtDef,
   LootTableDef,
   MasteryTrackDef,
   ProgressionDef,
@@ -40,6 +41,7 @@ export class ContentIndex {
   readonly promotions = new Map<string, PromotionDef>();
   readonly seasons = new Map<string, SeasonDef>();
   readonly hunts = new Map<string, HuntDef>();
+  readonly riftArts = new Map<string, RiftArtDef>();
   readonly talentTrees = new Map<string, TalentTreeDef>();
   readonly seasonHashes = new Map<string, string>();
   readonly dungeons = new Map<string, DungeonDef>();
@@ -59,12 +61,61 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousTalentContent?: ContentIndex;
+  private previousAdventureContent?: ContentIndex;
+  private previousBuildContent?: ContentIndex;
+  private previousRiftContent?: ContentIndex;
+  private previousSkillContent?: ContentIndex;
 
   get usesMasteryTalents(): boolean {
     return this.snapshot.contentVersion === "emberbound-content/0.10.0-hunts-and-talents";
   }
 
   forFightVersion(version: string): ContentIndex {
+    if (version === this.snapshot.contentVersion) return this;
+    const skills = this.snapshot.previousSkillCatalog;
+    if (skills) {
+      if (!this.previousSkillContent) {
+        const { previousSkillCatalog: _skills, ...catalog } = this.snapshot;
+        this.previousSkillContent = new ContentIndex({ ...catalog, contentVersion: skills.contentVersion, talentTrees: skills.trees });
+      }
+      const prior = this.previousSkillContent.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
+    const archive = this.snapshot.previousRiftCatalog;
+    if (archive && [archive.contentVersion, this.snapshot.previousBuildCatalog?.contentVersion,
+      this.snapshot.previousAdventureCatalog?.contentVersion, this.snapshot.masteryTalentCatalog?.contentVersion].includes(version)) {
+      if (!this.previousRiftContent) {
+        const { previousRiftCatalog: _archive, riftArts: _arts, ...catalog } = this.snapshot;
+        this.previousRiftContent = new ContentIndex({
+          ...catalog, contentVersion: archive.contentVersion, zones: archive.zones, hunts: catalog.hunts?.filter(h => !h.rift),
+          items: catalog.items.filter(item => !item.huntId || !this.hunts.get(item.huntId)?.rift),
+        });
+      }
+      return this.previousRiftContent.forFightVersion(version);
+    }
+    const buildCatalog = this.snapshot.previousBuildCatalog;
+    if (buildCatalog && (version === buildCatalog.contentVersion || version === this.snapshot.previousAdventureCatalog?.contentVersion
+      || version === this.snapshot.masteryTalentCatalog?.contentVersion)) {
+      if (!this.previousBuildContent) {
+        const { previousBuildCatalog: _build, sparringRules: _sparring, ...catalog } = this.snapshot;
+        this.previousBuildContent = new ContentIndex({
+          ...catalog, contentVersion: buildCatalog.contentVersion, soloBosses: buildCatalog.soloBosses,
+          items: catalog.items.map(({ minFindLevel: _level, ...item }) => item),
+        });
+      }
+      return this.previousBuildContent.forFightVersion(version);
+    }
+    const previous = this.snapshot.previousAdventureCatalog;
+    if (previous && (version === previous.contentVersion || version === this.snapshot.masteryTalentCatalog?.contentVersion)) {
+      if (!this.previousAdventureContent) {
+        const { previousAdventureCatalog: _previous, ...catalog } = this.snapshot;
+        this.previousAdventureContent = new ContentIndex({
+          ...catalog, contentVersion: previous.contentVersion, config: previous.config,
+          zones: catalog.zones.map(z => z.id === previous.zone.id ? previous.zone : z),
+        });
+      }
+      return this.previousAdventureContent.forFightVersion(version);
+    }
     if (version !== this.snapshot.masteryTalentCatalog?.contentVersion) return this;
     if (this.previousTalentContent) return this.previousTalentContent;
     const { masteryTalentCatalog, ...catalog } = this.snapshot;
@@ -76,7 +127,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { soloBosses = [], longTerm, social, ...adventure } = snapshot;
+    const { soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -92,9 +143,11 @@ export class ContentIndex {
       addUnique(this.soloBosses, hunt.boss.id, hunt.boss, "solo boss");
     }
     for (const tree of snapshot.talentTrees ?? []) addUnique(this.talentTrees, tree.classId, tree, "talent tree");
+    for (const art of snapshot.riftArts ?? []) addUnique(this.riftArts, art.id, art, "Rift Art");
     for (const z of snapshot.zones) addUnique(this.zones, z.id, z, "zone");
     for (const l of snapshot.lootTables) addUnique(this.lootTables, l.id, l, "loot table");
     for (const r of snapshot.rules) addUnique(this.rules, r.id, r, "rule");
+    for (const r of snapshot.sparringRules ?? []) addUnique(this.rules, r.id, r, "sparring rule");
     for (const p of longTerm?.promotions ?? []) {
       addUnique(this.promotions, p.classId, p, "promotion");
       addUnique(this.soloBosses, p.boss.id, p.boss, "solo boss");
@@ -152,26 +205,47 @@ export class ContentIndex {
   }
 
   private validate(): void {
+    const lateXp = this.snapshot.config.lateAdventureXp;
+    if (lateXp && (!Number.isSafeInteger(lateXp.fromLevel) || lateXp.fromLevel < 1 || lateXp.fromLevel > this.levelTotals.length
+      || !Number.isSafeInteger(lateXp.rateBp) || lateXp.rateBp <= 0 || lateXp.rateBp > 10_000)) throw new Error("Invalid late Adventure XP rate");
     const playable = [...this.classes.values()].filter(cls => cls.implemented && cls.tier === 1);
     const talentIds = new Set<string>();
     for (const tree of this.talentTrees.values()) {
       if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== 2
-        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : 4))) throw new Error(`Invalid talent tree ${tree.classId}`);
-      for (const node of tree.branches.flatMap(branch => branch.nodes)) {
+        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : 4))
+        || tree.statTracks?.some(track => !track.ranks.length)) throw new Error(`Invalid talent tree ${tree.classId}`);
+      const statRanks = tree.statTracks?.flatMap(track => track.ranks) ?? [];
+      for (const node of [...tree.branches.flatMap(branch => branch.nodes), ...statRanks]) {
         if (!node.id.startsWith(`${tree.classId}_`) || talentIds.has(node.id)
           || Object.values(node.stats ?? {}).some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error(`Invalid talent ${node.id}`);
         talentIds.add(node.id);
         if (node.mechanic) checkMechanic(node.mechanic, `talent ${node.id}`);
       }
     }
+    for (const art of this.riftArts.values()) {
+      if (!playable.some(cls => cls.id === art.classId) || !art.id.startsWith(art.classId + "_rift_") || art.ranks.length !== 3) throw new Error("Invalid Rift Art " + art.id);
+      for (const { cost, mechanic } of art.ranks) {
+        if (!Number.isSafeInteger(cost) || cost <= 0 || mechanic.id !== art.id) throw new Error("Invalid Rift Art rank " + art.id);
+        checkMechanic(mechanic, art.id);
+      }
+    }
+    const riftHalves = new Set<number>();
     for (const hunt of this.hunts.values()) {
+      if (hunt.rift) {
+        const { half, scaling, shards } = hunt.rift;
+        if ((half !== 0 && half !== 1) || riftHalves.has(half) || shards < 1 || !Number.isSafeInteger(shards) || scaling[0]?.level !== 1
+          || scaling.at(-1)?.level !== this.levelTotals.length || scaling.some((p, i) =>
+            p.hpBudget < 1 || p.dpsBudget100 < 1 || (i > 0 && p.level <= scaling[i - 1]!.level))) throw new Error("Invalid Rift Hunt " + hunt.boss.id);
+        riftHalves.add(half);
+      }
       if (!hunt.boss.id.startsWith("hunt_") || hunt.boss.tiers.length !== 1
-        || [hunt.xp, hunt.mastery, hunt.gold].some(value => !Number.isSafeInteger(value) || value < 1)
+        || [hunt.xp, hunt.mastery, hunt.gold].some(value => !Number.isSafeInteger(value) || value < (hunt.rift ? 0 : 1))
         || playable.some(cls => {
           const reward = this.items.get(hunt.rewards[cls.id] ?? "");
           return reward?.classId !== cls.id || reward.huntId !== hunt.boss.id;
         })) throw new Error(`Invalid hunt ${hunt.boss.id}`);
     }
+    if (riftHalves.size === 1) throw new Error("The Rift rotation requires both halves of the week");
     for (const dungeon of this.dungeons.values()) {
       if (!this.zone(dungeon.unlockZoneId).implemented || !dungeon.waves.length || dungeon.rewardGold < 1 || dungeon.guildMarks < 0) {
         throw new Error(`Invalid dungeon ${dungeon.id}`);
@@ -204,7 +278,8 @@ export class ContentIndex {
     }
     for (const boss of this.soloBosses.values()) {
       if (!this.zone(boss.unlockZoneId).implemented || boss.tiers.length === 0 || boss.attackRateMilli <= 0 || boss.armor < 0
-        || boss.tiers.some(tier => tier.hpBudget <= 0 || tier.dpsBudget100 <= 0)) {
+        || boss.tiers.some(tier => tier.hpBudget <= 0 || tier.dpsBudget100 <= 0 || (tier.levelPressure &&
+          (tier.levelPressure.level < 1 || tier.levelPressure.level > this.levelTotals.length || tier.levelPressure.damageBpPerLevel <= 0)))) {
         throw new Error(`Invalid solo boss ${boss.id}`);
       }
     }
@@ -219,6 +294,10 @@ export class ContentIndex {
       for (const u of z.unlocks) this.zone(u);
       z.stages.forEach((s, i) => {
         if (s.index !== i) throw new Error(`zone ${z.id}: stage index mismatch at ${i}`);
+        if (s.underlevelDamageBpPerLevel !== undefined && (!Number.isSafeInteger(s.underlevelDamageBpPerLevel)
+          || s.underlevelDamageBpPerLevel < 0)) throw new Error(`zone ${z.id}: invalid underlevel damage at ${i}`);
+        if (s.levelPressure && (s.levelPressure.level < 1 || s.levelPressure.level > this.levelTotals.length
+          || s.levelPressure.damageBpPerLevel <= 0)) throw new Error("Invalid zone boss pressure " + z.id);
         if (s.enemies.length < 1 || s.enemies.length > 3) {
           throw new Error(`zone ${z.id} stage ${i}: 1-3 enemies required`);
         }
@@ -228,6 +307,7 @@ export class ContentIndex {
     }
     for (const i of this.snapshot.items) {
       this.rarity(i.rarity);
+      if (i.minFindLevel !== undefined && (i.minFindLevel < 1 || i.minFindLevel > this.levelTotals.length)) throw new Error(`Invalid discovery level for ${i.id}`);
       if (i.classId !== undefined) this.classDef(i.classId);
       if (i.huntId && (!i.classId || this.hunts.get(i.huntId)?.rewards[i.classId] !== i.id)) throw new Error(`Invalid hunt reward ${i.id}`);
       if (i.classVariants) {

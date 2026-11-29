@@ -1,6 +1,6 @@
 import type { SoloBossDef } from "@emberbound/shared-types";
 
-export const SOLO_BOSSES: SoloBossDef[] = [
+export const PREVIOUS_SOLO_BOSSES: SoloBossDef[] = [
   {
     id: "ashen_king",
     name: "Ashen King",
@@ -18,3 +18,14 @@ export const SOLO_BOSSES: SoloBossDef[] = [
     ],
   },
 ];
+
+const king = PREVIOUS_SOLO_BOSSES[0]!;
+export const SOLO_BOSSES: SoloBossDef[] = [{
+  ...king,
+  tiers: [
+    ...king.tiers.slice(0, 2),
+    { ...king.tiers[2]!, levelPressure: { level: 22, damageBpPerLevel: 2_500 } },
+    { ...king.tiers[3]!, levelPressure: { level: 26, damageBpPerLevel: 4_000 } },
+    { ...king.tiers[4]!, levelPressure: { level: 30, damageBpPerLevel: 6_500 } },
+  ],
+}];

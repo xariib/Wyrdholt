@@ -1,0 +1,107 @@
+import type { HeroClass } from "./gearSkins";
+import type { PixelPoint as Point } from "./pixels";
+
+// Native pixels on the 128px illustrations. The sword arm starts at the
+// Warrior's right shoulder. The Ranger and Mage carry in their left hands.
+interface ArmPose { shoulder: Point; elbow: Point; palm: Point }
+interface ArmArt {
+    source: ArmPose;
+    sleeve: readonly Point[];
+    forearm?: readonly Point[];
+    erase: readonly Point[];
+}
+const arm = (shoulder: Point, elbow: Point, palm: Point): ArmPose => ({ shoulder, elbow, palm });
+const swordArm = (elbow: Point, palm: Point) => arm([53, 50], elbow, palm);
+const swordReady = swordArm([49, 64], [62, 68]);
+const bowArm = (elbow: Point, palm: Point) => arm([75, 53], elbow, palm);
+const bowReady = bowArm([86, 65], [103, 66]);
+const staffArm = (elbow: Point, palm: Point) => arm([75, 49], elbow, palm);
+const staffReady = staffArm([82, 63], [90, 68]);
+
+const arms = {
+    warrior: {
+        ready: swordReady,
+        attack: [
+            swordArm([44, 60], [44, 49]), swordArm([49, 52], [57, 42]),
+            swordArm([65, 50], [79, 48]), swordArm([68, 53], [82, 56]),
+            swordArm([67, 60], [79, 66]), swordArm([61, 65], [73, 71]),
+            swordArm([54, 65], [67, 70]), swordReady,
+        ],
+        art: {
+            source: arm([73, 50], [85, 52], [98, 51]),
+            sleeve: [[69,49],[73,43],[77,42],[83,44],[88,46],[88,54],[86,58],[81,58],[77,56],[71,56],[69,54]],
+            forearm: [[84,49],[89,47],[93,48],[95,46],[99,46],[101,48],[101,54],[98,57],[94,55],[89,56],[84,57],[82,54]],
+            erase: [[34,45],[51,44],[55,47],[59,50],[59,55],[56,60],[54,65],[51,68],[50,73],[54,77],[54,82],[51,85],[34,85]],
+        },
+    },
+    ranger: {
+        ready: bowReady,
+        // The extended keys already contain the illustrated bow and draw arms.
+        attack: [bowArm([85, 60], [99, 56]), null, null, null, null, null, bowArm([85, 62], [99, 60]), bowReady],
+        art: {
+            source: arm([71, 50], [82, 50], [96, 47]),
+            sleeve: [[68,48],[70,44],[75,44],[79,46],[83,45],[85,45],[85,52],[82,55],[75,55],[69,54]],
+            forearm: [[81,47],[85,46],[91,46],[94,43],[98,43],[100,45],[100,50],[98,52],[94,52],[91,51],[85,52],[81,53]],
+            erase: [[75,54],[79,54],[81,61],[84,68],[87,76],[87,83],[82,85],[78,81],[78,75],[76,69],[74,63]],
+        },
+    },
+    mage: {
+        ready: staffReady,
+        attack: [staffArm([84, 59], [93, 60]), staffArm([84, 53], [94, 49]),
+            null, null, null, null, staffArm([84, 58], [92, 57]), staffReady],
+        art: {
+            source: arm([72, 47], [84, 47], [93, 39]),
+            // Keep the open bell sleeve and the hand inside it as one piece.
+            sleeve: [[69,43],[73,40],[77,40],[81,42],[85,39],[89,39],[89,35],[95,34],[97,38],[96,43],[93,46],[93,55],[90,64],[87,70],[82,68],[77,63],[72,58],[69,54]],
+            erase: [[75,48],[79,48],[80,58],[85,63],[87,69],[86,73],[87,80],[84,83],[79,82],[78,77],[76,72],[75,67]],
+        },
+    },
+} satisfies Record<Exclude<HeroClass, "monk">, { ready: ArmPose; attack: (ArmPose | null)[]; art: ArmArt }>;
+
+export function weaponArm(cls: HeroClass, armed: boolean, attackFrame?: number): ArmPose | undefined {
+    if (!armed || cls === "monk") return;
+    return attackFrame === undefined ? arms[cls].ready : arms[cls].attack[attackFrame] ?? undefined;
+}
+
+function outline(ctx: CanvasRenderingContext2D, points: readonly Point[]) {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]!);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.closePath();
+}
+
+export function eraseWeaponArm(ctx: CanvasRenderingContext2D, cls: Exclude<HeroClass, "monk">) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    outline(ctx, arms[cls].art.erase);
+    ctx.fill();
+    ctx.restore();
+}
+
+// Register the illustrated sleeve and fist at both ends. Only the length of
+// each segment changes, so a bent wrist keeps the original finger proportions.
+function segment(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, mask: readonly Point[],
+    a: Point, b: Point, from: Point, to: Point) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], tx = to[0] - from[0], ty = to[1] - from[1];
+    ctx.save();
+    ctx.translate(...from);
+    ctx.rotate(Math.atan2(ty, tx));
+    ctx.scale(Math.hypot(tx, ty) / Math.hypot(dx, dy), 1);
+    ctx.rotate(-Math.atan2(dy, dx));
+    ctx.translate(-a[0], -a[1]);
+    outline(ctx, mask);
+    ctx.clip();
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+}
+
+export function drawWeaponArm(ctx: CanvasRenderingContext2D, cls: Exclude<HeroClass, "monk">, pose: ArmPose, source: HTMLCanvasElement) {
+    const art: ArmArt = arms[cls].art;
+    const src = art.source;
+    if (art.forearm) {
+        segment(ctx, source, art.sleeve, src.shoulder, src.elbow, pose.shoulder, pose.elbow);
+        segment(ctx, source, art.forearm, src.elbow, src.palm, pose.elbow, pose.palm);
+    } else {
+        segment(ctx, source, art.sleeve, src.shoulder, src.palm, pose.shoulder, pose.palm);
+    }
+}

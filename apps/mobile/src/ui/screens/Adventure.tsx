@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ASHEN_KING_ID, activeBossAttempt, type Profile } from "@emberbound/game-core";
+import { ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { safeFarmZone, zoneViews, type ZoneView } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { Sheet } from "../components/Common";
 import { number } from "../format";
 
-export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onChallenges }: {
+export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onChallenges, onRifts }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
   nextAttempt: ReactNode;
   onChallenges: () => void;
+  onRifts: () => void;
 }) {
   const [zonesOpen, setZonesOpen] = useState(false);
   const boss = activeBossAttempt(profile);
@@ -33,6 +34,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const content = session.content;
   const ashenKing = content.soloBosses.get(ASHEN_KING_ID);
   const showAshenKing = !profile.ashenKing && ashenKing && profile.adventure.zones[ashenKing.unlockZoneId]?.cleared;
+  const now = Math.max(Date.now(), profile.clock.lastSettledWallMs);
+  const rift = riftUnlocked(profile) && [...content.hunts.values()].find(h => h.rift?.half === riftWindowAt(now).half);
   const adv = profile.adventure;
   const zone = content.zone(adv.zoneId);
   const zp = adv.zones[zone.id];
@@ -60,6 +63,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const farmZone = cleared ? zone : safeFarmZone(profile, content);
   const farmName = `${farmZone.name}${adv.zones[farmZone.id]?.cleared ? "" : " trail"}`;
   const pending = profile.pending;
+  const queuedSkills = Object.keys(pending?.talents ?? {}).length > 0;
+  const otherChanges = pending?.activeClassId || Object.keys(pending?.equipment ?? {}).length || Object.keys(pending?.riftArts ?? {}).length;
   const showHpHint = profile.stats.runsStarted <= 2;
   const stageRole = adv.activity === "idle" ? "" : stage.role === "boss" ? "Boss" : stage.role === "elite" ? "Elite" : "";
 
@@ -101,12 +106,13 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           <span className="muted">Best {zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
         {showHpHint && !pending && <div className="small faint">HP carries over and recovers after wins.</div>}
+        {!cleared && (zp?.bestStage ?? 0) >= 5 && <p className="small muted">{zone.description}</p>}
         {pending && (
           <div className="row spread">
-            <span className="tag queued">Build change queued for after this fight</span>
-            <button className="btn small ghost" onClick={() => session.dispatch({ type: "cancelPending" })}>
-              Cancel
-            </button>
+            <span className="tag queued">{queuedSkills ? "Skill tree saved for the next fight" : "Build change queued for after this fight"}</span>
+            {(!queuedSkills || !!otherChanges) && <button className="btn small ghost" onClick={() => session.dispatch({ type: "cancelPending" })}>
+              {queuedSkills ? "Cancel other changes" : "Cancel"}
+            </button>}
           </div>
         )}
       </section>
@@ -139,6 +145,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
         </button>
       </section>
 
+      {rift && bossProgress(profile, rift.boss.id)?.huntCompletedWeek !== huntWeekAt(now) &&
+        <button className="btn block" onClick={onRifts}>Open Rift · {rift.boss.name}</button>}
       {showAshenKing && (
         <section aria-label={`${ashenKing.name} unlocked`}>
           <button className="btn small block" onClick={onChallenges}>View {ashenKing.name} challenge</button>
@@ -186,6 +194,7 @@ function ZoneRow({ view, activity, onStart }: { view: ZoneView; activity: Profil
         <div className="small muted">
           Enemy level {view.minLevel}–{view.maxLevel} · {detail}
         </div>
+        {zone.stages.at(-1)?.levelPressure && <div className="small muted">Boss target · level {zone.stages.at(-1)!.levelPressure!.level}</div>}
       </span>
       {status === "locked" ? (
         <button className="btn small" disabled>

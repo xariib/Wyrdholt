@@ -152,7 +152,7 @@ try {
       // and hides it from a NEW filter without silently removing it from the batch.
       const target = f.selected.at(-1); await sheet.getByLabel('Only NEW', { exact: true }).check();
       await sheet.getByRole('button', { name: `Select copy #${target.id}`, exact: true }).click();
-      const compare = page.getByRole('dialog', { name: 'Equipment', exact: true }); await expect(compare.locator('.comparison-effects')).toBeVisible();
+      const compare = page.getByRole('dialog', { name: 'Equipment', exact: true }); await expect(compare.getByRole('region', { name: 'Differences from equipped gear' })).toBeVisible();
       await expect.poll(async () => (await profile(page)).inventory.instances.find(i => i.id === target.id).isNew).toBe(false);
       const reviewed = await profile(page);
       assert.deepEqual(reviewed.inventory.instances, before.inventory.instances.map(i => i.id === target.id ? { ...i, isNew: false } : i));

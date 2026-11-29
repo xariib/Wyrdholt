@@ -1,4 +1,4 @@
-import type { BossFightRecord, DamageType, EnemyArchetypeDef, PartyWaveDef, SoloBossDef, StageDef, ZoneDef } from "@emberbound/shared-types";
+import type { BossFightRecord, DamageType, EnemyArchetypeDef, PartyWaveDef, SoloBossDef, SoloBossTierDef, StageDef, ZoneDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import type { RuleEffects } from "../rules/modifiers";
@@ -60,10 +60,18 @@ export function buildEncounter(
   zoneId: string,
   stageIndex: number,
   effects: RuleEffects,
+  characterLevel?: number,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const stage = zone.stages[stageIndex];
   if (!stage) throw new Error(`Zone ${zoneId} has no stage ${stageIndex}`);
+  if (stage.levelPressure && characterLevel !== undefined) {
+    const bonus = bossLevelDamageBonusBp(stage, characterLevel);
+    effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
+  } else if (stage.underlevelDamageBpPerLevel && characterLevel !== undefined && characterLevel < stage.level) {
+    const bonus = Math.min(2, stage.level - characterLevel) * stage.underlevelDamageBpPerLevel;
+    effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
+  }
   return { zone, stage, enemies: buildWaveEnemies(content, stage, effects) };
 }
 
@@ -84,13 +92,31 @@ export function buildWaveEnemies(content: ContentIndex, wave: PartyWaveDef, effe
   });
 }
 
+export function bossLevelDamageBonusBp(tier: SoloBossTierDef, level: number): number {
+  const pressure = tier.levelPressure;
+  return pressure ? Math.max(0, pressure.level - level) * pressure.damageBpPerLevel : 0;
+}
+
 export function buildBossEncounter(
   content: ContentIndex,
   { bossId, tier }: BossFightRecord["encounter"],
   effects: RuleEffects,
+  characterLevel: number,
 ): BossEncounterSetup {
-  const { boss, budget } = content.soloBossTier(bossId, tier);
+  const { boss, budget: base } = content.soloBossTier(bossId, tier);
+  let budget = base;
+  const scale = content.hunts.get(bossId)?.rift?.scaling;
+  if (scale) {
+    const upper = scale.findIndex(point => point.level >= characterLevel);
+    if (upper <= 0) budget = (upper < 0 ? scale.at(-1) : scale[0])!;
+    else {
+      const lo = scale[upper - 1]!, hi = scale[upper]!;
+      const interpolate = (a: number, b: number) => a + mulDivRound(b - a, characterLevel - lo.level, hi.level - lo.level);
+      budget = { hpBudget: interpolate(lo.hpBudget, hi.hpBudget), dpsBudget100: interpolate(lo.dpsBudget100, hi.dpsBudget100) };
+    }
+  }
   const hp100 = mulDivRound(budget.hpBudget * HP_SCALE, effects.enemyHpBp, BP);
-  const dps100 = mulDivRound(budget.dpsBudget100, effects.enemyDamageBp, BP);
+  const damageBp = mulDivRound(effects.enemyDamageBp, BP + bossLevelDamageBonusBp(budget, characterLevel), BP);
+  const dps100 = mulDivRound(budget.dpsBudget100, damageBp, BP);
   return { boss, tier, enemies: [enemyInit(boss, 0, hp100, dps100)] };
 }

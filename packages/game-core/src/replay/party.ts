@@ -24,6 +24,15 @@ export function partySnapshot(content: ContentIndex, profileId: string, revision
 }
 
 export function replayPartyFight(content: ContentIndex, record: PartyFightRecord) {
+  // Party records predate the contentVersion field and pin the catalog by hash.
+  if (record.contentHash !== content.socialHash) {
+    const catalog = content.snapshot;
+    for (const archive of [catalog.previousSkillCatalog, catalog.previousRiftCatalog, catalog.previousBuildCatalog, catalog.previousAdventureCatalog, catalog.masteryTalentCatalog]) {
+      if (!archive) continue;
+      const prior = content.forFightVersion(archive.contentVersion);
+      if (prior.socialHash === record.contentHash) { content = prior; break; }
+    }
+  }
   if (record.format !== "emberbound-party-fight-record/1" || record.contentHash !== content.socialHash) {
     throw new ReplayMismatchError("Party fight content mismatch");
   }

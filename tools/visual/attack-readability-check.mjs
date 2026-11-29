@@ -9,10 +9,13 @@ import { CONTENT } from '@emberbound/game-content';
 import { bareAppearance, gearSkin } from '../../apps/mobile/src/art/gearSkins.ts';
 
 const out = resolve('tools/smoke/out/attack-readability'); mkdirSync(out, { recursive: true });
+const dawnRanger = ['precision_venomstring', 'bulwark_cinder_crown_ranger', 'bulwark_last_light_vest_ranger',
+  'bulwark_hands_of_the_dawn_ranger', 'ghostwalk_ranger', 'precision_oath_of_embers_ranger'];
 const looks = ['warrior', 'monk', 'mage', 'ranger'].map(cls => {
   const look = bareAppearance(cls);
   for (const slot of ['weapon', 'head', 'chest', 'gloves', 'boots', 'ring']) {
-    const item = CONTENT.items.find(i => i.classId === cls && i.slot === slot && i.rarity === 'common');
+    const item = CONTENT.items.find(i => i.classId === cls && i.slot === slot &&
+      (cls === 'ranger' ? dawnRanger.includes(i.id) : i.rarity === 'common'));
     look.slots[slot] = gearSkin(item, cls);
   }
   return look;
@@ -30,13 +33,13 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/attack-review`);
   const frames = await page.evaluate(async ({ looks, items }) => {
-    const { refinedAtlas, loadRefinedHero, refinedReleasePoint } = await import('/src/art/refinedPixelArt.ts');
+    const { refinedAtlas, loadRefinedHero, refinedReleasePoint, refinedBodySocket } = await import('/src/art/refinedPixelArt.ts');
     const { gearSkin } = await import('/src/art/gearSkins.ts');
     const { heroAnimationAsset } = await import('/src/art/heroAnimation.ts');
     const { asset } = await import('/src/art/manifest.ts');
     await Promise.all(looks.map(l => loadRefinedHero(l.classId)));
     document.body.style.cssText = 'margin:24px;background:#101d23;color:#e9e4d3;font:14px system-ui';
-    const result = { clipped: [], faceOverlap: [], duplicateFrames: [], weapons: 0, releasePoints: [] };
+    const result = { clipped: [], faceOverlap: [], duplicateFrames: [], weapons: 0, grips: 0, releasePoints: [] };
     const headline = document.createElement('h1'); headline.textContent = 'Wyrdholt · attack animation keys'; document.body.append(headline);
     for (const look of looks) {
       const a = heroAnimationAsset(asset(`characters/${look.classId}/attack`));
@@ -85,6 +88,43 @@ try {
         result.weapons++;
         const dressed = { ...look, slots: { ...look.slots, weapon: gearSkin(item, look.classId) } };
         const atlas = refinedAtlas(a, dressed), weapon = refinedAtlas(a, dressed, 'weapon');
+        if (look.classId !== 'monk') {
+          // Read back the actual painted pixels. An icon merely touching the
+          // body also overlaps this region, but cannot pass the finger test.
+          const bare = { ...look, slots: { weapon: dressed.slots.weapon } };
+          for (const pose of ['idle', 'attack']) {
+            const meta = pose === 'idle' ? idle : a;
+            const pixels = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
+            const held = pixels(refinedAtlas(meta, bare)), skin = pixels(refinedAtlas(meta, bare, 'body'));
+            const steel = pixels(refinedAtlas(meta, bare, 'weapon'));
+            const gloved = pixels(pose === 'attack' ? atlas : refinedAtlas(meta, dressed));
+            const glove = pixels(refinedAtlas(meta, dressed, 'gloves'));
+            for (const [key, f] of meta.frames.entries()) {
+              const grip = refinedBodySocket(bare, pose, key, look.classId === 'warrior' ? 'near' : 'far');
+              const cx = Math.round((f.x + meta.anchor.x + grip[0]) * 2), cy = Math.round((f.y + meta.anchor.y + grip[1]) * 2);
+              let fingers = 0, leather = 0;
+              for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
+                const at = y * meta.atlasWidth * 2 + x;
+                if (steel[at] && held[at] && held[at] === skin[at] && held[at] !== steel[at]) fingers++;
+                if (steel[at] && glove[at] && gloved[at] === glove[at] && gloved[at] !== steel[at]) leather++;
+              }
+              if (fingers < 2 || leather < 2) throw new Error(`${item.id}/${pose}/${key}: grip covers fingers (${fingers}) or glove (${leather})`);
+              result.grips++;
+              if (look.classId === 'warrior') {
+                // The open left hand hangs at the belt even through contact.
+                const free = refinedBodySocket(bare, pose, key, 'far');
+                if (free[0] < 7 || free[1] < -22) throw new Error(`Warrior swapped arms in ${pose}/${key}`);
+              } else if (pose === 'idle' && look.classId === 'ranger') {
+                // Keep the bow hand outside the original torso silhouette.
+                if (grip[0] < 16) throw new Error(`${item.id}: bow carried against the torso`);
+                for (let y = -41; y <= -20; y++) for (let x = -5; x <= 5; x++) {
+                  const at = 2 * (f.y + meta.anchor.y + y) * meta.atlasWidth * 2 + 2 * (f.x + meta.anchor.x + x);
+                  if (steel[at]) throw new Error(`${item.id}: idle bow crosses the center of the outfit`);
+                }
+              }
+            }
+          }
+        }
         for (const [index, f] of a.frames.entries()) {
           const width = a.width * 2, height = a.height * 2;
           const data = atlas.getContext('2d').getImageData(f.x * 2, 0, width, height).data;
@@ -119,7 +159,7 @@ try {
   await movie.goto(`http://127.0.0.1:${server.httpServer.address().port}/attack-review`);
   const playback = await movie.evaluate(async looks => {
     const { CombatRenderer } = await import('/src/render/CombatRenderer.ts');
-    const { loadRefinedHero } = await import('/src/art/refinedPixelArt.ts');
+    const { loadRefinedHero, refinedBodySocket } = await import('/src/art/refinedPixelArt.ts');
     await Promise.all(looks.map(l => loadRefinedHero(l.classId)));
     document.body.replaceChildren(); document.body.style.display = 'grid'; document.body.style.gridTemplateColumns = 'repeat(2, 1fr)';
     const results = [];
@@ -127,9 +167,13 @@ try {
       const host = document.createElement('div'); host.style.cssText = 'width:448px;height:320px;position:relative'; document.body.append(host);
       const renderer = await CombatRenderer.create(host); renderer.setHeroAppearance(look);
       renderer.renderPreview({ hero: look.classId, enemies: ['wolf'], pose: 'idle', effect: 'none', timeMs: 0 });
-      await new Promise(resolve => setTimeout(resolve, 200));
+      const deadline = performance.now() + 15000;
+      while ([...renderer.sprites.pending].some(id => !renderer.sprites.textures.get(id)?.asset)) {
+        if (performance.now() >= deadline) throw new Error('Combat textures did not load for ' + look.classId);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
       const seen = new Set();
-      for (let t = 0; t <= 1100; t += 10) {
+      for (let t = 0; t <= 1800; t += 10) {
         // A fresh preview samples impact once; step the same actor across its full clip instead.
         if (t === 0) renderer.renderPreview({ hero: look.classId, enemies: ['wolf'], pose: 'attack', effect: 'none', timeMs: 0 });
         renderer.animate(10000 + t);
@@ -140,7 +184,41 @@ try {
       const release = renderer.actors.get('hero').motion.windupMs;
       renderer.animate(10000); renderer.animate(10000 + release); renderer.animate(10000 + release + 40);
       renderer.app.renderer.render(renderer.app.stage);
-      results.push({ classId: look.classId, frames: [...seen], decodedBytes: renderer.sprites.decodedBytes });
+      const bladeOverlap = [];
+      if (look.classId === 'warrior') {
+        const frame = renderer.app.screen.clone();
+        frame.width = renderer.W; frame.height = renderer.H;
+        const capture = () => renderer.app.renderer.extract.pixels({ target: renderer.actorLayer,
+          frame, resolution: 2, clearColor: [0, 0, 0, 0] });
+        const colors = image => new Uint32Array(image.pixels.buffer, image.pixels.byteOffset, image.pixels.byteLength / 4);
+        const grip = refinedBodySocket(look, 'attack', 3, 'near');
+        for (const [count, target] of [[3, 0], [3, 1], [3, 2], [1, 0]]) {
+          renderer.renderPreview({ hero: 'warrior', enemies: Array(count).fill('wolf'), pose: 'attack', effect: 'none', timeMs: 0 });
+          const hero = renderer.actors.get('hero'), foes = [...renderer.actors.values()].filter(a => !a.isHero);
+          hero.targetId = foes[target].id;
+          renderer.animate(10000 + release);
+          renderer.animate(10000 + release + Math.ceil(hero.motion.attackTiming[1] * .75));
+          hero.charge.visible = false;
+          for (const foe of foes) foe.root.visible = false;
+          const front = capture();
+          for (const foe of foes) foe.root.visible = true;
+          hero.root.visible = false; const back = capture();
+          hero.root.visible = true; const both = capture();
+          const blade = colors(front), enemy = colors(back), battle = colors(both);
+          let overlap = 0;
+          for (let y = 0; y < front.height; y++) for (let x = Math.ceil((hero.root.x + grip[0] + 5) * 2); x < front.width; x++) {
+            const at = y * front.width + x;
+            if ((blade[at] >>> 24) !== 255 || (enemy[at] >>> 24) !== 255 || blade[at] === enemy[at]) continue;
+            if (battle[at] !== blade[at]) throw new Error(`Target ${target + 1}/${count} obscured the sword`);
+            overlap++;
+          }
+          if (overlap < 4) throw new Error(`Sword missed target ${target + 1}/${count}`);
+          bladeOverlap.push({ enemies: count, target, overlap });
+          hero.charge.visible = true;
+        }
+        renderer.app.renderer.render(renderer.app.stage);
+      }
+      results.push({ classId: look.classId, frames: [...seen], decodedBytes: renderer.sprites.decodedBytes, bladeOverlap });
       (window.attackRenderers ??= []).push(renderer);
     }
     return results;
@@ -155,7 +233,7 @@ try {
     const renderers = window.attackRenderers;
     const start = performance.now(); let cycle = -1;
     function tick(now) {
-      const elapsed = now - start, current = Math.floor(elapsed / 1400), local = elapsed % 1400;
+      const elapsed = now - start, current = Math.floor(elapsed / 2000), local = elapsed % 2000;
       if (current !== cycle) {
         cycle = current;
         for (const r of renderers) {
@@ -166,17 +244,17 @@ try {
       for (const r of renderers) {
         r.animate(10000 + local);
         const hero = r.actors.get('hero'), target = r.actors.get('preview-0');
-        if (['mage', 'ranger'].includes(hero.attackName) && !r.previewImpact && local >= hero.motion.windupMs + 240) {
+        if (['mage', 'ranger'].includes(hero.attackName) && !r.previewImpact && local >= hero.motion.windupMs + 320) {
           r.previewImpact = true; r.attackImpact(hero, target, 10000 + local, false, 'basic');
         }
         r.app.renderer.render(r.app.stage);
       }
-      if (elapsed < 4200) requestAnimationFrame(tick);
+      if (elapsed < 6000) requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   });
-  await movie.waitForTimeout(4300);
+  await movie.waitForTimeout(6100);
   const video = movie.video(); await movie.close(); await video.saveAs(resolve(out, 'attack-preview.webm'));
   writeFileSync(resolve(out, 'report.json'), JSON.stringify({ frames, playback }, null, 2));
-  console.log(`PASS: eight attack keys per class; ${frames.weapons} weapons checked for clipping; mage faces clear; real Pixi playback within budget.`);
+  console.log(`PASS: all eight keys, ${frames.weapons} weapons, ${frames.grips} bare/gloved grips, sword depth in single and three-enemy fights, and Pixi playback within budget.`);
 } finally { await browser?.close(); await server.close(); }

@@ -27,6 +27,9 @@ try {
     await page.waitForFunction(() => window.__emberRenderer?.heroAppearance);
     const granted = await page.evaluate(async baseIds => {
       const { session } = await import('/src/game/session.ts');
+      // Keep a Push result from covering the gear controls during the walkthrough.
+      const farm = session.dispatch({ type: 'startFarm', zoneId: 'greenfields' });
+      if (!farm.ok) throw new Error(farm.error);
       const result = session.dispatch({ type: 'devGrant', baseIds });
       if (!result.ok) throw new Error(result.error);
       const p = session.getSnapshot().profile;

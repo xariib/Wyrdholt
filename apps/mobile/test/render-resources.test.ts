@@ -110,7 +110,7 @@ describe("weapon-driven attack playback", () => {
     const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
       actors: new Map([["hero", src], ["enemy", target]]), cursor: 0,
       events: [{ type: "attack", t: 1000, src: "hero", tgt: "enemy" }],
-      prerolled: new Set(), launched: new Set(), artEffects: [], attackArt: vi.fn(), artBurst: vi.fn(),
+      prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(), artBurst: vi.fn(),
     });
     const lead = actorPack.monk!.animations.attack.ms[0]!;
     renderer.prerollAttacks(1000 - lead - 100, 500);
@@ -122,6 +122,28 @@ describe("weapon-driven attack playback", () => {
     expect(renderer.launched.size).toBe(0);
     renderer.contactArt(src, target, 700, true);
     expect(renderer.artBurst).not.toHaveBeenCalled();
+  });
+  it.each(["ranger", "mage"])("only releases a projectile from a visible %s gesture during haste", cls => {
+    const motion = new ProductionMotion(actorPack[cls]!, true);
+    const src = { id: "hero", spriteName: cls, attackName: cls, alive: true, motion, targetId: "", lungeAt: 0 };
+    const first = { id: "first", alive: true }, second = { id: "second", alive: true };
+    const events = [1000, 1280, 1560].map((t, i) => ({ t, type: "attack", src: "hero", tgt: i === 0 ? first.id : second.id }));
+    const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
+      actors: new Map<string, unknown>([[src.id, src], [first.id, first], [second.id, second]]), events, cursor: 0,
+      prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(),
+    });
+    for (let t = 0; t <= 1560; t += 10) {
+      renderer.prerollAttacks(t, 10000 + t);
+      for (const e of events.filter(e => e.t === t)) {
+        renderer.cursor++;
+        renderer.apply(e, 10000 + t, false);
+      }
+      motion.sample(10000 + t);
+    }
+    expect(renderer.cursor).toBe(events.length);
+    expect(motion.attackSerial).toBe(1);
+    expect(renderer.attackArt).toHaveBeenCalledOnce();
+    expect(src.targetId).toBe(first.id);
   });
 });
 

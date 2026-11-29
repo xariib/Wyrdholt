@@ -140,7 +140,8 @@ export function App() {
     <div className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
-        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => setTab("challenges")} retryZoneId={retry?.zoneId} nextAttempt={retry && !ui.runResult && !ui.offline && (
+        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => setTab("challenges")}
+          onRifts={() => { setChallengeSections(["rifts"]); setTab("challenges"); }} retryZoneId={retry?.zoneId} nextAttempt={retry && !ui.runResult && !ui.offline && (
           <section className="panel stack" aria-label="Next attempt">
             <div className="panel-title">Next attempt</div>
             <p className="small muted">Last Push: {session.content.zone(retry.zoneId).name} · stage {retry.stage}</p>
@@ -159,7 +160,11 @@ export function App() {
       )}
       {tab === "gear" && (
         <main className="screen gear-screen">
-          <GearScreen key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus} retryAction={ui.offline || runResult ? null : retryAction} />
+          <GearScreen key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus}
+            retryAction={ui.offline || runResult ? null : retryAction} onSparring={() => {
+              setChallengeSections(["sparring"]);
+              setTab("challenges");
+            }} />
         </main>
       )}
       {tab === "challenges" && (
@@ -208,6 +213,8 @@ export function App() {
             openGear(focus);
           }}
           onChallenges={() => {
+            const challenge = ui.offline?.summary.boss?.bossId;
+            if (challenge && session.content.hunts.get(challenge)?.rift) setChallengeSections(["rifts"]);
             session.dismissOffline();
             setTab("challenges");
           }}

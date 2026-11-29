@@ -8,11 +8,11 @@ const keys = (strike: boolean[], lean: number[], sink: number[], angle: number[]
 const body = [false, false, true, true, true, true, false, false];
 export const HERO_ATTACK_PADDING = { left: 12, right: 22 };
 export const HERO_ATTACK_KEYS: Record<HeroClass, readonly HeroAttackKey[]> = {
-  warrior: keys(body, [-1, -2, 2, 2.5, 2, 1, .5, 0], [1, 2, 1, 2, 2, 1, .5, 0], [-.4, -.65, 1.15, 1.4, 1.7, 1.8, .5, .12]),
+  warrior: keys(body, [-1, -.5, 2.5, 3, 2, 1, .5, 0], [1, 1.5, .5, 1.5, 2, 1.5, .5, 0], [-.65, .12, 1.08, 1.50, 1.96, 2.12, 1.62, 1.02]),
   monk: keys(body, [-1, -2, 2.5, 3, 2, 1, .5, 0], [1, 2, 0, .5, 1, 1, .5, 0], [0, 0, 0, 0, 0, 0, 0, 0]),
   // Positive rotation takes the staff crown toward the target, away from the face.
-  mage: keys(body, [-.5, -1, 1, 1.5, 1, .5, .25, 0], [.5, 1, 0, .5, .5, .5, .25, 0], [1.2, 1.25, .95, 1.05, 1.15, 1.05, 1.25, 1.2]),
-  ranger: keys([true, true, true, true, true, true, false, false], [-1, -1.5, .5, 1, .5, 0, -.25, 0], [1, 1.5, .5, .5, 1, 1, .5, 0], [-.08, -.1, .02, .08, .12, .06, .02, 0]),
+  mage: keys(body, [-.5, -1, 1, 1.5, 1, .5, .25, 0], [.5, 1, 0, .5, .5, .5, .25, 0], [.40, .56, .82, .98, 1.02, .84, .54, .36]),
+  ranger: keys([false, true, true, true, true, true, false, false], [-1, -1.5, .5, 1, .5, 0, -.25, 0], [1, 1.5, .5, .5, 1, 1, .5, 0], [.18, .12, .15, .23, .26, .24, .2, .16]),
 };
 
 export function heroAnimationAsset(a: ArtAsset): ArtAsset {

@@ -17,12 +17,13 @@ export interface ProductionFx {
 export const darkwoodMeta = meta;
 /** Give breathing and attacks weight without changing the authoritative combat clock. */
 export function pacedClip(clip: ProductionClip, pose: Pose): ProductionClip {
-  const scale = pose === "idle" ? 2.5 : pose === "attack" ? 2 : 1;
+  const scale = pose === "idle" ? 4 : pose === "attack" ? 3.2 : 1;
   const ms = clip.ms.map(t => Math.round(t * scale));
   return { ...clip, ms, frames: clip.frames.map((f, i) => ({ ...f, ms: ms[i]! })),
     ...(pose === "attack" ? {
-      // Keep a visible return even when a fast build compresses the clip.
-      min_ms: ms.map((_, i) => Math.max(60, clip.min_ms?.[i] ?? 60)),
+      // At high haste one complete gesture can accompany several logged hits.
+      min_cycle_ms: Math.min(1400, ms.reduce((sum, t) => sum + t, 0)),
+      min_ms: ms.map((t, i) => Math.min(t, Math.max(i === 1 ? 120 : 160, clip.min_ms?.[i] ?? 0))),
       crit_hold_ms: Math.round((clip.crit_hold_ms ?? clip.ms[2]!) * scale),
     } : {}),
   };

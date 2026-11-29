@@ -86,6 +86,8 @@ const BUILD_MATERIALS: Record<string, Palette> = {
     bulwark: ["#a18b63", "#504a43", "#dacbaa", "#819bb2"],
 };
 const HUNT_DESIGNS: Record<string, { shape: string; colors: Palette }> = {
+  hunt_rift_ironroot: { shape: "ironbark_mantle", colors: ["#56776f", "#293f43", "#a2c5a4", "#e1b878"] },
+  hunt_rift_glasswing: { shape: "moonlit_loop", colors: ["#8889bf", "#464463", "#e0d7ff", "#91dfe2"] },
   hunt_brambleback: { shape: "amber_ring", colors: ["#b2764d", "#583927", "#f1bd81", "#e7c395"] },
   hunt_gloamweaver: { shape: "windstep_boots", colors: ["#8176a8", "#39344e", "#c0b7da", "#a8e1cc"] },
   hunt_cindermaw: { shape: "hands_of_the_dawn", colors: ["#8c5444", "#482d32", "#d99065", "#f2c884"] },

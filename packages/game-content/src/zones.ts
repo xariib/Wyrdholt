@@ -128,7 +128,39 @@ const testGrounds: ZoneDef = {
   background: "greenfields",
 };
 
-export const ZONES: ZoneDef[] = [greenfields, darkwood, ashen, testGrounds];
+export const PREVIOUS_ASHEN = ashen;
+const pacedAshen: ZoneDef = {
+  ...ashen,
+  description: "Smouldering peaks where the ground is never cold. The Caldera Drake deals extra damage below character level 20.",
+  stageRewards: { ...ashen.stageRewards, masteryPerLevel10: 3 },
+  cache: { ...ashen.cache, mastery: 28 },
+  stages: ashen.stages.map(stage => ({
+    ...stage,
+    hpBudget: Math.round(stage.hpBudget * 1.5),
+    ...(stage.role === "boss" ? { underlevelDamageBpPerLevel: 11_500 } : {}),
+  })),
+};
+export const PRE_RIFT_ZONES: ZoneDef[] = [greenfields, darkwood, pacedAshen, testGrounds];
+
+function guardedZone(zone: ZoneDef, level: number, damageBpPerLevel: number, bossHpPercent: number, description: string): ZoneDef {
+  return { ...zone, description, stages: zone.stages.map(stage => {
+    if (stage.role === "boss") {
+      const { underlevelDamageBpPerLevel: _oldPressure, ...boss } = stage;
+      return { ...boss, hpBudget: Math.round(stage.hpBudget * bossHpPercent / 100), levelPressure: { level, damageBpPerLevel } };
+    }
+    if (zone.order > 1 && stage.index >= 4) {
+      return { ...stage, hpBudget: Math.round(stage.hpBudget * (stage.role === "elite" ? 1.25 : 1.12)) };
+    }
+    return stage;
+  }) };
+}
+
+export const ZONES: ZoneDef[] = [
+  guardedZone(greenfields, 9, 9_000, 120, "The Elder Root and its sproutlings hit harder below level 9. Bring healing for the last stand."),
+  guardedZone(darkwood, 18, 9_000, 130, "The Hollow Matron and her brood hit harder below level 18. Attacks that reach several enemies can thin the brood early."),
+  guardedZone(pacedAshen, 25, 13_000, 130, "The Caldera Drake hits harder below level 25. The climb tests recovery between packs before a long single-target fight."),
+  testGrounds,
+];
 
 // ---------------------------------------------------------------------------
 // Loot tables (rarity weights from PROGRESSION_BALANCE; drop chances are C1 pacing)

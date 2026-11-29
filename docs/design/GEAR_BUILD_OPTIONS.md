@@ -1,7 +1,7 @@
 # Gear build options
 
 Browser verified; balance and human playtesting remain open.
-Content version `emberbound-content/0.11.0-level-skills`.
+Introduced in `emberbound-content/0.11.0-level-skills`. The later `emberbound-content/0.13.0-build-progression` catalog staggers discovery of the Legendary armor and rings for all three styles. Gear shows the next slot and level. Players can try changes against a repeatable encounter in Sparring. [Current discovery levels and Sparring rules](GAMEPLAY_SYSTEMS.md#implemented--gear-and-loot)
 
 Every class has three additional gear choices in each of the six slots at Rare,
 Epic and Legendary. These 216 definitions supplement all existing gear. Players

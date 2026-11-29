@@ -1,4 +1,4 @@
-import { ASHEN_CROWN, ashenCrownAt, talentPoints, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
+import { ASHEN_CROWN, ashenCrownAt, chosenTalentPath, plannedTalentIds, talentPoints, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
 import { Bar } from "../components/Common";
@@ -64,7 +64,8 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
   const next = nextMilestone(content, classId, rank);
   const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
   const tree = content.talentTrees.get(classId);
-  const spent = profile.pending?.talents?.[classId] ?? profile.character.talents?.[classId] ?? [];
+  const spent = tree ? plannedTalentIds(profile, tree) : [];
+  const path = tree && chosenTalentPath(tree, spent);
   const available = talentPoints(profile.character.level, profile.character.huntTalentClasses?.includes(classId)) - spent.length;
   const [treeOpen, setTreeOpen] = useState(false);
   return (
@@ -93,6 +94,10 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
         </div>
       </div>
       {promotion && <div className="small gold">{promotion.name} promotion · +{pct(promotion.attackBp)} Attack</div>}
+      {tree && <div className="small class-skill-path">
+        {path ? <>Chosen path · <strong>{path.name}</strong></> : "No combat path chosen"}
+        {profile.pending?.talents?.[classId] && " · Next fight"}
+      </div>}
       <div className={role === "Alternate" && tree ? "class-actions" : ""}>
         {tree && <button className="btn block" aria-label={`${cls.name} skill tree`} onClick={() => setTreeOpen(true)}>Skill tree{available > 0 && ` · ${available} free`}</button>}
         {role === "Alternate" && (

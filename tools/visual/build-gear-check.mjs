@@ -65,7 +65,7 @@ try {
           await sheet.getByRole('searchbox').fill(style);
           await sheet.getByRole('combobox', { name: 'Rarity', exact: true }).selectOption('rare');
           await sheet.locator('.slot-inventory .list-item').filter({ hasText: item.name }).click();
-          await expect(sheet.locator('.comparison-stats')).toBeVisible();
+          await expect(sheet.getByRole('list', { name: 'Item stats' })).toBeVisible();
           await sheet.getByRole('button', { name: `Equip ${item.name}`, exact: true }).click();
           await expect(page.locator(`[data-slot="${item.slot}"]`)).toContainText(item.name);
         }

@@ -22,6 +22,7 @@ export interface OfflineSummary {
   xp: number;
   gold: number;
   mastery: number;
+  riftShards?: number;
   levelBefore: number;
   levelAfter: number;
   itemsFound: number;
@@ -122,6 +123,7 @@ export function simulateOffline(
   };
 
   const xpBefore = profile.character.xp;
+  const shardsBefore = profile.rift?.shards ?? 0;
   const goldBefore = profile.gold;
   const masteryBefore = sumValues(profile.character.masteryXp);
   const activeBoss = activeBossAttempt(profile);
@@ -154,6 +156,8 @@ export function simulateOffline(
   // Authoritative totals (include completion caches and first-clear gold).
   summary.xp = profile.character.xp - xpBefore;
   summary.gold = profile.gold - goldBefore;
+  const shardsEarned = (profile.rift?.shards ?? 0) - shardsBefore;
+  if (shardsEarned > 0) summary.riftShards = shardsEarned;
   summary.mastery = sumValues(profile.character.masteryXp) - masteryBefore;
   summary.levelAfter = profile.character.level;
   summary.itemsFound = found.length;

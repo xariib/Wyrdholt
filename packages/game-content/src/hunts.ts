@@ -43,3 +43,29 @@ export const HUNTS: HuntDef[] = [
       mechanics: [{ kind: "nth_attack_splash", id: "cinderclaw", every: 4, potencyBp: 5_000, damageType: "magic" }] },
   }),
 ];
+
+const riftBudgets = [
+  { level: 1, hpBudget: 350, dpsBudget100: 370 },
+  { level: 6, hpBudget: 1_150, dpsBudget100: 670 },
+  { level: 15, hpBudget: 4_900, dpsBudget100: 1_550 },
+  { level: 23, hpBudget: 15_000, dpsBudget100: 2_800 },
+  { level: 30, hpBudget: 34_000, dpsBudget100: 4_200 },
+];
+export const RIFT_HUNTS: HuntDef[] = [
+  { ...hunt({
+    id: "hunt_rift_ironroot", name: "Ironroot Sentinel", unlockZoneId: "greenfields", sprite: "warden",
+    attackRateMilli: 630, armor: 18, damageType: "physical", tiers: [riftBudgets[0]!],
+  }, { xp: 0, mastery: 0, gold: 0 }, {
+    name: "Ironroot Mantle", rarity: "epic", slot: "chest", icon: "chest", stats: { hp: 24, armor: 5 },
+    effect: { name: "Deep Roots", description: "Every fifth hit heals for 30% of attack. 2s cooldown.",
+      mechanics: [{ kind: "nth_hit_heal", id: "deep_roots", every: 5, potencyBp: 3_000, cooldownMs: 2_000 }] },
+  }), rift: { half: 0, shards: 3, scaling: riftBudgets } },
+  { ...hunt({
+    id: "hunt_rift_glasswing", name: "Glasswing Wisp", unlockZoneId: "greenfields", sprite: "wisp",
+    attackRateMilli: 1_550, armor: 3, damageType: "magic", tiers: [riftBudgets[0]!],
+  }, { xp: 0, mastery: 0, gold: 0 }, {
+    name: "Glasswing Loop", rarity: "epic", slot: "ring", icon: "ring", stats: { attack: 3, attackRateMilli: 65 },
+    effect: { name: "Glass Echo", description: "Hits have a 20% chance to echo for 40% of attack as magic damage.",
+      mechanics: [{ kind: "on_hit_echo", id: "glass_echo", chanceBp: 2_000, potencyBp: 4_000, damageType: "magic" }] },
+  }), rift: { half: 1, shards: 3, scaling: riftBudgets } },
+];

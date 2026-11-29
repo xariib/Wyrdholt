@@ -3,9 +3,8 @@ import { SLOT_ORDER } from "@emberbound/shared-types";
 import { previewBulkSalvage, previewSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { MenuPages, Sheet } from "../components/Common";
-import { ItemIcon } from "../components/icons";
-import { gearDifferences } from "../gearModel";
-import { number, rarityColor, SLOT_LABELS } from "../format";
+import { InspectableItem, ItemChanges } from "../components/ItemInspection";
+import { number, SLOT_LABELS } from "../format";
 import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts, type InventoryFilters, type InventoryGroup } from "../inventoryModel";
 import type { GearFocus } from "./Gear";
 import { CopyControls } from "./GearCopies";
@@ -130,7 +129,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
             return <section className="inventory-item stack" key={group.baseId} data-base-id={group.baseId}>
               <InventoryItem group={group} />
               <div className={copy ? "gear-copy-actions" : "stack"}>
-                {copy && <button className="btn gold" aria-label={`Compare ${group.item.name}`}
+                {copy && <button className="btn" aria-label={`Compare ${group.item.name}`}
                   onClick={() => setComparison({ slot, baseId: group.baseId, instanceId: copy.id })}>Compare</button>}
                 <button className="btn" aria-label={`Manage copies of ${group.item.name}`} onClick={() => setManageBase(group.baseId)}>Manage copies</button>
               </div>
@@ -145,18 +144,11 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
 }
 
 function InventoryItem({ group }: { group: InventoryGroup }) {
-  const content = session.content, item = group.item;
   const duplicates = group.copies.filter(copy => copy.equippedDuplicate).length;
   return <>
-    <div className="row">
-      <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="item-name">{item.name}</div>
-        <div className="rarity" style={{ color: rarityColor(content, item.rarity) }}>
-          {SLOT_LABELS[item.slot]} · {content.rarity(item.rarity).name}{item.classId ? ` · ${content.classDef(item.classId).name} only` : ""}
-        </div>
-      </div>
-    </div>
+    <InspectableItem item={group.item}>
+      <ItemChanges current={group.equippedItem} item={group.item} />
+    </InspectableItem>
     <div className="small muted">{number(group.ids.length)} / {number(group.totalCount)} copies · {number(group.eligibleCount)} salvage eligible</div>
     <div className="chips">
       {group.newCount > 0 && <span className="tag new">{number(group.newCount)} NEW matching</span>}
@@ -165,27 +157,5 @@ function InventoryItem({ group }: { group: InventoryGroup }) {
       {duplicates > 0 && <span className="tag" title="Same stats and effects as your equipped item">{number(duplicates)} {duplicates === 1 ? "duplicate" : "duplicates"} of equipped</span>}
       {group.queuedHere && <span className="tag queued">Queued</span>}
     </div>
-    <details className="menu-disclosure inventory-item-details">
-      <summary>{group.newCount > 0 ? "Stat changes & effects" : item.effect?.name ?? "Item details"}</summary>
-    {group.newCount > 0 ? <NewGearDifferences group={group} /> : (
-      <div className="small"><strong>{item.effect?.name ?? "No special effect"}</strong>{item.effect && <p className="muted">{item.effect.description}</p>}</div>
-    )}
-    </details>
   </>;
-}
-
-function NewGearDifferences({ group }: { group: InventoryGroup }) {
-  const { equippedItem, item } = group;
-  const { stats, gainedEffect, lostEffect } = gearDifferences(equippedItem, item);
-  return <section className="stack small" aria-label="Differences from equipped gear">
-    <span className="muted">Compared with {equippedItem?.name ?? "empty slot"}</span>
-    {stats.length > 0 && <div className="chips">
-      {stats.map(stat => <span key={stat.key} className={`tag ${stat.delta > 0 ? "delta-up" : "delta-down"}`}>{stat.label} {stat.value}</span>)}
-    </div>}
-    {gainedEffect && <div><strong>Gains {gainedEffect.name}</strong> · {gainedEffect.description}</div>}
-    {lostEffect && <div><strong>Loses {lostEffect.name}</strong></div>}
-    {!gainedEffect && !lostEffect && (stats.length === 0
-      ? <span className="muted">Same stats and effects</span>
-      : item.effect && <span className="muted">Same effect: {item.effect.name}</span>)}
-  </section>;
 }

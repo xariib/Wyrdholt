@@ -58,9 +58,9 @@ const FAST_FORWARD_MS = 450;
 /** Brief recoil, then clear defeated enemies before the next formation arrives. */
 const ENEMY_DEATH_MS = 360;
 /** Travel time of approved projectiles (arcane bolt, arrow, venom glob). Presentation only. */
-const PROJECTILE_MS = 240;
+const PROJECTILE_MS = 320;
 /** How far ahead the renderer looks for attacks to wind up. Longer than any approved lead. */
-const PREROLL_WINDOW_MS = 700;
+const PREROLL_WINDOW_MS = 1000;
 const PROJECTILE_ACTORS = new Set(["mage", "ranger", "spider"]);
 /** Class technique hits (colour hint only). */
 const CLASS_PROCS = new Set(["combo_strike", "flowing_combo", "retaliation", "relentless_finish", "split_arrow", "venom_burst", "piercing_strike"]);
@@ -171,8 +171,8 @@ export class CombatRenderer {
   private fightKey = "";
   private cursor = 0;
   private events: CombatEvent[] = [];
-  /** Indexes of attack events whose wind-up already started ahead of the event time. */
-  private prerolled = new Set<number>();
+  /** Whether each scheduled hit has its own gesture. Hasted hits may share one. */
+  private prerolled = new Map<number, boolean>();
   private launched = new Set<number>();
   private rebuilding = false;
   private lastPlayback = -1;
@@ -521,15 +521,17 @@ export class CombatRenderer {
       if (e.t - lead > t) continue;
       const target = this.actors.get(String(e.tgt));
       if (!target?.alive) continue;
-      if (!this.prerolled.has(j)) {
-        this.prerolled.add(j);
-        if (src.motion.scheduledAttack(now - (t - (e.t - lead)), interval)) {
+      let started = this.prerolled.get(j);
+      if (started === undefined) {
+        started = src.motion.scheduledAttack(now - (t - (e.t - lead)), interval);
+        this.prerolled.set(j, started);
+        if (started) {
           src.targetId = String(e.tgt);
           src.lungeAt = now;
         }
       }
       // Neutral projectile only. Contact/critical effects are emitted by the logged HIT.
-      if (PROJECTILE_ACTORS.has(src.attackName) && t >= e.t - PROJECTILE_MS && !this.launched.has(j)) {
+      if (started && PROJECTILE_ACTORS.has(src.attackName) && t >= e.t - PROJECTILE_MS && !this.launched.has(j)) {
         this.launched.add(j);
         const before = this.artEffects.length;
         this.attackArt(src, target, now - (t - (e.t - PROJECTILE_MS)), true);
@@ -564,10 +566,14 @@ export class CombatRenderer {
         const src = this.actors.get(String(e.src));
         const tgt = this.actors.get(String(e.tgt));
         if (!src || fastForward) break;
-        src.lungeAt = now;
-        src.targetId = String(e.tgt);
-        // Wind-up already started in prerollAttacks(); otherwise (direct/tooling calls) start now.
-        if (!this.prerolled.has(this.cursor - 1) || this.events[this.cursor - 1] !== e) src.motion?.attack(now, src.lastAttack > 0 ? now - src.lastAttack : 1000);
+        // A faster logged hit can land during recovery. Keep the visible swing
+        // on its original opponent, even when this hit has a different target.
+        if (!this.prerolled.has(this.cursor - 1) || this.events[this.cursor - 1] !== e) {
+          if (!src.motion || src.motion.scheduledAttack(now, src.lastAttack > 0 ? now - src.lastAttack : 1000)) {
+            src.lungeAt = now;
+            src.targetId = String(e.tgt);
+          }
+        }
         src.lastAttack = now;
         if (!src.motion && src.attackName === "mage" && tgt) this.projectile(src, tgt, now);
         break;
@@ -716,7 +722,9 @@ export class CombatRenderer {
       if (a.motion) {
         a.root.alpha = a.alive && a.spawnAt > 0 ? Math.max(0, Math.min(1, (now - a.spawnAt) / 250)) : 1;
         this.animateProduction(a, now);
-        a.root.zIndex = a.groundOffset;
+        // The swordsman's step crosses the enemy lane. Keep the blade, hand
+        // and its trail together in the foreground through the return.
+        a.root.zIndex = a.groundOffset + (a.isHero && a.attackName === "warrior" && a.motion.pose === "attack" ? 1 : 0);
         // Keep health/status labels steady while the character steps into an attack.
         a.hud.position.set(a.baseX, ground + a.groundOffset);
         a.body.tint = 0xffffff; a.aura.alpha = 0;

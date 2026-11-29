@@ -135,9 +135,10 @@ try {
             attachmentFrames++;
             const fw=a.width*R,fh=a.height*R;
             const visited = new Set(), alpha = (data, x, y) => data[((f.y*R + y) * gear.width + f.x*R + x) * 4 + 3];
-            const hands = cls === 'monk' ? ['near', 'far'] : [cls === 'ranger' ? 'far' : 'near'];
+            const left = cls === 'ranger' || cls === 'mage';
+            const hands = cls === 'monk' ? ['near', 'far'] : [left ? 'far' : 'near'];
             const mounts = { head: ['head'], chest: ['chest'], weapon: hands, gloves: ['near', 'far'],
-              ring: [cls === 'ranger' ? 'near' : 'far'], boots: [] };
+              ring: [left ? 'near' : 'far'], boots: [] };
             for (const socket of mounts[slot]) {
               const [sx, sy] = refinedBodySocket(look, pose, frameIndex, socket);
               const cx = Math.round((a.anchor.x + sx) * R), cy = Math.round((a.anchor.y + sy) * R);

@@ -15,6 +15,19 @@ export function huntResetAt(week: number): number {
   return (week + 1) * WEEK_MS - 3 * DAY_MS;
 }
 
+export function riftWindowAt(atMs: number): { index: number; half: 0 | 1; endsAtMs: number } {
+  const week = huntWeekAt(atMs);
+  const monday = huntResetAt(week);
+  const thursday = monday - 4 * DAY_MS;
+  const half = atMs < thursday ? 0 : 1;
+  return { index: week * 2 + half, half, endsAtMs: half === 0 ? thursday : monday };
+}
+
+export function riftUnlocked(profile: Profile): boolean {
+  const fields = profile.adventure.zones.greenfields;
+  return !!fields && (fields.cleared || fields.bestStage >= 6);
+}
+
 export function bossProgress(profile: Profile, bossId: string): BossProgress | undefined {
   return bossId === ASHEN_KING_ID ? profile.ashenKing : profile.longTerm?.ladders[bossId];
 }

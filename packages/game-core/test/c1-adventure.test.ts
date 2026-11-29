@@ -28,7 +28,7 @@ function patched(edit: (snap: ContentSnapshot) => void): ContentIndex {
 }
 
 const RARE_SET = ["bloodletter", "seers_circlet", "ironbark_mantle", "flowing_wraps", "huntsmans_stride", "ember_seal"];
-const EPIC_SET = ["stormcaller", "crown_of_thorns", "cinderweave", "venom_grips", "pilgrims_pace", "moonlit_loop"];
+const EPIC_SET = ["thunder_palm_wraps", "crown_of_thorns", "cinderweave", "venom_grips", "pilgrims_pace", "moonlit_loop"];
 
 /** A Monk at the given level and mastery wearing `gear`, with `cleared` zones cleared. */
 function hero(c: ContentIndex, seed: number, level: number, mastery: number, gear: string[], cleared: string[] = []): Profile {
@@ -239,7 +239,7 @@ describe("C1 completion caches", () => {
 
 describe("C1 zone chain", () => {
   it("Darkwood unlocks Ashen Mountains; the next zone always needs an explicit Push", () => {
-    const p = hero(content, 70, 16, 12, RARE_SET, ["greenfields"]);
+    const p = hero(content, 70, 19, 12, RARE_SET, ["greenfields"]);
     expect(applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 })).toEqual({
       ok: false,
       error: "Ashen Mountains is locked.",
@@ -253,7 +253,9 @@ describe("C1 zone chain", () => {
   });
 
   it("Ashen Mountains is the last zone: clearing it unlocks nothing and farms it", () => {
-    const p = hero(content, 71, 23, 16, EPIC_SET, ["greenfields", "darkwood"]);
+    const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood"]);
+    const skills = content.talentTrees.get("monk")!.branches[1]!.nodes.slice(0, 3).map(node => node.id);
+    expect(applyCommand(p, content, { type: "setTalents", classId: "monk", talentIds: skills }, { contentTimeMs: 0 }).ok).toBe(true);
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });
     const events = advanceUntil(content, p, (ev) => cleared(ev).length > 0);
     expect(cleared(events)[0]).toMatchObject({ zoneId: "ashen_mountains", firstClear: true, unlockedZoneIds: [] });
@@ -271,7 +273,7 @@ describe("C1 zone chain", () => {
 
 describe("C1 offline step-down", () => {
   it("a failed Push in Ashen farms the strongest cleared zone", () => {
-    const p = hero(content, 80, 16, 12, RARE_SET, ["greenfields", "darkwood"]);
+    const p = hero(content, 80, 19, 12, RARE_SET, ["greenfields", "darkwood"]);
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });
     p.adventure.run!.stageIndex = 9;
     p.adventure.run!.hp100 = 100;

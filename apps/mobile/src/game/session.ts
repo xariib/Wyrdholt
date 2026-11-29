@@ -600,7 +600,12 @@ export class GameSession {
       onSaved: (candidate) => {
         const result = bossProgress(candidate, bossId)?.lastResult;
         if (result) {
-          const text = result.outcome === "victory" ? `${bossName} tier ${result.tier} cleared!` : `${bossName} tier ${result.tier} attempt ended.`;
+          let text = result.outcome === "victory" ? `${bossName} tier ${result.tier} cleared!` : `${bossName} tier ${result.tier} attempt ended.`;
+          const rift = this.content.hunts.get(bossId)?.rift;
+          if (rift && result.huntRewardId !== undefined) {
+            const drop = findInstance(candidate, result.huntRewardId);
+            text = `+${rift.shards} Rift Shards · ${drop ? this.content.item(drop.baseId).name : bossName}`;
+          }
           this.bump({ toast: this.makeToast(text, result.outcome === "victory" ? "success" : "info") });
         }
         if (events.length > 0) this.handleEvents(events);
@@ -757,6 +762,13 @@ export class GameSession {
     });
   }
 
+  attuneRiftArt(artId: string, rank: number): Promise<CommandResult> {
+    return this.saveProfileAction({
+      name: "Rift Art", busy: "Saving Rift Art…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type: "attuneRiftArt", artId, rank }, { contentTimeMs: Date.now() }),
+    });
+  }
+
   private saveItemCommand(command: Extract<Command, { type: "forge" | "setItemLock" | "salvage" | "bulkSalvage" }>): Promise<CommandResult> {
     const forging = command.type === "forge";
     const salvaging = command.type === "salvage" || command.type === "bulkSalvage";
@@ -825,6 +837,7 @@ export class GameSession {
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
+    if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };
     if (!this.canPlay() || this.catchingUp) return { ok: false, error: "Save access or settlement is paused; no command was applied." };
     const profile = this.profile;
     if (!profile) return { ok: false, error: "No character." };

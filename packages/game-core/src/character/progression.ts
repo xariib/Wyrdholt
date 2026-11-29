@@ -1,4 +1,4 @@
-import type { MechanicDef, TechniqueDef } from "@emberbound/shared-types";
+import type { MechanicDef, TechniqueDef, TechniqueStatBonus } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 
 /** Highest level/rank whose cumulative requirement is <= xp. totals[0] must be 0. */
@@ -84,4 +84,15 @@ export function resolveClassMechanics(content: ContentIndex, classId: string, ra
     }
   }
   return mechanics;
+}
+
+/** Apply a trained stat to the resolved technique, including any Mastery improvements. */
+export function applyTechniqueBonus(mechanics: MechanicDef[], bonus: TechniqueStatBonus): void {
+  const target: ({ id: string } & Partial<Record<TechniqueStatBonus["field"], number>>) | undefined =
+    mechanics.find(mechanic => mechanic.id === bonus.mechanicId);
+  const value = target?.[bonus.field];
+  if (!target || value === undefined || !Number.isSafeInteger(bonus.amount)) {
+    throw new Error(`Invalid stat upgrade for ${bonus.mechanicId}.${bonus.field}`);
+  }
+  target[bonus.field] = value + bonus.amount;
 }

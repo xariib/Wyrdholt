@@ -89,6 +89,7 @@ describe("same-tier build choices", () => {
     for (const [rarity, level] of [["rare", 5], ["epic", 9], ["legendary", 13]] as const) {
       const testContent = new ContentIndex({ ...CONTENT, lootTables: [...CONTENT.lootTables, { id: "builds", dropChanceBp: 10_000, weights: { [rarity]: 1 }, maxRarity: rarity }] });
       const profile = newProfile(42, classId, classId === "mage" ? "monk" : "mage");
+      setLevel(profile, 30);
       const seen = new Set<string>();
       const fallback = rollLoot(profile, testContent, "builds", level - 1, 42, { source: "test" });
       if (fallback) expect(testContent.rarity(testContent.item(fallback.baseId).rarity).order).toBeLessThan(testContent.rarity(rarity).order);

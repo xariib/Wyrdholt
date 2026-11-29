@@ -2,14 +2,15 @@ import { CopyControls } from "./GearCopies";
 import { InventorySheet, type InventorySelection } from "./Inventory";
 import { ForgeSheet } from "./Forge";
 import { SalvageConfirmation, BulkSalvageConfirmation } from "./Salvage";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
 import { applyPendingBuild, canUseItem, cloneProfile, findInstance, isFightActive, isItemLocked, previewSalvage, previewBulkSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { MenuPages, Sheet } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
 import { ItemIcon, SpriteImage } from "../components/icons";
-import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, statRows, type GearFilters, type ItemGroup } from "../gearModel";
+import { ItemCard, ItemChanges, ItemPreviewButton } from "../components/ItemInspection";
+import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
 import { SLOT_LABELS, number, pct, rarityColor, rate } from "../format";
 
 export interface GearFocus {
@@ -18,8 +19,8 @@ export interface GearFocus {
   instanceId?: number;
 }
 
-export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
-  profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
+export function GearScreen({ profile, focus, onFocusHandled, retryAction, onSparring }: {
+  profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode; onSparring: () => void;
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
@@ -33,6 +34,8 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const summary = summaryOpen ? buildSummary(profile, content) : null;
   const inventoryCount = number(classInventory(profile, content).length);
   const equippedCount = slots.filter(slot => slot.equipped).length;
+  const nextDiscovery = content.snapshot.items.filter(item => item.classId === profile.character.activeClassId
+    && (item.minFindLevel ?? 0) > profile.character.level).sort((a, b) => a.minFindLevel! - b.minFindLevel!)[0];
   const hasQueuedChanges = !!profile.pending?.activeClassId || Object.keys(profile.pending?.equipment ?? {}).length > 0
     || Object.keys(profile.pending?.talents ?? {}).length > 0;
 
@@ -71,11 +74,13 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
           <span className="small muted">Tap a slot to compare</span>
         </div>
+        <button className="btn block" onClick={onSparring}>Try this build in Sparring</button>
+        {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery && <p className="small muted">Next Legendary styles · {SLOT_LABELS[nextDiscovery.slot]} at level {nextDiscovery.minFindLevel}</p>}
         <div className="loadout compact-loadout">
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
             return (
-              <button
+              <ItemPreviewButton item={item}
                 key={v.slot}
                 data-slot={v.slot}
                 className="slot-card"
@@ -91,12 +96,12 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                 <span style={{ minWidth: 0 }}>
                   <div className="slot-label">{SLOT_LABELS[v.slot]}</div>
                   <div className="item-name">{item?.name ?? "Empty"}</div>
-                  {item?.effect && <div className="slot-effect" title={item.effect.name}>{item.effect.name}</div>}
+                  {item?.effect && <div className="slot-effect">{item.effect.name}</div>}
                   {v.queued && <div className="queued-slot" title={v.queued.item.name}>Change queued</div>}
                   {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
                 </span>
                 {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
-              </button>
+              </ItemPreviewButton>
             );
           })}
         </div>
@@ -263,10 +268,9 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       ) : (
         <div className="stack">
           <div className="small muted">Equipped: {equipped?.item.name ?? "Nothing"}. Tap an alternative to compare.</div>
-          {candidate?.equippedHere && candidate.item.effect && (
-            <section className="stack" aria-label="Equipped item effect">
-              <strong>{candidate.item.effect.name}</strong>
-              <p className="small muted">{candidate.item.effect.description}</p>
+          {candidate?.equippedHere && (
+            <section aria-label="Equipped item">
+              <ItemCard item={candidate.item} />
             </section>
           )}
         </div>
@@ -328,7 +332,7 @@ function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; gr
   const content = session.content;
   const color = rarityColor(content, group.item.rarity);
   return (
-    <button className={`list-item ${selected ? "selected" : ""} ${group.equippedHere ? "equipped" : ""}`} onClick={onSelect}>
+    <ItemPreviewButton item={group.item} className={`list-item ${selected ? "selected" : ""} ${group.equippedHere ? "equipped" : ""}`} onClick={onSelect}>
       <ItemIcon item={group.item} icon={group.item.icon} rarityColor={color} size={40} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <div className="item-name">
@@ -345,13 +349,12 @@ function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; gr
       {group.queuedHere && <span className="tag queued">Queued</span>}
       {group.ids.some(id => isItemLocked(profile, id)) && <span className="tag locked">{group.ids.filter(id => isItemLocked(profile, id)).length} locked</span>}
       {group.newCount > 0 && <span className="tag new">NEW</span>}
-    </button>
+    </ItemPreviewButton>
   );
 }
 
 
 function Compare({ profile, slot, current, candidate, onDone }: { profile: Profile; slot: SlotId; current: ItemDef | null; candidate: ItemGroup; onDone: () => void }) {
-  const rows = useMemo(() => statRows(current, candidate.item, { pct, rate }), [current, candidate]);
   const inFight = isFightActive(profile);
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const canEquip = canUseItem(candidate.item, classId);
@@ -364,16 +367,13 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   const preview = canEquip ? { ...previewProfile.equipment, [slot]: pickInstance(profile, candidate, slot) } : undefined;
   return (
     <div className="stack">
-      <div className="compare item-compare-head">
-        <ItemColumn title="CURRENT" item={current}>
-          {preview && <SpriteImage name={hero} profile={profile} className="compare-portrait" />}
-        </ItemColumn>
-        <ItemColumn title="NEW" item={candidate.item}>
-          {preview && <SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" />}
-        </ItemColumn>
-      </div>
-      <div className="comparison-stats">{rows.map(r=><div className="comparison-stat" key={r.key}><div className="small muted">{r.label}</div><div className="comparison-values"><span>{r.current ? r.format(r.current) : "—"}</span><span className={r.candidate>r.current?"delta-up":r.candidate<r.current?"delta-down":""}>{r.candidate ? r.format(r.candidate) : "—"} {r.candidate>r.current?"▲":r.candidate<r.current?"▼":""}</span></div></div>)}</div>
-      <div className="compare comparison-effects"><div><div className="slot-label">CURRENT EFFECT</div><strong>{current?.effect?.name ?? "None"}</strong><p>{current?.effect?.description}</p></div><div><div className="slot-label">NEW EFFECT</div><strong>{candidate.item.effect?.name ?? "None"}</strong><p>{candidate.item.effect?.description}</p></div></div>
+      <ItemCard item={candidate.item} />
+      <ItemChanges current={current} item={candidate.item} />
+      {current && <details className="menu-disclosure"><summary>Equipped item details</summary><ItemCard item={current} /></details>}
+      {preview && <div className="compare outfit-preview">
+        <figure><SpriteImage name={hero} profile={profile} className="compare-portrait" /><figcaption>Current outfit</figcaption></figure>
+        <figure><SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" /><figcaption>With this item</figcaption></figure>
+      </div>}
       <button
         className="btn gold block equip-cta"
         disabled={candidate.queuedHere || !canEquip}
@@ -384,21 +384,7 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
       >
         {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : candidate.item.classVariants ? "Adapts after this fight" : `Requires ${session.content.classDef(candidate.item.classId!).name}`}
       </button>
-      {inFight && <div className="small faint">A fight is in progress: the change applies when it ends.</div>}
+      {inFight && <div className="small faint">Equipment changes take effect after this fight.</div>}
     </div>
   );
-}
-
-function ItemColumn({ title, item, children }: { title: string; item: ItemDef | null; children?: ReactNode }) {
-  const content = session.content;
-  const color = item ? rarityColor(content,item.rarity) : "var(--text-faint)";
-  return <div className="compare-col">
-    <div className="slot-label">{title}</div>
-    <div className="compare-art">
-      {children}
-      {item && <ItemIcon item={item} icon={item.icon} rarityColor={color} size={32} />}
-    </div>
-    <div className="item-name">{item?.name ?? "Nothing"}</div>
-    <div className="rarity" style={{ color }}>{item ? content.rarity(item.rarity).name : "Empty slot"}</div>
-  </div>;
 }

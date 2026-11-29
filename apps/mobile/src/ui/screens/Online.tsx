@@ -2,6 +2,7 @@ import { canUseItem, masteryRank, type Profile } from "@emberbound/game-core";
 import type { ItemInstance } from "@emberbound/shared-types";
 import { useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
+import { ItemCard } from "../components/ItemInspection";
 import { number, pct } from "../format";
 
 interface OnlineProfile extends Pick<Profile, "character" | "gold" | "adventure" | "equipment"> {
@@ -240,7 +241,7 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
       <label>Owned copy<select value={copy} onChange={e => setCopy(Number(e.target.value))}>
         <option value={0}>Select gear</option>{available.map(item => <option key={item.id} value={item.id}>{content.item(item.baseId).name} #{item.id}{item.id === equipped ? " · Equipped" : ""}</option>)}
       </select></label>
-      {selectedItem && <p className="small muted">{selectedItem.rarity}{selectedItem.classId ? ` · ${content.classDef(selectedItem.classId).name} only` : ""} · {Object.entries(selectedItem.stats).map(([stat, value]) => `${stat} +${value}`).join(" · ")}</p>}
+      {selectedItem && <ItemCard item={selectedItem} />}
       <button className="btn block" disabled={busy || !canEquip || copy === equipped} onClick={() => void command({ type: "equip", slot, instanceId: copy })}>Equip selected copy</button>
     </section>
     <section className="panel stack" aria-label="Online boss challenges">

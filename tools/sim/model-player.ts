@@ -50,11 +50,12 @@ export const SCHEDULES: Record<string, { atHour: number; minutes: number }[]> = 
   once: [{ atHour: 19, minutes: 20 }],
 };
 
-export function schedule(days: number, pattern = "model"): Session[] {
-  const daily = SCHEDULES[pattern];
+export function schedule(days: number, pattern = "model", startUtcMs = 0): Session[] {
+  const daily = SCHEDULES[pattern === "twoweekly" ? "once" : pattern];
   if (!daily) throw new Error(`unknown schedule ${pattern}`);
   const out: Session[] = [{ startMs: INSTALL_AT, lengthMs: 30 * MIN }];
   for (let d = 1; d <= days; d += 1) {
+    if (pattern === "twoweekly" && ![1, 4].includes(new Date(startUtcMs + d * DAY).getUTCDay())) continue;
     for (const s of daily) out.push({ startMs: d * DAY + s.atHour * HOUR, lengthMs: s.minutes * MIN });
   }
   return out;
@@ -248,7 +249,7 @@ export function runModelPlayer(
       });
     } else if (e.type === "zoneCleared") {
       const cache = content.zone(e.zoneId).cache;
-      earnedXp += cache.xp;
+      earnedXp += e.cacheXp ?? cache.xp;
       earnedMastery += cache.mastery;
     }
     if (e.type === "zoneCleared" && e.firstClear) {

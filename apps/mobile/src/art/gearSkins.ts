@@ -1,5 +1,5 @@
 import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
-import type { ItemDef, SlotId } from "@emberbound/shared-types";
+import type { ItemDef, ItemInstance, SlotId } from "@emberbound/shared-types";
 import { namedGearDesign, type GearDesign } from "./gearDesigns";
 
 /** Cosmetic data only: never stored in a save or used by the simulation. */
@@ -54,13 +54,13 @@ export function starterAppearance(classId: HeroClass, content: ContentIndex): He
 
 /** Resolve equipped copies only. Inventory, queued equips, and the strongest owned item do not dress the hero. */
 export function equippedAppearance(profile: Profile, content: ContentIndex,
-  equipment = profile.equipment, classId = profile.character.activeClassId): HeroAppearance {
+  equipment = profile.equipment, classId = profile.character.activeClassId, snapshotItems?: readonly ItemInstance[]): HeroAppearance {
   const hero = isHeroClass(classId) ? classId : "monk";
   const slots: HeroAppearance["slots"] = {};
   for (const slot of GEAR_SLOTS) {
     const id = equipment[slot];
     if (id === undefined) continue;
-    const instance = findInstance(profile, id);
+    const instance = snapshotItems ? snapshotItems.find(copy => copy.id === id) : findInstance(profile, id);
     const item = instance && content.items.get(instance.baseId);
     if (!item || item.slot !== slot || !canUseItem(item, classId)) continue;
     slots[slot] = gearSkin(item, hero);

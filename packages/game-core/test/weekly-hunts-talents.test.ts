@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
   startRun, prepareFight, buildEncounter, combineRuleEffects, NULL_SINK, simulateFight, activeBossAttempt, applyCommand, bossProgress, cloneProfile, createInstance, currentBuild, fuse, huntResetAt, huntWeekAt,
-  talentPoints, upgradeClassGearIfSafe, parseSave, prepareBossFight, replayFight, resolveHeroStats, rollLoot, serializeSave, simulateOffline,
+  chosenTalentPath, plannedTalentIds, talentPoints, upgradeClassGearIfSafe, parseSave, prepareBossFight, replayFight, resolveHeroStats, rollLoot, serializeSave, simulateOffline,
 } from "@emberbound/game-core";
 import { content, newProfile, run, setLevel, setMastery } from "./helpers";
 
@@ -127,6 +127,7 @@ describe("class skill trees", () => {
     const enemies = buildEncounter(content, "greenfields", 4, effects).enemies;
     const pack = [0, 1, 2].map(i => ({ ...enemies[0]!, id: `target_${i}`, maxHp100: 1_000_000, hitDamage100: 150 }));
     for (const { nodes } of content.talentTrees.get(classId)!.branches) {
+      expect(run(p, { type: "setTalents", classId, talentIds: [] }).ok).toBe(true);
       expect(run(p, { type: "setTalents", classId, talentIds: nodes.map(node => node.id) }).ok).toBe(true);
       const hero = resolveHeroStats(content, currentBuild(p), new Map());
       const { counters } = simulateFight({ seed: 137, startHp100: Math.floor(hero.maxHp100 / 2), hero, effects,
@@ -137,6 +138,63 @@ describe("class skill trees", () => {
         else if (mechanic.kind !== "armor_pierce") expect(counters.procs[mechanic.id], mechanic.id).toBeGreaterThan(0);
       }
     }
+  });
+
+  it.each(["warrior", "monk", "mage", "ranger"])("locks the chosen %s path until a full reset and trains independent stats", classId => {
+    let p = newProfile(41, classId, classId === "mage" ? "monk" : "mage");
+    const tree = content.talentTrees.get(classId)!;
+    const [first, second] = tree.branches.map(path => path.nodes[0]!.id) as [string, string];
+    const [health1, health2] = tree.statTracks![0]!.ranks.map(rank => rank.id) as [string, string, string];
+    const spend = (...talentIds: string[]) => run(p, { type: "setTalents", classId, talentIds });
+    setLevel(p, 8);
+    expect(spend(health2).ok).toBe(false);
+    expect(spend(health1).ok).toBe(true);
+    expect(chosenTalentPath(tree, plannedTalentIds(p, tree))).toBeUndefined();
+    expect(spend(first, second, health1).ok).toBe(false);
+    expect(spend(second, health1, health2).ok).toBe(true);
+    p = reload(p);
+    const before = cloneProfile(p);
+    expect(spend(first, health1).ok).toBe(false);
+    expect(spend(health1, health2).ok).toBe(false);
+    expect(spend(first, second).ok).toBe(false);
+    expect(spend(second, `${p.character.alternateClassId}_stat_health_1`).ok).toBe(false);
+    expect(spend(second, health1, health2, tree.statTracks![0]!.ranks[2]!.id).ok).toBe(false);
+    expect(p).toEqual(before);
+    expect(chosenTalentPath(tree, plannedTalentIds(p, tree))).toBe(tree.branches[1]);
+    expect(spend().ok).toBe(true);
+    expect(plannedTalentIds(reload(p), tree)).toEqual([]);
+    expect(spend(first).ok).toBe(true);
+  });
+
+  it.each(["warrior", "monk", "mage", "ranger"])("applies all shared and exclusive %s ranks to its own combat build", classId => {
+    const p = newProfile(42, classId, classId === "mage" ? "monk" : "mage");
+    setLevel(p, 30);
+    setMastery(p, classId, 20);
+    const base = resolveHeroStats(content, currentBuild(p), new Map());
+    const alternate = p.character.alternateClassId;
+    const tracks = content.talentTrees.get(classId)!.statTracks!;
+    expect(tracks.map(track => track.group)).toEqual(["basic", "basic", "basic", "class", "class"]);
+    for (const track of tracks) {
+      const ids = track.ranks.map(node => node.id);
+      expect(run(p, { type: "setTalents", classId, talentIds: ids }).ok).toBe(true);
+      const trained = resolveHeroStats(content, currentBuild(reload(p)), new Map());
+      const { stats, techniqueBonus } = track.ranks[0]!;
+      if (stats) {
+        expect(trained.maxHp100 - base.maxHp100).toBe((stats.hp ?? 0) * 300);
+        expect(trained.attack100 - base.attack100).toBe((stats.attack ?? 0) * 300);
+        expect(trained.armor - base.armor).toBe((stats.armor ?? 0) * 3);
+      } else {
+        const { mechanicId, field, amount } = techniqueBonus!;
+        const original = base.mechanics.find(m => m.id === mechanicId) as Partial<Record<typeof field, number>>;
+        expect(trained.mechanics.find(m => m.id === mechanicId)).toMatchObject({ [field]: original[field]! + 3 * amount });
+      }
+      expect(run(p, { type: "setTalents", classId: alternate, talentIds: ids }).ok).toBe(false);
+    }
+    const trainedIds = currentBuild(p).talentIds;
+    expect(run(p, { type: "setActiveClass", classId: alternate }).ok).toBe(true);
+    expect(currentBuild(p).talentIds).toBeUndefined();
+    expect(run(p, { type: "setActiveClass", classId }).ok).toBe(true);
+    expect(currentBuild(reload(p)).talentIds).toEqual(trainedIds);
   });
 
   it("awards level points to both classes and keeps their choices separate across switches", () => {
@@ -207,16 +265,71 @@ describe("class skill trees", () => {
     profile.adventure.zones.greenfields!.cleared = true;
     setLevel(profile, 25);
     setMastery(profile, "warrior", 9);
+    const spend = (p: typeof profile, ...talentIds: string[]) => run(p, { type: "setTalents", classId: "warrior", talentIds });
+    expect(spend(profile, "warrior_notch").ok).toBe(true);
     expect(start(profile, monday).ok).toBe(true);
-    const id = content.talentTrees.get("warrior")!.branches[1]!.nodes[0]!.id;
-    expect(run(profile, { type: "setTalents", classId: "warrior", talentIds: [id] })).toEqual({ ok: true, queued: true });
+    expect(spend(profile, "warrior_riposte").ok).toBe(false);
+    expect(spend(profile)).toEqual({ ok: true, queued: true });
     const saved = reload(profile);
+    const ids = ["warrior_riposte", "warrior_stat_health_1"];
+    expect(spend(saved, ...ids)).toEqual({ ok: true, queued: true });
+    expect(run(saved, { type: "cancelPending" }).ok).toBe(true);
+    expect(spend(saved, "warrior_notch").ok).toBe(false);
     const attempt = activeBossAttempt(saved)!;
-    expect(attempt.record.build.talentIds).toBeUndefined();
-    expect(currentBuild(saved).talentIds).toBeUndefined();
+    expect(attempt.record.build.talentIds).toEqual(["warrior_notch"]);
+    expect(currentBuild(saved).talentIds).toEqual(["warrior_notch"]);
     const fight = prepareBossFight(content, attempt, false)!;
     applyCommand(saved, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: monday });
-    expect(currentBuild(reload(saved)).talentIds).toEqual([id]);
+    expect(currentBuild(reload(saved)).talentIds).toEqual(ids);
+  });
+
+  it.each(["emberbound-content/0.11.0-level-skills", "emberbound-content/0.14.0-rift-hunts"])(
+    "settles a mixed-path %s fight intact, refunds its points and preserves the other class", version => {
+      const prior = content.forFightVersion(version);
+      if (version.includes("0.14.")) expect(prior.hash).toBe("07744208af8d50ef79b9ae435ee853233feedea56d33a52fe44838f552a822dd");
+      const p = newProfile(41, "warrior", "mage");
+      p.contentVersion = version;
+      setLevel(p, 23);
+      p.schema = 7;
+      p.character.huntTalentClasses = ["warrior"];
+      const mixed = ["warrior_notch", "warrior_riposte"];
+      p.character.talents = { warrior: mixed, mage: ["mage_mirror_veil"] };
+      const state = startRun(p, prior, "greenfields", "trail", 0);
+      const options = { contentTimeMs: 0, recordEvents: true };
+      const fight = prepareFight(p, prior, state, options);
+      expect(fight.hero.mechanics.map(m => m.id)).toEqual(expect.arrayContaining(["talent_notch", "talent_riposte"]));
+      applyCommand(p, prior, { type: "advance", ms: 1 }, options);
+      const saved = reload(p);
+      upgradeClassGearIfSafe(saved, content);
+      expect(replayFight(content, fight.record).events).toEqual(fight.events);
+      expect(prepareFight(saved, content, saved.adventure.run!, options).record).toEqual(fight.record);
+      const tree = content.talentTrees.get("warrior")!;
+      expect(plannedTalentIds(saved, tree)).toEqual([]);
+      const respec = cloneProfile(saved);
+      expect(run(respec, { type: "setTalents", classId: "warrior", talentIds: ["warrior_riposte", "warrior_stat_health_1"] }))
+        .toEqual({ ok: true, queued: true });
+      simulateOffline(respec, content, fight.summary.durationMs - 1, 0);
+      expect(currentBuild(reload(respec)).talentIds).toEqual(["warrior_riposte", "warrior_stat_health_1"]);
+      simulateOffline(saved, content, fight.summary.durationMs - 1, 0);
+      expect(saved.contentVersion).toBe(content.snapshot.contentVersion);
+      expect(saved.character.talents).toEqual({ mage: ["mage_mirror_veil"] });
+      expect(saved.character.huntTalentClasses).toEqual(["warrior"]);
+      const next = prepareFight(saved, content, saved.adventure.run!, options);
+      expect(() => replayFight(content, { ...next.record, build: { ...next.record.build, talentIds: mixed } })).toThrow("Invalid talent selection");
+    });
+
+  it("honors the refund of an old queued mixed tree over a previously active single path", () => {
+    const p = newProfile(43, "warrior", "mage");
+    const prior = content.forFightVersion("emberbound-content/0.14.0-rift-hunts");
+    p.contentVersion = prior.snapshot.contentVersion;
+    p.schema = 7;
+    setLevel(p, 8);
+    p.character.talents = { warrior: ["warrior_riposte"] };
+    const runState = startRun(p, prior, "greenfields", "trail", 0);
+    const fight = prepareFight(p, prior, runState, { contentTimeMs: 0, recordEvents: false });
+    p.pending = { talents: { warrior: ["warrior_notch", "warrior_riposte"] } };
+    simulateOffline(p, content, fight.summary.durationMs, 0);
+    expect(currentBuild(reload(p)).talentIds).toBeUndefined();
   });
 
   it("earns one permanent skill point per class and pins it in the next fight", () => {
@@ -224,7 +337,11 @@ describe("class skill trees", () => {
     profile.adventure.zones.greenfields!.cleared = true;
     setLevel(profile, 30);
     setMastery(profile, "warrior", 12);
-    const ids = content.talentTrees.get("warrior")!.branches.flatMap(branch => branch.nodes.map(node => node.id)).slice(0, 7);
+    function fullBuild(classId: string) {
+      const tree = content.talentTrees.get(classId)!;
+      return [...tree.branches[0]!.nodes, ...tree.statTracks![0]!.ranks].map(node => node.id);
+    }
+    const ids = fullBuild("warrior");
     const spend = (p: typeof profile) => run(p, { type: "setTalents", classId: "warrior", talentIds: ids });
     function win(p: typeof profile, at: number) {
       const attempt = activeBossAttempt(p)!;
@@ -248,7 +365,7 @@ describe("class skill trees", () => {
     win(second, monday);
     expect(second.character.huntTalentClasses).toEqual(["warrior"]);
     setMastery(second, "mage", 12);
-    const mageIds = content.talentTrees.get("mage")!.branches.flatMap(branch => branch.nodes.map(node => node.id)).slice(0, 7);
+    const mageIds = fullBuild("mage");
     expect(run(second, { type: "setTalents", classId: "mage", talentIds: mageIds }).ok).toBe(false);
   });
 });

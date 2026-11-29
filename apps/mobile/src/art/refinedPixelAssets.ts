@@ -1,6 +1,7 @@
 import type { HeroClass } from "./gearSkins";
 import { Pixels } from "./pixels";
-import { REFINED_CLASSES, REFINED_LINEUP, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
+import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
+import { namedGearDesign } from "./gearDesigns";
 export interface PixelRaster {
     canvas: HTMLCanvasElement;
     rgba: Uint8ClampedArray;
@@ -23,8 +24,26 @@ export function pixelsOf(canvas: HTMLCanvasElement): PixelRaster {
     return { canvas, width: canvas.width, height: canvas.height,
         rgba: canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data };
 }
+function riftIllustration(source: PixelRaster, palette: string[]): PixelRaster {
+    const frame = raster(source.width, source.height);
+    const ctx = frame.canvas.getContext("2d")!;
+    const pixels = ctx.createImageData(frame.width, frame.height);
+    const colors = palette.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+    for (let i = 0; i < source.rgba.length; i += 4) {
+        const light = (source.rgba[i]! * 3 + source.rgba[i + 1]! * 6 + source.rgba[i + 2]!) / 10;
+        const value = light / 255 * (colors.length - 1);
+        const lo = Math.floor(value), mix = value - lo;
+        for (let channel = 0; channel < 3; channel++) {
+            const a = colors[lo]![channel]!, b = colors[Math.min(lo + 1, colors.length - 1)]![channel]!;
+            pixels.data[i + channel] = Math.round(a + (b - a) * mix);
+        }
+        pixels.data[i + 3] = source.rgba[i + 3]!;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return { ...frame, rgba: pixels.data };
+}
 function mountWeaponDetails(family: string, cut: PixelRaster): PixelRaster {
-    if (family !== "stormcaller" && family !== "willow_focus" && family !== "venomstring") return cut;
+    if (!["stormcaller", "willow_focus", "venomstring", "tempo_starfall_spire", "precision_venomstring"].includes(family)) return cut;
     const ctx = cut.canvas.getContext("2d")!, pen = new Pixels(ctx);
     ctx.save();
     ctx.globalCompositeOperation = "destination-over";
@@ -37,6 +56,11 @@ function mountWeaponDetails(family: string, cut: PixelRaster): PixelRaster {
         pen.line("#695635", [3,18], [8,11], 2);
         pen.line("#695635", [5,28], [7,22], 2);
         pen.line("#695635", [28,20], [31,12], 2);
+        pen.line("#695635", [3,23], [5,26], 2);
+    } else if (family === "tempo_starfall_spire") {
+        pen.line("#ab874f", [18,1], [16,2], 2);
+    } else if (family === "precision_venomstring") {
+        pen.line("#af8042", [29,9], [29,12], 2);
     } else {
         // Thorns need a two-pixel root to survive the bow's rotated frames.
         pen.line("#665337", [9,12], [13,16], 2);
@@ -184,12 +208,16 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
             });
             for (const [key, item] of prepared)
                 refinedItems.set(key, item);
+            for (const [name, { family, slot }] of Object.entries(RIFT_GEAR_SOURCES)) {
+                const { shade, base, light, trim } = namedGearDesign(name, cls, slot);
+                refinedItems.set(cls + "/" + name, riftIllustration(refinedItems.get(cls + "/" + family)!, ["#141823", shade, base, light, trim]));
+            }
         }),
         load(`wardrobe/${cls}`, wardrobeSource(cls), source => {
             // These sheets are already authored on the native grid. Trim cell
             // padding only; the bow landmarks use these exact pixels.
             const cells = wardrobeFamilies(cls).map((name, i) =>
-                [`${cls}/${name}`, crop(source, i % 6, Math.floor(i / 6), 6, 10)] as const);
+                [`${cls}/${name}`, mountWeaponDetails(name, crop(source, i % 6, Math.floor(i / 6), 6, 10))] as const);
             for (const [key, cell] of cells) refinedItems.set(key, cell);
         }),
     ]);

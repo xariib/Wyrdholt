@@ -1,4 +1,4 @@
-import type { BossFightRecord, FightOutcome, ItemInstance, SlotId } from "@emberbound/shared-types";
+import type { BossFightRecord, EquippedRiftArt, FightOutcome, ItemInstance, SlotId } from "@emberbound/shared-types";
 
 export type Activity = "push" | "farm" | "idle";
 export type RunMode = "push" | "farm" | "trail";
@@ -71,6 +71,7 @@ export interface AdventureState {
 }
 
 export interface PendingBuild {
+  riftArts?: Record<string, EquippedRiftArt>;
   activeClassId?: string;
   equipment?: Partial<Record<SlotId, number | null>>;
   talents?: Record<string, string[]>;
@@ -112,6 +113,8 @@ export interface BossResult {
 }
 
 export interface BossProgress {
+  /** Fastest rewarded Rift victory per class at its highest winning character level. */
+  riftBests?: Record<string, { level: number; durationMs: number }>;
   version: 1;
   highestClearedTier: number;
   attemptCount: number;
@@ -129,6 +132,12 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  rift?: {
+    shards: number;
+    latestWindow: number;
+    ranks: Record<string, number>;
+    equipped: Record<string, EquippedRiftArt>;
+  };
   /** Permanent Ashen King ladder. Present from the first attempt (schema 4). */
   ashenKing?: BossProgress;
   longTerm?: { version: 1; ladders: Record<string, BossProgress> };

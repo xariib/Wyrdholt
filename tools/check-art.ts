@@ -6,7 +6,7 @@ import { validateArt, ART_BUDGET } from "../apps/mobile/src/art/types";
 import { PAINTED_SHEETS } from "../apps/mobile/src/art/paintedSources";
 import { CONTENT } from "@emberbound/game-content";
 import { gearSkin, isHeroClass } from "../apps/mobile/src/art/gearSkins";
-import { REFINED_CLASSES, REFINED_LINEUP, refinedGearSource, refinedGearFamilies, wardrobeFamilies, wardrobeSource } from "../apps/mobile/src/art/refinedPixelSources";
+import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearSource, refinedGearFamilies, wardrobeFamilies, wardrobeSource } from "../apps/mobile/src/art/refinedPixelSources";
 import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
 
 const errors = validateArt(productionAssets);
@@ -20,7 +20,7 @@ for (const source of [REFINED_LINEUP, ...REFINED_CLASSES.map(refinedGearSource),
 for (const item of classItems) {
   try { if (item.classId && isHeroClass(item.classId)) {
     const skin=gearSkin(item,item.classId);
-    if (![...refinedGearFamilies(item.classId), ...wardrobeFamilies(item.classId)].includes(skin.illustration))
+    if (![...refinedGearFamilies(item.classId), ...wardrobeFamilies(item.classId), ...Object.keys(RIFT_GEAR_SOURCES)].includes(skin.illustration))
       throw new Error("Missing illustrated equipment cell");
   } }
   catch (error) { errors.push(`${item.id}: ${String(error)}`); }

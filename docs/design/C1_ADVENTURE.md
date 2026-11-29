@@ -1,5 +1,7 @@
 # C1 — Adventure foundation: design brief
 
+The dates and first-clear targets below describe the September calibration. The current zone boss levels, build mechanics and simulation commands are in [Gameplay systems](GAMEPLAY_SYSTEMS.md).
+
 The 21 September 2026 A40 playtest led to 24-hour offline storage, Darkwood on day 1–2, and smoother Mastery. The retune targets passed in simulation. The next Android playtest is on the REDMAGIC 11 Pro.
 **Results:** docs/reports/C1_RETUNE.md (current). History: docs/reports/C1_PACING.md and C1_CLASS_BALANCE.md (first C1 fit), C1_PLAYTEST_INVESTIGATION.md (why it was retuned).
 **Scope:** Darkwood, Ashen Mountains, final zone pacing, Push/Farm across three zones, offline progression, run failures, manual zone transitions.

@@ -378,7 +378,7 @@ describe("SAVE-TRIAGE-02 valid compatibility and boundaries", () => {
   it("accepts a produced cleared result and follow-on farm", () => {
     const p = newProfile(13);
     // Controlled compatibility fixture, never pacing evidence or content tuning.
-    setLevel(p, 8); setMastery(p, "monk", 10);
+    setLevel(p, 10); setMastery(p, "monk", 10);
     run(p, { type: "startPush", zoneId: "greenfields" });
     for (let i = 0; i < 14_400 && p.adventure.lastResult?.kind !== "cleared"; i++) {
       advanceAdventure(p, content, 250, { offline: false, contentTimeMs: 0 });

@@ -48,7 +48,7 @@ for(const engine of [chromium,webkit].filter(e=>selected.includes(e.name()))){
    await page.getByRole('button',{name:'Forge',exact:true}).click();await dev.locator('summary').click();
    const start=Date.now();for(let i=0;i<3;i++)await dev.getByRole('button',{name:'Grant 2,000 test copies'}).click();
    await sheet.getByText('6000 available · 0 selected',{exact:true}).waitFor();large={items:allIds(await profile(page)).length,grantAndRenderMs:Date.now()-start,rows:await sheet.locator('.forge-item').count()};assert.equal(large.rows,1);
-   await sheet.locator('.forge-item-name strong').evaluate(e=>e.textContent='Very Long Named Equipment For Narrow Phone Layout Validation '.repeat(4));
+   await sheet.locator('.forge-item .inspect-name').evaluate(e=>e.textContent='Very Long Named Equipment For Narrow Phone Layout Validation '.repeat(4));
    assert(await sheet.evaluate(e=>e.scrollWidth<=e.clientWidth));await sheet.evaluate(e=>e.scrollTop=0);await page.screenshot({path:`${out}/${engine.name()}-${width}-large-long-name.png`});
    if(engine===chromium){
     await sheet.getByRole('button',{name:'Select up to 5',exact:true}).scrollIntoViewIfNeeded();const box=await sheet.getByRole('button',{name:'Select up to 5',exact:true}).boundingBox();const cdp=await page.context().newCDPSession(page);const beforeScroll=await sheet.evaluate(e=>e.scrollTop);let y=box.y+20;const x=box.x+20;

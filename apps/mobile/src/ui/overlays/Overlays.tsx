@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { ASHEN_KING_ID, heroStatsFor, type Profile, type RunResult } from "@emberbound/game-core";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
-import { ItemIcon } from "../components/icons";
+import { InspectableItem } from "../components/ItemInspection";
 import { DEV_TOOLS } from "../../platform/device";
-import { bossResultLabel, duration, hp, number, rarityColor } from "../format";
+import { bossResultLabel, duration, hp, number } from "../format";
 import type { GearFocus } from "../screens/Gear";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
@@ -112,6 +112,7 @@ export function OfflineOverlay({
             <span className="muted">Boss HP left {hp(s.boss.result.enemyHp100)} / {hp(s.boss.result.enemyMaxHp100)}</span>
           )}
           <span className="muted">{duration(s.boss.ms)} spent on the challenge while you were away.</span>
+          {s.riftShards && <strong>+{s.riftShards} Rift Shards</strong>}
           {data.kept && <button className="btn block" onClick={onChallenges}>View Challenges</button>}
         </div>
       )}
@@ -152,17 +153,9 @@ export function OfflineOverlay({
           <div className="panel-title">Notable finds</div>
           {data.notable.map(({ instanceId: id, baseId }) => {
             const item = content.item(baseId);
-            const color = rarityColor(content, item.rarity);
             return (
-              <div key={id} className="list-item">
-                <ItemIcon item={item} icon={item.icon} rarityColor={color} size={40} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <div className="item-name">{item.name}</div>
-                  <div className="rarity" style={{ color }}>
-                    {content.rarity(item.rarity).name}
-                    {item.effect ? ` · ${item.effect.name}` : ""}
-                  </div>
-                </span>
+              <div key={id} className="stack">
+                <InspectableItem item={item} />
                 {data.kept && (
                   <button className="btn small" onClick={() => onReview({ slot: item.slot, baseId: item.id, instanceId: id })}>
                     Compare
@@ -237,6 +230,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const farmName = run?.mode === "trail" || !profile.adventure.zones[farmZone.id]?.cleared ? `the ${farmZone.name} trail` : farmZone.name;
   const farmLabel = farming ? `Keep farming ${farmName}` : `Farm ${farmName}`;
   const failedStage = zone.stages[Math.max(0, result.stage - 1)];
+  const targetLevel = failedStage?.levelPressure?.level;
   const rank = heroStatsFor(profile, content).masteryRank;
   const equipped = new Map(slotViews(profile, content).map(slot => [slot.slot, slot.equipped?.instance]));
   const hasBuildOption = classInventory(profile, content).some(item => {
@@ -255,6 +249,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
           {zone.name} · stage {result.stage} / {result.stagesTotal}
           {result.newBest && <span className="tag gold" style={{ marginLeft: 8 }}>New best</span>}
         </div>
+        {targetLevel !== undefined && profile.character.level < targetLevel && <p className="small">{zone.description}</p>}
       </div>
       <div className="stack small">
         <span className="muted">

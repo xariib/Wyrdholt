@@ -69,7 +69,7 @@ describe("stages and Push", () => {
 
   it("clearing the zone unlocks the next zone but never enters it, then farms the cleared zone", () => {
     const p = newProfile(13);
-    setLevel(p, 8);
+    setLevel(p, 10);
     setMastery(p, "monk", 10);
     run(p, { type: "startPush", zoneId: "greenfields" });
     const events = advanceUntil(p, (ev) => ev.some((e) => e.type === "zoneCleared"));

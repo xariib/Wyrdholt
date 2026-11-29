@@ -47,6 +47,11 @@ export function canUseItem(item: ItemDef, classId: string): boolean {
   return !item.classVariants && (item.classId === undefined || item.classId === classId);
 }
 
+/** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
+export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
+  return !item.huntId && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+}
+
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
   const equipment = profile.pending?.equipment;
   if (!equipment) return;
@@ -140,6 +145,7 @@ export function currentBuild(profile: Profile): BuildSnapshot {
   }
   const crown = profile.ashenKing && ashenCrownAt(profile.ashenKing.highestClearedTier);
   const talentIds = profile.character.talents?.[classId];
+  const riftArt = profile.rift?.equipped[classId];
   return {
     characterLevel: profile.character.level,
     classId,
@@ -149,6 +155,7 @@ export function currentBuild(profile: Profile): BuildSnapshot {
     ...(crown ? { artifactAttackBp: crown.attackBp } : {}),
     ...(promotionCleared(profile, classId) ? { promoted: true } as const : {}),
     ...(talentIds?.length ? { talentIds: [...talentIds] } : {}),
+    ...(riftArt ? { riftArt: { ...riftArt } } : {}),
     ...(talentIds?.length && profile.character.huntTalentClasses?.includes(classId) ? { huntTalentPoint: true } as const : {}),
   };
 }
@@ -173,6 +180,8 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
  */
 export function buildKey(build: BuildSnapshot, masteryPart: number = build.masteryXp): string {
   const e = build.equipment;
-  const talents = build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "";
+  const art = build.riftArt;
+  const talents = (build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "")
+    + (art ? `|rift:${art.id}/${art.rank}` : "");
   return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
 }

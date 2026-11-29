@@ -14,7 +14,8 @@ describe("equipment-driven appearances", () => {
   it("covers every live class item with a named design independent of rarity", () => {
     const items = CONTENT.items.filter(i => HERO_CLASSES.includes(i.classId as typeof HERO_CLASSES[number]));
     expect(items.filter(item => !item.huntId)).toHaveLength(344);
-    expect(items.filter(item => item.huntId)).toHaveLength(12);
+    expect(items.filter(item => item.huntId && !content.hunts.get(item.huntId)?.rift)).toHaveLength(12);
+    expect(items.filter(item => item.huntId && content.hunts.get(item.huntId)?.rift)).toHaveLength(8);
     for (const item of items) {
       const cls = item.classId as typeof HERO_CLASSES[number], skin = gearSkin(item, cls);
       expect(skin.design.shape).toBe(skin.family);

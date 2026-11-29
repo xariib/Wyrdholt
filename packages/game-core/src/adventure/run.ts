@@ -109,8 +109,8 @@ export function heroStatsFor(profile: Profile, content: ContentIndex, cache?: Fi
 export function prepareFight(
   profile: Profile,
   content: ContentIndex,
-  run: RunState,
-  options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean },
+  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100">,
+  options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
   content = content.forFightVersion(profile.contentVersion);
   const zone = content.zone(run.zoneId);
@@ -118,7 +118,7 @@ export function prepareFight(
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
   const build = currentBuild(profile);
   const seed = fightSeed(profile.masterSeed, run.runIndex, run.stageIndex);
-  const ruleIds = resolveActiveRuleIds(content, zone, stage, options.contentTimeMs);
+  const ruleIds = resolveActiveRuleIds(content, zone, stage, options.contentTimeMs, options.extraRuleIds);
   // Offline catch-up passes `reuseFights: false`: every fight is new, so skip the fight-cache key.
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
@@ -276,6 +276,7 @@ export function applyPendingBuild(profile: Profile, content: ContentIndex): bool
   for (const [classId, ids] of Object.entries(pending.talents ?? {})) {
     (character.talents ??= {})[classId] = ids;
   }
+  if (profile.rift && pending.riftArts) Object.assign(profile.rift.equipped, pending.riftArts);
   profile.pending = null;
   return true;
 }
@@ -307,7 +308,7 @@ export type AdventureEvent =
       buildChanged: boolean;
     }
   | { type: "runStarted"; zoneId: string; mode: RunMode; runIndex: number; stageIndex: number }
-  | { type: "zoneCleared"; zoneId: string; firstClear: boolean; unlockedZoneIds: string[]; mode: RunMode }
+  | { type: "zoneCleared"; zoneId: string; firstClear: boolean; unlockedZoneIds: string[]; mode: RunMode; cacheXp?: number }
   | { type: "runEnded"; result: RunResult }
   | { type: "fallback"; fromMode: RunMode; toMode: RunMode; zoneId: string }
   | { type: "stopped"; reason: string };
@@ -398,10 +399,9 @@ function settleFight(
   fight: PreparedFight,
   options: AdvanceOptions,
 ): void {
-  const cfg = content.snapshot.config;
-  const zone = content.zone(run.zoneId);
-  const stage = zone.stages[run.stageIndex];
-  if (!stage) throw new Error("settleFight: missing stage");
+  const fightContent = content.forFightVersion(fight.record.contentVersion);
+  const cfg = fightContent.snapshot.config;
+  const { zone, stage } = fight.setup;
   const zp = zoneProgress(profile, zone.id);
   const summary = fight.summary;
   const fightClassId = fight.record.build.classId;
@@ -409,7 +409,10 @@ function settleFight(
 
   if (summary.outcome === "victory") {
     profile.stats.victories += 1;
-    const reward = stageReward(content, zone, stage);
+    const lateXp = cfg.lateAdventureXp;
+    const xpRate = lateXp && fight.record.build.characterLevel >= lateXp.fromLevel ? lateXp.rateBp : BP;
+    const reward = stageReward(fightContent, zone, stage);
+    reward.xp = applyBp(reward.xp, xpRate);
     const goldBefore = profile.gold;
     const levels = grantRewards(profile, content, reward, fightClassId, run.totals);
     const stageGold = profile.gold - goldBefore;
@@ -417,12 +420,14 @@ function settleFight(
     const table = stage.role === "boss" ? zone.bossLootTableId : zone.lootTableId;
     const drop = rollLoot(
       profile,
-      content,
+      fightContent,
       table,
       stage.level,
       lootSeed(profile.masterSeed, run.runIndex, run.stageIndex, "loot"),
       { source: "stage", zoneId: zone.id, stageIndex: stage.index, runIndex: run.runIndex },
       lootChanceScaleBp(cfg.lootFullChanceMs, summary.durationMs),
+      fightClassId,
+      fight.record.build.characterLevel,
     );
     if (drop) {
       itemIds.push(drop.id);
@@ -440,10 +445,11 @@ function settleFight(
     const clearedEvents: AdventureEvent[] = [];
     if (isFinal && !isTrail) {
       const cache = zone.cache;
+      const cacheXp = applyBp(cache.xp, xpRate);
       cacheLevels = grantRewards(
         profile,
         content,
-        { xp: cache.xp, gold: cache.gold + (zp.cleared ? 0 : zone.firstClearGold), mastery: cache.mastery },
+        { xp: cacheXp, gold: cache.gold + (zp.cleared ? 0 : zone.firstClearGold), mastery: cache.mastery },
         fightClassId,
         run.totals,
       );
@@ -457,13 +463,14 @@ function settleFight(
       for (let i = 0; cacheRolls && i < cache.rolls; i += 1) {
         const cacheDrop = rollLoot(
           profile,
-          content,
+          fightContent,
           zone.cacheLootTableId ?? zone.bossLootTableId,
           stage.level,
           lootSeed(profile.masterSeed, run.runIndex, run.stageIndex, `cache/${i}`),
           { source: "cache", zoneId: zone.id, stageIndex: stage.index, runIndex: run.runIndex },
           BP,
           fightClassId,
+          fight.record.build.characterLevel,
         );
         if (cacheDrop) {
           itemIds.push(cacheDrop.id);
@@ -503,7 +510,8 @@ function settleFight(
         totals: { ...run.totals },
       };
       profile.adventure.lastResult = result;
-      clearedEvents.push({ type: "zoneCleared", zoneId: zone.id, firstClear, unlockedZoneIds: unlocked, mode: run.mode });
+      clearedEvents.push({ type: "zoneCleared", zoneId: zone.id, firstClear, unlockedZoneIds: unlocked, mode: run.mode,
+        ...(cacheXp === cache.xp ? {} : { cacheXp }) });
       clearedEvents.push({ type: "runEnded", result });
     }
 

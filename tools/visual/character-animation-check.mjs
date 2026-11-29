@@ -28,6 +28,11 @@ try {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const name of ['Monk', 'Mage', 'Warrior', 'Ranger']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    // Auto-combat can finish the starting push while a slow browser captures its frames.
+    await page.addLocatorHandler(page.getByRole('dialog', { name: /^(Defeated|Out of time)$/ }),
+      dialog => dialog.getByRole('button', { name: /^(Keep farming|Farm) / }).click());
+    await page.addLocatorHandler(page.getByRole('dialog', { name: 'Offline rewards' }),
+      dialog => dialog.getByRole('button', { name: 'Continue', exact: true }).click());
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
     await page.locator('.class-option').filter({ hasText: name }).click();

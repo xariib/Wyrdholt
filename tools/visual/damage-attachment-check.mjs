@@ -59,7 +59,7 @@ try {
     });
     assert(result.awayFromHome > 15, `${cls}: fixture never left home`);
     assert.equal(result.pose, 'attack');
-    assert.equal(result.cycleMs, 960);
+    assert.equal(result.cycleMs, 1320);
     assert(result.hpApplied && result.flashMatches && result.anchorMatches && result.scaleMatches);
     assert(result.flashAlpha > 0, `${cls}: no immediate damage flash`);
     assert(result.labelsSeparated, `${cls}: stacked ward and critical damage labels overlap`);

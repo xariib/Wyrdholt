@@ -21,6 +21,7 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
     case "startBoss": return positive(value.tier) && typeof value.autoPush === "boolean" && (value.bossId === undefined || id(value.bossId));
     case "equip": return slot(value.slot) && positive(value.instanceId);
     case "setActiveClass": return id(value.classId);
+    case "attuneRiftArt": return id(value.artId) && positive(value.rank) && value.rank <= 3;
     case "setTalents": return id(value.classId) && Array.isArray(value.talentIds) && value.talentIds.length <= MAX_TALENT_POINTS && value.talentIds.every(id);
     case "cancelPending": return true;
     case "markReviewed": return ids(value.instanceIds);

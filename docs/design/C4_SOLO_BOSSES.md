@@ -6,6 +6,8 @@ C4 gives the persistent character a permanent challenge ladder. The Ashen King i
 
 The Ashen King unlocks after the first Ashen Mountains clear. Adventure and the offline clear summary link to the ladder. Challenges shows the requirement, cleared tiers, and next opponent. Each of the five tiers is one automatic fight at full HP. The boss reuses the Ember Warlord sprite.
 
+On the build-progression catalog, Tier 3 deals 25% extra damage for each character level below 22, Tier 4 deals 40% per level below 26, and Tier 5 deals 65% per level below 30. The bonus falls to zero at the listed level. A player can attempt each tier immediately after the preceding victory, and the challenge screen shows the current damage bonus. Sparring offers full-health practice against the next and previously cleared King tiers.
+
 Starting an attempt preserves the checkpoint of any unfinished Adventure Push and applies queued build changes before taking the snapshot. Changes made during the fight apply at its end. Defeat and timeout show remaining boss HP and allow retrying the same tier. A victory opens the next tier or completes the ladder. Safe Adventure farming resumes when the attempt ends.
 
 The player can enable auto-push for an attempt. Online auto-push starts the next tier after a win and stops at defeat, timeout, or the final tier. Offline catch-up finishes the active fight, then uses the remaining time for Adventure farming. After a tier is cleared offline, the next tier waits for a manual start.
@@ -28,7 +30,7 @@ Boss attempts use their own seed stream and content hash. Both the game and the 
 
 ## Balance and validation
 
-The budgets were checked with 48 deterministic ladders per class and build. Each cell lists clears for tiers 1 through 5 out of the 48 started ladders. The simulation includes the Crown upgrades earned along the way.
+The original C4 budgets were checked with 48 deterministic ladders per class and build. Each cell lists clears for tiers 1 through 5 out of the 48 started ladders. This simulation predates the build-progression catalog and includes the Crown upgrades earned along the way.
 
 | Build | Warrior | Monk | Mage | Ranger |
 | --- | --- | --- | --- | --- |

@@ -1,22 +1,23 @@
 import type { ItemDef, ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
-import { canUseItem, createInstance } from "../items/inventory";
+import { canDiscoverItem, createInstance } from "../items/inventory";
 import { BP, mulDivFloor } from "../math/fixed";
 import { Prng } from "../math/prng";
 import type { Profile } from "../profile/types";
 
 const eligibleCache = new WeakMap<ContentIndex, Map<string, ItemDef[]>>();
 
-function eligibleItems(content: ContentIndex, rarityId: string, encounterLevel: number, classId: string): ItemDef[] {
+function eligibleItems(content: ContentIndex, rarityId: string, encounterLevel: number, classId: string, characterLevel: number): ItemDef[] {
   let byKey = eligibleCache.get(content);
   if (!byKey) {
     byKey = new Map();
     eligibleCache.set(content, byKey);
   }
-  const key = `${rarityId}|${encounterLevel}|${classId}`;
+  const key = `${rarityId}|${encounterLevel}|${classId}|${characterLevel}`;
   let list = byKey.get(key);
   if (!list) {
-    list = content.snapshot.items.filter(i => !i.huntId && i.rarity === rarityId && i.minEncounterLevel <= encounterLevel && canUseItem(i, classId));
+    list = content.snapshot.items.filter(i => i.rarity === rarityId && i.minEncounterLevel <= encounterLevel
+      && canDiscoverItem(i, classId, characterLevel));
     byKey.set(key, list);
   }
   return list;
@@ -36,6 +37,7 @@ export function rollLoot(
   /** Share of the table's drop chance (basis points, default 100%). */
   chanceScaleBp: number = BP,
   classId = profile.character.activeClassId,
+  characterLevel = profile.character.level,
 ): ItemInstance | null {
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return null;
   const table = content.lootTable(tableId);
@@ -49,7 +51,7 @@ export function rollLoot(
   for (; index >= 0; index -= 1) {
     const rarity = rarities[index];
     if (!rarity) continue;
-    const candidates = eligibleItems(content, rarity.id, encounterLevel, classId);
+    const candidates = eligibleItems(content, rarity.id, encounterLevel, classId, characterLevel);
     if (candidates.length === 0) continue;
     const item = candidates[rng.nextInt(candidates.length)];
     if (!item) continue;

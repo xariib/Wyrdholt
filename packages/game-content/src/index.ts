@@ -1,15 +1,17 @@
 import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberbound/shared-types";
-import { SOLO_BOSSES } from "./bosses";
+import { PREVIOUS_SOLO_BOSSES, SOLO_BOSSES } from "./bosses";
 import { CLASSES, mageTrack, monkTrack, rangerTrack, warriorTrack } from "./classes";
 import { ENEMIES } from "./enemies";
 import { ITEMS } from "./items";
-import { HUNTS, HUNT_ITEMS } from "./hunts";
+import { HUNTS, HUNT_ITEMS, RIFT_HUNTS } from "./hunts";
+import { RIFT_ARTS } from "./riftArts";
 import { TALENT_TREES as MASTERY_TREES } from "./masteryTalents";
 import { TALENT_TREES } from "./talents";
+import { statTracksFor } from "./statTraining";
 import { LONG_TERM } from "./longTerm";
 import { SOCIAL } from "./social";
 import { LEVEL_XP_STEPS } from "./progression";
-import { LOOT_TABLES, ZONES } from "./zones";
+import { LOOT_TABLES, PREVIOUS_ASHEN, PRE_RIFT_ZONES, ZONES } from "./zones";
 
 export { DEV_SAMPLE_ITEMS } from "./items";
 
@@ -27,7 +29,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.11.0-level-skills";
+export const CONTENT_VERSION = "emberbound-content/0.15.0-skill-paths";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -77,7 +79,7 @@ const rules: RuleDef[] = [
 
 export const CONTENT: ContentSnapshot = {
   contentVersion: CONTENT_VERSION,
-  config,
+  config: { ...config, lateAdventureXp: { fromLevel: 25, rateBp: 5_400 } },
   rarities,
   classes: CLASSES,
   masteryTracks: [monkTrack, mageTrack, warriorTrack, rangerTrack],
@@ -93,9 +95,18 @@ export const CONTENT: ContentSnapshot = {
   soloBosses: SOLO_BOSSES,
   longTerm: LONG_TERM,
   social: SOCIAL,
-  hunts: HUNTS,
-  talentTrees: TALENT_TREES,
+  hunts: [...HUNTS, ...RIFT_HUNTS],
+  riftArts: RIFT_ARTS,
+  previousRiftCatalog: { contentVersion: "emberbound-content/0.13.0-build-progression", zones: PRE_RIFT_ZONES },
+  talentTrees: TALENT_TREES.map(tree => ({ ...tree, statTracks: statTracksFor(tree.classId) })),
+  previousSkillCatalog: { contentVersion: "emberbound-content/0.14.0-rift-hunts", trees: TALENT_TREES },
   masteryTalentCatalog: { contentVersion: "emberbound-content/0.10.0-hunts-and-talents", trees: MASTERY_TREES },
+  previousAdventureCatalog: { contentVersion: "emberbound-content/0.11.0-level-skills", config, zone: PREVIOUS_ASHEN },
+  previousBuildCatalog: { contentVersion: "emberbound-content/0.12.0-adventure-pacing", soloBosses: PREVIOUS_SOLO_BOSSES },
+  sparringRules: [
+    { id: "sparring_endurance", name: "Endurance · 8× enemy HP", kind: "enemy_hp_bp", valueBp: 80_000 },
+    { id: "sparring_onslaught", name: "Onslaught · 3× enemy damage", kind: "enemy_damage_bp", valueBp: 30_000 },
+  ],
 };
 
 export { FORGE_V1 } from "./forge";

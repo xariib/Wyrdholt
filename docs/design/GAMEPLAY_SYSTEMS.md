@@ -22,22 +22,44 @@ Farm repeats cleared content; safe fallback chooses completed content, with a Tr
 
 Closing or suspending is not death. Checkpoints reconstruct the run; offline uses the same simulation, capped at 24 h. Failed offline Push stops risky attempts and uses remaining time for safe Farm. Successful offline Push farms the just-cleared zone, never pushes the next one.
 
+The Elder Root and its sproutlings deal 90% extra base damage per character level below 9. The Hollow Matron and her brood use the same rate below 18. The Caldera Drake deals 130% extra per level below 25. At or above each target the boss deals base damage. A build can clear earlier. Compared with the build-progression catalog, final encounter health increased 20% in Greenfields and 30% in Darkwood and Ashen. In the latter two regions, the elite gained 25% health and stages 6–9 gained 12%. An Ashen stage awards base Mastery XP of `round((20 + 3 × encounter level) / 10)` before its role multiplier. Its clear cache awards 28 Mastery XP.
+
+Starting at character level 25, Adventure stages and clear caches pay 54% of their base character XP, rounded to the nearest whole point. The level at the start of the fight sets the rate for both rewards. A saved fight uses the catalog it started with through settlement.
+
+Four fresh characters starting November 28, 2026, checked in at 08:00 and 19:00 UTC. On the build-progression catalog they cleared Ashen Mountains in 6.5–7.5 elapsed days, reached the final Crown rank in 47–87 days, and collected their last permanent goals in 89.5–94.5 days. The final finds were Legendary gear for their two learned classes. Seasonal completion also depends on the install date and the class used before a season closes.
+
+On the Rift catalog, the four twice-daily starters cleared Ashen in 24–31 days and finished permanent progression in 134.54 days. Two new characters on the Monday/Thursday schedule cleared Greenfields on day 2 and Darkwood on day 19. The Mage/Warrior cleared Ashen on day 75 and the Ranger/Monk on day 107. Both bought their first Rift Art on their first return. Starting the same characters on July 25 let them finish both dated seasons and every permanent solo goal in 355 and 348 days respectively, with 34.17 and 33.51 hours of scheduled play. These are deterministic campaign runs.
+
+Run `node --import tsx tools/sim/completion.mjs warrior 1 200 twice 2026-11-28` for two daily check-ins. Use `mage 2 380 twoweekly 2026-11-28` for a 30-minute install followed by 20 minutes every Monday and Thursday at 19:00 UTC. Use `ranger` for the complementary Ranger and Monk collection. The simulator checks every wearable item, every Forge recipe tier, both Masteries and promotions, all skill choices through respecs, every class Hunt reward, all learned-class Rift Arts at rank three, the Crown, and both scheduled seasons. Its report lists missed goals when a season expires or the day limit runs out.
+
+Append `emberbound-content/0.13.0-build-progression` after the start date for the preceding balance. After permanent completion, the model compares owned weapons, both skill capstones and both class arts in fixed-seed Sparring. Append `emberbound-content/0.14.0-rift-hunts sparring` to use practice results to choose a weapon before real upper-tier King attempts.
+
 ## IMPLEMENTED — gear and loot
 
 Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and uniquely identified owned copies; UI groups duplicates. NEW status persists and comparison marks that group's copies reviewed. Loadout opens a slot-filtered item list, followed by in-place comparison; equip may be queued. Build summary describes stats/effects, not a universal rating. No Equip Best.
 
+Rare and Epic Precision, Tempo and Bulwark gear introduce all three styles in every slot. Legendary weapons join their normal loot and Forge pools as soon as the source allows Legendary weapons. Legendary boots of those styles join at character level 22, headpieces at 24, chests at 26, gloves at 28 and rings at 30. The character level at fight entry applies to stage and cache drops. A Forge fusion uses the current character level. Existing owned pieces can be equipped at any level.
+
+### Sparring
+
+Open Sparring from Gear or Challenges. Choose a reached Adventure stage, an unlocked Hunt, or an available Ashen King tier. Practice starts at full health with your chosen equipment and skills, including queued changes. Each opponent uses a repeatable practice seed. Adventure stages also offer Endurance (eight times enemy HP) and Onslaught (three times enemy damage). Each test plays the combat animation and reports time, remaining HP, gear damage and healing.
+
+Your real activity continues during practice. Sparring awards no progression rewards. The device keeps the last two results and fastest winning build for each character, class, opponent and condition on the current catalog. These comparisons remain available after level 30 and after a season ends.
+
 ## Skill trees and weekly Hunts
 
-Character levels 2, 5, 8, 16, 23 and 30 each grant one point to each learned class. Each class spends its own points and keeps its choices when switched out. The four steps in each path require character levels 2, 8, 16 and 30 plus the previous skill in that path. Six level points and one class Hunt bonus allow a specialist to complete one path and learn three skills in the other.
+Character levels 2, 5, 8, 16, 23 and 30 each grant one point to each learned class. Each class keeps its own path, stat ranks and unspent points when switched out. Learning the first skill commits the class to that combat path until a full reset. The four skills require levels 2, 8, 16 and 30, in order. Six level points and one class Hunt bonus can buy a complete path and three stat ranks.
 
-| Class | First path | Second path |
-| --- | --- | --- |
-| Warrior | Red Blade builds and consumes bleeding wounds. | Shieldwall retaliates when enemies hit through to health. |
-| Monk | Gale Fist uses haste windows for extra strikes. | Stone Form heals on rhythmic hits and counters incoming attacks. |
-| Mage | Cinderweaving stacks embers and deals area damage. | Mirrorcraft starts behind a ward and replenishes it during combat. |
-| Ranger | Forked Bow spreads shots and poison through packs. | Adder Fang stacks venom on a single target for a burst. |
+| Class | First path | Second path | Class stat upgrades |
+| --- | --- | --- | --- |
+| Warrior | Red Blade builds and consumes bleeding wounds. | Shieldwall retaliates when enemies hit through to health. | Bleeding Strikes damage and duration |
+| Monk | Gale Fist uses haste windows for extra strikes. | Stone Form heals on rhythmic hits and counters incoming attacks. | Restoring Rhythm healing and cooldown |
+| Mage | Cinderweaving stacks embers and deals area damage. | Mirrorcraft starts behind a ward and replenishes it during combat. | Ignition damage and Arcane Ward strength |
+| Ranger | Forked Bow spreads shots and poison through packs. | Adder Fang stacks venom on a single target for a burst. | Poisoned Shots damage and duration |
 
-Skills trigger during automatic combat. Refunds are free. Refunding a skill also frees all points spent further down that path. Edits made during combat apply after the fight. On upgrade, characters can freely choose new skills with their level points and earned Hunt bonus. A fight already running under the previous catalog settles with its original build.
+Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus its two class stats. Each stat has three successive ranks at one point each. Stat training is available with either path or before choosing one. Skills trigger during automatic combat.
+
+Purchases save immediately. During combat they take effect after the current fight. Refunding a skill below the path’s first skill also refunds its descendants. A free full reset refunds every skill and stat rank in that class and opens both paths. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
 
 Greenfields, Darkwood and Ashen Mountains each unlock a weekly Hunt on clear.
 Enter manually from Challenges. Combat is automatic and victories award XP,
@@ -50,6 +72,23 @@ awards one permanent point for its skill tree.
 The first skill edit or Hunt entry uses save schema 7. Older saves keep earned
 items and progression. The loader still accepts and retires the discontinued
 schema 6 Hunt state using the existing migration.
+
+### Twice-weekly Rift Hunts
+
+Defeat the Greenfields stage 5 elite to open **Challenges → Rifts**. Ironroot Sentinel takes the Monday 00:00 UTC through Thursday 00:00 UTC window. Glasswing Wisp takes Thursday through the following Monday. Each opponent scales its health and damage to character level at entry. Ironroot has heavy armor and slow physical attacks. Glasswing uses rapid magic attacks. A player can enter manually or use Sparring to watch and compare builds on either opponent.
+
+The first victory in each open window awards three Rift Shards and an Epic drop for the class that entered. Ironroot Mantle heals on the fifth hit. Glasswing Loop can echo a hit as magic damage. Each of the four base classes has its own copy of both pieces. These rewards come exclusively from the Rift. Defeats can be retried. A fight started before reset pays against the original window, including when settled offline. Each boss keeps the fastest rewarded clear per class at its highest winning level.
+
+The character shares Shards across its two learned classes. Each class has two arts and can equip one at a time. Ranks cost 6, 9 and 15 Shards. A purchase learns and selects the art. Switching owned arts is free. An in-flight build keeps its original art and rank until the fight ends. Learning all four arts at maximum rank on one character costs 120 Shards, or 40 rewarded victories.
+
+| Class | First art | Second art |
+| --- | --- | --- |
+| Warrior | Iron Riposte retaliates after health damage. | Siegebreaker delivers an extra single-target hit. |
+| Monk | Stillwater Breath heals every fourth hit. | Quickening Form opens attack-speed windows. |
+| Mage | Starfire Brand stacks a burn. | Prism Nova hits every living enemy. |
+| Ranger | Marked Quarry increases finishing damage. | Crosswind Volley spreads hits and poison across a pack. |
+
+The first Rift entry promotes a save to schema 8. The previous catalog remains available to finish and replay an existing solo fight. Zone clears and owned items carry forward.
 
 Monks wield wraps, Mages wield staves, Warriors wield swords, and Rangers wield
 bows. All six slots, including rings, have class-specific gear at every rarity.

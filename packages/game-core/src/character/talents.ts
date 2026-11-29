@@ -13,9 +13,13 @@ export const talentPoints = (level: number, huntPoint = false): number =>
 function resolveBranches(tree: TalentTreeDef | undefined, ids: readonly string[], budget: number, tiers: number): TalentDef[] {
   if (!tree || ids.length > budget || ids.length !== new Set(ids).size) return [];
   const wanted = new Set(ids);
+  const paths = tree.branches.filter(path => wanted.has(path.nodes[0]!.id));
+  if (tree.statTracks && paths.length > 1) return [];
+  const lines = paths.map(path => path.nodes.slice(0, tiers));
+  for (const track of tree.statTracks ?? []) lines.push(track.ranks);
   const selected: TalentDef[] = [];
-  for (const { nodes } of tree.branches) {
-    for (const node of nodes.slice(0, tiers)) {
+  for (const nodes of lines) {
+    for (const node of nodes) {
       if (!wanted.has(node.id)) break;
       selected.push(node);
     }
@@ -25,6 +29,18 @@ function resolveBranches(tree: TalentTreeDef | undefined, ids: readonly string[]
 
 export function selectedTalents(tree: TalentTreeDef | undefined, level: number, ids: readonly string[], huntPoint = false): TalentDef[] {
   return resolveBranches(tree, ids, talentPoints(level, huntPoint), TALENT_TIER_LEVELS.filter(required => level >= required).length);
+}
+
+export function chosenTalentPath(tree: TalentTreeDef, ids: readonly string[]) {
+  return tree.branches.find(path => ids.includes(path.nodes[0]!.id));
+}
+
+/** What the next fight will use, including a saved reset or the refund of an old mixed tree. */
+export function plannedTalentIds(profile: Profile, tree: TalentTreeDef): string[] {
+  const classId = tree.classId;
+  const ids = profile.pending?.talents?.[classId] ?? profile.character.talents?.[classId] ?? [];
+  const { level, huntTalentClasses } = profile.character;
+  return selectedTalents(tree, level, ids, huntTalentClasses?.includes(classId)).map(node => node.id);
 }
 
 export function talentsForBuild(content: ContentIndex, build: BuildSnapshot): TalentDef[] {
@@ -38,15 +54,17 @@ export function talentsForBuild(content: ContentIndex, build: BuildSnapshot): Ta
   return selectedTalents(tree, build.characterLevel, ids, build.huntTalentPoint);
 }
 
-/** Retired allocations are refunded. A queued edit from the new sheet can survive an old fight. */
+/** Refund incompatible trees at the fight boundary. A valid queued edit survives the upgrade. */
 export function refundRetiredTalents(profile: Profile, content: ContentIndex): boolean {
   let refunded = false;
   for (const allocations of [profile.character.talents, profile.pending?.talents]) {
     if (!allocations) continue;
     for (const [classId, ids] of Object.entries(allocations)) {
       const tree = content.talentTrees.get(classId);
-      if (ids.some(id => !tree?.branches.some(branch => branch.nodes.some(node => node.id === id)))) {
-        delete allocations[classId];
+      if (selectedTalents(tree, profile.character.level, ids, profile.character.huntTalentClasses?.includes(classId)).length !== ids.length) {
+        // Keep the queued refund so an older, valid active path cannot reappear at settlement.
+        if (allocations === profile.pending?.talents) allocations[classId] = [];
+        else delete allocations[classId];
         refunded = true;
       }
     }
@@ -60,11 +78,19 @@ export function setTalents(profile: Profile, content: ContentIndex, classId: str
   const tree = content.talentTrees.get(classId);
   if (!tree) return { error: "That class has no skill tree." };
   const huntPoint = character.huntTalentClasses?.includes(classId) ?? false;
-  if (!Array.isArray(ids) || ids.length > MAX_TALENT_POINTS || selectedTalents(tree, character.level, ids, huntPoint).length !== ids.length) {
-    return { error: "Choose unlocked skills in branch order within this class's point budget." };
+  if (!Array.isArray(ids) || ids.length > MAX_TALENT_POINTS) return { error: "Invalid skill selection." };
+  if (tree.statTracks && ids.length) {
+    const path = chosenTalentPath(tree, plannedTalentIds(profile, tree));
+    if (path && !ids.includes(path.nodes[0]!.id)) return { error: `Reset the skill tree to leave ${path.name}.` };
+    if (tree.branches.filter(branch => ids.includes(branch.nodes[0]!.id)).length > 1) {
+      return { error: "Choose only one combat path." };
+    }
+  }
+  if (selectedTalents(tree, character.level, ids, huntPoint).length !== ids.length) {
+    return { error: "Spend available points on unlocked skills and stat ranks in order." };
   }
   const ordered = [...ids].sort();
-  profile.schema = TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION;
+  profile.schema = Math.max(profile.schema, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION);
   if (queued) {
     const pending = profile.pending ??= {};
     (pending.talents ??= {})[classId] = ordered;

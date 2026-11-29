@@ -1,7 +1,7 @@
 import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemInstance, type MechanicDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
-import { masteryRank, resolveClassMechanics } from "./progression";
+import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 
 export interface HeroStats {
@@ -55,12 +55,21 @@ export function resolveHeroStats(
     .filter((t) => t.unlockRank <= rank)
     .map((t) => ({ name: t.name, source: "class" as const }));
 
+  if (build.riftArt) {
+    const art = content.riftArts.get(build.riftArt.id);
+    const rank = art?.ranks[build.riftArt.rank - 1];
+    if (!art || art.classId !== cls.id || !rank) throw new Error("Invalid equipped Rift Art");
+    mechanics.push({ ...rank.mechanic });
+    mechanicSources.push("class");
+    activeEffects.push({ name: art.name, source: "class" });
+  }
   for (const talent of talentsForBuild(content, build)) {
     hp += talent.stats?.hp ?? 0;
     attack += talent.stats?.attack ?? 0;
     armor += talent.stats?.armor ?? 0;
     attackRateMilli += talent.stats?.attackRateMilli ?? 0;
     critBp += talent.stats?.critBp ?? 0;
+    if (talent.techniqueBonus) applyTechniqueBonus(mechanics, talent.techniqueBonus);
     if (talent.mechanic) {
       mechanics.push({ ...talent.mechanic });
       mechanicSources.push("class");

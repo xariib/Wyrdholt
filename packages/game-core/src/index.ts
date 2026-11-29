@@ -39,7 +39,8 @@ export {
   type FightCounters,
   type ActorFinal,
 } from "./combat/engine";
-export { buildEncounter, type EnemyInit, type EncounterSetup, type BossEncounterSetup } from "./encounter/budget";
+export { bossLevelDamageBonusBp, buildEncounter, type EnemyInit, type EncounterSetup, type BossEncounterSetup } from "./encounter/budget";
+export { prepareSparringFight, sparringTargets, sparringTargetKey, type SparringTarget } from "./encounter/sparring";
 export { ASHEN_KING_ID, createBossFightRecord } from "./boss/attempt";
 export { ASHEN_CROWN, ashenCrownAt } from "./boss/artifact";
 export { prepareBossFight, type BossFightCache, type PreparedBossFight } from "./boss/ladder";
@@ -126,5 +127,5 @@ export type { SalvageInput, SalvageReceipt, SalvageResult } from "./items/salvag
 
 export { previewBulkSalvage, salvageItems, BULK_SALVAGE_RULES_VERSION } from "./items/bulkSalvage";
 export type { BulkSalvageInput, BulkSalvageReceipt, BulkSalvageResult } from "./items/bulkSalvage";
-export { TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, MAX_TALENT_POINTS, selectedTalents, talentPoints } from "./character/talents";
-export { huntResetAt, huntWeekAt } from "./boss/progress";
+export { TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, MAX_TALENT_POINTS, chosenTalentPath, plannedTalentIds, selectedTalents, talentPoints } from "./character/talents";
+export { huntResetAt, huntWeekAt, riftUnlocked, riftWindowAt } from "./boss/progress";

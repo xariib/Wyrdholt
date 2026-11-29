@@ -9,6 +9,7 @@ import {
 import { startBossAttempt } from "../boss/ladder";
 import { activeBossAttempt } from "../boss/progress";
 import { setTalents } from "../character/talents";
+import { attuneRiftArt } from "../character/riftArts";
 import type { ContentIndex } from "../content";
 import { advanceGame, type AdvanceGameOptions } from "../game";
 import { fuse, forgeState } from "../items/forge";
@@ -34,6 +35,7 @@ export type Command =
   | { type: "equip"; slot: SlotId; instanceId: number }
   | { type: "setActiveClass"; classId: string }
   | { type: "setTalents"; classId: string; talentIds: string[] }
+  | { type: "attuneRiftArt"; artId: string; rank: number }
   | { type: "cancelPending" }
   | { type: "markReviewed"; instanceIds: number[] }
   | { type: "advance"; ms: number }
@@ -103,13 +105,18 @@ export function applyCommand(
       return equip(profile, content, command.slot, command.instanceId);
     case "setActiveClass":
       return setActiveClass(profile, content, command.classId);
+    case "attuneRiftArt":
+      return attuneRiftArt(profile, content, command.artId, command.rank, isFightActive(profile));
     case "setTalents": {
       const result = setTalents(profile, content, command.classId, command.talentIds, isFightActive(profile));
       return "error" in result ? { ok: false, error: result.error } : result.queued ? QUEUED : OK;
     }
-    case "cancelPending":
-      profile.pending = null;
+    case "cancelPending": {
+      // Skill purchases are already saved. Only a tree reset can release a chosen path.
+      const talents = profile.pending?.talents;
+      profile.pending = talents && Object.keys(talents).some(id => content.talentTrees.get(id)?.statTracks) ? { talents } : null;
       return OK;
+    }
     case "markReviewed":
       for (const id of command.instanceIds) {
         const instance = findInstance(profile, id);

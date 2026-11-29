@@ -34,8 +34,9 @@ All project-bound images are under `apps/mobile/public/art/refined-pixel`:
   `ranger-gear-v1.png`: 32 distinct equipment illustrations per class.
 - The four `*-wardrobe.png` sheets add 57 native-grid illustrations per class.
   Each of the first nine rows holds a six-piece outfit. The last row holds the
-  three Hunt rewards. The full catalog has 356 item illustrations, with 14–16
-  in each class and slot. [Wardrobe generation prompts](../art/wardrobe-prompts.json)
+  three Hunt rewards. Together the sheets provide 356 item illustrations. The
+  eight additional Rift rewards use class-specific chest and ring artwork,
+  bringing the catalog to 364 items. [Wardrobe generation prompts](../art/wardrobe-prompts.json)
 
 `refinedPixelSources.ts` maps each live named item to its exact atlas cell. No
 rarity-based artwork selection or item-instance randomization is used. Different
@@ -61,14 +62,14 @@ copies of the same named item have the same appearance. All six slots mix freely
   Each class has its own weight shift, crouch, weapon rotation and recovery.
   Melee steps lift one foot during anticipation and recovery. Equipped Rangers
   and Mages brace on their idle footprints. Clothing follows the same motion.
-  The four playback phases and their release/contact timestamps are preserved.
+  The renderer starts anticipation ahead of the logged hit and accounts for
+  projectile travel. At high haste it finishes the current gesture through recovery.
   Recoil and falling transform the composed character together.
 - The same artwork composes combat, portraits and equipment icons. The loading
   promise is shared, failed requests can retry, and hung requests time out. Large
   source images are released after native cells are prepared; caches are bounded
   and their decoded memory is counted by the texture budget.
-- Existing simulation rules, class/item identifiers, animation hit times, saves,
-  equipment settlement boundaries and Android signing identity are preserved.
+- The simulation supplies hit times, rewards and equipment settlement boundaries.
 
 ## Checks and acceptance
 
@@ -93,19 +94,24 @@ controlled transitions and unobstructed limbs. No mocap exports or generated mot
 from either service are included. The in-game keys and effects are authored in TypeScript
 over the project's existing original character artwork.
 
-- Warrior: weight back, forward blade release, a descending follow-through and return.
+- The Warrior's sword follows the right shoulder, elbow and palm through the
+  backswing, descending cut and recovery. The free hand stays at the belt.
+  The Warrior steps in front of the enemy during the cut, keeping the blade
+  visible across its silhouette.
 - Monk: compressed guard, planted forward punch, held extension and settled recovery.
-- Mage: staff crown stays toward the target, clear of the eyes; broad focus crowns
-  have a width limit. Gathering particles and bolt release use the same transformed
+- The Mage raises the staff with the left hand. The crown stays toward the target,
+  clear of the eyes. Broad focus crowns have a width limit.
+  Gathering particles and bolt release use the same transformed
   grip and crown geometry as the held weapon. A tapered bolt ends in an expanding
   ring and outward fragments.
-- Ranger: visible nocked arrow and taut string before release, string recoil and an
-  empty bow afterward. The flight streak follows the actual shot direction.
+- The Ranger carries the bow forward in the left hand. During the draw, the
+  right hand takes the nock to the cheek, with the arrow resting above the
+  bow hand. The string recoils on release and the arm lowers with an empty bow.
 - Armed melee heroes close to weapon reach; their health bars stay in fixed lanes.
   Incoming reactions wait for recovery, while health and damage effects still follow
   the authoritative event log immediately.
 
-Generated attack frames add eight logical pixels on either side without scaling the
+Generated attack frames add 12 logical pixels at the left and 22 at the right without scaling the
 hero. Archived production PNGs and their original metadata remain unchanged.
 The expanded geometry lives only in the composed hero texture bank.
 

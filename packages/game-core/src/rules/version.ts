@@ -13,3 +13,4 @@ export const BOSS_SAVE_SCHEMA_VERSION = 4;
 export const LONG_TERM_SAVE_SCHEMA_VERSION = 5;
 // Schema 6 belongs to the retired 0.5.0 Hunt save format.
 export const TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION = 7;
+export const RIFT_SAVE_SCHEMA_VERSION = 8;

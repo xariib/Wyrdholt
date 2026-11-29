@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, createInstance, createProfile } from "@emberbound/game-core";
+import { applyCommand, ContentIndex, createInstance, createProfile } from "@emberbound/game-core";
 import { buildSummary } from "../src/ui/gearModel";
 
 const content = new ContentIndex(CONTENT);
@@ -36,6 +36,20 @@ describe("active effect build descriptions", () => {
     expect(descriptions("ranger")["Poisoned Shots"]).toContain("for 9s, up to 6 stacks");
     expect(descriptions("ranger")["Split Arrow"]).toContain("2 other enemies");
     expect(JSON.stringify(CONTENT.masteryTracks)).toBe(catalogBefore);
+  });
+
+  it.each([
+    ["warrior", "Bleeding Strikes", "14% attack per stack every 1s for 6s"],
+    ["monk", "Restoring Rhythm", "heal for 35% attack. 7.5s cooldown"],
+    ["mage", "Arcane Ward", "ward equal to 10% attack"],
+    ["ranger", "Poisoned Shots", "16% attack per stack every 1s for 7s"],
+  ])("shows trained %s stats at the first Mastery rank", (classId, name, description) => {
+    const p = fixture(classId, 1);
+    p.character.level = 5;
+    p.character.xp = content.levelTotals[4]!;
+    const talentIds = content.talentTrees.get(classId)!.statTracks!.filter(stat => stat.group === "class").map(stat => stat.ranks[0]!.id);
+    expect(applyCommand(p, content, { type: "setTalents", classId, talentIds }, { contentTimeMs: 0 }).ok).toBe(true);
+    expect(buildSummary(p, content).classEffects.find(effect => effect.name === name)?.description).toContain(description);
   });
 
   it("identifies equipped sources and keeps queued and unequipped effects out", () => {

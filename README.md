@@ -10,10 +10,12 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Open **Menu** for the encyclopedia, backup export, backup restore, or a confirmed restart. On Android 10 and later, **Back up save** exports a JSON file to **Downloads/Wyrdholt**. A backup can also be restored from the character creation screen.
 
-Open **Character → Skill tree** to spend character-level points in each learned class’s own tree. The first choice opens at level 2 and triggers automatically in combat. After
+Open **Character → Skill tree** for either learned class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend the same points on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
+
+Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts and compare them in Sparring.
 
 This repository starts from the game snapshot identified as `81153feef35d1bad949fe11329ecfe4223b7ac59` in the source ZIP. The active branch is `main`.
 
@@ -62,12 +64,17 @@ Use `npm run build:web:qa` for browser diagnostics that inspect the renderer or 
 Menus use a compact six-slot Gear overview, separate build/appearance sheets,
 collapsed descriptions and category buttons in Challenges. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia
-shows eight entries; paging controls sit above each list. Filters and manual salvage
+shows eight entries. Paging controls sit above each list. In Inventory, hover
+over an item's name or focus it with the keyboard to see its stats, traits, and
+full effect. Tap the name to keep the card
+open. Choose **Compare**, then **Equip** to wear the item. Filters and manual salvage
 selections stay intact when changing pages or returning from comparison.
 Run `node --import tsx tools/visual/menu-navigation-check.mjs` after building to check
-these routes at four viewport sizes. Evidence stays in ignored
+these routes on four mobile layouts and desktop. Evidence stays in ignored
 `tools/smoke/out/menu-navigation`; browser checks do not replace device validation
 or human playtesting.
+
+Run `node --import tsx tools/visual/menu-navigation-check.mjs --skills` to check path locking, stat purchases, the displayed Health bonus, reset and reload across phone and desktop layouts.
 
 All 16 enemy types use matching detailed pixel art, with distinct idle and attack
 illustrations. See the [enemy art contract](docs/design/REFINED_PIXEL_ENEMIES.md).
@@ -76,7 +83,7 @@ native-scale formations, shared textures and disposal in a real browser. Evidenc
 stays in ignored `tools/smoke/out/enemy-art`.
 
 The four heroes use detailed pixel artwork in combat and portraits, with separate
-illustrated idle/attack poses and 356 individually illustrated class items.
+illustrated idle/attack poses and 364 named class items, including eight Rift rewards.
 Each class has 14–16 looks per slot. Gear comparison shows both outfits side by
 side before equipping a piece.
 See the [refined pixel character contract](docs/design/REFINED_PIXEL_CHARACTERS.md)
@@ -89,8 +96,9 @@ Short browser viewports scroll instead of shrinking away the combat area. Androi
 Run `node --import tsx tools/visual/character-animation-check.mjs` to verify empty starting inventories and equipment, unarmed attack movement, steady health labels, animated portraits and reduced-motion support for all four classes.
 
 Run `node --import tsx tools/visual/attack-readability-check.mjs` to check eight visual
-attack keys per class, all weapon variants, mage staff/face clearance, Pixi playback
-and texture memory. It starts a local Vite server and saves a frame sheet and animation
+attack keys per class, bare and gloved grips, bow and staff clearance, the warrior's
+blade against an overlapping enemy, Pixi playback and texture memory.
+It starts a local Vite server and saves a frame sheet and animation
 video under ignored `tools/smoke/out/attack-readability`.
 
 Run `node --import tsx tools/visual/gear-skins-check.mjs` to check equipped appearances:
@@ -109,8 +117,10 @@ effects, all four attack poses with a smooth recovery, queued weapon equips, the
 restored weapon animation, and reload behavior.
 It uses disposable browser saves and keeps evidence in `tools/smoke/out/unarmed-combat`.
 
-Bare-handed full-body movement keeps a 960 ms step and return. Faster logged hits
-still apply damage and impact effects immediately while that movement finishes.
+Bare-handed attacks take 1.32 seconds to step in, make contact and return.
+Armed attacks take roughly 1.34–1.63 seconds per gesture. Faster logged hits apply
+damage and impact effects during recovery. The next visible shot or swing starts
+when the actor can perform it from the beginning.
 Run `node tools/visual/damage-attachment-check.mjs` after building to check incoming
 damage during movement for all four classes: health updates, flashes matching the
 visible pose, and impacts following the moving character. Screenshots and reports

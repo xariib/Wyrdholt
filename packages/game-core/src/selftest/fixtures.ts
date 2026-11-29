@@ -4,6 +4,7 @@ import { createBossFightRecord } from "../boss/attempt";
 import { prepareBossFight } from "../boss/ladder";
 import { applyCommand } from "../commands/commands";
 import type { ContentIndex } from "../content";
+import { prepareSparringFight } from "../encounter/sparring";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { canUseItem, createInstance } from "../items/inventory";
@@ -131,8 +132,42 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "rift-rotation-and-art",
+    description: "Earn both Rift drops, learn Stillwater Breath and replay the equipped art against Ironroot",
+    run(content) {
+      const p = baseProfile(content, 34, "monk", "mage");
+      setLevel(content, p, 12);
+      setMastery(content, p, "monk", 10);
+      equipNew(content, p, ["tempo_thunder_palm_wraps", "crown_of_thorns", "cinderweave", "venom_grips", "pilgrims_pace", "moonlit_loop"]);
+      zoneProgress(p, "greenfields").bestStage = 6;
+      for (const [bossId, at] of [["hunt_rift_ironroot", 1_795_392_000_000], ["hunt_rift_glasswing", 1_795_651_200_000]] as const) {
+        const entry = applyCommand(p, content, { type: "startBoss", bossId, tier: 1, autoPush: false }, { contentTimeMs: at });
+        if (!entry.ok) throw new Error(entry.error);
+        const fight = prepareBossFight(content, p.longTerm!.ladders[bossId]!.active!, false)!;
+        simulateOffline(p, content, fight.summary.durationMs, at);
+      }
+      const selection = applyCommand(p, content, { type: "attuneRiftArt", artId: "monk_rift_breath", rank: 1 }, { contentTimeMs: 1_795_651_200_000 });
+      if (!selection.ok) throw new Error(selection.error);
+      const practice = prepareSparringFight(p, content, { bossId: "hunt_rift_ironroot", tier: 1 });
+      return { hash: profileHash(p, { practice: replayCase(content, practice.record).hash }), detail: "Two Rift victories and a rank-one art" };
+    },
+  },
+  {
+    id: "sparring-ashen-pack",
+    description: "Rehearse a three-enemy Ashen stage in Endurance conditions using the equipped build",
+    run(content) {
+      const p = baseProfile(content, 7_146, "ranger", "monk");
+      setLevel(content, p, 28);
+      setMastery(content, p, "ranger", 20);
+      equipNew(content, p, ["tempo_venomstring", "cinderweave", "venom_grips"]);
+      Object.assign(zoneProgress(p, "ashen_mountains"), { unlocked: true, bestStage: 9 });
+      const fight = prepareSparringFight(p, content, { zoneId: "ashen_mountains", stageIndex: 8 }, "sparring_endurance");
+      return replayCase(content, fight.record);
+    },
+  },
+  {
     id: "hunt-warrior-red-blade",
-    description: "A Warrior Hunt with Red Blade skills and specialist Epic gear settles offline",
+    description: "A Warrior Hunt with Red Blade, trained Bleed damage and specialist Epic gear settles offline",
     run(content) {
       const p = baseProfile(content, 901, "warrior", "mage");
       const at = 1_795_392_000_000;
@@ -141,7 +176,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       zoneProgress(p, "greenfields").cleared = true;
       equipNew(content, p, ["precision_iron_vow", "tempo_venom_grips_warrior", "bulwark_ironbark_mantle_warrior"]);
       const chosen = applyCommand(p, content, { type: "setTalents", classId: "warrior",
-        talentIds: ["warrior_notch", "warrior_sword_grip", "warrior_open_wound"] }, { contentTimeMs: at });
+        talentIds: ["warrior_notch", "warrior_sword_grip", "warrior_open_wound", "warrior_stat_bleed_damage_1"] }, { contentTimeMs: at });
       if (!chosen.ok) throw new Error(chosen.error);
       const started = applyCommand(p, content, { type: "startBoss", bossId: "hunt_brambleback", tier: 1, autoPush: false }, { contentTimeMs: at });
       if (!started.ok) throw new Error(started.error);

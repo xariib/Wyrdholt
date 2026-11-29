@@ -30,8 +30,7 @@ export class ProductionMotion {
   /** Start a logged wind-up unless a deliberately slower full-body trip is still playing. */
   scheduledAttack(now: number, interval: number): boolean {
     if (this.pose === "death") return false;
-    // Fast hits still resolve on the log. Do not restart an unfinished full-body
-    // unarmed trip for each one, which would snap the hero back into anticipation.
+    // Keep a swing, shot or unarmed step intact through recovery at high haste.
     if (this.actor.animations.attack.min_cycle_ms && this.pose === "attack"
       && now < this.start + this.durations.reduce((sum, ms) => sum + ms, 0)) return false;
     this.pose = "idle"; this.pendingHit = null; this.pendingAttack = null;
@@ -49,7 +48,7 @@ export class ProductionMotion {
   hit(now: number, absorbed: boolean): void {
     if (this.pose === "death") return;
     if (this.pose === "attack") this.sample(now);
-    // Bare-handed movement must finish returning before a hit reaction can move it home.
+    // Finish returning before a hit reaction can move a hero back to the home lane.
     // Damage, health labels and contact effects still update immediately from the log.
     if (this.pose === "attack" && this.completeAttack) { this.pendingHit = absorbed; return; }
     if (this.pose === "attack" && this.impactSeen && now < this.impactUntil) { this.pendingHit = absorbed; return; }
@@ -66,8 +65,10 @@ export class ProductionMotion {
       let index = sequenceIndex(this.durations, now - this.start);
       if (!this.impactSeen && index >= impact) {
         this.impactSeen = true; this.impactUntil = now + (c.min_ms?.[impact] ?? c.ms[impact]!);
-        // Even a slow render frame must show the entire minimum impact window.
-        this.start = now - this.durations.slice(0, impact).reduce((a, b) => a + b, 0);
+        // Leave an on-time swing on its scheduled clock. Only rebase when a
+        // dropped frame would hide the release key or truncate the contact.
+        const contact = this.start + this.windupMs, duration = this.durations[impact]!;
+        if (now - contact >= duration / 2 || this.impactUntil > contact + duration) this.start = now - this.windupMs;
         index = impact;
       }
       if (this.impactSeen && now < this.impactUntil) return { pose: "attack", index: impact, impact: true };

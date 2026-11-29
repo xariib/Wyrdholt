@@ -11,6 +11,7 @@ const labels = { precision: "Precision", tempo: "Tempo", bulwark: "Bulwark" };
 const tags = { precision: ["PRECISION", "CRIT"], tempo: ["TEMPO", "FAST ATTACKS"], bulwark: ["BULWARK", "SUSTAIN"] };
 const slots = { weapon: "Weapon", head: "Headpiece", chest: "Vest", gloves: "Grips", boots: "Stride", ring: "Band" };
 const weapons = { monk: "Wraps", mage: "Staff", warrior: "Sword", ranger: "Bow" };
+const dawnFindLevels: Partial<Record<SlotId, number>> = { boots: 22, head: 24, chest: 26, gloves: 28, ring: 30 };
 
 type Style = typeof styles[number];
 type Effect = NonNullable<ItemDef["effect"]>;
@@ -72,6 +73,7 @@ export function createBuildGear(catalog: readonly ItemDef[]): ItemDef[] {
         };
         items.push({
           ...source,
+          ...(rarity === "legendary" && dawnFindLevels[slot] ? { minFindLevel: dawnFindLevels[slot] } : {}),
           id,
           name: `${className}'s ${name} ${labels[style]} ${slot === "weapon" ? weapons[classId as keyof typeof weapons] : slots[slot]}`,
           stats: packages[style],

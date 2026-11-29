@@ -43,8 +43,8 @@ export function executeRecord(
   const hero = options.hero ?? resolveHeroStats(content, record.build, instances);
   const effects = combineRuleEffects(content, record.activeRuleIds);
   const setup = record.format === "emberbound-boss-fight-record/1"
-    ? buildBossEncounter(content, record.encounter, effects)
-    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects);
+    ? buildBossEncounter(content, record.encounter, effects, record.build.characterLevel)
+    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel);
   const sink = options.recordEvents ? new ArraySink() : NULL_SINK;
   const summary = simulateFight(
     {
@@ -93,6 +93,13 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Invalid promotion for this fight record");
   }
   const { talentIds, huntTalentPoint, classId } = record.build;
+  if (record.build.riftArt !== undefined) {
+    const equipped = record.build.riftArt;
+    const art = equipped && content.riftArts.get(equipped.id);
+    if (!art || art.classId !== classId || !Number.isSafeInteger(equipped.rank) || !art.ranks[equipped.rank - 1]) {
+      throw new ReplayMismatchError("Invalid Rift Art for this fight record");
+    }
+  }
   const tree = content.talentTrees.get(classId);
   if (huntTalentPoint !== undefined && (huntTalentPoint !== true || talentIds === undefined)
     || talentIds !== undefined && (!Array.isArray(talentIds) || talentIds.length === 0 || !tree

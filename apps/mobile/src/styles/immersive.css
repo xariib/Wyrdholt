@@ -427,43 +427,9 @@
   background:#10232d}
 .slot-inventory[hidden]{
   display:none}
-.immersive .compare{
-  gap:20px}
-.immersive .compare-col{
-  padding:0;
-  background:none;
-  border:0}
-.item-compare-head .item-name{
-  font:18px var(--font-display);
-  line-height:1.3;
-  margin:6px 0}
-.comparison-stats{
-  display:flex;
-  flex-direction:column;
-  gap:16px;
-  margin:10px 0}
-.comparison-values{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:20px;
-  font-size:18px;
-  margin-top:5px}
-.comparison-effects{
-  font-size:13px;
-  margin:12px 0;
-  align-items:start}
-.comparison-effects strong{
-  display:block;
-  margin-top:7px;
-  color:var(--text)}
-.comparison-effects p{
-  color:var(--text-dim);
-  line-height:1.45}
 .equip-cta{
   min-height:52px;
-  position:sticky;
-  bottom:0;
-  z-index:2}
+  white-space:normal}
 .immersive .sheet .list-item{
   min-height:70px}
 .immersive .sheet .list-item .item-name{
@@ -543,14 +509,11 @@
 .forge-controls select, .forge-dev select { min-height:48px; width:100%; color:var(--text); background:#15222a; border:1px solid #597e82; padding:8px; border-radius:4px; font:inherit; }
 .forge-promise { display:flex; flex-direction:column; gap:8px; padding:14px 0; border-block:1px solid #3c6068; }
 .forge-item { padding:14px 0; border-bottom:1px solid #2a4750; display:flex; flex-direction:column; gap:12px; }
-.forge-item-name { min-width:0; overflow-wrap:anywhere; }
 .forge-item .btn { min-height:48px; min-width:48px; }
 .forge-item summary, .forge-dev summary, .inventory-filters-disclosure > summary { min-height:44px; padding-block:12px; cursor:pointer; }
 .forge-materials { margin:0; padding-left:22px; overflow-wrap:anywhere; }
 .forge-materials li { padding-block:5px; }
-.forge-stats { display:flex; flex-wrap:wrap; gap:8px 16px; }
 .forge-result { padding-block:12px; }
-.forge-result h3 { font-size:24px; overflow-wrap:anywhere; }
 
 .forge-result[data-critical="true"] > .slot-label { color:#f0b650; font-size:16px; font-weight:700; }
 
@@ -588,6 +551,65 @@
 .inventory-selection { padding-block:12px; border-block:1px solid #3c6068; }
 .inventory-item p { margin-block:6px 0; }
 
+/* The same item face is used in the pointer tooltip and the touch inspection. */
+.inspect-card {
+  min-width:0;
+  padding:14px;
+  border:1px solid #59616a;
+  border-top:2px solid var(--item-rarity);
+  border-radius:5px;
+  background:linear-gradient(145deg,#18232c,#0a121a 72%);
+  box-shadow:inset 0 0 0 2px #0a1017;
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+.inspect-trigger {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  min-height:48px;
+  gap:8px;
+  padding:0;
+  border:0;
+  background:transparent;
+  text-align:left;
+  cursor:pointer;
+}
+.inspect-trigger:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.inspect-heading { display:flex; align-items:center; min-width:0; gap:10px; }
+.inspect-name { display:block; color:var(--item-rarity); font:700 17px/1.25 var(--font-display); overflow-wrap:anywhere; }
+.inspect-type { display:block; margin-top:3px; color:var(--text-dim); font-size:12px; }
+.inspect-effect-name { display:block; margin-top:2px; color:#a6d697; font-size:12px; }
+.inspect-chevron { color:var(--text-dim); font:18px/1 var(--font-body); }
+.inspect-trigger[aria-expanded="true"] .inspect-chevron { transform:rotate(180deg); }
+.inspect-properties, .inspect-changes {
+  display:grid;
+  gap:8px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #39454b;
+  line-height:1.45;
+}
+.inspect-stats, .inspect-deltas { list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums; }
+.inspect-stats { font-size:14px; }
+.inspect-stats b { color:#fff5db; }
+.inspect-effect { color:#a6d697; font-size:14px; }
+.inspect-effect p { margin:2px 0 0; }
+.inspect-traits { color:#c7b691; font-size:11px; letter-spacing:.05em; }
+.inspect-deltas { display:flex; flex-wrap:wrap; gap:4px 14px; }
+.inspect-changes { font-size:13px; }
+.item-tooltip {
+  position:fixed;
+  z-index:65;
+  width:min(304px,calc(100vw - 16px));
+  max-height:calc(100vh - 16px);
+  padding:4px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  filter:drop-shadow(0 5px 9px #0009);
+}
+
 .immersive .boss-combat { height:clamp(280px,46vh,420px); min-height:280px; scroll-margin-top:56px; }
 .boss-combat .combat-vitals { grid-column:1 / -1; }
 .immersive .boss-combat .combat-banner { top:16px; }
@@ -619,10 +641,22 @@
 .menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:0; z-index:4; background:var(--bg); padding-block:6px; }
 .menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }
 .menu-sections [aria-pressed="true"] { color:var(--gold); border-color:var(--gold-deep); background:var(--panel-3); }
+.challenge-sections { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 480px) { .menu-sections.challenge-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.challenge-sections .btn { min-height:48px; padding-inline:2px; white-space:normal; }
+.sparring-results { width:100%; border-collapse:collapse; font-size:13px; }
+.sparring-results th, .sparring-results td { text-align:left; padding:6px 3px; border-bottom:1px solid var(--line); }
+.sparring-results tbody th { font-weight:normal; color:var(--muted); }
+[aria-label="Build sparring"] select { width:100%; max-width:100%; min-width:0; min-height:48px; }
 .talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .class-actions .btn { padding-inline:4px; font-size:12px; }
 .hunt-row h3, .skill-detail h3 { font-size:15px; }
 .skill-budget { display:flex; gap:4px 12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; }
+.class-skill-path { margin-block:6px; color:var(--muted); }
+.class-skill-path strong { color:var(--green-bright); }
+.skill-sections { display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line); }
+.skill-sections .btn { border:0; border-radius:0; background:transparent; color:var(--muted); }
+.skill-sections .btn[aria-pressed="true"] { color:var(--gold); box-shadow:inset 0 -2px var(--gold); }
 .skill-path { display:grid; gap:2px; }
 .skill-path small, .talent-node small { font-weight:normal; font-size:11px; }
 .skill-line { display:grid; gap:7px; margin-top:8px; }
@@ -632,6 +666,22 @@
 .talent-node[data-state="learned"] small { color:var(--green-bright); }
 .talent-node[data-state="locked"] small { color:var(--muted); }
 .skill-path[aria-pressed="true"], .talent-node[aria-pressed="true"] { border-color:var(--gold); background:var(--panel-3); }
+.skill-path[data-chosen="true"] { border-color:var(--green-bright); }
+.skill-path[data-chosen="true"] small { color:var(--green-bright); }
+.skill-path:disabled:not([data-chosen="true"]) { opacity:1; border-style:dashed; color:var(--muted); background:transparent; }
+.skill-footer { display:grid; gap:8px; border-top:1px solid var(--line); padding-top:10px; }
+.stat-tree-group h3 { margin:0; font-size:15px; color:var(--gold); }
+.stat-track { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 0 9px 14px; }
+.stat-track::before, .stat-track::after { content:""; position:absolute; left:2px; }
+.stat-track::before { top:0; bottom:0; border-left:1px solid var(--line); }
+.stat-track:last-child::before { bottom:auto; height:19px; }
+.stat-track::after { top:19px; width:7px; border-top:1px solid var(--line); }
+.stat-track .btn { min-height:44px; padding-inline:10px; }
+.stat-track p { margin:2px 0 5px; color:var(--muted); }
+.stat-ranks { display:flex; align-items:center; gap:7px; }
+.stat-ranks span { position:relative; width:7px; height:7px; border:1px solid var(--line); border-radius:50%; }
+.stat-ranks span + span::before { content:""; position:absolute; top:2px; right:100%; width:8px; border-top:1px solid var(--line); }
+.stat-ranks [data-trained="true"] { border-color:var(--green-bright); background:var(--green-bright); }
 .skill-detail { border-left:2px solid var(--gold-deep); padding-left:10px; }
 .hunt-row { border-top:1px solid var(--line); padding-top:8px; }
 .immersive .compact-loadout { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:6px; }
@@ -643,9 +693,8 @@
 .compact-loadout .slot-card > .item-icon { align-self:start; margin-top:5px; }
 .gear-appearance { display:grid; place-items:center; min-height:220px; }
 .compare-portrait { display:block; width:100%; height:clamp(76px, 14vh, 128px); object-fit:contain; }
-.compare-art { display:grid; align-items:end; }
-.compare-art > * { grid-area:1 / 1; }
-.compare-art .item-icon { justify-self:end; }
+.outfit-preview figure { margin:0; min-width:0; text-align:center; }
+.outfit-preview figcaption { color:var(--text-dim); font-size:12px; }
 .gear-appearance .portrait-window {
   background: radial-gradient(ellipse 43px 5px at var(--foot-x) var(--foot-y),
     rgb(3 10 13 / 65%) 0%, rgb(3 10 13 / 33%) 54%, transparent 100%);
@@ -663,7 +712,6 @@
 .inventory-filters-disclosure > .gear-filters { margin-top:0; }
 .inventory-item { padding:8px; gap:4px; }
 .inventory-item .chips:empty { display:none; }
-.inventory-item-details > summary { padding:8px 0; }
 .inventory-item .gear-copy-actions { margin:0; gap:6px; }
 .gear-result-count, .menu-result-count { margin:0; }
 .character-screen .class-head { flex-wrap:nowrap; }
@@ -671,12 +719,6 @@
 .character-screen .compact-class-art img { width:48px; height:64px; object-fit:contain; }
 .character-screen .class-card { gap:6px; padding-block:6px 10px!important; }
 .character-screen > .panel:first-child { padding-block:0; }
-.comparison-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
-.comparison-stat { min-width:0; padding:6px; background:var(--panel-2); border-radius:var(--radius-m); }
-.comparison-values { font-size:15px; gap:8px; font-variant-numeric:tabular-nums; }
-.comparison-effects { gap:12px!important; margin:4px 0; }
-.comparison-effects strong { margin-top:3px; }
-.item-compare-head .item-name { font-size:15px; }
 .forge-promise { padding-block:8px; gap:4px; }
 .forge-item { padding-block:8px; gap:6px; }
 .sheet .save-tools > h2 { display:none; }

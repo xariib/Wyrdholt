@@ -131,15 +131,19 @@ function drawHero(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pos
     mage: [[4, -27], [17, -29], [13, -28], [9, -26]],
     ranger: [[4, -26], [19, -28], [14, -26], [10, -27]],
   };
+  const sword = attack === "warrior";
   const frontBase: Point = unarmed ? pose === "attack" ? fists[cls][frame] ?? guard[cls] : guard[cls]
-    : attack === "ranger" ? [striking ? 10 : 8, -23] : [striking ? 11 : 9, striking ? -23 : -19];
+    : sword ? [striking ? 9 : -2, striking ? -26 : -21]
+    : attack === "ranger" ? [striking ? 17 : 15, striking ? -29 : -23] : [striking ? 11 : 9, striking ? -23 : -19];
   const backBase: Point = unarmed ? [cls === "warrior" ? -11 : -9, cls === "monk" ? -25 : cls === "mage" ? -21 : -18]
-    : attack === "ranger" && striking ? [0, -23] : [-9, b.hips];
+    : sword ? [8, b.hips] : attack === "ranger" && striking ? [0, -29] : [-9, b.hips];
   const front: Point = [frontBase[0], frontBase[1] + crouch], back: Point = [backBase[0], backBase[1] + crouch];
   const shoulderY = b.shoulders + 4 + crouch;
   const arm = (hand: Point, near: boolean) => {
-    const shoulder: Point = [(near ? 4 : -6) * b.width + lean, shoulderY];
-    const elbow: Point = [near ? striking ? 11 + lean : 10 : -9,
+    const rightShoulder = sword ? near : !near;
+    const shoulder: Point = [(rightShoulder ? -6 : 4) * b.width + lean, shoulderY];
+    const elbowX = sword ? (near ? striking ? 1 + lean : -8 : 7) : near ? striking ? 11 + lean : 10 : -9;
+    const elbow: Point = [elbowX,
       striking && near ? hand[1] + (cls === "warrior" ? 3 : 1) : shoulderY + 8];
     const sleeve = cls === "mage" || cls === "ranger";
     const cloth = s.chest ?? { base: b.cloth, shade: b.clothShade, light: b.clothLight };

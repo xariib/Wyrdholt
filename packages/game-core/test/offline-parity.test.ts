@@ -88,15 +88,18 @@ const settled = (events: AdventureEvent[]) =>
   events.filter((e): e is Extract<AdventureEvent, { type: "fightSettled" }> => e.type === "fightSettled");
 
 const FARM_CASES = [
-  { name: "Monk farming Greenfields (L8 M4, starter gear)", zone: "greenfields", hours: 2, opts: { seed: 11, cls: "monk", alt: "mage", level: 8, mastery: 4, gear: GREEN_SET, cleared: ["greenfields"] } },
+  { name: "Monk farming Greenfields (L10 M4, starter gear)", zone: "greenfields", hours: 2, opts: { seed: 11, cls: "monk", alt: "mage", level: 10, mastery: 4, gear: GREEN_SET, cleared: ["greenfields"] } },
   { name: "Mage farming Greenfields (L10 M6, Rare set)", zone: "greenfields", hours: 2, opts: { seed: 12, cls: "mage", alt: "monk", level: 10, mastery: 6, gear: RARE_SET, cleared: ["greenfields"] } },
-  { name: "Monk farming Darkwood (L14 M10, Rare set)", zone: "darkwood", hours: 2, opts: { seed: 13, cls: "monk", alt: "mage", level: 14, mastery: 10, gear: RARE_SET, cleared: ["greenfields", "darkwood"] } },
-  { name: "Mage farming Ashen (L22 M16, Epic set)", zone: "ashen_mountains", hours: 1, opts: { seed: 14, cls: "mage", alt: "monk", level: 22, mastery: 16, gear: EPIC_SET, cleared: ["greenfields", "darkwood", "ashen_mountains"] } },
+  { name: "Monk farming Darkwood (L19 M10, Rare set)", zone: "darkwood", hours: 2, opts: { seed: 13, cls: "monk", alt: "mage", level: 19, mastery: 10, gear: RARE_SET, cleared: ["greenfields", "darkwood"] } },
+  { name: "Mage farming Ashen (L26 M16, Epic set, Cinderweaving and trained Burn damage)", zone: "ashen_mountains", hours: 1,
+    skills: ["mage_cinder_spark", "mage_bellows", "mage_fire_ring", "mage_stat_burn_damage_1"],
+    opts: { seed: 14, cls: "mage", alt: "monk", level: 26, mastery: 16, gear: EPIC_SET, cleared: ["greenfields", "darkwood", "ashen_mountains"] } },
 ];
 
 describe("offline vs foreground Farm settle the same rewards", () => {
-  it.each(FARM_CASES)("$name", ({ zone, hours, opts }) => {
+  it.each(FARM_CASES)("$name", ({ zone, hours, skills, opts }) => {
     const base = hero(opts);
+    if (skills) expect(applyCommand(base, content, { type: "setTalents", classId: opts.cls, talentIds: skills }, { contentTimeMs: 0 }).ok).toBe(true);
     applyCommand(base, content, { type: "startFarm", zoneId: zone }, { contentTimeMs: 0 });
     const ms = hours * HOUR;
 

@@ -11,6 +11,11 @@ const shared = {
     boots: ["road_boots", "windstep_boots", "huntsmans_stride", "pilgrims_pace", "ghostwalk"],
     glovesB: ["venom_grips", "hands_of_the_dawn"],
 };
+/** Each Rift drop uses its class's illustrated cut with a distinct mineral palette. */
+export const RIFT_GEAR_SOURCES = {
+    hunt_rift_ironroot: { family: "ironbark_mantle", slot: "chest" },
+    hunt_rift_glasswing: { family: "moonlit_loop", slot: "ring" },
+} as const;
 const weapons: Record<HeroClass, string[]> = {
     monk: ["wayfarer_wraps", "reedweave_wraps", "iron_palm_wraps", "thunder_palm_wraps", "stillwater_fists"],
     warrior: ["wayfarer_blade", "briar_edge", "bloodletter", "iron_vow", "kingsfall"],

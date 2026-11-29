@@ -99,7 +99,7 @@ try {
           const first = expected[0];
           await region.getByRole('button', { name: `Inspect ${first.sourceLabel}`, exact: true }).click();
           const sheet = page.getByRole('dialog', { name: 'Equipment', exact: true });
-          await expect(sheet.getByRole('region', { name: 'Equipped item effect', exact: true })).toContainText(first.description);
+          await expect(sheet.getByRole('region', { name: 'Equipped item', exact: true })).toContainText(first.description);
           await sheet.getByRole('button', { name: 'Close equipment', exact: true }).click();
           await page.getByRole('button', { name: 'Build summary', exact: true }).click();
           await openEffects();
