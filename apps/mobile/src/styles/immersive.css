@@ -636,7 +636,10 @@
 .screen:not(.adventure-screen) > * { flex-shrink:0; }
 .sheet > * { flex-shrink:0; }
 .screen p, .sheet p { margin-block:4px; }
-.gear-shortcuts, .menu-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.menu-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.gear-shortcuts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+.gear-shortcuts > button { grid-column:span 2; }
+.gear-shortcuts > button:nth-child(-n+2) { grid-column:span 3; }
 .gear-shortcuts .btn { min-height:44px; padding:6px; font-size:13px; white-space:normal; }
 .menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:0; z-index:4; background:var(--bg); padding-block:6px; }
 .menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }

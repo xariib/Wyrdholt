@@ -69,12 +69,12 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction, onSpar
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
           <button className="btn" onClick={() => setSummaryOpen(true)}>Build summary</button>
           <button className="btn" onClick={() => setAppearanceOpen(true)}>Appearance</button>
+          <button className="btn" onClick={onSparring} aria-label="Try this build in Sparring">Sparring</button>
         </div>
         <div className="loadout-overview">
           <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
           <span className="small muted">Tap a slot to compare</span>
         </div>
-        <button className="btn block" onClick={onSparring}>Try this build in Sparring</button>
         {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery && <p className="small muted">Next Legendary styles · {SLOT_LABELS[nextDiscovery.slot]} at level {nextDiscovery.minFindLevel}</p>}
         <div className="loadout compact-loadout">
           {slots.map((v) => {
