@@ -24,10 +24,11 @@ export function pixelsOf(canvas: HTMLCanvasElement): PixelRaster {
     return { canvas, width: canvas.width, height: canvas.height,
         rgba: canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data };
 }
-function riftIllustration(source: PixelRaster, palette: string[]): PixelRaster {
-    const frame = raster(source.width, source.height);
+function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: [string, string, string, string, string]): PixelRaster {
+    const margin = 6;
+    const frame = raster(source.width + margin * 2, source.height);
     const ctx = frame.canvas.getContext("2d")!;
-    const pixels = ctx.createImageData(frame.width, frame.height);
+    const pixels = ctx.createImageData(source.width, source.height);
     const colors = palette.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
     for (let i = 0; i < source.rgba.length; i += 4) {
         const light = (source.rgba[i]! * 3 + source.rgba[i + 1]! * 6 + source.rgba[i + 2]!) / 10;
@@ -39,8 +40,26 @@ function riftIllustration(source: PixelRaster, palette: string[]): PixelRaster {
         }
         pixels.data[i + 3] = source.rgba[i + 3]!;
     }
-    ctx.putImageData(pixels, 0, 0);
-    return { ...frame, rgba: pixels.data };
+    ctx.putImageData(pixels, margin, 0);
+    const pen = new Pixels(ctx);
+    const y = Math.floor(source.height * .32);
+    for (const side of [-1, 1]) {
+        let edge = side < 0 ? 0 : source.width - 1;
+        while (edge >= 0 && edge < source.width && !source.rgba[(y * source.width + edge) * 4 + 3]) edge -= side;
+        if (edge < 0 || edge >= source.width) continue;
+        const x = margin + edge;
+        if (slot === "chest") {
+            // Forked ironwood grows out of each shoulder plate.
+            pen.line(palette[1], [x - side * 2, y + 4], [x + side * 4, y - 5], 3);
+            pen.line(palette[2], [x, y + 1], [x + side * 5, y - 1], 2);
+            pen.line(palette[3], [x, y], [x + side * 4, y - 5]);
+        } else {
+            // Two glass wings flank the setting and meet the band at their roots.
+            pen.poly(palette[1], [[x - side * 2, y + 5], [x + side * 5, y - 5], [x + side * 5, y + 1], [x, y + 6]]);
+            pen.line(palette[4], [x, y + 3], [x + side * 4, y - 3], 2);
+        }
+    }
+    return pixelsOf(frame.canvas);
 }
 function mountWeaponDetails(family: string, cut: PixelRaster): PixelRaster {
     if (!["stormcaller", "willow_focus", "venomstring", "tempo_starfall_spire", "precision_venomstring"].includes(family)) return cut;
@@ -210,7 +229,7 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
                 refinedItems.set(key, item);
             for (const [name, { family, slot }] of Object.entries(RIFT_GEAR_SOURCES)) {
                 const { shade, base, light, trim } = namedGearDesign(name, cls, slot);
-                refinedItems.set(cls + "/" + name, riftIllustration(refinedItems.get(cls + "/" + family)!, ["#141823", shade, base, light, trim]));
+                refinedItems.set(cls + "/" + name, riftIllustration(refinedItems.get(cls + "/" + family)!, slot, ["#141823", shade, base, light, trim]));
             }
         }),
         load(`wardrobe/${cls}`, wardrobeSource(cls), source => {

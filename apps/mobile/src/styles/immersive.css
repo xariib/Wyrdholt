@@ -728,4 +728,6 @@
 @media(max-height:700px) {
   .immersive .header { padding-block:4px; }
   .immersive .header-brand { display:none; }
+  .gear-shortcuts .btn { line-height:1.15; }
+  .immersive .compact-loadout .slot-card { min-height:76px; }
 }

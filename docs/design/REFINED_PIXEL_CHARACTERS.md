@@ -35,7 +35,7 @@ All project-bound images are under `apps/mobile/public/art/refined-pixel`:
 - The four `*-wardrobe.png` sheets add 57 native-grid illustrations per class.
   Each of the first nine rows holds a six-piece outfit. The last row holds the
   three Hunt rewards. Together the sheets provide 356 item illustrations. The
-  eight additional Rift rewards use class-specific chest and ring artwork,
+  eight additional Rift rewards add forked shoulder plates and winged ring settings to the class artwork,
   bringing the catalog to 364 items. [Wardrobe generation prompts](../art/wardrobe-prompts.json)
 
 `refinedPixelSources.ts` maps each live named item to its exact atlas cell. No
@@ -73,7 +73,7 @@ copies of the same named item have the same appearance. All six slots mix freely
 
 ## Checks and acceptance
 
-The gear browser check covers 92 outfits, 1,748 complete pose frames and 6,408
+The gear browser check covers 92 outfits, 1,748 complete pose frames and 6,552
 individual equipment attachment frames. It checks each boot against the bare foot under it,
 contact at the intended hand, forehead or chest, distinct per-slot icon silhouettes, illustrated item/class
 icons in grayscale, pixel alpha, clipping, portrait/combat agreement, actual equip
