@@ -1,11 +1,7 @@
-import type { ReactNode } from "react";
 import { ASHEN_KING_ID, heroStatsFor, type Profile, type RunResult } from "@emberbound/game-core";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
-import { InspectableItem } from "../components/ItemInspection";
-import { DEV_TOOLS } from "../../platform/device";
 import { bossResultLabel, duration, hp, number } from "../format";
-import type { GearFocus } from "../screens/Gear";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
 import { attemptHistory, attemptLabel, buildChanges, type Attempt } from "../../game/attempts";
@@ -43,177 +39,25 @@ function AttemptTrail({ profile, zoneId }: { profile: Profile; zoneId: string })
   );
 }
 
-export function OfflineOverlay({
-  data,
-  onReview,
-  onChallenges,
-  retryAction,
-}: {
-  data: OfflineView;
-  onReview: (focus: GearFocus | "new") => void;
-  onChallenges: () => void;
-  retryAction: ReactNode;
-}) {
+export function OfflineOverlay({ data }: { data: OfflineView }) {
+  const { summary: s, telemetry } = data;
   const content = session.content;
-  const s = data.summary;
-  const t = data.telemetry;
-  const ashenKing = content.soloBosses.get(ASHEN_KING_ID);
-  const bossUnlocked = data.kept && ashenKing && s.push.zoneId === ashenKing.unlockZoneId;
-  const zoneName = (id: string | null) => (id ? content.zone(id).name : "");
-  const modeName = (mode: string) => (mode === "push" ? "Pushed" : mode === "trail" ? "Farmed the trail of" : "Farmed");
-  // Time spent farming after the failed Push (every segment after the first Push segment).
-  const pushIndex = s.segments.findIndex((x) => x.mode === "push");
-  const after = pushIndex >= 0 ? s.segments.slice(pushIndex + 1).filter((x) => x.mode !== "push") : [];
-  const safeFarm = after.length > 0 ? { zoneId: after[after.length - 1]!.zoneId, mode: after[after.length - 1]!.mode, ms: after.reduce((a, x) => a + x.ms, 0) } : null;
-  return (
-    <Modal label="Offline rewards" onClose={() => session.dismissOffline()}>
-      <div>
-        <h2 style={{ fontSize: 22 }}>While you were away…</h2>
-        <div className="muted small">
-          {duration(s.simulatedMs)} of adventure
-          {s.capped ? ` (you were away ${duration(s.requestedMs)}; the adventure keeps going for up to ${duration(content.snapshot.config.offlineCapMs)})` : ""}
-        </div>
-      </div>
-      {s.push.status === "cleared" && (
-        <div className="panel small" style={{ borderColor: "rgba(124,200,98,0.5)" }}>
-          <b>{zoneName(s.push.zoneId)} cleared!</b>
-          {s.unlockedZoneIds.length > 0 && ` ${s.unlockedZoneIds.map((z) => content.zone(z).name).join(", ")} unlocked — begin it when you choose.`}
-          {bossUnlocked && (
-            <div className="stack">
-              <span>{ashenKing.name} unlocked.</span>
-              <button className="btn block" onClick={onChallenges}>View {ashenKing.name} challenge</button>
-            </div>
-          )}
-        </div>
-      )}
-      {s.push.status === "failed" && s.push.zoneId && (
-        <div className="panel small stack" style={{ borderColor: "rgba(234,122,59,0.5)" }} data-testid="offline-push-failed">
-          <b>
-            Push failed at {zoneName(s.push.zoneId)} · stage {s.push.stage}/{s.push.stagesTotal}
-            {content.zone(s.push.zoneId).stages[s.push.stage - 1]?.role === "boss" ? " (Boss)" : content.zone(s.push.zoneId).stages[s.push.stage - 1]?.role === "elite" ? " (Elite)" : ""}
-          </b>
-          <Bar value={s.push.enemyHp100} max={s.push.enemyMaxHp100} kind="hp" />
-          <span className="muted">
-            Enemy HP left: {hp(s.push.enemyHp100)} / {hp(s.push.enemyMaxHp100)} ({Math.round((100 * s.push.enemyHp100) / Math.max(1, s.push.enemyMaxHp100))}%).
-          </span>
-          {safeFarm && (
-            <span>
-              Safe farming switched to <b>{zoneName(safeFarm.zoneId)}</b>
-              {safeFarm.mode === "trail" ? " (trail)" : ""} for <b>{duration(safeFarm.ms)}</b>.
-            </span>
-          )}
-          <AttemptTrail profile={data.profileAfter} zoneId={s.push.zoneId} />
-        </div>
-      )}
-      {s.boss && (
-        <div className="panel small stack">
-          <b>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name ?? "Challenge"} · {s.boss.result ? bossResultLabel(s.boss.result) : `Tier ${s.boss.tier} still in progress`}</b>
-          {s.boss.result && s.boss.result.enemyHp100 > 0 && (
-            <span className="muted">Boss HP left {hp(s.boss.result.enemyHp100)} / {hp(s.boss.result.enemyMaxHp100)}</span>
-          )}
-          <span className="muted">{duration(s.boss.ms)} spent on the challenge while you were away.</span>
-          {s.riftShards && <strong>+{s.riftShards} Rift Shards</strong>}
-          {data.kept && <button className="btn block" onClick={onChallenges}>View Challenges</button>}
-        </div>
-      )}
-      <div className="stack small">
-        {s.segments.map((seg, i) => (
-          <div key={i} className="row spread">
-            <span>
-              {modeName(seg.mode)} {content.zone(seg.zoneId).name}
-            </span>
-            <span className="muted">{duration(seg.ms)}</span>
-          </div>
-        ))}
-      </div>
-      <div className="stat-grid" data-testid="offline-stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-        <div className="stat">
-          <span className="label">Character XP</span>
-          <span className="value">+{number(s.xp)}</span>
-          <span className="small muted">{s.levelBefore === s.levelAfter ? `Level ${s.levelAfter}` : `Level ${s.levelBefore} → ${s.levelAfter}`}</span>
-        </div>
-        <div className="stat" data-testid="offline-mastery">
-          <span className="label">{content.classDef(t.classAtEnd).name} Mastery</span>
-          <span className="value">+{number(t.masteryByClass[t.classAtEnd] ?? 0)}</span>
-          <span className="small muted">
-            {t.masteryRankBefore !== t.masteryRankAfter ? `M${t.masteryRankBefore} → M${t.masteryRankAfter}` : `M${t.masteryRankAfter}`}
-          </span>
-        </div>
-        <div className="stat">
-          <span className="label">Gold</span>
-          <span className="value">+{number(s.gold)}</span>
-        </div>
-        <div className="stat" data-testid="offline-items">
-          <span className="label">Items</span>
-          <span className="value">+{number(s.itemsFound)}</span>
-        </div>
-      </div>
-      {data.notable.length > 0 && (
-        <div className="stack">
-          <div className="panel-title">Notable finds</div>
-          {data.notable.map(({ instanceId: id, baseId }) => {
-            const item = content.item(baseId);
-            return (
-              <div key={id} className="stack">
-                <InspectableItem item={item} />
-                {data.kept && (
-                  <button className="btn small" onClick={() => onReview({ slot: item.slot, baseId: item.id, instanceId: id })}>
-                    Compare
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {s.otherItems > 0 && <div className="small muted">+{number(s.otherItems)} other items</div>}
-      {s.itemsFound === 0 && <div className="small muted">No new items this time.</div>}
-      {DEV_TOOLS && (
-        <details className="mono faint small" data-testid="offline-details">
-          <summary>Settlement details (dev)</summary>
-          <div>
-            away {duration(t.requestedMs)} · simulated {duration(t.simulatedMs)} · activity at start: {t.activityAtStart}
-          </div>
-          {t.resumedFrom && <div>resumed after defeat: {t.resumedFrom}</div>}
-          <div>
-            class: {t.classAtStart}
-            {t.classAtStart !== t.classAtEnd ? ` → ${t.classAtEnd}` : ""} · level {t.levelBefore} → {t.levelAfter} · M{t.masteryRankBefore} → M{t.masteryRankAfter}
-          </div>
-          <div>
-            character XP +{number(t.characterXp)} · mastery XP{" "}
-            {Object.keys(t.masteryByClass).length === 0
-              ? "+0"
-              : Object.entries(t.masteryByClass)
-                  .map(([id, v]) => `${id} +${number(v)}`)
-                  .join(", ")}
-          </div>
-          <div>
-            gold +{number(t.gold)} · items {number(t.items)} · fights {number(t.fights)} ({number(t.victories)} won, {number(t.defeats)} lost)
-          </div>
-          <div>
-            targets: {t.targets.length === 0 ? "none" : t.targets.map((x) => `${x.mode} ${content.zone(x.zoneId).name} ${duration(x.ms)}`).join(" · ")}
-          </div>
-        </details>
-      )}
-      {DEV_TOOLS && (
-        <div className="mono faint">
-          catch-up {data.totalMs.toFixed(0)} ms total · {data.computeMs.toFixed(0)} ms compute · {data.mode} · {number(s.fights)} fights
-          {data.kept ? "" : " · benchmark only (not kept)"}
-        </div>
-      )}
-      <div className="stack">
-        {data.kept && s.itemsFound > 0 && (
-          <button className="btn block" onClick={() => onReview("new")}>
-            Review new gear
-          </button>
-        )}
-        {data.kept && retryAction}
-        <button className={data.kept && retryAction ? "btn ghost block" : "btn primary block"} onClick={() => session.dismissOffline()}>
-          Continue
-        </button>
-      </div>
-    </Modal>
-  );
+  const finds = content.raritiesByOrder.filter(r => (s.gearByRarity?.[r.id] ?? 0) > 0);
+  const target = s.push.zoneId && content.zone(s.push.zoneId).name;
+  const signature = data.notable.map(i => content.item(i.baseId)).find(i => i.huntId || i.signature);
+  return <Modal label="Offline rewards" onClose={() => session.dismissOffline()}>
+    <h2>While you were away…</h2>
+    <p>{duration(s.requestedMs)} away{s.capped && <> · {duration(s.simulatedMs)} rewarded</>}</p>
+    <p>{number(s.victories)} victories · Level {s.levelBefore}{s.levelAfter !== s.levelBefore && <> → {s.levelAfter}</>}
+      {" · "}Mastery {telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → {telemetry.masteryRankAfter}</>}</p>
+    {target && <p>{target} · {s.push.status === "cleared" ? "cleared" : "reached encounter " + s.push.stage}</p>}
+    {s.boss && <p>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</p>}
+    <strong>+{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
+    <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : "No gear found"}</div>
+    {signature && <p>{signature.name} delivered to inventory.</p>}
+    {s.riftShards && <p>+{s.riftShards} Rift Shards</p>}
+    <button className="btn primary block" onClick={() => session.dismissOffline()}>Continue</button>
+  </Modal>;
 }
 
 export function RunResultOverlay({ result, profile, newCount, onReview, onRetry }: {

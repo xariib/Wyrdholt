@@ -30,11 +30,11 @@ export interface HeroAppearance {
 export function heroAttackName(appearance?: HeroAppearance): HeroClass | "unarmed" {
   return appearance?.slots.weapon?.classId ?? "unarmed";
 }
-const tiers: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+const tiers: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 /** Every named item has an authored class cut; rarity never selects its artwork. */
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
-  const family = item.id.replace(/_(monk|mage|warrior|ranger)$/, "");
+  const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const design = namedGearDesign(family, classId, item.slot);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, design, base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }

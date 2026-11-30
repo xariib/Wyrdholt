@@ -11,7 +11,7 @@ const skillsOnly = process.argv.includes('--skills');
 const out = resolve(skillsOnly ? 'tools/smoke/out/skill-trees' : 'tools/smoke/out/menu-navigation');
 mkdirSync(out, { recursive: true });
 const content = new ContentIndex(CONTENT);
-const server = await preview({ root: resolve('apps/mobile'), configFile: false, preview: { host: '127.0.0.1', port: 0 } });
+const server = await preview({ root: resolve('apps/mobile'), configFile: false, build: {outDir: process.env.EMBERBOUND_QA_DIST ?? 'dist'}, preview: { host: '127.0.0.1', port: 0 } });
 const base = `http://127.0.0.1:${server.httpServer.address().port}`;
 const report = { cases: [], errors: [] };
 
@@ -73,7 +73,7 @@ async function checkSkillTree(page, nav, width) {
   const paths = skills.getByRole('group', { name: 'Skill paths' });
   await page.keyboard.press('Shift+Tab');
   assert(await skills.evaluate(el => el.contains(document.activeElement)), 'Keyboard focus left the skill tree');
-  await expect(skills).toContainText('2 of 2 points available');
+  await expect(skills).toContainText('2 of 2 skill points available');
   await skills.getByRole('button', { name: /Lv 8 Light Hands/ }).click();
   await expect(skills.getByRole('button', { name: /Learn Light Hands/ })).toBeDisabled();
   await expect(skills).toContainText('Requires character level 8');
@@ -88,9 +88,10 @@ async function checkSkillTree(page, nav, width) {
   await skills.getByRole('button', { name: 'Stat tree', exact: true }).click();
   await expect(skills.getByRole('region', { name: 'Monk stats' })).toContainText('Rhythm healing');
   await skills.getByRole('button', { name: 'Upgrade Health', exact: true }).click();
-  await expect(skills.getByRole('status')).toHaveText('Health trained to rank 1.');
-  await expect(skills).toContainText('0 of 2 points available');
-  await expect(skills.getByRole('button', { name: 'Upgrade Armor', exact: true })).toBeDisabled();
+  await skills.getByRole('button', { name: 'Commit allocation' }).click();
+  await expect(skills.getByRole('status')).toHaveText('Build saved.');
+  await expect(skills).toContainText('4 of 5 stat points available');
+  await expect(skills.getByRole('button', { name: 'Upgrade Armor', exact: true })).toBeEnabled();
   assert(await skills.evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal stat tree overflow');
   if (width === 360) await skills.screenshot({ path: resolve(out, 'stat-tree-360.png') });
   await page.keyboard.press('Escape');
@@ -101,10 +102,11 @@ async function checkSkillTree(page, nav, width) {
     await expect(page.locator('[data-class="monk"]')).toContainText('Chosen path · Gale Fist');
     await page.getByRole('button', { name: 'Mage skill tree', exact: true }).click();
     const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
-    await expect(mage).toContainText('2 of 2 points available');
+    await expect(mage).toContainText('2 of 2 skill points available');
     await mage.getByRole('button', { name: 'Stat tree', exact: true }).click();
     await mage.getByRole('button', { name: 'Upgrade Ward strength' }).click();
-    await expect(mage.getByRole('status')).toHaveText('Ward strength trained to rank 1.');
+    await mage.getByRole('button', { name: 'Commit allocation' }).click();
+    await expect(mage.getByRole('status')).toHaveText('Build saved.');
     await mage.getByRole('button', { name: 'Close skill tree' }).click();
     await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
     await expect(paths.getByRole('button', { name: /Stone Form/ })).toBeDisabled();
@@ -115,15 +117,16 @@ async function checkSkillTree(page, nav, width) {
     await expect(paths.getByRole('button', { name: /Stone Form/ })).toBeDisabled();
     await skills.getByRole('button', { name: 'Reset skill tree' }).click();
     await reset.getByRole('button', { name: 'Confirm reset' }).click();
-    await expect(skills).toContainText('2 of 2 points available');
+    await expect(skills).toContainText('2 of 2 skill points available');
     await paths.getByRole('button', { name: /Stone Form/ }).click();
     await skills.getByRole('button', { name: /Choose Stone Form/ }).click();
+    await skills.getByRole('button', { name: 'Commit allocation' }).click();
     await expect(paths.getByRole('button', { name: 'Gale Fist Locked until reset' })).toBeDisabled();
     await skills.getByRole('button', { name: 'Close skill tree' }).click();
     assert.equal(trainedHealth - await buildHealth(page, nav), 15, 'Refunding the Health rank updates the equipped build');
     await page.getByRole('button', { name: 'Mage skill tree', exact: true }).click();
     await mage.getByRole('button', { name: 'Stat tree', exact: true }).click();
-    await expect(mage.locator('.stat-track').filter({ hasText: 'Ward strength' })).toContainText('Rank 1/3');
+    await expect(mage.locator('.stat-track').filter({ hasText: 'Ward strength' })).toContainText('Rank 1/6');
     await mage.getByRole('button', { name: 'Close skill tree' }).click();
   }
 }

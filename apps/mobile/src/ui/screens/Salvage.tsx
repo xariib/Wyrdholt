@@ -23,7 +23,7 @@ export function SalvageConfirmation({ profile, quote, onCancel, onSaved }: {
   return <section className="stack salvage-confirmation" aria-label="Confirm salvage" aria-busy={saving}>
     <h3>Salvage {item.name}</h3>
     <p><strong>Copy #{quote.instanceId}</strong> · {session.content.rarity(item.rarity).name}</p>
-    <p>Receive <strong>{quote.gold} Gold</strong>.</p>
+    <p>Receive <strong>{quote.gold} Gold and {quote.scrap} Forge Scrap</strong>.</p>
     <p className="small muted">This permanently destroys this one copy. Other copies are kept. This cannot be undone.</p>
     {!current.ok && <p role="alert">{current.error}</p>}
     {error && <p role="alert">{error}</p>}
@@ -64,7 +64,7 @@ export function BulkSalvageConfirmation({ profile, quote, onCancel, onSaved }: {
     <h3>Salvage {quote.copies.length.toLocaleString()} selected copies</h3>
     <ul>{[...items].map(([id, count]) => <li key={id}>{session.content.item(id).name} ×{count.toLocaleString()}</li>)}</ul>
     <ul>{[...rarities].map(([id, row]) => <li key={id}>{session.content.rarity(id).name}: {row.count.toLocaleString()} × {row.each} Gold = {row.gold.toLocaleString()} Gold</li>)}</ul>
-    <p>Total: <strong>{quote.gold.toLocaleString()} Gold</strong></p>
+    <p>Total yield · <strong>{quote.gold.toLocaleString()} Gold and {quote.scrap} Forge Scrap</strong></p>
     <p className="small muted">Only these selected copies will be permanently destroyed. If any copy is missing, locked, equipped, queued or its quote changed, the entire batch is refused. This cannot be undone.</p>
     <ol aria-label="Selected copy IDs" start={page * 20 + 1}>{quote.copies.slice(page * 20, (page + 1) * 20).map(c => <li key={c.instanceId}>Copy #{c.instanceId} · {session.content.item(c.baseId).name} · {c.gold} Gold</li>)}</ol>
     {quote.copies.length > 20 && <div className="gear-copy-pages">

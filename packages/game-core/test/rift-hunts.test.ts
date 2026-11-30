@@ -47,11 +47,11 @@ describe("Rift Hunts and zone guardians", () => {
     const archived = content.forFightVersion("emberbound-content/0.13.0-build-progression");
     expect(archived.hash).toBe("ae981912f2baf844e0b6e56e7914dc180ba89c98744b81b53d39fcc002e9e16f");
     expect(archived.riftArts.size).toBe(0);
-    const damage = (level: number) => buildEncounter(content, zone, 9, combineRuleEffects(content, []), level).enemies[0]!.hitDamage100;
+    const damage = (level: number) => buildEncounter(content, zone, 19, combineRuleEffects(content, []), level).enemies[0]!.hitDamage100;
     expect(damage(target - 3)).toBeGreaterThan(damage(target - 2));
     expect(damage(target - 1)).toBeGreaterThan(damage(target));
     expect(damage(target + 1)).toBe(damage(target));
-    expect(content.zone(zone).stages[9]!.hpBudget).toBeGreaterThan(archived.zone(zone).stages[9]!.hpBudget);
+    expect(content.zone(zone).stages[19]!.hpBudget).toBeGreaterThan(archived.zone(zone).stages[9]!.hpBudget);
   });
 
   it("opens at stage six, reserves both halves at the UTC boundary and assigns a single drop to the entering class", () => {
@@ -102,7 +102,7 @@ describe("Rift Hunts and zone guardians", () => {
     expect(p.rift!.shards).toBe(0);
     expect(p.inventory.instances).toHaveLength(0);
     expect(enter(reload(p), iron, monday).ok).toBe(true);
-    const items = content.snapshot.items.filter(item => item.huntId && content.hunts.get(item.huntId)?.rift);
+    const items = content.snapshot.items.filter(item => !item.promotionBase && item.huntId && content.hunts.get(item.huntId)?.rift);
     expect(items).toHaveLength(8);
     for (const item of items) expect(canDiscoverItem(item, item.classId!, 30)).toBe(false);
   });

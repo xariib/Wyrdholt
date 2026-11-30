@@ -19,9 +19,15 @@ export interface GearFocus {
   instanceId?: number;
 }
 
-export function GearScreen({ profile, focus, onFocusHandled, retryAction, onSparring }: {
-  profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode; onSparring: () => void;
+export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
+  profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
+  const [loadoutNotice, setLoadoutNotice] = useState("");
+  const loadout = profile.savedLoadouts?.[profile.character.activeClassId];
+  const changeLoadout = async (action: "save" | "equip" | "forget") => {
+    const result = await session.saveLoadout(action);
+    setLoadoutNotice(result.ok ? result.queued ? "Loadout queued for the next fight." : action === "forget" ? "Loadout forgotten." : action === "save" ? "Current equipment saved." : "Loadout equipped." : result.error);
+  };
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -69,7 +75,6 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction, onSpar
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
           <button className="btn" onClick={() => setSummaryOpen(true)}>Build summary</button>
           <button className="btn" onClick={() => setAppearanceOpen(true)}>Appearance</button>
-          <button className="btn" onClick={onSparring} aria-label="Try this build in Sparring">Sparring</button>
         </div>
         <div className="loadout-overview">
           <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
@@ -118,6 +123,12 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction, onSpar
         <div className="build-summary-heading">
           <span className="small muted">{content.classDef(profile.character.activeClassId).name} · Current loadout</span>
         </div>
+        <details className="menu-disclosure"><summary>Saved loadout</summary>
+          <p className="small">{loadout ? Object.values(loadout).map(id => content.item(findInstance(profile,id)!.baseId).name).join(" · ") || "Empty loadout" : "Save the current equipment to protect these copies for this class."}</p>
+          <button className="btn" onClick={() => void changeLoadout("save")}>{loadout ? "Replace saved loadout" : "Save current loadout"}</button>
+          {loadout && <><button className="btn" onClick={() => void changeLoadout("equip")}>Equip saved loadout</button><button className="btn" onClick={() => void changeLoadout("forget")}>Forget saved loadout</button></>}
+          {loadoutNotice && <p role="status">{loadoutNotice}</p>}
+        </details>
         <div className="stat-grid">
           <Stat label="Health" value={number(summary.stats.display.hp)} />
           <Stat label="Attack" value={number(summary.stats.display.attack)} />

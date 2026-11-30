@@ -32,6 +32,8 @@ function ItemProperties({ item }: { item: ItemDef }) {
       <strong>{item.effect.name}</strong>
       <p>{item.effect.description}</p>
     </div> : <span className="small muted">No special effect</span>}
+    {(item.signature || item.huntId) && <p className="small">Source · {session.content.soloBosses.get(item.signature?.source ?? item.huntId!)?.name ?? session.content.zones.get(item.signature?.source ?? "")?.name}
+      {item.signature && " · " + (session.content.zones.has(item.signature.source) ? "Elite " : "Tier ") + item.signature.minTier + "+"}</p>}
     {item.tags.length > 0 && <div className="inspect-traits" aria-label="Gear traits">{item.tags.join(" · ")}</div>}
   </div>;
 }

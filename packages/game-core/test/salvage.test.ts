@@ -18,12 +18,12 @@ function reload(p: Profile) {
 }
 
 describe("SALVAGE-008 approved single-copy rule", () => {
-  it.each([["common", 5], ["uncommon", 15], ["rare", 50], ["epic", 100], ["legendary", 200]])("%s gives %s existing Gold", (rarity, gold) => {
+  it.each([["common", 5], ["uncommon", 15], ["rare", 50], ["epic", 100], ["legendary", 200], ["mythic", 500]])("%s gives %s existing Gold", (rarity, gold) => {
     const { p } = fixture();
     const item = content.snapshot.items.find(i => i.rarity === rarity)!;
     const id = createInstance(p, item.id, { isNew: true }).id, before = cloneProfile(p);
     expect(previewSalvage(p, content, id)).toEqual({ ok: true, queued: false,
-      salvage: { instanceId: id, baseId: item.id, rulesVersion: SALVAGE_RULES_VERSION, gold } });
+      salvage: { instanceId: id, baseId: item.id, rulesVersion: SALVAGE_RULES_VERSION, gold, scrap: content.rarity(item.rarity).order + 1 } });
     expect(p).toEqual(before);
     expect(command(p, input(id, gold))).toMatchObject({ ok: true, salvage: { instanceId: id, gold } });
     expect(p.gold).toBe(before.gold + gold);

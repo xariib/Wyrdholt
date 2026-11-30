@@ -110,7 +110,7 @@ describe("Ashen King ladder", () => {
     expect(() => replayFight(content, { ...farm.record, format: "emberbound-fight-record/1" })).toThrow("Invalid Artifact bonus");
   });
 
-  it("auto-pushes after online wins, awards each milestone and stops at the final tier", () => {
+  it("auto-pushes after online wins, awards each milestone and enters the endless tiers", () => {
     const profile = ready();
     run(profile, { type: "startBoss", tier: 1, autoPush: true });
     for (let tier = 1; tier <= 5; tier += 1) {
@@ -120,8 +120,7 @@ describe("Ashen King ladder", () => {
       expect(ashenCrownAt(profile.ashenKing!.highestClearedTier)?.attackBp).toBe(tier < 3 ? 300 : tier < 5 ? 600 : 900);
       if (tier < 5) expect(profile.ashenKing!.active!.record.build.artifactAttackBp).toBe(currentBuild(profile).artifactAttackBp);
     }
-    expect(profile.ashenKing!.active).toBeNull();
-    expect(profile.adventure.activity).toBe("farm");
+    expect(profile.ashenKing!.active!.record.encounter.tier).toBe(6);
     expect(run(profile, { type: "startBoss", tier: 6, autoPush: true }).ok).toBe(false);
   });
 

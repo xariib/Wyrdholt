@@ -56,7 +56,7 @@ describe("combined inventory view", () => {
   it("finds build traits across every slot without merging distinct specialized copies", () => {
     const { p } = fixture(), groups = inventoryGroups(p, content);
     const matching = filterInventoryGroups(groups, { ...EMPTY_INVENTORY_FILTERS, search: "tempo fast attacks" });
-    expect(matching).toHaveLength(18);
+    expect(matching).toHaveLength(24);
     expect(new Set(matching.map(group => group.item.slot)).size).toBe(6);
     for (const group of matching) {
       expect(group.baseId.startsWith("tempo_")).toBe(true);
@@ -98,7 +98,7 @@ describe("combined inventory view", () => {
     expect(p).toEqual(before);
   });
 
-  for (const slot of SLOT_ORDER) for (const rarity of ["common", "uncommon", "rare", "epic", "legendary"]) {
+  for (const slot of SLOT_ORDER) for (const rarity of ["common", "uncommon", "rare", "epic", "legendary", "mythic"]) {
     it(`intersects name/effect, NEW and eligibility for ${slot}/${rarity}`, () => {
       const { p } = fixture(); const groups = inventoryGroups(p, content);
       const item = content.snapshot.items.find(i => i.slot === slot && i.rarity === rarity && i.classId === "monk");
@@ -107,7 +107,7 @@ describe("combined inventory view", () => {
       const matchingTypes = new Set(filterInventoryGroups(groups, { ...EMPTY_INVENTORY_FILTERS, search }).map(group => group.baseId));
       for (const salvage of ["", "eligible", "protected"]) {
         const filtered = filterInventoryGroups(groups, { search, slot, rarityId: rarity, newOnly: true, salvage });
-        const expected = p.inventory.instances.filter(i => matchingTypes.has(i.baseId) && i.isNew
+        const expected = p.inventory.instances.filter(i => matchingTypes.has(i.baseId) && content.item(i.baseId).rarity === rarity && content.item(i.baseId).slot === slot && i.isNew
           && (!salvage || previewSalvage(p, content, i.id).ok === (salvage === "eligible"))).map(i => i.id);
         expect(filtered.flatMap(g => g.ids).sort((a, b) => a - b)).toEqual(expected);
       }

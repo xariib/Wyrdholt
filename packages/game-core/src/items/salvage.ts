@@ -4,9 +4,9 @@ import { findInstance, reservedInstanceIds } from "./inventory";
 import { isItemLocked } from "./locks";
 
 /** SALVAGE-008 approved test rule; independent of combat and Forge tuning. */
-export const SALVAGE_RULES_VERSION = "wyrdholt-salvage-rules/1-test";
+export const SALVAGE_RULES_VERSION = "wyrdholt-salvage-rules/2";
 const GOLD_BY_RARITY: Readonly<Record<string, number>> = Object.freeze({
-  common: 5, uncommon: 15, rare: 50, epic: 100, legendary: 200,
+  common: 5, uncommon: 15, rare: 50, epic: 100, legendary: 200, mythic: 500,
 });
 
 export interface SalvageInput {
@@ -17,6 +17,7 @@ export interface SalvageInput {
 export interface SalvageReceipt {
   instanceId: number;
   baseId: string;
+  scrap?: number;
   rulesVersion: string;
   gold: number;
 }
@@ -28,11 +29,13 @@ export function previewSalvage(profile: Profile, content: ContentIndex, instance
   const instance = findInstance(profile, instanceId);
   if (!instance) return { ok: false, error: "This item copy is no longer owned." };
   if (isItemLocked(profile, instanceId)) return { ok: false, error: "Locked copies cannot be salvaged. Unlock this copy first." };
-  if (reservedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped and queued copies cannot be salvaged." };
+  if (reservedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped, queued and saved-loadout copies cannot be salvaged." };
   const rarity = content.item(instance.baseId).rarity;
   const gold = Object.hasOwn(GOLD_BY_RARITY, rarity) ? GOLD_BY_RARITY[rarity] : undefined;
   if (gold === undefined) return { ok: false, error: "This rarity has no salvage reward." };
-  return { ok: true, queued: false, salvage: { instanceId, baseId: instance.baseId, rulesVersion: SALVAGE_RULES_VERSION, gold } };
+  const scrap = content.rarity(rarity).order + 1;
+  if (!Number.isSafeInteger((profile.forgeScrap ?? 0) + scrap)) return { ok: false, error: "Scrap balance is full." };
+  return { ok: true, queued: false, salvage: { instanceId, baseId: instance.baseId, scrap, rulesVersion: SALVAGE_RULES_VERSION, gold } };
 }
 
 /** Exact monotone ownership IDs make retries safe: a consumed ID is never reused. */
@@ -49,6 +52,7 @@ export function salvageItem(profile: Profile, content: ContentIndex, input: Salv
   // All checks precede the synchronous inventory/Gold mutation. No new save domain.
   profile.inventory.instances = profile.inventory.instances.filter(i => i.id !== input.instanceId);
   profile.gold += quote.salvage.gold;
+  profile.forgeScrap = (profile.forgeScrap ?? 0) + quote.salvage.scrap!;
   if (profile.forge?.devItemIds) profile.forge.devItemIds = profile.forge.devItemIds.filter(id => id !== input.instanceId);
   return quote;
 }

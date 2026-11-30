@@ -5,7 +5,7 @@ import { TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { masteryRank } from "./progression";
 
 export const TALENT_POINT_LEVELS = [2, 5, 8, 16, 23, 30] as const;
-export const TALENT_TIER_LEVELS = [2, 8, 16, 30] as const;
+export const TALENT_TIER_LEVELS = [2, 8, 16, 30, 32, 36, 40] as const;
 export const MAX_TALENT_POINTS = TALENT_POINT_LEVELS.length + 1;
 export const talentPoints = (level: number, huntPoint = false): number =>
   TALENT_POINT_LEVELS.filter(required => level >= required).length + Number(huntPoint);
@@ -28,7 +28,9 @@ function resolveBranches(tree: TalentTreeDef | undefined, ids: readonly string[]
 }
 
 export function selectedTalents(tree: TalentTreeDef | undefined, level: number, ids: readonly string[], huntPoint = false): TalentDef[] {
-  return resolveBranches(tree, ids, talentPoints(level, huntPoint), TALENT_TIER_LEVELS.filter(required => level >= required).length);
+  const stats = tree?.statTracks?.some(t => t.ranks.length > 3) ? ids.filter(id => id.includes("_stat_")).length : 0;
+  if (stats > level) return [];
+  return resolveBranches(tree, ids, stats + talentPoints(level, huntPoint), TALENT_TIER_LEVELS.filter(required => level >= required).length);
 }
 
 export function chosenTalentPath(tree: TalentTreeDef, ids: readonly string[]) {
@@ -78,7 +80,7 @@ export function setTalents(profile: Profile, content: ContentIndex, classId: str
   const tree = content.talentTrees.get(classId);
   if (!tree) return { error: "That class has no skill tree." };
   const huntPoint = character.huntTalentClasses?.includes(classId) ?? false;
-  if (!Array.isArray(ids) || ids.length > MAX_TALENT_POINTS) return { error: "Invalid skill selection." };
+  if (!Array.isArray(ids) || ids.length > MAX_TALENT_POINTS + character.level) return { error: "Invalid skill selection." };
   if (tree.statTracks && ids.length) {
     const path = chosenTalentPath(tree, plannedTalentIds(profile, tree));
     if (path && !ids.includes(path.nodes[0]!.id)) return { error: `Reset the skill tree to leave ${path.name}.` };

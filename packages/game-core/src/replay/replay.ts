@@ -120,7 +120,7 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
   if (record.rulesVersion !== rulesVersion) {
     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);
   }
-  if (boss && !content.soloBosses.get(record.encounter.bossId)?.tiers[record.encounter.tier - 1]) {
+  if (boss && (!Number.isSafeInteger(record.encounter.tier) || record.encounter.tier < 1 || !(content.soloBosses.get(record.encounter.bossId)?.tiers[record.encounter.tier - 1] || content.soloBosses.get(record.encounter.bossId)?.endless))) {
     throw new ReplayMismatchError("Unknown boss or tier");
   }
   const contentHash = (bossId ? content.seasonHashes.get(bossId) : undefined)

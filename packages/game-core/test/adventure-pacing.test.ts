@@ -34,7 +34,7 @@ describe("Adventure pacing", () => {
     setLevel(p, level);
     if (level === 24) p.character.xp = content.levelTotals[24]! - 1;
     const run = startRun(p, content, "greenfields", "push", 0);
-    run.stageIndex = 9;
+    run.stageIndex = 19;
     const fight = prepareFight(p, content, run, options);
     expect(fight.summary.outcome).toBe("victory");
     const { stage, zone } = fight.setup;

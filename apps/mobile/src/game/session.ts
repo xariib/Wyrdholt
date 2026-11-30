@@ -1,6 +1,7 @@
 import { CONTENT, DEV_SAMPLE_ITEMS, FORGE_V1 } from "@emberbound/game-content";
 import {
   ContentIndex,
+  forgeBatch, type ForgeBatch,
   FightCache,
   RULES_VERSION,
   ASHEN_KING_ID,
@@ -589,6 +590,8 @@ export class GameSession {
   private saveBossBoundary(step: number, wallNow: number, bossId: string): void {
     const events: AdventureEvent[] = [];
     const bossName = this.content.soloBosses.get(bossId)?.name ?? "Challenge";
+    const target = this.profile && activeBossAttempt(this.profile)?.targetFarm;
+    const copiesBefore = target && this.profile?.discoveries?.[target]?.copies;
     void this.saveProfileAction({
       name: `${bossName} result`,
       busy: `Saving ${bossName} result…`,
@@ -599,7 +602,10 @@ export class GameSession {
       },
       onSaved: (candidate) => {
         const result = bossProgress(candidate, bossId)?.lastResult;
-        if (result) {
+        if (target) {
+          const received = (candidate.discoveries?.[target]?.copies ?? 0) > (copiesBefore || 0);
+          this.bump({ toast: this.makeToast(received ? this.content.item(target).name + " delivered to inventory." : "Target farm updated.", received ? "success" : "info") });
+        } else if (result) {
           let text = result.outcome === "victory" ? `${bossName} tier ${result.tier} cleared!` : `${bossName} tier ${result.tier} attempt ended.`;
           const rift = this.content.hunts.get(bossId)?.rift;
           if (rift && result.huntRewardId !== undefined) {
@@ -713,6 +719,16 @@ export class GameSession {
   // --------------------------------------------------------------- commands
 
   /** Stage the entire fusion; publish only after guarded main-file readback. */
+  exchangeScrap(amount: number): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Scrap exchange", busy: "Exchanging scrap…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type: "exchangeScrap", amount }, { contentTimeMs: Date.now() }) });
+  }
+
+  bulkForge(quote: ForgeBatch): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Bulk Forge", busy: "Forging…", preserveLiveTime: true,
+      apply: candidate => forgeBatch(candidate, this.content, FORGE_V1, quote.selection, quote.key, DEV_TOOLS) });
+  }
+
   forge(input: ForgeInput): Promise<CommandResult> {
     return this.saveItemCommand({ type: "forge", input: { ...input, instanceIds: Array.isArray(input.instanceIds) ? [...input.instanceIds] : input.instanceIds } });
   }
@@ -732,7 +748,17 @@ export class GameSession {
     return this.saveItemCommand({ type: "bulkSalvage", input: input && { ...input, copies: Array.isArray(input.copies) ? input.copies.map(c => c && { ...c }) : input.copies } });
   }
 
-  startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID): Promise<CommandResult> {
+  saveLoadout(action: "save" | "equip" | "forget"): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Loadout", busy: "Saving loadout…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type:"loadout", action }, {contentTimeMs:Date.now()}) });
+  }
+
+  selectTarget(source: string, itemId: string): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Reward target", busy: "Saving target…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type: "selectTarget", source, itemId }, { contentTimeMs: Date.now() }) });
+  }
+
+  startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, targetFarm?: string): Promise<CommandResult> {
     const bossName = this.content.soloBosses.get(bossId)?.name ?? "Challenge";
     return this.saveProfileAction({
       name: `${bossName} attempt`,
@@ -740,7 +766,7 @@ export class GameSession {
       preserveLiveTime: false,
       apply: (candidate) => {
         const now = Date.now();
-        const result = applyCommand(candidate, this.content, { type: "startBoss", tier, autoPush, bossId }, { contentTimeMs: now });
+        const result = applyCommand(candidate, this.content, { type: "startBoss", tier, autoPush, bossId, ...(targetFarm ? { targetFarm } : {}) }, { contentTimeMs: now });
         if (result.ok) candidate.clock.lastSettledWallMs = Math.max(candidate.clock.lastSettledWallMs, now);
         return result;
       },

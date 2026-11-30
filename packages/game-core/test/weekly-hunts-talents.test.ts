@@ -94,7 +94,7 @@ describe("weekly Hunts", () => {
 describe("class skill trees", () => {
   it.each(["warrior", "monk", "mage", "ranger"])("enforces %s branch order, point budgets, and replay stats", classId => {
     const profile = newProfile(112, classId, classId === "mage" ? "monk" : "mage");
-    const nodes = content.talentTrees.get(classId)!.branches[0]!.nodes;
+    const nodes = content.talentTrees.get(classId)!.branches[0]!.nodes.slice(0, 4);
     const spend = (...ids: string[]) => run(profile, { type: "setTalents", classId, talentIds: ids });
     expect(spend(nodes[0]!.id).ok).toBe(false);
     setMastery(profile, classId, 20);
@@ -128,7 +128,7 @@ describe("class skill trees", () => {
     const pack = [0, 1, 2].map(i => ({ ...enemies[0]!, id: `target_${i}`, maxHp100: 1_000_000, hitDamage100: 150 }));
     for (const { nodes } of content.talentTrees.get(classId)!.branches) {
       expect(run(p, { type: "setTalents", classId, talentIds: [] }).ok).toBe(true);
-      expect(run(p, { type: "setTalents", classId, talentIds: nodes.map(node => node.id) }).ok).toBe(true);
+      expect(run(p, { type: "setTalents", classId, talentIds: nodes.slice(0, 4).map(node => node.id) }).ok).toBe(true);
       const hero = resolveHeroStats(content, currentBuild(p), new Map());
       const { counters } = simulateFight({ seed: 137, startHp100: Math.floor(hero.maxHp100 / 2), hero, effects,
         enemies: pack, config: content.snapshot.config }, NULL_SINK);
@@ -158,8 +158,8 @@ describe("class skill trees", () => {
     expect(spend(health1, health2).ok).toBe(false);
     expect(spend(first, second).ok).toBe(false);
     expect(spend(second, `${p.character.alternateClassId}_stat_health_1`).ok).toBe(false);
-    expect(spend(second, health1, health2, tree.statTracks![0]!.ranks[2]!.id).ok).toBe(false);
     expect(p).toEqual(before);
+    expect(spend(second, health1, health2, tree.statTracks![0]!.ranks[2]!.id).ok).toBe(true);
     expect(chosenTalentPath(tree, plannedTalentIds(p, tree))).toBe(tree.branches[1]);
     expect(spend().ok).toBe(true);
     expect(plannedTalentIds(reload(p), tree)).toEqual([]);
@@ -180,13 +180,13 @@ describe("class skill trees", () => {
       const trained = resolveHeroStats(content, currentBuild(reload(p)), new Map());
       const { stats, techniqueBonus } = track.ranks[0]!;
       if (stats) {
-        expect(trained.maxHp100 - base.maxHp100).toBe((stats.hp ?? 0) * 300);
-        expect(trained.attack100 - base.attack100).toBe((stats.attack ?? 0) * 300);
-        expect(trained.armor - base.armor).toBe((stats.armor ?? 0) * 3);
+        expect(trained.maxHp100 - base.maxHp100).toBe((stats.hp ?? 0) * 100 * ids.length);
+        expect(trained.attack100 - base.attack100).toBe((stats.attack ?? 0) * 100 * ids.length);
+        expect(trained.armor - base.armor).toBe((stats.armor ?? 0) * ids.length);
       } else {
         const { mechanicId, field, amount } = techniqueBonus!;
         const original = base.mechanics.find(m => m.id === mechanicId) as Partial<Record<typeof field, number>>;
-        expect(trained.mechanics.find(m => m.id === mechanicId)).toMatchObject({ [field]: original[field]! + 3 * amount });
+        expect(trained.mechanics.find(m => m.id === mechanicId)).toMatchObject({ [field]: original[field]! + ids.length * amount });
       }
       expect(run(p, { type: "setTalents", classId: alternate, talentIds: ids }).ok).toBe(false);
     }
@@ -335,7 +335,7 @@ describe("class skill trees", () => {
   it("earns one permanent skill point per class and pins it in the next fight", () => {
     const profile = newProfile(713, "warrior", "mage");
     profile.adventure.zones.greenfields!.cleared = true;
-    setLevel(profile, 30);
+    setLevel(profile, 40);
     setMastery(profile, "warrior", 12);
     function fullBuild(classId: string) {
       const tree = content.talentTrees.get(classId)!;

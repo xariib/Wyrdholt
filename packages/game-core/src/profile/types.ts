@@ -11,6 +11,7 @@ export interface RewardTotals {
 }
 
 export interface ZoneProgress {
+  milestone?: number;
   unlocked: boolean;
   cleared: boolean;
   /** Highest stage number (1-based) entered in Push/Farm. */
@@ -99,6 +100,9 @@ export interface ProfileStats {
 }
 
 export interface BossAttempt {
+  targetFarm?: string;
+  closesAtMs?: number;
+  startedAtMs?: number;
   record: BossFightRecord;
   elapsedMs: number;
   autoPush: boolean;
@@ -110,6 +114,7 @@ export interface BossResult {
   enemyHp100: number;
   enemyMaxHp100: number;
   huntRewardId?: number;
+  signatureId?: number;
 }
 
 export interface BossProgress {
@@ -132,6 +137,10 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
+  forgeScrap?: number;
+  discoveries?: Record<string, { misses: number; copies: number }>;
+  targets?: Record<string, string>;
   rift?: {
     shards: number;
     latestWindow: number;

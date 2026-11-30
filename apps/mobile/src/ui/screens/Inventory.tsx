@@ -1,3 +1,4 @@
+import { itemBonuses } from "../gearModel";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 import { previewBulkSalvage, previewSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
@@ -36,6 +37,22 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
   // coarse UI update so NEW/protection/hidden counts never use a stale identity cache.
   const groups = inventoryGroups(profile, content);
   const visible = filterInventoryGroups(groups, filters);
+  const [duplicates, setDuplicates] = useState(true);
+  const [keepVariants, setKeepVariants] = useState(true);
+  const variant = new Map(profile.inventory.instances.map(i => [i.id, i.baseId + "/" + itemBonuses(i)]));
+  const matchingIds = visible.flatMap(group => {
+    const eligible = group.copies.filter(c => c.salvageEligible).map(c => c.id);
+    if (!duplicates && !(keepVariants && group.item.effect)) return eligible;
+    const selected = new Set(eligible);
+    const all = groups.find(g => g.baseId === group.baseId)!;
+    const kept = new Set(all.ids.filter(id => !selected.has(id)).map(id => variant.get(id)));
+    return eligible.filter(id => {
+      const key = variant.get(id);
+      if (kept.has(key)) return true;
+      kept.add(key);
+      return false;
+    });
+  });
   const pagination = inventoryPage(visible, page, 6);
   const counts = inventorySelectionCounts(ids, visible);
   const copyCount = visible.reduce((sum, group) => sum + group.ids.length, 0);
@@ -83,7 +100,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
     </div>
     {notice && <p className="small" role="status">{notice}</p>}
     {bulkQuote ? <BulkSalvageConfirmation profile={profile} quote={bulkQuote} onCancel={() => setBulkQuote(null)} onSaved={receipt => {
-      setNotice(`${receipt.copies.length.toLocaleString()} selected copies salvaged for ${receipt.gold.toLocaleString()} Gold and saved.`);
+      setNotice(`${receipt.copies.length.toLocaleString()} selected copies salvaged for ${receipt.gold.toLocaleString()} Gold and ${receipt.scrap} Forge Scrap and saved.`);
       setBulkQuote(null); setIds(new Set()); setError("");
     }} /> : singleQuote ? <SalvageConfirmation profile={profile} quote={singleQuote} onCancel={() => setSingleQuote(null)} onSaved={receipt => {
       setNotice(`Copy #${receipt.instanceId} salvaged for ${receipt.gold} Gold and saved.`);
@@ -96,6 +113,14 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
         <summary>More filters{hasFilters ? " · Active" : ""}</summary>
         {advancedFilters}
       </details>
+      <div className="stack">
+        <label><input type="checkbox" checked={duplicates} onChange={e => setDuplicates(e.target.checked)} /> Duplicates only</label>
+        <label><input type="checkbox" checked={keepVariants} onChange={e => setKeepVariants(e.target.checked)} /> Keep one of each effect variant</label>
+        <button className="btn" disabled={!matchingIds.length} onClick={() => {
+          const quote = previewBulkSalvage(profile, content, matchingIds);
+          if (quote.ok) setBulkQuote(quote.bulkSalvage); else setError(quote.error);
+        }}>Salvage All Matching ({number(matchingIds.length)})</button>
+      </div>
       {ids.size > 0 && <section className="stack inventory-selection" aria-label="Inventory salvage selection">
         <p className="small" role="status">{number(counts.total)} copies selected for salvage · {number(counts.hidden)} outside current filters.</p>
         <div className="gear-copy-actions">

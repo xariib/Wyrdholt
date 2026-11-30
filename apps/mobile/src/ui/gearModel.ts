@@ -66,7 +66,7 @@ export function isEquippedDuplicate(candidate: ItemInstance, equipped: ItemInsta
     && itemBonuses(candidate) === itemBonuses(equipped);
 }
 
-function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstance): string {
+export function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstance): string {
   return canonicalJson({ rolls, modifiers, upgrade, seasonal });
 }
 

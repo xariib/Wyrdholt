@@ -5,9 +5,10 @@ import type { ForgeInput } from "@emberbound/shared-types";
 import { newProfile, content, withLegacyStarterGear } from "./helpers";
 function setup(rarity = "common", slot = "weapon") {
   const p = newProfile(123); p.gold = 50000; p.forge = { version: 1, nextTransactionId: 1, devUnlocked: true };
-  const base = CONTENT.items.find(i => i.rarity === rarity && i.slot === slot)!;
+  const base = CONTENT.items.find(i => i.rarity === rarity && i.slot === slot && i.classId === 'monk')!;
   const count = FORGE_V1.recipes[rarity]?.count ?? 1;
   const ids = Array.from({ length: count }, () => createInstance(p, base.id, { isNew: true }).id);
+  if (base.effect) createInstance(p, base.id, { isNew: false });
   const input: ForgeInput = { transactionId: 1, configVersion: FORGE_V1.version, rarity, slot: base.slot, instanceIds: ids, mode: "normal" };
   return { p, input };
 }
@@ -60,8 +61,8 @@ describe("Forge V1 authoritative transaction", () => {
     rejected(s);
   });
   it.each(["common", "uncommon", "rare"])("forced critical %s gives +2", rarity => { const { p, input } = setup(rarity); const r = fuse(p, content, FORGE_V1, { ...input, mode: "critical" }, true); expect(r.ok && r.forge.critical).toBe(true); expect(r.ok && r.forge.outputRarity).toBe(FORGE_V1.rarities[FORGE_V1.rarities.indexOf(rarity) + 2]); });
-  it("caps Epic at Legendary; Legendary cannot fuse", () => { const { p, input } = setup("epic"); const r = fuse(p, content, FORGE_V1, { ...input, mode: "critical" }, true); expect(r.ok && r.forge.outputRarity).toBe("legendary"); expect(r.ok && r.forge.critical).toBe(false); rejected(setup("legendary")); });
-  it("uses progression clears and caps critical at unlocked output", () => { const s = setup("uncommon"); delete s.p.forge; expect(forgeCeiling(s.p, FORGE_V1)).toBe(-1); rejected(s); s.p.adventure.zones.greenfields!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(2); const r = fuse(s.p, content, FORGE_V1, { ...s.input, mode: "critical" }, true); expect(r.ok && r.forge.outputRarity).toBe("rare"); expect(r.ok && r.forge.critical).toBe(false); s.p.adventure.zones.darkwood!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(3); s.p.adventure.zones.ashen_mountains!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(4); });
+  it("caps Epic at Legendary and prevents fusing Mythics", () => { const { p, input } = setup("epic"); const r = fuse(p, content, FORGE_V1, { ...input, mode: "critical" }, true); expect(r.ok && r.forge.outputRarity).toBe("legendary"); expect(r.ok && r.forge.critical).toBe(false); rejected(setup("mythic")); });
+  it("uses progression clears and caps critical at unlocked output", () => { const s = setup("uncommon"); delete s.p.forge; expect(forgeCeiling(s.p, FORGE_V1)).toBe(-1); rejected(s); s.p.adventure.zones.greenfields!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(2); const r = fuse(s.p, content, FORGE_V1, { ...s.input, mode: "critical" }, true); expect(r.ok && r.forge.outputRarity).toBe("rare"); expect(r.ok && r.forge.critical).toBe(false); s.p.adventure.zones.darkwood!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(3); s.p.adventure.zones.ashen_mountains!.cleared = true; expect(forgeCeiling(s.p, FORGE_V1)).toBe(5); });
   it("configured outcome and PRNG replay are deterministic", () => {
     const a = setup("rare");
     a.p.adventure.zones.darkwood!.cleared = true;

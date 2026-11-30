@@ -1,0 +1,99 @@
+import { SLOT_ORDER, type ForgeConfig, type ForgeReceipt } from "@emberbound/shared-types";
+import type { ContentIndex } from "../content";
+import type { Profile } from "../profile/types";
+import { cloneProfile } from "../profile/clone";
+import { canonicalJson } from "../hash/canonical";
+import { sha256Hex } from "../hash/sha256";
+import { eligibleForgeIds, fuse, forgeCeiling, forgeEffectKey } from "./forge";
+import { canUseItem } from "./inventory";
+
+export interface ForgeSelection { tier: string; mode: "step" | "target" }
+export interface ForgeBatch {
+  selection: ForgeSelection; key: string; gold: number; steps: ForgeReceipt[]; reason: string;
+  leftovers: Record<string, number>;
+}
+function ingredients(profile: Profile, content: ContentIndex, ids: number[], count: number) {
+  if (!ids.length) return [];
+  const byId = new Map(profile.inventory.instances.map(copy => [copy.id, content.item(copy.baseId)]));
+  const effects = new Map<string, number>();
+  for (const item of byId.values()) {
+    const key = forgeEffectKey(item);
+    if (key) effects.set(key, (effects.get(key) ?? 0) + 1);
+  }
+  const materials: number[] = [];
+  let anchorEffect: string | undefined;
+  // Choose a signature first so its effect is inherited when mixing ordinary materials.
+  const items = ids.map(id => ({ id, item: byId.get(id)! }));
+  items.sort((a, b) => Number(!!(b.item.huntId || b.item.signature)) - Number(!!(a.item.huntId || a.item.signature)) || a.id - b.id);
+  for (const { id, item } of items) {
+    const effect = forgeEffectKey(item);
+    if (!materials.length && (item.huntId || item.signature || item.rarity === "legendary")) anchorEffect = effect;
+    if (effect && effect !== anchorEffect && effects.get(effect) === 1) continue;
+    if (effect) effects.set(effect, effects.get(effect)! - 1);
+    materials.push(id);
+    if (materials.length === count) break;
+  }
+  return materials;
+}
+
+/** Run the same fusions as individual confirmations on an isolated candidate.
+ * Restart at the highest affordable tier after every newly made ingredient. */
+function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, selection: ForgeSelection, dev: boolean): ForgeBatch {
+  const index = config.rarities.indexOf(selection.tier);
+  const target = selection.mode === "target" ? index : index + 1;
+  const lowest = selection.mode === "target" ? 0 : index;
+  const cap = forgeCeiling(profile, config, dev);
+  const steps: ForgeReceipt[] = [];
+  const initialGold = profile.gold;
+  let reason = "";
+  if (index < 0 || target < 1 || target >= config.rarities.length) reason = "Choose a valid rarity.";
+  else if (target > cap) {
+    const gate = config.gates.find(g => config.rarities.indexOf(g.maxRarity) >= target);
+    reason = gate ? "Unlocks after " + content.zone(gate.zoneId).name + "." : "This tier is locked.";
+  } else {
+    let made: boolean;
+    do {
+      made = false;
+      let smallestGap = Infinity;
+      for (let tier = target - 1; tier >= lowest && !made; tier--) {
+        const rarity = config.rarities[tier]!, recipe = config.recipes[rarity]!;
+        for (const slot of SLOT_ORDER) {
+          const ids = ingredients(profile, content, eligibleForgeIds(profile, content, slot, rarity), recipe.count);
+          const missing = recipe.count - ids.length;
+          if (missing > 0) {
+            if (missing < smallestGap) { smallestGap = missing; reason = "Need " + missing + " more eligible " + rarity + " " + slot + (missing === 1 ? " copy." : " copies."); }
+            continue;
+          }
+          if (recipe.gold > profile.gold) { smallestGap = 0; reason = "Need " + (recipe.gold - profile.gold) + " more Gold for " + rarity + " " + slot + "."; continue; }
+          const result = fuse(profile, content, config, { transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: config.version, slot, rarity, instanceIds: ids }, dev);
+          if (!result.ok) { reason = result.error; continue; }
+          steps.push(result.forge);
+          made = true;
+          break;
+        }
+      }
+    } while (made);
+  }
+  const leftovers: Record<string, number> = {};
+  for (const copy of profile.inventory.instances) {
+    const item = content.item(copy.baseId);
+    if (!canUseItem(item, profile.character.activeClassId) || config.rarities.indexOf(item.rarity) >= target) continue;
+    const label = item.rarity + " " + item.slot;
+    leftovers[label] = (leftovers[label] ?? 0) + 1;
+  }
+  const key = sha256Hex(canonicalJson({ selection, steps, leftovers }));
+  return { selection, key, steps, leftovers, gold: initialGold - profile.gold, reason };
+}
+export function previewForgeBatch(profile: Profile, content: ContentIndex, config: ForgeConfig, selection: ForgeSelection, dev = false) {
+  return plan(cloneProfile(profile), content, config, selection, dev);
+}
+export function forgeBatch(profile: Profile, content: ContentIndex, config: ForgeConfig, selection: ForgeSelection, key: string, dev = false) {
+  const candidate = cloneProfile(profile);
+  const quote = plan(candidate, content, config, selection, dev);
+  if (!quote.steps.length || quote.key !== key) return { ok: false as const, error: "Materials or Gold changed. Review the batch again." };
+  profile.gold = candidate.gold;
+  profile.inventory = candidate.inventory;
+  profile.forge = candidate.forge!;
+  profile.schema = candidate.schema;
+  return { ok: true as const, queued: false };
+}

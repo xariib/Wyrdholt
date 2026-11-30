@@ -156,7 +156,7 @@
   color:var(--gold);
   font-size:12px}
 .world-zone .stage-dots{
-  gap:clamp(4px,1.7vw,8px)}
+  display:grid;grid-template-columns:repeat(10,auto);gap:3px}
 .world-zone .stage-dot{
   display:inline-flex;
   align-items:center;
@@ -647,10 +647,6 @@
 .challenge-sections { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 480px) { .menu-sections.challenge-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .challenge-sections .btn { min-height:48px; padding-inline:2px; white-space:normal; }
-.sparring-results { width:100%; border-collapse:collapse; font-size:13px; }
-.sparring-results th, .sparring-results td { text-align:left; padding:6px 3px; border-bottom:1px solid var(--line); }
-.sparring-results tbody th { font-weight:normal; color:var(--muted); }
-[aria-label="Build sparring"] select { width:100%; max-width:100%; min-width:0; min-height:48px; }
 .talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .class-actions .btn { padding-inline:4px; font-size:12px; }
 .hunt-row h3, .skill-detail h3 { font-size:15px; }

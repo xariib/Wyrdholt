@@ -1,3 +1,5 @@
+import { createInstance } from "../items/inventory";
+import { awardTarget, firstZoneSignature, grantSignature, milestoneGear, selectedTarget, zoneMilestoneGold } from "../loot/targets";
 import type { CombatEvent, FightRecord, ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { masteryRank } from "../character/progression";
@@ -414,10 +416,32 @@ function settleFight(
     const reward = stageReward(fightContent, zone, stage);
     reward.xp = applyBp(reward.xp, xpRate);
     const goldBefore = profile.gold;
+    const itemIds: number[] = [];
+    if (zone.stages.length === 20 && stage.role === "elite" && (zp.milestone ?? 0) < stage.index + 1) {
+      zp.milestone = stage.index + 1;
+      const gear = milestoneGear(fightContent, zone.order, zp.milestone, fightClassId);
+      if (gear && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
+        itemIds.push(createInstance(profile, gear.id, { isNew: true, provenance: { source: "milestone", zoneId: zone.id, stageIndex: stage.index } }).id);
+        run.totals.items++; profile.stats.itemsFound++;
+      }
+      reward.gold += zoneMilestoneGold(zone.order, zp.milestone);
+    }
+    const firstZoneCache = !zp.cleared && run.mode !== "trail" && stage.role === "boss" && !!selectedTarget(profile, fightContent, zone.id, fightClassId);
+    const promised = firstZoneCache ? firstZoneSignature(profile, fightContent, zone.id, fightClassId) : undefined;
+    if (firstZoneCache && !promised) reward.gold += 1500;
     const levels = grantRewards(profile, content, reward, fightClassId, run.totals);
     const stageGold = profile.gold - goldBefore;
-    const itemIds: number[] = [];
-    const table = stage.role === "boss" ? zone.bossLootTableId : zone.lootTableId;
+    const target = selectedTarget(profile, fightContent, zone.id, fightClassId);
+    if (target && stage.index + 1 >= target.signature!.minTier && stage.role !== "normal") {
+      const id = awardTarget(profile, target, lootSeed(profile.masterSeed, run.runIndex, stage.index, "signature"));
+      if (id !== undefined) { itemIds.push(id); run.totals.items++; profile.stats.itemsFound++; }
+    }
+    if (promised && !(profile.discoveries?.[promised.id]?.copies)) {
+      const id = grantSignature(profile, promised);
+      if (id !== undefined) { itemIds.push(id); run.totals.items++; profile.stats.itemsFound++; }
+    }
+    const elite = zone.stages.length === 20 && stage.role === "elite";
+    const table = elite ? zone.id + "_elite" : stage.role === "boss" ? zone.bossLootTableId : zone.lootTableId;
     const drop = rollLoot(
       profile,
       fightContent,
@@ -425,7 +449,7 @@ function settleFight(
       stage.level,
       lootSeed(profile.masterSeed, run.runIndex, run.stageIndex, "loot"),
       { source: "stage", zoneId: zone.id, stageIndex: stage.index, runIndex: run.runIndex },
-      lootChanceScaleBp(cfg.lootFullChanceMs, summary.durationMs),
+      elite ? BP : lootChanceScaleBp(cfg.lootFullChanceMs, summary.durationMs),
       fightClassId,
       fight.record.build.characterLevel,
     );
@@ -435,6 +459,22 @@ function settleFight(
       profile.stats.itemsFound += 1;
     }
 
+    // A ten-stage encounter can finish after the update has been installed.
+    // Grant precisely the elite credits that this just-settled fight establishes.
+    if (zone.stages.length === 10 && content.zone(zone.id).stages.length === 20 && !zp.cleared && run.mode !== "trail") {
+      const credit = stage.role === "boss" ? 15 : stage.role === "elite" ? 5 : 0;
+      for (const n of [5, 10, 15]) {
+        if (n <= (zp.milestone ?? 0) || n > credit) continue;
+        const gear = milestoneGear(content, zone.order, n, fightClassId);
+        if (gear && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
+          itemIds.push(createInstance(profile, gear.id, {isNew:true, provenance:{source:"milestone",zoneId:zone.id,stageIndex:n-1}}).id);
+          run.totals.items++; profile.stats.itemsFound++;
+        }
+        grantRewards(profile, content, {xp:0,mastery:0,gold:zoneMilestoneGold(zone.order,n)}, fightClassId,run.totals);
+        zp.milestone=n;
+      }
+      if (credit === 15) zp.bestStage = 20;
+    }
     const buildChanged = applyPendingBuild(profile, content);
     const maxHp100 = heroStatsFor(profile, content, options.cache).maxHp100;
     const endHp = Math.min(summary.hero.hp100, maxHp100);
@@ -482,7 +522,7 @@ function settleFight(
       const unlocked: string[] = [];
       if (firstClear) {
         zp.cleared = true;
-        for (const next of zone.unlocks) {
+        for (const next of content.zone(zone.id).unlocks) {
           const np = zoneProgress(profile, next);
           if (!np.unlocked) {
             np.unlocked = true;

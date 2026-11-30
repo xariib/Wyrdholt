@@ -55,7 +55,7 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
         return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
           <div className="chips">{statRows(null, item, { pct, rate }).map(stat => <span className="tag" key={stat.key}>{stat.format(stat.candidate)} {stat.label}</span>)}</div>
           {item.effect && <p><b>{item.effect.name}</b> · {item.effect.description}</p>}
-          <p className="small muted">{item.huntId ? `${content.hunts.get(item.huntId)?.rift ? "Rift Hunt" : "Weekly Hunt"} reward · ${content.hunts.get(item.huntId)!.boss.name}`
+          <p className="small muted">{item.signature ? `${content.zones.get(item.signature.source)?.name ?? content.soloBosses.get(item.signature.source)?.name} · ${content.zones.has(item.signature.source) ? "Elite 15 and the zone boss" : "Tier 1 or higher"}${item.promotionBase ? " · Promote the earned weapon in Forge" : ""}` : item.huntId ? `${content.hunts.get(item.huntId)?.rift ? "Rift Hunt" : "Weekly Hunt"} reward · ${content.hunts.get(item.huntId)!.boss.name}`
             : `Minimum encounter level ${item.minEncounterLevel}`}</p>
           {item.minFindLevel && <p className="small">Can drop or be forged from character level {item.minFindLevel}.</p>}
         </Entry>;
@@ -89,7 +89,7 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
         const hunt = content.hunts.get(boss.id);
         const type = hunt?.rift ? "Rift Hunt" : hunt ? "Weekly Hunt" : season ? season.name : promotion ? "Promotion trial" : "Solo Boss";
         if (!matches(boss.name, region, type, season?.rule.name ?? "")) return [];
-        return <Entry key={boss.id} name={boss.name} detail={hunt ? type : `${type} · ${boss.tiers.length} ${boss.tiers.length === 1 ? "tier" : "tiers"}`} art={<SpriteImage name={boss.sprite} />}>
+        return <Entry key={boss.id} name={boss.name} detail={hunt ? type : boss.endless ? `${type} · Endless tiers` : `${type} · ${boss.tiers.length} ${boss.tiers.length === 1 ? "tier" : "tiers"}`} art={<SpriteImage name={boss.sprite} />}>
           <p>{hunt?.rift ? "Opens after the Greenfields stage 5 elite." : `Entry requires a ${region} clear.`}</p>
           {promotion && <p className="small muted">Requires {content.classDef(promotion.classId).name} Mastery {promotion.mastery} and Character Level {promotion.level}.</p>}
           {season && <p className="small muted">{season.rule.name} · Relic {season.relicName}</p>}

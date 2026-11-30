@@ -10,11 +10,11 @@ Warrior, Monk, Mage and Ranger must all be solo viable. No mandatory Tank/Healer
 
 ## IMPLEMENTED — Mastery
 
-Immediately viable, gradually specialized. M1/M5/M10/M15/M20 add or improve class mechanics; other ranks provide a secondary 2.5% class-base-attack foundation per rank above M1, calculated in hundredths. Class XP curves are explicit data. Current parameters and full milestone table: [ITEMS_CLASSES_CONTENT](../technical/ITEMS_CLASSES_CONTENT.md). Techniques remain the majority of measured M1→M20 gain. Keep the tuning fixed during the Android pacing playtest.
+Immediately viable, gradually specialized. M1/M5/M10/M15/M20/M25 add or improve class mechanics; other ranks provide a secondary 2.5% class-base-attack foundation per rank above M1, calculated in hundredths. Class XP curves are explicit data. Current parameters and full milestone table: [ITEMS_CLASSES_CONTENT](../technical/ITEMS_CLASSES_CONTENT.md). Techniques remain the majority of measured M1→M20 gain. Keep the tuning fixed during the Android pacing playtest.
 
 ## IMPLEMENTED — Adventure
 
-Greenfields, Darkwood and Ashen Mountains each currently have ten data-defined stages. Stage 5 is Elite; stage 10 is Boss. One stage is one encounter with 1–3 simultaneous enemies sharing an encounter budget. Combat logic must not assume ten stages universally.
+Greenfields, Darkwood, Ashen Mountains, Wisp Fen and Cinder Spire have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 15% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
 
 Push attempts the selected zone and automatically advances within it. HP carries over, with configurable recovery (current default 18% max HP) between stages. Defeat loses run progress, not previously earned XP, Mastery, gold or gear. Successful full clears pay a cache, unlock the next zone and Farm the completed zone; entering the next zone is manual.
 
@@ -40,15 +40,13 @@ Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and
 
 Rare and Epic Precision, Tempo and Bulwark gear introduce all three styles in every slot. Legendary weapons join their normal loot and Forge pools as soon as the source allows Legendary weapons. Legendary boots of those styles join at character level 22, headpieces at 24, chests at 26, gloves at 28 and rings at 30. The character level at fight entry applies to stage and cache drops. A Forge fusion uses the current character level. Existing owned pieces can be equipped at any level.
 
-### Sparring
+### Targeted rewards and collections
 
-Open Sparring from Gear or Challenges. Choose a reached Adventure stage, an unlocked Hunt, or an available Ashen King tier. Practice starts at full health with your chosen equipment and skills, including queued changes. Each opponent uses a repeatable practice seed. Adventure stages also offer Endurance (eight times enemy HP) and Onslaught (three times enemy damage). Each test plays the combat animation and reports time, remaining HP, gear damage and healing.
-
-Your real activity continues during practice. Sparring awards no progression rewards. The device keeps the last two results and fastest winning build for each character, class, opponent and condition on the current catalog. These comparisons remain available after level 30 and after a season ends.
+Activity and zone screens show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)
 
 ## Skill trees and weekly Hunts
 
-Character levels 2, 5, 8, 16, 23 and 30 each grant one point to each learned class. Each class keeps its own path, stat ranks and unspent points when switched out. Learning the first skill commits the class to that combat path until a full reset. The four skills require levels 2, 8, 16 and 30, in order. Six level points and one class Hunt bonus can buy a complete path and three stat ranks.
+Character levels 2, 5, 8, 16, 23 and 30 each grant one skill point to each learned class. Each class keeps its own path, stat ranks and unspent points when switched out. Learning the first skill commits the class to that combat path until a full reset. The seven path nodes require levels 2, 8, 16, 30, 32, 36 and 40. Six level points plus one class Hunt point buy the complete path. Each learned class also receives one base-stat point per character level, up to 40.
 
 | Class | First path | Second path | Class stat upgrades |
 | --- | --- | --- | --- |
@@ -57,9 +55,9 @@ Character levels 2, 5, 8, 16, 23 and 30 each grant one point to each learned cla
 | Mage | Cinderweaving stacks embers and deals area damage. | Mirrorcraft starts behind a ward and replenishes it during combat. | Ignition damage and Arcane Ward strength |
 | Ranger | Forked Bow spreads shots and poison through packs. | Adder Fang stacks venom on a single target for a burst. | Poisoned Shots damage and duration |
 
-Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus its two class stats. Each stat has three successive ranks at one point each. Stat training is available with either path or before choosing one. Skills trigger during automatic combat.
+Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus its two class stats. Each basic stat has 14 successive ranks and each specialty has six, at one base-stat point per rank. Stat training is available with either path or before choosing one. Skills trigger during automatic combat.
 
-Purchases save immediately. During combat they take effect after the current fight. Refunding a skill below the path’s first skill also refunds its descendants. A free full reset refunds every skill and stat rank in that class and opens both paths. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
+Players preview allocations together and commit them in one save. During combat they take effect after the current fight. Refunding a skill below the path’s first skill also refunds its descendants. A free full reset refunds every skill and stat rank in that class and opens both paths. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
 
 Greenfields, Darkwood and Ashen Mountains each unlock a weekly Hunt on clear.
 Enter manually from Challenges. Combat is automatic and victories award XP,
@@ -75,7 +73,7 @@ schema 6 Hunt state using the existing migration.
 
 ### Twice-weekly Rift Hunts
 
-Defeat the Greenfields stage 5 elite to open **Challenges → Rifts**. Ironroot Sentinel takes the Monday 00:00 UTC through Thursday 00:00 UTC window. Glasswing Wisp takes Thursday through the following Monday. Each opponent scales its health and damage to character level at entry. Ironroot has heavy armor and slow physical attacks. Glasswing uses rapid magic attacks. A player can enter manually or use Sparring to watch and compare builds on either opponent.
+Defeat the Greenfields stage 5 elite to open **Challenges → Rifts**. Ironroot Sentinel takes the Monday 00:00 UTC through Thursday 00:00 UTC window. Glasswing Wisp takes Thursday through the following Monday. Each opponent scales its health and damage to character level at entry. Ironroot has heavy armor and slow physical attacks. Glasswing uses rapid magic attacks. Enter from Challenges. A successful entry unlocks repeat clears for the selected signature.
 
 The first victory in each open window awards three Rift Shards and an Epic drop for the class that entered. Ironroot Mantle heals on the fifth hit. Glasswing Loop can echo a hit as magic damage. Each of the four base classes has its own copy of both pieces. These rewards come exclusively from the Rift. Defeats can be retried. A fight started before reset pays against the original window, including when settled offline. Each boss keeps the fastest rewarded clear per class at its highest winning level.
 
@@ -121,7 +119,7 @@ animation and pause when hidden or when reduced motion is requested.
 
 Character appearance follows the six equipped copies in combat, the header, and
 Character/Gear portraits. Each named class item supplies its own visual layer and
-matching inventory icon. Every new character starts with an empty inventory and
+matching inventory icon. Signature variants and promotions share their source illustration. Every new character starts with an empty inventory and
 all six equipment slots empty. Empty slots show plain clothing, bare hands/feet, or an
 uncovered head. Mixed rarities remain visibly mixed. Queued equipment appears only
 after it becomes equipped, and current combat uses the fight's pinned build.
@@ -137,23 +135,12 @@ and damage effects still update at their logged times.
 
 ## INTEGRATED FOR WEB TESTING / HUMAN VALIDATION OPEN — Forge V1
 
-Slot-targeted fusion uses same-slot, same-rarity items. Guaranteed +1 rarity;
-possible capped +2, never total failure. Exact selected copies are reviewed before
-consumption; equipped and queued copies are protected. Named result comparison carries the exact forged
-instance into the existing equip flow, even with older identical copies. Greenfields/Darkwood/Ashen clears gate output tiers.
-5/5/6/10-copy recipes and provisional costs/odds remain test tuning. The integrated
-web integration is FORGE-INTEGRATION-004,
-merged into master; human economy/UX acceptance remains open. Its guarded session
-publishes the result after verified save readback. First Forge use writes schema 2;
-non-Forge saves stay schema 1 until first player lock. Per-copy player locks are
-integrated via ITEM-LOCKS-007/schema 3 and protect both eligibility and stale Forge
-commands. [Lock contract](C3_ITEM_LOCKS.md). No broader C3 gate is declared accepted.
+Individual and bulk fusion use the same same-slot recipes and deterministic item resolver. Equipped, locked, queued and saved-loadout copies are protected. A promotion carries a signature or Legendary anchor into the next tier. Ordinary results roll from discoverable class gear. Greenfields unlocks up to Rare, Darkwood up to Epic and Ashen up to Mythic. Save readback precedes confirmation. [Forge costs and measured income](PROGRESSION_OVERHAUL.md)
 
 ## INTEGRATED FOR WEB TESTING / HUMAN BALANCE OPEN — single-copy salvage
 
 SALVAGE-008 adds explicit review/confirmation of one concrete owned copy in Gear.
-Locked/equipped/queued copies are protected in UI and core; only the selected ID
-is removed with an approved fixed Gold reward, saved together before success.
+Locked, equipped, queued and saved-loadout copies are protected in UI and core. Each consumed copy awards its fixed Gold value and one to six Forge Scrap according to rarity. Both rewards and item removal are saved together.
 Retries cannot pay twice; schemas 1/2/3 remain unchanged. [Approved rule](C3_SALVAGE.md).
 Manual batch salvage uses the same rewards and commits the selected copies together.
 The controlled Chromium flow verified single and batch salvage, including recovery

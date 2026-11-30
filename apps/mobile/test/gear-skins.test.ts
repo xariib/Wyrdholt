@@ -13,14 +13,14 @@ const fixture = (classId = "warrior") => createProfile(content, { name: "Skins",
 describe("equipment-driven appearances", () => {
   it("covers every live class item with a named design independent of rarity", () => {
     const items = CONTENT.items.filter(i => HERO_CLASSES.includes(i.classId as typeof HERO_CLASSES[number]));
-    expect(items.filter(item => !item.huntId)).toHaveLength(344);
-    expect(items.filter(item => item.huntId && !content.hunts.get(item.huntId)?.rift)).toHaveLength(12);
-    expect(items.filter(item => item.huntId && content.hunts.get(item.huntId)?.rift)).toHaveLength(8);
+    expect(items.filter(item => !item.promotionBase && !item.artworkBase && !item.huntId)).toHaveLength(344);
+    expect(items.filter(item => !item.promotionBase && !item.artworkBase && item.huntId && !content.hunts.get(item.huntId)?.rift)).toHaveLength(12);
+    expect(items.filter(item => !item.promotionBase && !item.artworkBase && item.huntId && content.hunts.get(item.huntId)?.rift)).toHaveLength(8);
     for (const item of items) {
       const cls = item.classId as typeof HERO_CLASSES[number], skin = gearSkin(item, cls);
       expect(skin.design.shape).toBe(skin.family);
       expect(skin.design.cut).toBe(cls);
-      for (const rarity of ["common", "uncommon", "rare", "epic", "legendary"] as const) {
+      for (const rarity of ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const) {
         const alternate = gearSkin({ ...item, rarity }, cls);
         expect(alternate.design).toEqual(skin.design);
         expect([alternate.base, alternate.shade, alternate.light, alternate.trim]).toEqual([skin.base, skin.shade, skin.light, skin.trim]);

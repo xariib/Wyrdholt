@@ -1,3 +1,4 @@
+import { awardTarget, selectedTarget } from "../loot/targets";
 import type { BossFightRecord } from "@emberbound/shared-types";
 import { applyPendingBuild, leaveCurrentRun, offlineFallback, startRun } from "../adventure/run";
 import type { ContentIndex } from "../content";
@@ -40,7 +41,7 @@ export function prepareBossFight(
   return fight;
 }
 
-export function startBossAttempt(profile: Profile, content: ContentIndex, tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, atMs = 0): string | null {
+export function startBossAttempt(profile: Profile, content: ContentIndex, tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, atMs = 0, targetFarm?: string): string | null {
   const boss = content.soloBosses.get(bossId);
   const hunt = content.hunts.get(bossId);
   if (!boss || (bossId !== ASHEN_KING_ID && !bossId.startsWith("trial_") && !content.seasons.has(bossId) && !hunt)) return "Unknown challenge.";
@@ -50,8 +51,11 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
   } else if (!profile.adventure.zones[boss.unlockZoneId]?.cleared) return `Clear ${content.zone(boss.unlockZoneId).name} to challenge ${boss.name}.`;
   if (activeBossAttempt(profile)) return "A challenge attempt is already in progress.";
   const nextTier = (progress?.highestClearedTier ?? 0) + 1;
-  if (nextTier > boss.tiers.length) return `You have cleared ${boss.name}.`;
-  if (tier !== nextTier || typeof autoPush !== "boolean" || (autoPush && bossId !== ASHEN_KING_ID)) return "Choose the next available challenge tier.";
+  const classAtEntry = profile.pending?.activeClassId ?? profile.character.activeClassId;
+  if (targetFarm && (targetFarm !== selectedTarget(profile, content, bossId, classAtEntry)?.id
+    || (hunt ? progress?.huntCompletedWeek === undefined || tier !== 1 : tier !== progress?.highestClearedTier || tier < 1))) return "Clear this activity tier before farming its target.";
+  if (!targetFarm && !boss.endless && nextTier > boss.tiers.length) return `You have cleared ${boss.name}.`;
+  if ((!targetFarm && tier !== nextTier) || typeof autoPush !== "boolean" || (autoPush && bossId !== ASHEN_KING_ID)) return "Choose the next available challenge tier.";
   if (progress?.attemptCount === Number.MAX_SAFE_INTEGER) return "The challenge attempt counter is full.";
 
   const classId = profile.pending?.activeClassId ?? profile.character.activeClassId;
@@ -68,7 +72,7 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
   const rotation = hunt?.rift ? riftWindowAt(time) : undefined;
   if (rotation && hunt?.rift && (rotation.half !== hunt.rift.half || rotation.index < (profile.rift?.latestWindow ?? -1))) return "This Rift is closed.";
   if (hunt?.rift && !Number.isSafeInteger((profile.rift?.shards ?? 0) + hunt.rift.shards)) return "Rift Shard balance is full.";
-  if (huntWeek !== undefined && ((progress?.huntCompletedWeek ?? -1) >= huntWeek || (progress?.huntWeek ?? -1) > huntWeek)) {
+  if (huntWeek !== undefined && ((!targetFarm && (progress?.huntCompletedWeek ?? -1) >= huntWeek) || (progress?.huntWeek ?? -1) > huntWeek)) {
     return "This Hunt has already been claimed for the week.";
   }
   if (hunt && (!hunt.rewards[classId] || !Number.isSafeInteger(profile.inventory.nextInstanceId + 1))) return "The Hunt reward cannot be added.";
@@ -88,13 +92,18 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
     longTerm.ladders[bossId] = state;
     profile.schema = Math.max(profile.schema, hunt ? TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION : LONG_TERM_SAVE_SCHEMA_VERSION);
   }
-  if (huntWeek !== undefined) state.huntWeek = huntWeek;
+  if (!targetFarm && huntWeek !== undefined) state.huntWeek = huntWeek;
   if (rotation) {
     const rift = profile.rift ??= { shards: 0, latestWindow: rotation.index, ranks: {}, equipped: {} };
     rift.latestWindow = rotation.index;
     profile.schema = Math.max(profile.schema, RIFT_SAVE_SCHEMA_VERSION);
   }
   beginAttempt(profile, content, state, bossId, tier, autoPush);
+  if (targetFarm) {
+    state.active!.targetFarm = targetFarm;
+    state.active!.startedAtMs = time;
+    state.active!.closesAtMs = season?.endMs ?? rotation?.endsAtMs ?? Number.MAX_SAFE_INTEGER;
+  }
   return null;
 }
 
@@ -129,9 +138,9 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
 
     const tier = attempt.record.encounter.tier;
     const outcome = fight?.summary.outcome ?? "interrupted";
-    const enemy = fight?.summary.enemies[0];
-    const result: BossResult = { tier, outcome, enemyHp100: enemy?.hp100 ?? 0, enemyMaxHp100: enemy?.maxHp100 ?? 0 };
-    state.lastResult = result;
+    const enemies = fight?.summary.enemies ?? [];
+    const result: BossResult = { tier, outcome, enemyHp100: enemies.reduce((n, e) => n + e.hp100, 0), enemyMaxHp100: enemies.reduce((n, e) => n + e.maxHp100, 0) };
+    if (!attempt.targetFarm) state.lastResult = result;
     state.active = null;
     if (fight) {
       profile.stats.fights += 1;
@@ -139,8 +148,18 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
         profile.stats.victories += 1;
         const fightContent = content.forFightVersion(attempt.record.contentVersion);
         const hunt = fightContent.hunts.get(bossId);
-        if (!hunt) state.highestClearedTier = tier;
-        else if (state.huntWeek !== undefined && (state.huntCompletedWeek ?? -1) < state.huntWeek) {
+        const target = selectedTarget(profile, fightContent, bossId, attempt.record.build.classId);
+        const weeklyPayoutDue = hunt && !attempt.targetFarm && state.huntWeek !== undefined && (state.huntCompletedWeek ?? -1) < state.huntWeek;
+        if ((!weeklyPayoutDue || Number.isSafeInteger(profile.inventory.nextInstanceId + 2)) && target && tier >= target.signature!.minTier && (!attempt.targetFarm || attempt.targetFarm === target.id)) {
+          const id = awardTarget(profile, target, attempt.record.seed);
+          if (id !== undefined) { result.signatureId = id; profile.stats.itemsFound++; }
+        }
+        if (!hunt && !attempt.targetFarm) {
+          state.highestClearedTier = tier;
+          const boss = fightContent.soloBosses.get(bossId)!;
+          if (boss.endless && tier > boss.tiers.length) grantRewards(profile, content, { xp: 0, mastery: 0, gold: boss.endless.goldStep * Math.min(tier, 100000) }, attempt.record.build.classId);
+        }
+        else if (hunt && !attempt.targetFarm && state.huntWeek !== undefined && (state.huntCompletedWeek ?? -1) < state.huntWeek) {
           const classId = attempt.record.build.classId;
           if (hunt.rift) {
             profile.rift!.shards += hunt.rift.shards;
@@ -150,6 +169,11 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
           }
           else grantRewards(profile, fightContent, hunt, classId);
           result.huntRewardId = createInstance(profile, hunt.rewards[classId]!, { isNew: true, provenance: { source: bossId } }).id;
+          if (fightContent.snapshot.previousCatalog) {
+            const id = hunt.rewards[classId]!;
+            const history = (profile.discoveries ??= {})[id] ??= { misses:0, copies:0 };
+            history.copies++;
+          }
           profile.stats.itemsFound += 1;
           state.huntCompletedWeek = state.huntWeek;
           const trained = profile.character.huntTalentClasses ?? [];
@@ -163,7 +187,12 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
     }
     applyPendingBuild(profile, content);
     const boss = content.soloBosses.get(bossId);
-    if (bossId === ASHEN_KING_ID && outcome === "victory" && attempt.autoPush && !options.offline && boss && tier < boss.tiers.length
+    const endTime = (attempt.startedAtMs ?? 0) + attempt.elapsedMs;
+    if (attempt.targetFarm && outcome === "victory" && result.signatureId === undefined && endTime < attempt.closesAtMs!
+      && state.attemptCount < Number.MAX_SAFE_INTEGER && selectedTarget(profile, content, bossId, profile.character.activeClassId)?.id === attempt.targetFarm) {
+      beginAttempt(profile, content, state, bossId, tier, false);
+      Object.assign(state.active!, { targetFarm: attempt.targetFarm, startedAtMs: endTime, closesAtMs: attempt.closesAtMs });
+    } else if (bossId === ASHEN_KING_ID && !attempt.targetFarm && outcome === "victory" && attempt.autoPush && !options.offline && boss && (boss.endless || tier < boss.tiers.length)
       && state.attemptCount < Number.MAX_SAFE_INTEGER) {
       beginAttempt(profile, content, state, bossId, tier + 1, true);
     } else {

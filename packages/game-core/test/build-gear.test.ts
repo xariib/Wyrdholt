@@ -10,7 +10,7 @@ import { content, newProfile, run, setLevel, setMastery } from "./helpers";
 
 const classes = ["monk", "mage", "warrior", "ranger"];
 const styles = ["precision", "tempo", "bulwark"];
-const added = CONTENT.items.filter(item => /^(precision|tempo|bulwark)_/.test(item.id));
+const added = CONTENT.items.filter(item => !item.promotionBase && /^(precision|tempo|bulwark)_/.test(item.id));
 const sourceId = (item: ItemDef) => item.id.replace(/^(precision|tempo|bulwark)_/, "");
 
 function loadout(classId: string, style: string) {

@@ -26,7 +26,7 @@ export interface EncounterSetup {
 export interface BossEncounterSetup {
   boss: SoloBossDef;
   tier: number;
-  enemies: [EnemyInit];
+  enemies: [EnemyInit, ...EnemyInit[]];
 }
 
 function enemyInit(
@@ -118,5 +118,12 @@ export function buildBossEncounter(
   const hp100 = mulDivRound(budget.hpBudget * HP_SCALE, effects.enemyHpBp, BP);
   const damageBp = mulDivRound(effects.enemyDamageBp, BP + bossLevelDamageBonusBp(budget, characterLevel), BP);
   const dps100 = mulDivRound(budget.dpsBudget100, damageBp, BP);
+  if (boss.endless && tier > boss.tiers.length) {
+    const form = (tier - boss.tiers.length) % 3;
+    if (form === 0) return { boss, tier, enemies: [enemyInit({ ...boss, armor: boss.armor + 12 }, 0, hp100, dps100)] };
+    if (form === 1) return { boss, tier, enemies: [enemyInit({ ...boss, attackRateMilli: boss.attackRateMilli * 2 }, 0, hp100, dps100)] };
+    if (form === 2) return { boss, tier, enemies: [enemyInit(boss, 0, Math.ceil(hp100 * .7), Math.ceil(dps100 * .6)),
+      enemyInit(content.enemy("cinder_imp"), 1, Math.ceil(hp100 * .3), Math.ceil(dps100 * .4))] };
+  }
   return { boss, tier, enemies: [enemyInit(boss, 0, hp100, dps100)] };
 }

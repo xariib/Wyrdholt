@@ -1,4 +1,5 @@
 import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberbound/shared-types";
+import { extendProgression } from "./overhaul";
 import { PREVIOUS_SOLO_BOSSES, SOLO_BOSSES } from "./bosses";
 import { CLASSES, mageTrack, monkTrack, rangerTrack, warriorTrack } from "./classes";
 import { ENEMIES } from "./enemies";
@@ -29,7 +30,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.15.0-skill-paths";
+export const CONTENT_VERSION = "emberbound-content/0.16.0-progression";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -77,8 +78,8 @@ const rules: RuleDef[] = [
   },
 ];
 
-export const CONTENT: ContentSnapshot = {
-  contentVersion: CONTENT_VERSION,
+const prior: ContentSnapshot = {
+  contentVersion: "emberbound-content/0.15.0-skill-paths",
   config: { ...config, lateAdventureXp: { fromLevel: 25, rateBp: 5_400 } },
   rarities,
   classes: CLASSES,
@@ -108,5 +109,7 @@ export const CONTENT: ContentSnapshot = {
     { id: "sparring_onslaught", name: "Onslaught · 3× enemy damage", kind: "enemy_damage_bp", valueBp: 30_000 },
   ],
 };
+
+export const CONTENT = extendProgression(prior, CONTENT_VERSION);
 
 export { FORGE_V1 } from "./forge";

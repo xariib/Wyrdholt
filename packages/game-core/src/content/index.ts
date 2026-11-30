@@ -60,6 +60,7 @@ export class ContentIndex {
   readonly levelTotals: number[];
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
+  private previousCatalog?: ContentIndex;
   private previousTalentContent?: ContentIndex;
   private previousAdventureContent?: ContentIndex;
   private previousBuildContent?: ContentIndex;
@@ -72,6 +73,11 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousCatalog) {
+      this.previousCatalog ??= new ContentIndex(this.snapshot.previousCatalog);
+      const prior = this.previousCatalog.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const skills = this.snapshot.previousSkillCatalog;
     if (skills) {
       if (!this.previousSkillContent) {
@@ -127,7 +133,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousCatalog: _archive, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -184,6 +190,12 @@ export class ContentIndex {
   soloBossTier(id: string, tier: number): { boss: SoloBossDef; budget: SoloBossTierDef } {
     const boss = must(this.soloBosses.get(id), `solo boss ${id}`);
     const budget = Number.isSafeInteger(tier) && tier > 0 ? boss.tiers[tier - 1] : undefined;
+    if (!budget && boss.endless && Number.isSafeInteger(tier) && tier > boss.tiers.length) {
+      const depth = Math.min(tier - boss.tiers.length, 100000);
+      const last = boss.tiers.at(-1)!;
+      return { boss, budget: { hpBudget: last.hpBudget + depth * boss.endless.hpStep,
+        dpsBudget100: last.dpsBudget100 + depth * boss.endless.dpsStep } };
+    }
     return { boss, budget: must(budget, `tier ${tier} for solo boss ${id}`) };
   }
   lootTable(id: string): LootTableDef {
@@ -212,7 +224,7 @@ export class ContentIndex {
     const talentIds = new Set<string>();
     for (const tree of this.talentTrees.values()) {
       if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== 2
-        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : 4))
+        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : tree.statTracks?.some(t => t.ranks.length > 3) ? 7 : 4))
         || tree.statTracks?.some(track => !track.ranks.length)) throw new Error(`Invalid talent tree ${tree.classId}`);
       const statRanks = tree.statTracks?.flatMap(track => track.ranks) ?? [];
       for (const node of [...tree.branches.flatMap(branch => branch.nodes), ...statRanks]) {
@@ -263,7 +275,7 @@ export class ContentIndex {
     for (const p of this.promotions.values()) {
       const cls = this.classDef(p.classId);
       if (p.boss.id !== `trial_${p.classId}` || p.boss.tiers.length !== 1 || !cls.implemented || cls.tier !== 1
-        || p.level < 1 || p.level > this.levelTotals.length || p.mastery !== this.track(cls.masteryTrackId).maxRank
+        || p.level < 1 || p.level > this.levelTotals.length || p.mastery < 1 || p.mastery > this.track(cls.masteryTrackId).maxRank
         || p.attackBp < 1 || p.attackBp > 10_000) throw new Error(`Invalid promotion ${p.classId}`);
     }
     let previousEnd = 0;
@@ -309,7 +321,7 @@ export class ContentIndex {
       this.rarity(i.rarity);
       if (i.minFindLevel !== undefined && (i.minFindLevel < 1 || i.minFindLevel > this.levelTotals.length)) throw new Error(`Invalid discovery level for ${i.id}`);
       if (i.classId !== undefined) this.classDef(i.classId);
-      if (i.huntId && (!i.classId || this.hunts.get(i.huntId)?.rewards[i.classId] !== i.id)) throw new Error(`Invalid hunt reward ${i.id}`);
+      if (i.huntId && (!i.classId || this.hunts.get(i.huntId)?.rewards[i.classId] !== (i.promotionBase ?? i.id))) throw new Error(`Invalid hunt reward ${i.id}`);
       if (i.classVariants) {
         if (i.classId !== undefined) throw new Error(`Class variant template ${i.id} cannot be wearable`);
         for (const cls of this.classes.values()) {

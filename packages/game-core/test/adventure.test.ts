@@ -43,12 +43,14 @@ describe("stages and Push", () => {
     if (endHp + (max * 1_800) / 10_000 < max) expect(runState.hp100).toBeLessThan(max);
   });
 
-  it("Stage 5 is Elite and Stage 10 is the Zone Boss", () => {
+  it("Stage 5 is Elite and Stage 20 is the Zone Boss", () => {
     const zone = content.zone("greenfields");
-    expect(zone.stages).toHaveLength(10);
+    expect(zone.stages).toHaveLength(20);
     expect(zone.stages[4]!.role).toBe("elite");
-    expect(zone.stages[9]!.role).toBe("boss");
-    expect(zone.stages.filter((s) => s.role === "normal")).toHaveLength(8);
+    expect(zone.stages[9]!.role).toBe("elite");
+    expect(zone.stages[14]!.role).toBe("elite");
+    expect(zone.stages[19]!.role).toBe("boss");
+    expect(zone.stages.filter((s) => s.role === "normal")).toHaveLength(16);
   });
 
   it("death resets the run but keeps earned rewards", () => {

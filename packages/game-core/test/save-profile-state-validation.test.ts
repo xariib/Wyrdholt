@@ -397,7 +397,7 @@ describe("SAVE-TRIAGE-02 valid compatibility and boundaries", () => {
     const snapshot = clone(content.snapshot);
     snapshot.zones.find(z => z.id === "greenfields")!.ruleIds = ["test_enemy_tough", "test_enemy_soft"];
     const testContent = new ContentIndex(snapshot);
-    const p = withLegacyStarterGear(active()); p.adventure.run!.stageIndex = 9;
+    const p = withLegacyStarterGear(active()); p.adventure.run!.stageIndex = 19;
     advanceAdventure(p, testContent, 600_000, { offline: false, contentTimeMs: 0 });
     expect(p.adventure.lastResult?.kind).toBe("timeout");
     assertRoundTrip(p);

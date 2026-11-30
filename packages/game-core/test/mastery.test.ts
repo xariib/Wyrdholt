@@ -51,9 +51,9 @@ describe("Class Mastery gates", () => {
     expect(masteryRank(content, "monk", 0)).toBe(1);
     expect(masteryRank(content, "monk", totals[4]! - 1)).toBe(4);
     expect(masteryRank(content, "monk", totals[4]!)).toBe(5);
-    expect(masteryRank(content, "monk", 10_000_000)).toBe(20);
+    expect(masteryRank(content, "monk", 10_000_000)).toBe(25);
     expect(nextMilestone(content, "monk", 5)?.unlockRank).toBe(10);
-    expect(nextMilestone(content, "monk", 20)).toBeNull();
+    expect(nextMilestone(content, "monk", 25)).toBeNull();
   });
 
   it("a fresh Alternate Class is immediately viable (M1 clears the opening fight)", () => {

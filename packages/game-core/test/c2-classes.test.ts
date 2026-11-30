@@ -132,7 +132,7 @@ describe("Warrior and Ranger kits", () => {
     for (const [cls, list] of Object.entries(expected)) {
       expect(content.classDef(cls).implemented).toBe(true);
       const statuses = techniqueStatuses(content, cls, 20);
-      expect(statuses.map((s) => [s.technique.unlockRank, s.technique.name])).toEqual(list);
+      expect(statuses.filter(s => s.unlocked).map((s) => [s.technique.unlockRank, s.technique.name])).toEqual(list);
       for (const [rank] of list) {
         expect(techniqueStatuses(content, cls, rank - 1).filter((s) => s.unlocked)).toHaveLength(list.filter(([r]) => r < rank).length);
         expect(techniqueStatuses(content, cls, rank).filter((s) => s.unlocked)).toHaveLength(list.filter(([r]) => r <= rank).length);
@@ -460,8 +460,8 @@ describe("multi-target determinism (1, 2 and 3 enemies)", () => {
     { zone: "greenfields", stage: 0, enemies: 1 },
     { zone: "greenfields", stage: 1, enemies: 2 },
     { zone: "greenfields", stage: 6, enemies: 3 },
-    { zone: "darkwood", stage: 9, enemies: 3 },
-    { zone: "ashen_mountains", stage: 9, enemies: 1 },
+    { zone: "darkwood", stage: 19, enemies: 3 },
+    { zone: "ashen_mountains", stage: 19, enemies: 1 },
   ];
   it.each(["warrior", "ranger"])("%s: same input, same complete result; recording never changes it", (cls) => {
     for (const c of cases) {

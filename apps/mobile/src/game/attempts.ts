@@ -150,7 +150,7 @@ export function buildChanges(prev: Attempt, cur: Pick<Attempt, "classId" | "leve
 /** "Boss 35%" / "stage 5 · 40%" / "cleared" for one attempt. */
 export function attemptLabel(a: Attempt, content: ContentIndex): string {
   if (a.outcome === "cleared") return "cleared";
-  const role = content.zone(a.zoneId).stages[a.stage - 1]?.role;
+  const role = a.stage === a.stagesTotal ? "boss" : content.zone(a.zoneId).stages[a.stage - 1]?.role;
   const where = role === "boss" ? "Boss" : role === "elite" ? `Elite (stage ${a.stage})` : `stage ${a.stage}`;
   return `${where} ${Math.round(a.enemyLeftBp / 100)}%`;
 }

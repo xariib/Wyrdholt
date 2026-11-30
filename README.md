@@ -10,12 +10,12 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Open **Menu** for the encyclopedia, backup export, backup restore, or a confirmed restart. On Android 10 and later, **Back up save** exports a JSON file to **Downloads/Wyrdholt**. A backup can also be restored from the character creation screen.
 
-Open **Character → Skill tree** for either learned class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend the same points on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
+Open **Character → Skill tree** for either learned class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
 
-Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts and compare them in Sparring.
+Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts.
 
 This repository starts from the game snapshot identified as `81153feef35d1bad949fe11329ecfe4223b7ac59` in the source ZIP. The active branch is `main`.
 
@@ -102,7 +102,7 @@ It starts a local Vite server and saves a frame sheet and animation
 video under ignored `tools/smoke/out/attack-readability`.
 
 Run `node --import tsx tools/visual/gear-skins-check.mjs` to check equipped appearances:
-all four classes from empty slots through Legendary gear and mixed outfits, distinct
+all four classes from empty slots through Mythic gear and mixed outfits, distinct
 shapes/details for every named item and class in grayscale, equipment
 attachment in every pose, integer pixels, matching combat/portrait layers, pose clipping, queued equipment
 through the real Gear UI, and appearances after reload. It also checks four distinct

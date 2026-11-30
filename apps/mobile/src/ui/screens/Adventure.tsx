@@ -1,5 +1,6 @@
+import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState, type ReactNode } from "react";
-import { ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
+import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { safeFarmZone, zoneViews, type ZoneView } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
@@ -105,6 +106,9 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           </span>
           <span className="muted">Best {zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
+        {zone.stages.length === 20 && <div className="small">{(zp?.milestone ?? 0) < 15 && <>Next milestone · Elite {(zp?.milestone ?? 0) + 5} · {zoneMilestoneGold(zone.order, (zp?.milestone ?? 0) + 5)} Gold and {milestoneGear(content, zone.order, (zp?.milestone ?? 0) + 5, profile.character.activeClassId)?.name} once. </>}Elites 5, 10 and 15 each have a 15% gear roll.</div>}
+        {!cleared && targetsFor(content, zone.id, profile.character.activeClassId).length > 0 && <p className="small">First boss clear · {firstZoneSignature(profile, content, zone.id, profile.character.activeClassId)?.name ?? "1,500 extra Gold"} plus the zone cache.</p>}
+        <RewardTarget profile={profile} source={zone.id} />
         {showHpHint && !pending && <div className="small faint">HP carries over and recovers after wins.</div>}
         {!cleared && (zp?.bestStage ?? 0) >= 5 && <p className="small muted">{zone.description}</p>}
         {pending && (

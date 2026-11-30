@@ -1,3 +1,4 @@
+import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState } from "react";
 import { activeBossAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -62,6 +63,7 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
               <div className="row spread"><b>{content.classDef(classId).name} · {path.name}</b>{complete && <span className="tag gold">Promoted</span>}</div>
               <p className="small muted">+{pct(path.attackBp)} Attack for this class after victory.</p>
               {!complete && <p className="small muted">Clear {content.zone(path.boss.unlockZoneId).name}, reach Level {path.level} and Mastery {path.mastery}, and make this class active.</p>}
+        <RewardTarget profile={profile} source={path.boss.id} />
               <Result result={progress?.lastResult} />
               {!complete && <button className="btn block" disabled={!ready || busy} onClick={() => void start(path.boss.id, 1)}>{progress?.active ? "Trial in progress" : `${progress?.lastResult ? "Retry" : "Enter"} ${path.boss.name}`}</button>}
             </div>
@@ -85,6 +87,7 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
                 </div>
               ))}
             </div></details>
+            <RewardTarget profile={profile} source={season.boss.id} />
             <Result result={seasonProgress?.lastResult} />
             {!isCleared(season.boss.unlockZoneId) && <p className="small muted">Clear {content.zone(season.boss.unlockZoneId).name} to enter.</p>}
             {nextTier <= season.boss.tiers.length && (

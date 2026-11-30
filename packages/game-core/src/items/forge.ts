@@ -1,11 +1,22 @@
-import { SLOT_ORDER, type ForgeConfig, type ForgeInput, type ForgeReceipt, type ForgeState } from "@emberbound/shared-types";
+import { SLOT_ORDER, type ItemDef, type ForgeConfig, type ForgeInput, type ForgeReceipt, type ForgeState } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
 import { canonicalJson } from "../hash/canonical";
 import { deriveSeed, Prng } from "../math/prng";
-import { canDiscoverItem, createInstance, findInstance, reservedInstanceIds } from "./inventory";
+import { canDiscoverItem, canUseItem, createInstance, findInstance, reservedInstanceIds } from "./inventory";
 import { isItemLocked, ITEM_LOCK_SAVE_SCHEMA_VERSION } from "./locks";
 import { activeBossAttempt } from "../boss/progress";
+
+const effectKeys = new WeakMap<ItemDef, string>();
+export function forgeEffectKey(item: ItemDef): string | undefined {
+  if (!item.effect) return undefined;
+  let key = effectKeys.get(item);
+  if (!key) {
+    key = canonicalJson([item.classId ?? "", item.effect.mechanics]);
+    effectKeys.set(item, key);
+  }
+  return key;
+}
 
 export const FORGE_RULES_VERSION = "wyrdholt-forge-rules/1";
 export function forgeCeiling(profile: Profile, config: ForgeConfig, allowDev = false): number {
@@ -19,8 +30,20 @@ export function forgeState(profile: Profile): ForgeState {
 export function eligibleForgeIds(profile: Profile, content: ContentIndex, slot: string, rarity: string): number[] {
   const reserved = reservedInstanceIds(profile);
   const locked = new Set(profile.itemLocks?.lockedInstanceIds ?? []);
-  return profile.inventory.instances.filter(i => !reserved.has(i.id) && !locked.has(i.id) && content.item(i.baseId).slot === slot && content.item(i.baseId).rarity === rarity).map(i => i.id);
+  return profile.inventory.instances.filter(i => !reserved.has(i.id) && !locked.has(i.id) && canUseItem(content.item(i.baseId), profile.character.activeClassId) && content.item(i.baseId).slot === slot && content.item(i.baseId).rarity === rarity).map(i => i.id);
 }
+/** Signature gear takes precedence, then the oldest Legendary sets the Mythic identity. */
+export function promotedResult(profile: Profile, content: ContentIndex, ids: number[], outputRarity: string): ItemDef | undefined {
+  const materials = [...ids].sort((a, b) => a - b).flatMap(id => {
+    const copy = findInstance(profile, id);
+    if (!copy) return [];
+    const definition = content.item(copy.baseId);
+    return [definition];
+  });
+  const anchor = materials.find(i => i.huntId || i.signature) ?? materials.find(i => i.rarity === "legendary");
+  return anchor && content.items.get((anchor.promotionBase ?? anchor.id) + "_" + outputRarity);
+}
+
 export type ForgeResult = { ok: true; queued: false; forge: ForgeReceipt; repeated: boolean } | { ok: false; error: string };
 export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfig, input: ForgeInput, allowDev = false, authoritySeed?: number): ForgeResult {
   const fail = (error: string): ForgeResult => ({ ok: false, error });
@@ -47,7 +70,7 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
     const instance = findInstance(profile, id);
     if (!instance) return fail("A selected item is no longer owned.");
     if (isItemLocked(profile, id)) return fail("A selected item copy is locked. Unlock it in Gear before using it in Forge.");
-    if (reserved.has(id)) return fail("Equipped and queued items cannot be consumed.");
+    if (reserved.has(id)) return fail("Equipped, queued and saved-loadout items cannot be consumed.");
     const item = content.item(instance.baseId);
     if (item.slot !== input.slot || item.rarity !== input.rarity) return fail("All materials must share the selected slot and rarity.");
   }
@@ -55,13 +78,29 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
   const seed = authoritySeed ?? deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${config.version}|${input.transactionId}|${input.slot}|${input.rarity}|${ids.join(",")}`);
   const rng = new Prng(seed);
   const rolled = rng.rollBp(recipe.criticalBp);
-  const critical = (mode === "critical" || (mode === "configured" && rolled)) && index + 2 <= Math.min(cap, config.rarities.length - 1);
+  const critical = index < 3 && (mode === "critical" || (mode === "configured" && rolled)) && index + 2 <= Math.min(cap, config.rarities.length - 1);
   const outputRarity = config.rarities[index + (critical ? 2 : 1)]!;
   const pool = content.snapshot.items
     .filter(i => i.slot === input.slot && i.rarity === outputRarity && canDiscoverItem(i, profile.character.activeClassId, profile.character.level))
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  if (!pool.length) return fail("No valid output exists for this recipe. Nothing was spent.");
-  const output = pool[rng.nextInt(pool.length)]!;
+  const promotion = promotedResult(profile, content, ids, outputRarity);
+  if (!promotion && !pool.length) return fail("No valid output exists for this recipe.");
+  const output = promotion ?? pool[rng.nextInt(pool.length)]!;
+  const selectedIds = new Set(ids);
+  const consumedEffects = new Map<string, string>();
+  for (const id of ids) {
+    const item = content.item(findInstance(profile,id)!.baseId), key = forgeEffectKey(item);
+    if (key) consumedEffects.set(key, item.effect!.name);
+  }
+  consumedEffects.delete(forgeEffectKey(output) ?? "");
+  if (consumedEffects.size) {
+    for (const copy of profile.inventory.instances) {
+      if (selectedIds.has(copy.id)) continue;
+      const item = content.item(copy.baseId);
+      consumedEffects.delete(forgeEffectKey(item) ?? "");
+    }
+    if (consumedEffects.size) return fail("Keep one copy of " + [...consumedEffects.values()].join(", ") + ".");
+  }
   const active = activeBossAttempt(profile);
   const requiredIds = active && content.hunts.has(active.record.encounter.bossId) ? 2 : 1;
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId + requiredIds) || !Number.isSafeInteger(next + 1)) return fail("Inventory counter exhausted.");

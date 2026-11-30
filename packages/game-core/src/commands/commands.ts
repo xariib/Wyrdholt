@@ -1,3 +1,4 @@
+import { targetsFor } from "../loot/targets";
 import type { ForgeConfig, ForgeInput, SlotId } from "@emberbound/shared-types";
 import {
   applyPendingBuild,
@@ -31,7 +32,10 @@ export type Command =
   | { type: "devForge"; action: "unlock" | "gold" | "emptyGold" | "grant" | "reset"; slot?: SlotId; rarity?: string; count?: number }
   | { type: "startPush"; zoneId: string }
   | { type: "startFarm"; zoneId: string }
-  | { type: "startBoss"; tier: number; autoPush: boolean; bossId?: string }
+  | { type: "exchangeScrap"; amount: number }
+  | { type: "loadout"; action: "save" | "equip" | "forget" }
+  | { type: "selectTarget"; source: string; itemId: string }
+  | { type: "startBoss"; targetFarm?: string; tier: number; autoPush: boolean; bossId?: string }
   | { type: "equip"; slot: SlotId; instanceId: number }
   | { type: "setActiveClass"; classId: string }
   | { type: "setTalents"; classId: string; talentIds: string[] }
@@ -56,6 +60,36 @@ export function applyCommand(
   options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
 ): CommandResult {
   switch (command.type) {
+    case "exchangeScrap": {
+      if (!Number.isSafeInteger(command.amount) || command.amount <= 0 || profile.forgeScrap !== command.amount || !Number.isSafeInteger(profile.gold + command.amount)) return { ok: false, error: "Scrap balance changed." };
+      profile.gold += command.amount;
+      profile.forgeScrap = 0;
+      return OK;
+    }
+    case "loadout": {
+      const cls = profile.character.activeClassId;
+      if (profile.pending?.activeClassId) return { ok:false, error:"Wait for the class switch to finish." };
+      if (command.action === "save") { (profile.savedLoadouts ??= {})[cls] = { ...profile.equipment }; return OK; }
+      const outfit = profile.savedLoadouts?.[cls];
+      if (!outfit) return { ok:false, error:"Save a loadout first." };
+      if (command.action === "forget") { delete profile.savedLoadouts![cls]; return OK; }
+      if (command.action !== "equip") return { ok:false, error:"Choose a loadout action." };
+      if (!Object.entries(outfit).every(([slot,id]) => { const instance = findInstance(profile,id); if (!instance) return false; const item = content.item(instance.baseId); return item.slot === slot && canUseItem(item,cls); })) return {ok:false,error:"The saved equipment is unavailable."};
+      if (isFightActive(profile)) {
+        const slots = new Set([...Object.keys(profile.equipment), ...Object.keys(profile.pending?.equipment ?? {}), ...Object.keys(outfit)] as SlotId[]);
+        (profile.pending ??= {}).equipment = Object.fromEntries([...slots].map(slot => [slot, outfit[slot] ?? null]));
+        return QUEUED;
+      }
+      profile.equipment = { ...outfit };
+      return OK;
+    }
+    case "selectTarget": {
+      if (activeBossAttempt(profile)?.record.encounter.bossId === command.source) return { ok: false, error: "Finish the current attempt before changing its target." };
+      const cls = profile.pending?.activeClassId ?? profile.character.activeClassId;
+      if (!targetsFor(content, command.source, cls).some(i => i.id === command.itemId)) return { ok: false, error: "Choose an eligible target." };
+      (profile.targets ??= {})[command.source + "/" + cls] = command.itemId;
+      return OK;
+    }
     case "bulkSalvage":
       return salvageItems(profile, content, command.input);
     case "salvage":
@@ -94,7 +128,7 @@ export function applyCommand(
       advanceGame(profile, content, command.ms, { ...options, offline: options.offline ?? false });
       return OK;
     case "startBoss": {
-      const error = startBossAttempt(profile, content, command.tier, command.autoPush, command.bossId, options.contentTimeMs);
+      const error = startBossAttempt(profile, content, command.tier, command.autoPush, command.bossId, options.contentTimeMs, command.targetFarm);
       return error ? { ok: false, error } : OK;
     }
     case "startPush":

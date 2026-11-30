@@ -23,7 +23,7 @@ describe("BULK-SALVAGE-009 exact atomic batch", () => {
     p.pending = { equipment: { weapon: p.inventory.instances[0]!.id } };
     const before = cloneProfile(p); expect(previewBulkSalvage(p, content, selected).ok).toBe(true); expect(p).toEqual(before);
     expect(input.expectedGold).toBe(375); expect(command(p, input)).toMatchObject({ ok: true, bulkSalvage: { gold: 375 } });
-    const expected = cloneProfile(before); expected.gold += 375; expected.inventory.instances = expected.inventory.instances.filter(i => !selected.includes(i.id));
+    const expected = cloneProfile(before); expected.gold += 375; expected.forgeScrap = 16; expected.inventory.instances = expected.inventory.instances.filter(i => !selected.includes(i.id));
     expect(p).toEqual(expected); expect(validateProfile(p)).toBeNull();
   });
   it.each(["missing", "locked", "equipped", "queued"])("one stale %s copy rejects whole preview/direct/command without mutation", kind => {

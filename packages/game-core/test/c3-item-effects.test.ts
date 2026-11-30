@@ -25,7 +25,7 @@ function fight(cls: string, ids: string[], seed = 42): FightInput {
   const hero = resolveHeroStats(content, build, equippedInstances(p, build));
   const effects = combineRuleEffects(content, []);
   // Long controlled fight with real damage: healing/retaliation/wards can trigger.
-  const enemies = buildEncounter(content, "ashen_mountains", 9, effects).enemies
+  const enemies = buildEncounter(content, "ashen_mountains", 19, effects).enemies
     .map(e => ({ ...e, maxHp100: 4_000_000, hitDamage100: 2_500 }));
   return { seed, hero, effects, enemies, startHp100: Math.floor(hero.maxHp100 * 0.7), config: content.snapshot.config };
 }

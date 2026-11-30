@@ -213,6 +213,7 @@ function profileStateProblem(value: unknown): string | null {
       ["bestStage", "counter"], ["completions", "counter"],
     ]);
     if (problem) return problem;
+    if (zone.milestone !== undefined && (typeof zone.milestone !== "number" || ![0,5,10,15].includes(zone.milestone))) return `${path}.milestone`;
     if (zone.checkpoint !== null) {
       if (!isRecord(zone.checkpoint)) return `${path}.checkpoint`;
       problem = stateFieldsProblem(zone.checkpoint, `${path}.checkpoint`, [
@@ -367,7 +368,7 @@ function forgeProblem(profile: Profile): string | null {
 
 function talentIdsValid(ids: unknown, classId: string, huntPoint: boolean): boolean {
   const cap = huntPoint ? MAX_TALENT_POINTS : TALENT_POINT_LEVELS.length;
-  return Array.isArray(ids) && ids.length <= cap && ids.every((id, index) =>
+  return Array.isArray(ids) && ids.length <= cap + 40 && ids.filter(id => typeof id === "string" && !id.includes("_stat_")).length <= cap && ids.every((id, index) =>
     typeof id === "string" && id.length <= 80 && /^[a-z0-9_]+$/.test(id) && id.startsWith(`${classId}_`)
     && (index === 0 || ids[index - 1] < id));
 }
@@ -428,7 +429,7 @@ function bossRecordProblem(record: unknown, bossId: string, tier: number, attemp
     || !profile.character.huntTalentClasses?.includes(classId))) return true;
   if (build.talentIds !== undefined && (profile.schema < TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
     || !talentIdsValid(build.talentIds, classId, hasHuntPoint))) return true;
-  if (bossId.startsWith("trial_") && (tier !== 1 || bossId !== `trial_${build.classId}` || build.promoted !== undefined)) return true;
+  if (bossId.startsWith("trial_") && (tier !== 1 || bossId !== `trial_${build.classId}` || (build.promoted !== undefined && profile.longTerm?.ladders[bossId]?.highestClearedTier !== 1))) return true;
   if (build.seasonRelicAttackBp !== undefined && (!season || tier < 2 || !Number.isSafeInteger(build.seasonRelicAttackBp)
     || (build.seasonRelicAttackBp as number) <= 0 || (build.seasonRelicAttackBp as number) > 10_000)) return true;
   if (build.artifactId === null) {
@@ -456,6 +457,8 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
   const cleared = value.highestClearedTier as number;
   const attempts = value.attemptCount as number;
   const { active, lastResult } = value;
+  const farm = isRecord(active) && typeof active.targetFarm === "string";
+  if (farm && (!Number.isSafeInteger(active.closesAtMs) || Number(active.closesAtMs) <= 0 || !Number.isSafeInteger(active.startedAtMs) || !String(active.targetFarm).startsWith(bossId + "_"))) return "target-farm";
   const hunt = bossId.startsWith("hunt_");
   if (value.riftBests !== undefined && (!bossId.startsWith("hunt_rift_") || !profile.rift || !isRecord(value.riftBests)
     || !Object.entries(value.riftBests).every(([cls, best]) => [profile.character.activeClassId, profile.character.alternateClassId].includes(cls)
@@ -466,14 +469,14 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
     if (profile.schema < TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION || cleared !== 0
       || typeof huntWeek !== "number" || !Number.isSafeInteger(huntWeek) || huntWeek < 0
       || (huntCompletedWeek !== undefined && (typeof huntCompletedWeek !== "number" || !Number.isSafeInteger(huntCompletedWeek)
-        || huntCompletedWeek < 0 || huntCompletedWeek > huntWeek || (active !== null && huntCompletedWeek === huntWeek)))) return "hunt-progress";
+        || huntCompletedWeek < 0 || huntCompletedWeek > huntWeek || (active !== null && !farm && huntCompletedWeek === huntWeek)))) return "hunt-progress";
     if (bossId.startsWith("hunt_rift_") && (!profile.rift || huntWeek * 2 > profile.rift.latestWindow)) return "rift-progress";
   } else if (huntWeek !== undefined || huntCompletedWeek !== undefined) return "hunt-progress";
   if (cleared > attempts - (active === null ? 0 : 1) || (bossId.startsWith("trial_") && cleared > 1)) return "solo-boss-progress";
   if (active !== null && (!isRecord(active) || stateFieldsProblem(active, "active", [["elapsedMs", "counter"], ["autoPush", "boolean"]])
     || profile.adventure?.activity !== "idle" || profile.adventure.run !== null
     || (bossId !== ASHEN_KING_ID && active.autoPush !== false)
-    || bossRecordProblem(active.record, bossId, cleared + 1, attempts, profile))) return "solo-boss-attempt";
+    || bossRecordProblem(active.record, bossId, farm ? Math.max(1, cleared) : cleared + 1, attempts, profile))) return "solo-boss-attempt";
 
   if (lastResult === null) return active !== null && attempts === 1 ? null : "solo-boss-result";
   if (!isRecord(lastResult) || stateFieldsProblem(lastResult, "result", [
@@ -523,6 +526,17 @@ export function validateProfile(profile: Profile): string | null {
   if (!Number.isSafeInteger(profile.masterSeed)) return "seed";
   if (!isRecord(profile.character) || typeof profile.character.activeClassId !== "string") return "character";
   if (!Number.isSafeInteger(profile.gold) || profile.gold < 0) return "gold";
+  if (profile.forgeScrap !== undefined && (!Number.isSafeInteger(profile.forgeScrap) || profile.forgeScrap < 0)) return "forge-scrap";
+  if (profile.discoveries !== undefined && (!isRecord(profile.discoveries) || Object.entries(profile.discoveries).some(([id, v]) => !/^[a-z0-9_]+$/.test(id) || !isRecord(v) || !Number.isSafeInteger(v.misses) || v.misses < 0 || !Number.isSafeInteger(v.copies) || v.copies < 0))) return "discoveries";
+  if (profile.targets !== undefined && (!isRecord(profile.targets) || Object.entries(profile.targets).some(([key,id]) => !/^[a-z0-9_]+\/[a-z]+$/.test(key) || typeof id !== "string" || !id.startsWith(key.split("/")[0] + "_")))) return "targets";
+  if (profile.savedLoadouts !== undefined) {
+    if (!isRecord(profile.savedLoadouts)) return "saved-loadouts";
+    const owned = new Set(profile.inventory.instances.map(i => i.id));
+    for (const [cls, outfit] of Object.entries(profile.savedLoadouts)) {
+      if (![profile.character.activeClassId, profile.character.alternateClassId].includes(cls) || !isRecord(outfit)) return "saved-loadouts";
+      if (Object.entries(outfit).some(([slot,id]) => !["weapon","head","chest","gloves","boots","ring"].includes(slot) || !owned.has(id))) return "saved-loadouts";
+    }
+  }
   if (!riftValid(profile)) return "rift";
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId) || profile.inventory.nextInstanceId < 1) return "inventory";
   if (!huntTalentClassesValid(profile) || !talentsValid(profile, profile.character.talents)

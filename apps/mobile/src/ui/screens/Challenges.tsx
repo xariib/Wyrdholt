@@ -1,3 +1,4 @@
+import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ASHEN_CROWN, ASHEN_KING_ID, activeBossAttempt, ashenCrownAt, bossLevelDamageBonusBp, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -8,9 +9,8 @@ import { bossResultLabel, hp, pct } from "../format";
 import { LongTermChallenges } from "./LongTermChallenges";
 import { Hunts } from "./Hunts";
 import { Rifts } from "./Rifts";
-import { Sparring } from "./Sparring";
 
-const SECTIONS = [["boss", "Solo boss"], ["hunts", "Hunts"], ["rifts", "Rifts"], ["trials", "Trials"], ["seasons", "Seasons"], ["sparring", "Sparring"]] as const;
+const SECTIONS = [["boss", "Solo boss"], ["hunts", "Hunts"], ["rifts", "Rifts"], ["trials", "Trials"], ["seasons", "Seasons"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
 
 export function ChallengesScreen({ profile, active, onReviewGear, sections, setSections }: {
@@ -22,7 +22,6 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
 }) {
   const [autoPush, setAutoPush] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [practiceBoss, setPracticeBoss] = useState<string>();
   const [error, setError] = useState("");
   const boss = session.content.soloBosses.get(ASHEN_KING_ID)!;
   const zone = session.content.zone(boss.unlockZoneId);
@@ -40,16 +39,16 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
     return true;
   }, 1), [sections.length]);
   useEffect(() => {
-    if (currentBossId && section !== "sparring") selectSection(currentBossId === ASHEN_KING_ID ? "boss"
+    if (currentBossId) selectSection(currentBossId === ASHEN_KING_ID ? "boss"
       : session.content.hunts.get(currentBossId)?.rift ? "rifts" : session.content.hunts.has(currentBossId) ? "hunts"
       : [...session.content.promotions.values()].some(path => path.boss.id === currentBossId) ? "trials" : "seasons");
   }, [currentBossId]);
   const attempt = progress?.active;
   const result = progress?.lastResult;
   const cleared = progress?.highestClearedTier ?? 0;
-  const nextTier = cleared + 1;
-  const complete = cleared >= boss.tiers.length;
-  const nextBudget = boss.tiers[cleared];
+  const nextTier = attempt?.record.encounter.tier ?? cleared + 1;
+  const complete = !boss.endless && cleared >= boss.tiers.length;
+  const nextBudget = complete ? undefined : session.content.soloBossTier(boss.id, nextTier).budget;
   const pressure = nextBudget ? bossLevelDamageBonusBp(nextBudget, profile.character.level) : 0;
   const crown = ashenCrownAt(cleared);
   const reward = result?.outcome === "victory" ? ASHEN_CROWN.milestones.find(m => m.tier === result.tier) : undefined;
@@ -78,22 +77,24 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
     <>
       <div className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
         {SECTIONS.map(([id, label]) =>
-          <button key={id} className="btn" aria-pressed={section === id} onClick={() => { setPracticeBoss(undefined); selectSection(id); }}>{label}</button>)}
+          <button key={id} className="btn" aria-pressed={section === id} onClick={() => { selectSection(id); }}>{label}</button>)}
       </div>
-      {section !== "sparring" && currentAttempt && currentAttempt !== attempt && <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
+      {currentAttempt && currentAttempt !== attempt && <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
       {section === "boss" && <>
       <section className="panel stack" aria-label="Ashen King ladder">
         <div className="row spread">
           <h2>{boss.name}</h2>
           <span className={`tag ${complete ? "gold" : ""}`}>{complete ? "Complete" : unlocked ? "Solo Boss" : "Locked"}</span>
         </div>
+        <RewardTarget profile={profile} source={boss.id} />
         {unlocked ? (
           <>
-            <div className="small muted">Tiers cleared {cleared} / {boss.tiers.length}</div>
+            <div className="small muted">Tiers cleared {cleared}{boss.endless && " · Endless ladder"}</div>
             <div className="stage-dots" aria-hidden="true">
               {boss.tiers.map((_, index) => <i key={index} className={`stage-dot ${index < cleared ? "done" : index === cleared ? "current" : ""}`} />)}
             </div>
             {!complete && <div className="small">{attempt ? "Fighting" : "Next opponent"} · {boss.name} · Tier {nextTier}</div>}
+            {boss.endless && nextTier > boss.tiers.length && <p>Tier {nextTier} · {["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold on clear</p>}
             {!attempt && pressure > 0 && <p className="small muted">The King deals {pct(pressure)} extra damage at your level. This falls to zero at level {nextBudget!.levelPressure!.level}.</p>}
           </>
         ) : <p className="small muted">Clear {zone.name} to unlock this challenge.</p>}
@@ -127,7 +128,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       {unlocked && !currentAttempt && !complete && (
         <section className="panel stack" aria-label="Start Ashen King attempt">
           <p className="small muted">Start at full HP with your current build. Adventure farming resumes after your attempt.</p>
-          {nextTier < boss.tiers.length && (
+          {(boss.endless || nextTier < boss.tiers.length) && (
             <label className="row boss-auto-push">
               <input type="checkbox" checked={autoPush} disabled={starting} onChange={event => setAutoPush(event.target.checked)} />
               <span>Auto-push after wins while online</span>
@@ -153,9 +154,8 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       </section>
       </>}
       {section === "hunts" && (!currentBossId || !session.content.hunts.has(currentBossId)) && <Hunts profile={profile} />}
-      {section === "rifts" && <Rifts profile={profile} onPractice={id => { setPracticeBoss(id); selectSection("sparring"); }} />}
+      {section === "rifts" && <Rifts profile={profile} />}
       {(section === "trials" || section === "seasons") && <LongTermChallenges profile={profile} active={active} section={section} />}
-      {section === "sparring" && <Sparring profile={profile} active={active} initialBoss={practiceBoss} onReviewGear={onReviewGear} />}
     </>
   );
 }

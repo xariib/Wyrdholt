@@ -13,7 +13,7 @@ const out = resolve('tools/smoke/out/gear-skins'); mkdirSync(out, { recursive: t
 const content = new ContentIndex(CONTENT), looks = [];
 for (const cls of HERO_CLASSES) {
   looks.push({ label: `${cls} · unequipped`, look: bareAppearance(cls) });
-  for (const rarity of ['common', 'uncommon', 'rare', 'epic', 'legendary']) {
+  for (const rarity of ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']) {
     const p = createProfile(content, { name: 'Skins', activeClassId: cls, alternateClassId: cls === 'mage' ? 'monk' : 'mage', masterSeed: 17, nowWallMs: 0 });
     for (const slot of GEAR_SLOTS) {
       const item = CONTENT.items.find(i => i.classId === cls && i.slot === slot && i.rarity === rarity);
@@ -38,7 +38,7 @@ for (const cls of HERO_CLASSES) {
     looks.push({ label: `${cls} · ${rarity} ${style}`, look, style });
   }
 }
-const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0 },
+const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr:false },
   plugins: [{ name: 'gear-review-fixture', configureServer(s) { s.middlewares.use('/gear-review', (_req, res) => {
     res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><title>Gear skin review</title><body></body>');
   }); } }] });
@@ -108,17 +108,21 @@ try {
         const look = { ...starter, slots: { ...starter.slots, [slot]: skin } };
         const h = hash(gearAtlas(asset(`characters/${cls}`), look));
         const ih = hash(gearIcon(skin));
-        if (seen.has(h)) duplicates.push([item.id, seen.get(h)]); seen.set(h, item.id);
-        if (icons.has(ih)) iconDuplicates.push([item.id, icons.get(ih)]); icons.set(ih, item.id);
-        // Remove hue differences: named items must retain distinctive contours and shading details.
-        const neutral = gearIcon(skin), nc = neutral.getContext('2d'), nd = nc.getImageData(0, 0, neutral.width, neutral.height);
-        for (let n=0;n<nd.data.length;n+=4) {const value=Math.round(nd.data[n]*.299+nd.data[n+1]*.587+nd.data[n+2]*.114);nd.data[n]=nd.data[n+1]=nd.data[n+2]=value;}
-        nc.putImageData(nd,0,0);const nh = hash(neutral);
-        if (neutralIcons.has(nh)) neutralDuplicates.push([item.id, neutralIcons.get(nh)]);
-        neutralIcons.set(nh, item.id);
-        const familyKey = `${skin.family}/${nh}`;
-        if (classIcons.has(familyKey)) classDuplicates.push([item.id, classIcons.get(familyKey)]);
-        classIcons.set(familyKey, item.id);
+        // Promoted copies and effect variants share the original illustration.
+        // Check attachment for every variant; compare silhouettes between distinct illustrations.
+        if (!item.artworkBase && !item.promotionBase) {
+          if (seen.has(h)) duplicates.push([item.id, seen.get(h)]); seen.set(h, item.id);
+          if (icons.has(ih)) iconDuplicates.push([item.id, icons.get(ih)]); icons.set(ih, item.id);
+          // Remove hue differences: named items must retain distinctive contours and shading details.
+          const neutral = gearIcon(skin), nc = neutral.getContext('2d'), nd = nc.getImageData(0, 0, neutral.width, neutral.height);
+          for (let n=0;n<nd.data.length;n+=4) {const value=Math.round(nd.data[n]*.299+nd.data[n+1]*.587+nd.data[n+2]*.114);nd.data[n]=nd.data[n+1]=nd.data[n+2]=value;}
+          nc.putImageData(nd,0,0);const nh = hash(neutral);
+          if (neutralIcons.has(nh)) neutralDuplicates.push([item.id, neutralIcons.get(nh)]);
+          neutralIcons.set(nh, item.id);
+          const familyKey = `${skin.family}/${nh}`;
+          if (classIcons.has(familyKey)) classDuplicates.push([item.id, classIcons.get(familyKey)]);
+          classIcons.set(familyKey, item.id);
+        }
         const icon = gearIcon(skin), rgba = icon.getContext('2d').getImageData(0, 0, icon.width, icon.height).data;
         outlines.add(rgba.filter((_, i) => i % 4 === 3).join(','));
         if (rgba.some((n, i) => i % 4 === 3 && n !== 0 && n !== 255)) nonPixelAlpha.push(`${item.id}/icon`);
@@ -269,7 +273,7 @@ try {
   for (const cls of HERO_CLASSES) {
     console.log(`Checking ${cls}: empty start, queued crown, reload`);
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const app = await context.newPage(), appErrors = []; app.on('pageerror', e => appErrors.push(e.message));
+    const app = await context.newPage(), appErrors = []; app.setDefaultTimeout(90000); app.on('pageerror', e => appErrors.push(e.message));
     await app.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
     await app.locator('.class-option').filter({ hasText: new RegExp(cls, 'i') }).click();
     await app.getByText('Begin in Greenfields', { exact: true }).click();

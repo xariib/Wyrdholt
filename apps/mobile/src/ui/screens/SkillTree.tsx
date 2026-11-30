@@ -1,4 +1,4 @@
-import { chosenTalentPath, plannedTalentIds, TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, talentPoints, type Profile } from "@emberbound/game-core";
+import { currentBuild, equippedInstances, resolveHeroStats, chosenTalentPath, plannedTalentIds, TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, talentPoints, type Profile } from "@emberbound/game-core";
 import type { StatTrackDef, TalentTreeDef } from "@emberbound/shared-types";
 import { useState } from "react";
 import { session } from "../../game/session";
@@ -10,14 +10,39 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
   const { classId } = tree;
   const className = session.content.classDef(classId).name;
   const { level, huntTalentClasses } = profile.character;
-  const ids = plannedTalentIds(profile, tree);
+  const saved = plannedTalentIds(profile, tree);
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const ids = draft ?? saved;
   const path = chosenTalentPath(tree, ids);
   const huntPoint = huntTalentClasses?.includes(classId);
   const points = talentPoints(level, huntPoint);
-  const available = points - ids.length;
-  const nextLevel = TALENT_POINT_LEVELS.find(required => required > level);
+  const statsSpent = ids.filter(id => id.includes("_stat_")).length;
+  const statAvailable = level - statsSpent;
+  const available = points - (ids.length - statsSpent);
+  const previewStat = (selection: string[], track: StatTrackDef) => {
+    const build = { ...currentBuild(profile), classId, masteryXp: profile.character.masteryXp[classId] ?? 0, talentIds: selection, ...(huntPoint ? { huntTalentPoint: true as const } : {}) };
+    if (classId !== profile.character.activeClassId) {
+      build.equipment = {};
+      delete build.riftArt;
+      delete build.promoted;
+      delete build.huntTalentPoint;
+      if (profile.longTerm?.ladders["trial_" + classId]?.highestClearedTier) build.promoted = true;
+      if (huntPoint) build.huntTalentPoint = true;
+    }
+    const result = resolveHeroStats(session.content, build, equippedInstances(profile, build));
+    const first = track.ranks[0]!, bonus = first.techniqueBonus;
+    if (bonus) {
+      const mechanic = result.mechanics.find(m => m.id === bonus.mechanicId) as unknown as Record<string,number>;
+      const value = mechanic[bonus.field]!;
+      return bonus.field.endsWith("Ms") ? value / 1000 + "s" : value / 100 + "% Attack";
+    }
+    const key = Object.keys(first.stats!)[0] as "hp" | "attack" | "armor";
+    return result.display[key] + " " + track.name;
+  };
+  const nextSkillLevel = TALENT_POINT_LEVELS.find(required => required > level);
   const queued = profile.pending?.talents?.[classId] !== undefined;
   const [section, setSection] = useState<"paths" | "stats">("paths");
+  const nextLevel = section === "paths" ? nextSkillLevel : level < session.content.snapshot.config.maxCharacterLevel ? level + 1 : undefined;
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -27,12 +52,14 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
     setNotice("");
     try {
       const result = await session.saveTalents(classId, selection);
+      if (result.ok) setDraft(null);
       setNotice(result.ok ? message : result.error);
     } finally {
       setSaving(false);
     }
   };
 
+  const stage: SaveSelection = async selection => { setDraft(selection); setNotice(""); };
   return <>
     <Sheet label={`${className} skill tree`} onClose={() => { if (!saving) onClose(); }}>
       <div className="stack skill-tree">
@@ -41,7 +68,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
           <button className="btn ghost sheet-close" aria-label="Close skill tree" disabled={saving} onClick={onClose}>×</button>
         </div>
         <div className="skill-budget">
-          <strong>{available} of {points} points available</strong>
+          <strong>{section === "stats" ? statAvailable : available} of {section === "stats" ? level : points} {section === "stats" ? "stat" : "skill"} points available</strong>
           {nextLevel && <span className="small muted">Next point at level {nextLevel}</span>}
         </div>
         {queued && <p className="small gold">Changes take effect after this fight.</p>}
@@ -49,10 +76,12 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
           <button className="btn" aria-pressed={section === "paths"} onClick={() => setSection("paths")}>Combat paths</button>
           <button className="btn" aria-pressed={section === "stats"} onClick={() => setSection("stats")}>Stat tree</button>
         </div>
-        {section === "paths" ? <CombatPaths {...{ tree, ids, path, level, available, saving, save }} /> : <>
-          <p className="small muted">Each rank costs one {className} skill point. {path ? `Chosen path · ${path.name}.` : "You can train stats before choosing a path."}</p>
-          <StatTracks tracks={tree.statTracks ?? []} {...{ className, ids, available, saving, save }} />
+        {section === "paths" ? <CombatPaths {...{ tree, ids, path, level, available, saving, save: stage }} /> : <>
+          <p className="small muted">Earn one stat point per character level. Each rank costs one point.</p>
+          <StatTracks tracks={tree.statTracks ?? []} {...{ className, ids, available: statAvailable, saving, save: stage, previewStat }} />
         </>}
+        {draft && <div className="talent-actions"><button className="btn primary" disabled={saving} onClick={() => void save(draft, "Build saved.")}>Commit allocation</button>
+          <button className="btn" disabled={saving} onClick={() => setDraft(null)}>Discard preview</button></div>}
         {notice && <p className="small" role="status">{notice}</p>}
         <div className="skill-footer">
           <p className="small muted">{huntPoint ? "Hunt bonus point earned." : `First weekly Hunt win as ${className} earns one bonus point.`}</p>
@@ -119,6 +148,7 @@ function CombatPaths({ tree, path, ids, level, available, saving, save }: {
     </section>
     <section className="skill-detail stack" aria-label="Selected skill">
       <h3>{node.name}</h3><p className="small">{node.description}</p>
+      {preview.nodes[index + 1] && <p className="small muted">Next · {preview.nodes[index + 1]!.name} (level {TALENT_TIER_LEVELS[index + 1]}). {preview.nodes[index + 1]!.description}</p>}
       {!learned && <>
         {locked && <p className="small muted">{locked}</p>}
         <button className="btn primary" disabled={saving || !!locked} onClick={() =>
@@ -134,7 +164,8 @@ function CombatPaths({ tree, path, ids, level, available, saving, save }: {
   </>;
 }
 
-function StatTracks({ tracks, className, ids, available, saving, save }: {
+function StatTracks({ tracks, className, ids, available, saving, save, previewStat }: {
+  previewStat: (ids: string[], track: StatTrackDef) => string;
   tracks: StatTrackDef[]; className: string; ids: string[]; available: number; saving: boolean; save: SaveSelection;
 }) {
   return <>{(["basic", "class"] as const).map(group => {
@@ -147,7 +178,7 @@ function StatTracks({ tracks, className, ids, available, saving, save }: {
         return <div className="stat-track" key={track.name}>
           <div>
             <strong>{track.name}</strong> <span className="small muted">Rank {rank}/{track.ranks.length}</span>
-            <p className="small">{track.ranks[0]!.description}</p>
+            <p className="small">{track.ranks[0]!.description} {next && available > 0 && <> {previewStat(ids, track)} → {previewStat([...ids, next.id], track)}</>}</p>
             <div className="stat-ranks" aria-hidden="true">
               {track.ranks.map((entry, i) => <span key={entry.id} data-trained={i < rank} />)}
             </div>

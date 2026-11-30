@@ -81,12 +81,12 @@ describe("C1 progression tables", () => {
     }
   });
 
-  it("maps level XP with exact boundaries and caps at level 30", () => {
+  it("maps level XP with exact boundaries and caps at level 40", () => {
     const totals = content.levelTotals;
     expect(characterLevelFromXp(content, 0)).toBe(1);
     expect(characterLevelFromXp(content, totals[11]! - 1)).toBe(11);
     expect(characterLevelFromXp(content, totals[11]!)).toBe(12);
-    expect(characterLevelFromXp(content, Number.MAX_SAFE_INTEGER)).toBe(30);
+    expect(characterLevelFromXp(content, Number.MAX_SAFE_INTEGER)).toBe(40);
   });
 
   it("rejects a table whose length does not match the cap", () => {
@@ -252,21 +252,21 @@ describe("C1 zone chain", () => {
     expect(applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 }).ok).toBe(true);
   });
 
-  it("Ashen Mountains is the last zone: clearing it unlocks nothing and farms it", () => {
+  it("clearing Ashen unlocks Wisp Fen and continues farming Ashen", () => {
     const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood"]);
     const skills = content.talentTrees.get("monk")!.branches[1]!.nodes.slice(0, 3).map(node => node.id);
     expect(applyCommand(p, content, { type: "setTalents", classId: "monk", talentIds: skills }, { contentTimeMs: 0 }).ok).toBe(true);
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });
     const events = advanceUntil(content, p, (ev) => cleared(ev).length > 0);
-    expect(cleared(events)[0]).toMatchObject({ zoneId: "ashen_mountains", firstClear: true, unlockedZoneIds: [] });
+    expect(cleared(events)[0]).toMatchObject({ zoneId: "ashen_mountains", firstClear: true, unlockedZoneIds: ["wisp_fen"] });
     expect(p.adventure.run).toMatchObject({ zoneId: "ashen_mountains", mode: "farm" });
   });
 
   it("fightSettled reports the stage role and fight length", () => {
-    const p = hero(content, 72, 16, 12, RARE_SET, ["greenfields"]);
+    const p = hero(content, 72, 30, 20, EPIC_SET, ["greenfields"]);
     applyCommand(p, content, { type: "startPush", zoneId: "darkwood" }, { contentTimeMs: 0 });
-    const events = settled(advanceUntil(content, p, (ev) => settled(ev).length >= 10));
-    expect(events.slice(0, 10).map((e) => e.role)).toEqual(content.zone("darkwood").stages.map((s) => s.role));
+    const events = settled(advanceUntil(content, p, (ev) => settled(ev).length >= 20));
+    expect(events.slice(0, 20).map((e) => e.role)).toEqual(content.zone("darkwood").stages.map((s) => s.role));
     for (const e of events) expect(e.durationMs).toBeGreaterThan(0);
   });
 });

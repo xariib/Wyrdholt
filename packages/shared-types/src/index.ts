@@ -292,6 +292,10 @@ export interface ItemDef {
   /** Descriptive build tags (FAST ATTACKS, CRIT, POISON...). */
   tags: string[];
   icon: string;
+  /** Original catalog identity for a promoted variant. */
+  promotionBase?: Id;
+  artworkBase?: Id;
+  signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
   huntId?: Id;
 }
@@ -323,6 +327,7 @@ export interface SoloBossTierDef {
 
 export interface SoloBossDef extends Omit<EnemyArchetypeDef, "hpWeight" | "damageWeight"> {
   unlockZoneId: Id;
+  endless?: { hpStep: number; dpsStep: number; goldStep: number };
   /** Tier 1 is the first entry. */
   tiers: SoloBossTierDef[];
 }
@@ -550,6 +555,7 @@ export interface ContentConfig {
 }
 
 export interface ContentSnapshot {
+  previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;
   rarities: RarityDef[];

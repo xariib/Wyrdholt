@@ -102,7 +102,7 @@ describe("authoritative profiles", () => {
       } }))!;
       const legacy = executeAuthorityCommand(content, before, request, now);
       if (!legacy.ok) throw new Error(legacy.error);
-      expect(legacy.entry.result.forge?.critical).toBe(true);
+      expect(legacy.entry.result.forge).toMatchObject({ critical: false, outputRarity: "uncommon" });
       expect(verifyAuthorityReplay(content, before, legacy.entry)).toEqual(legacy.profile);
 
       const response = await authority.submit(identity, { ...request, forgeSeed: 0 });

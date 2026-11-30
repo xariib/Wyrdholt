@@ -23,7 +23,7 @@ export function createBossFightRecord(
   const build = currentBuild(profile);
   const season = content.seasons.get(bossId);
   const cleared = bossProgress(profile, bossId)?.highestClearedTier ?? 0;
-  const relicAttackBp = season?.relicAttackBp[cleared - 1];
+  const relicAttackBp = season?.relicAttackBp[Math.min(cleared, tier - 1) - 1];
   if (relicAttackBp !== undefined) build.seasonRelicAttackBp = relicAttackBp;
   const longTerm = bossId !== ASHEN_KING_ID || build.promoted === true;
   const itemInstances = [...equippedInstances(profile, build).values()];

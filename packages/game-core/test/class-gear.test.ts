@@ -47,8 +47,8 @@ describe("class gear", () => {
 
   it("migrates every old shared copy at a fight boundary, retaining IDs, locks, rolls and queued choices", () => {
     const variants = new Set(CONTENT.items.flatMap(i => Object.values(i.classVariants ?? {})));
-    const oldContent = new ContentIndex({ ...CONTENT, contentVersion: "emberbound-content/0.6.0-class-gear",
-      items: CONTENT.items.filter(i => !variants.has(i.id)).map(({ classVariants: _variants, ...item }) => item) });
+    const oldContent = new ContentIndex({ ...CONTENT.previousCatalog!, contentVersion: "emberbound-content/0.6.0-class-gear",
+      items: CONTENT.previousCatalog!.items.filter(i => !variants.has(i.id)).map(({ classVariants: _variants, ...item }) => item) });
     const p = createProfile(oldContent, { name: "Veteran", activeClassId: "mage", alternateClassId: "warrior", masterSeed: 17, nowWallMs: 0 });
     const ring = createInstance(p, "ember_seal", { isNew: true });
     ring.rolls = { attack: 2 }; ring.modifiers = ["test"]; ring.upgrade = { level: 2 };
@@ -97,7 +97,7 @@ describe("class gear", () => {
         }
       }
     }
-    expect([...seen].sort()).toEqual([...FORGE_V1.rarities].sort());
+    expect([...seen].sort()).toEqual(FORGE_V1.rarities.slice(0, 5).sort());
     for (const slot of SLOT_ORDER) {
       expect(p.equipment[slot]).toBeUndefined();
       for (const rarity of FORGE_V1.rarities) {

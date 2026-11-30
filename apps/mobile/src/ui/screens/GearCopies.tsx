@@ -59,6 +59,7 @@ export function CopyControls({ profile, slot, group, selectedInstance, onSelect,
             </button>
             <button className="btn" disabled={saving !== null || !previewSalvage(profile, session.content, id).ok} aria-label={`Review salvage copy #${id}`} onClick={() => onSalvage(id)}>Review salvage</button>
           </div>
+          {Object.values(profile.savedLoadouts ?? {}).some(outfit => outfit[slot] === id) && <div className="small">Protected by a saved loadout.</div>}
           {locked && <div className="small">Protected from Forge and salvage. Can still be equipped.</div>}
         </div>;
       })}

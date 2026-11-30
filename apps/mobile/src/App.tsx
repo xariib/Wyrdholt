@@ -161,10 +161,7 @@ export function App() {
       {tab === "gear" && (
         <main className="screen gear-screen">
           <GearScreen key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus}
-            retryAction={ui.offline || runResult ? null : retryAction} onSparring={() => {
-              setChallengeSections(["sparring"]);
-              setTab("challenges");
-            }} />
+            retryAction={ui.offline || runResult ? null : retryAction} />
         </main>
       )}
       {tab === "challenges" && (
@@ -206,20 +203,7 @@ export function App() {
       </nav>
 
       {ui.offline && (
-        <OfflineOverlay
-          data={ui.offline}
-          onReview={(focus) => {
-            session.dismissOffline();
-            openGear(focus);
-          }}
-          onChallenges={() => {
-            const challenge = ui.offline?.summary.boss?.bossId;
-            if (challenge && session.content.hunts.get(challenge)?.rift) setChallengeSections(["rifts"]);
-            session.dismissOffline();
-            setTab("challenges");
-          }}
-          retryAction={retryAction}
-        />
+        <OfflineOverlay data={ui.offline} />
       )}
       {!ui.offline && runResult && (
         <RunResultOverlay result={runResult} profile={profile} newCount={newCount}

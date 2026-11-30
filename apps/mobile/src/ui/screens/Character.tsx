@@ -66,7 +66,7 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
   const tree = content.talentTrees.get(classId);
   const spent = tree ? plannedTalentIds(profile, tree) : [];
   const path = tree && chosenTalentPath(tree, spent);
-  const available = talentPoints(profile.character.level, profile.character.huntTalentClasses?.includes(classId)) - spent.length;
+  const available = talentPoints(profile.character.level, profile.character.huntTalentClasses?.includes(classId)) - spent.filter(id => !id.includes("_stat_")).length;
   const [treeOpen, setTreeOpen] = useState(false);
   return (
     <section

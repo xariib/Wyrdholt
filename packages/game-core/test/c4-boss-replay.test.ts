@@ -65,7 +65,7 @@ describe("C4 boss replay", () => {
   it("rejects invalid boss attempts", () => {
     const profile = newProfile(43);
     expect(() => createBossFightRecord(profile, content, { ...attempt, bossId: "caldera_drake" })).toThrow("Unknown solo boss");
-    expect(() => createBossFightRecord(profile, content, { ...attempt, tier: 6 })).toThrow("Unknown tier");
+    expect(() => createBossFightRecord(profile, content, { ...attempt, tier: 0 })).toThrow("Unknown tier");
     expect(() => createBossFightRecord(profile, content, { ...attempt, attemptIndex: 0 })).toThrow("Invalid solo boss attempt index");
   });
 });

@@ -26,6 +26,7 @@ export interface OfflineSummary {
   levelBefore: number;
   levelAfter: number;
   itemsFound: number;
+  gearByRarity?: Record<string, number>;
   /** At most `notableOfflineMax` distinct notable finds (rarity first). */
   notableInstanceIds: number[];
   otherItems: number;
@@ -46,6 +47,8 @@ export function simulateOffline(
   /** Optional telemetry hook (balance simulations, dev tools). Never changes results. */
   hooks?: { onEvent?: (event: AdventureEvent) => void },
 ): OfflineSummary {
+  const firstNewId = profile.inventory.nextInstanceId;
+  const goldBefore = profile.gold;
   upgradeClassGearIfSafe(profile, content);
   const cfg = content.snapshot.config;
   const simulatedMs = Math.max(0, Math.min(elapsedMs, cfg.offlineCapMs));
@@ -124,7 +127,6 @@ export function simulateOffline(
 
   const xpBefore = profile.character.xp;
   const shardsBefore = profile.rift?.shards ?? 0;
-  const goldBefore = profile.gold;
   const masteryBefore = sumValues(profile.character.masteryXp);
   const activeBoss = activeBossAttempt(profile);
   if (simulatedMs > 0 && (activeBoss || adv.activity !== "idle")) {
@@ -142,6 +144,7 @@ export function simulateOffline(
       onTime,
       onBossResult: (result) => {
         if (boss) boss.result = result;
+        if (result.signatureId !== undefined) found.push(result.signatureId);
         if (result.huntRewardId !== undefined) found.push(result.huntRewardId);
         if (result.outcome === "interrupted") return;
         summary.fights += 1;
@@ -160,7 +163,19 @@ export function simulateOffline(
   if (shardsEarned > 0) summary.riftShards = shardsEarned;
   summary.mastery = sumValues(profile.character.masteryXp) - masteryBefore;
   summary.levelAfter = profile.character.level;
+  if (content.snapshot.previousCatalog) {
+    // Include migration grants made at a safe boundary as well as fight drops.
+    found.length = 0;
+    for (const copy of profile.inventory.instances) if (copy.id >= firstNewId) found.push(copy.id);
+    summary.gearByRarity = {};
+  }
   summary.itemsFound = found.length;
+  for (const id of found) {
+    const instance = findInstance(profile, id);
+    if (!instance || !summary.gearByRarity) continue;
+    const rarity = content.item(instance.baseId).rarity;
+    summary.gearByRarity[rarity] = (summary.gearByRarity[rarity] ?? 0) + 1;
+  }
   summary.notableInstanceIds = pickNotable(profile, content, found);
   summary.otherItems = found.length - summary.notableInstanceIds.length;
   profile.stats.offlineSettlements += 1;

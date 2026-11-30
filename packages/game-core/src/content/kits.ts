@@ -18,7 +18,7 @@ export function validateKits(content: ContentIndex): void {
   }
   const itemMechanicIds = new Map<string, string>();
   for (const item of snapshot.items) {
-    const family = families.get(item.id) ?? item.id;
+    const family = families.get(item.promotionBase ?? item.id) ?? item.promotionBase ?? item.id;
     for (const m of item.effect?.mechanics ?? []) {
       checkMechanic(m, `item ${item.id}`);
       const other = itemMechanicIds.get(m.id);

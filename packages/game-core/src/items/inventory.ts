@@ -1,3 +1,4 @@
+import { milestoneGear, zoneMilestoneGold } from "../loot/targets";
 import { refundRetiredTalents } from "../character/talents";
 import { SLOT_ORDER, type BuildSnapshot, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
 import { ASHEN_CROWN, ashenCrownAt } from "../boss/artifact";
@@ -49,7 +50,7 @@ export function canUseItem(item: ItemDef, classId: string): boolean {
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.huntId && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -104,12 +105,20 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
   const refunded = !!content.snapshot.masteryTalentCatalog && refundRetiredTalents(profile, content);
   let migrated = false;
+  const legacyHuntCopies = new Map<string, number>();
   for (const instance of profile.inventory.instances) {
     const item = content.item(instance.baseId);
+    if (item.huntId && content.snapshot.previousCatalog) {
+      const base = item.promotionBase ?? item.id;
+      legacyHuntCopies.set(base, (legacyHuntCopies.get(base) ?? 0) + 1);
+    }
     const queued = profile.pending?.equipment?.[item.slot] === instance.id && profile.equipment[item.slot] !== instance.id;
     const classId = (queued ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
     const replacement = item.classVariants?.[classId];
     if (replacement) { instance.baseId = replacement; migrated = true; }
+  }
+  for (const [id, copies] of legacyHuntCopies) {
+    (profile.discoveries ??= {})[id] ??= {misses:0,copies};
   }
   // A content update alone must not equip deliberately empty slots. Only the
   // legacy shared-item/class conversion needs equipment reconciliation.
@@ -119,6 +128,27 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
   });
   const changed = (migrated || incompatible ? reconcileEquipment(profile, content, true) : false) || migrated;
   discardIncompatiblePendingGear(profile, content, profile.pending?.activeClassId ?? profile.character.activeClassId);
+  for (const zone of content.snapshot.zones) {
+    const old = profile.adventure.zones[zone.id];
+    if (zone.stages.length === 20 && old && old.milestone === undefined) {
+      const credit = old.cleared ? 15 : old.bestStage > 5 ? 5 : 0;
+      old.milestone = credit;
+      if (old.cleared) old.bestStage = zone.stages.length;
+      for (const stage of [5, 10, 15]) if (stage <= credit) {
+        profile.gold = Math.min(Number.MAX_SAFE_INTEGER, profile.gold + zoneMilestoneGold(zone.order, stage));
+        const gear = milestoneGear(content, zone.order, stage, profile.character.activeClassId);
+        if (gear && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
+          createInstance(profile, gear.id, { isNew: true, provenance: { source: "milestone", zoneId: zone.id, stageIndex: stage - 1 } });
+          profile.stats.itemsFound++;
+        }
+      }
+    }
+    if (!profile.adventure.zones[zone.id]?.cleared) continue;
+    for (const next of zone.unlocks) {
+      const progress = profile.adventure.zones[next] ??= { unlocked: true, cleared: false, bestStage: 0, completions: 0, checkpoint: null };
+      progress.unlocked = true;
+    }
+  }
   profile.contentVersion = content.snapshot.contentVersion;
   return changed || refunded;
 }
@@ -131,6 +161,9 @@ export function reservedInstanceIds(profile: Profile): Set<number> {
     if (id !== undefined) ids.add(id);
     const queued = profile.pending?.equipment?.[slot];
     if (queued !== undefined && queued !== null) ids.add(queued);
+  }
+  for (const outfit of Object.values(profile.savedLoadouts ?? {})) {
+    for (const id of Object.values(outfit)) ids.add(id);
   }
   return ids;
 }

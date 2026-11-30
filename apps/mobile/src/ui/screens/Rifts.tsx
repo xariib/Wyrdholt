@@ -1,3 +1,4 @@
+import { RewardTarget } from "../components/RewardTarget";
 import { useState } from "react";
 import { activeBossAttempt, bossProgress, findInstance, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -6,7 +7,7 @@ import { hp } from "../format";
 
 const resetDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
-export function Rifts({ profile, onPractice }: { profile: Profile; onPractice: (bossId: string) => void }) {
+export function Rifts({ profile }: { profile: Profile }) {
   const { content } = session;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -43,13 +44,13 @@ export function Rifts({ profile, onPractice }: { profile: Profile; onPractice: (
       <div className="row spread"><h2>{hunt.boss.name}</h2><span className="tag">{claimed ? "Claimed" : "Open Rift"}</span></div>
       <p className="small">{window.half === 0 ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to your character level.</p>
       <p className="small muted">One win earns {hunt.rift!.shards} Rift Shards and exclusive gear for the class that enters. Defeats can be retried.</p>
+        <RewardTarget profile={profile} source={hunt.boss.id} />
       {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Exclusive gear collected.</p>}
       {attempted && <p className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</p>}
       <button className="btn primary block" disabled={locked || claimed || !!activeBossAttempt(profile) || busy}
         onClick={() => void act(() => session.startBoss(1, false, hunt.boss.id))}>
         {locked ? "Defeat the Greenfields stage 5 elite" : claimed ? "Reward collected" : attempted ? "Retry Rift Hunt" : "Enter Rift Hunt"}
       </button>
-      {!locked && <button className="btn block" onClick={() => onPractice(hunt.boss.id)}>Compare builds in Sparring</button>}
       {best && <p className="small">Best {content.classDef(classId).name} clear at level {best.level} · {(best.durationMs / 1000).toFixed(1)}s</p>}
       <p className="small muted">{next.boss.name} opens {ends} at 00:00 UTC. Rifts change every Monday and Thursday.</p>
     </section>

@@ -71,10 +71,19 @@ const staticLayers = new Map<string, PixelRaster>();
 const MAX_LAYERS = 48;
 export function refinedLayerBytes(): number { return [...staticLayers.values()].reduce((n, p) => n + p.width * p.height * 8, 0); }
 function ctxOf(p: PixelRaster) { const ctx = p.canvas.getContext("2d", { willReadFrequently: true })!; ctx.imageSmoothingEnabled = false; return ctx; }
-function opaque(p: PixelRaster): PixelRaster {
+function opaque(p: PixelRaster, removeIsolated = false): PixelRaster {
     const ctx = ctxOf(p), d = ctx.getImageData(0, 0, p.width, p.height);
     for (let i = 3; i < d.data.length; i += 4)
         d.data[i] = d.data[i]! >= 128 ? 255 : 0;
+    // A sub-pixel rotation can leave a disconnected texel beyond a blade or nock.
+    if (removeIsolated) {
+        const stride = 4 * p.width;
+        for (let y = 1; y < p.height - 1; y++) for (let x = 1; x < p.width - 1; x++) {
+            const i = y * stride + x * 4 + 3;
+            if (d.data[i] && !d.data[i-4] && !d.data[i+4] && !d.data[i-stride] && !d.data[i+stride]
+                && !d.data[i-stride-4] && !d.data[i-stride+4] && !d.data[i+stride-4] && !d.data[i+stride+4]) d.data[i] = 0;
+        }
+    }
     ctx.putImageData(d, 0, 0);
     return { ...p, rgba: d.data };
 }
@@ -509,7 +518,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
         ctx.fillStyle = "#fff5dc";
         ctx.fillRect(0, 0, c.width, c.height);
     }
-    return opaque(c).canvas;
+    return opaque(c, pose === "attack" && !!look.slots.weapon && (!layer || layer === "weapon")).canvas;
 }
 export function refinedIcon(s: GearSkin): HTMLCanvasElement {
     const source = item(s), c = raster(64, 64), ctx = ctxOf(c), [w, h] = fit(source, 56, 56);

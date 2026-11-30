@@ -21,7 +21,7 @@ describe("refined pixel artwork", () => {
       expect(new Set(families).size).toBe(91);
       for (const { family } of Object.values(RIFT_GEAR_SOURCES)) expect(refinedGearFamilies(cls)).toContain(family);
       const items = CONTENT.items.filter(i => i.classId === cls).map(i => gearSkin(i, cls).illustration);
-      expect(families.sort()).toEqual(items.sort());
+      expect(families.sort()).toEqual([...new Set(items)].sort());
     }
   });
   it("shares concurrent requests and releases failed source images", async () => {
