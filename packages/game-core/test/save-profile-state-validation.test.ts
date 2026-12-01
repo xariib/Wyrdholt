@@ -278,6 +278,7 @@ function set(p: unknown, path: string, value: unknown): void {
 function textFor(p: Profile, timestamp = 300): string {
   const env = JSON.parse(serializeSave(newProfile(1), timestamp)) as SaveEnvelope;
   // JSON permits malformed payload types that the canonical serializer rejects.
+  env.schema = p.schema;
   env.payload = JSON.stringify(encodeProfile(p));
   env.checksum = sha256Hex(env.payload);
   return JSON.stringify(env);

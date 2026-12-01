@@ -65,7 +65,8 @@ function useArt(id: ArtId, fallback: string): string {
 }
 
 export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string; item?: ItemDef | null; rarityColor: string; size?: number }) {
-  if (item && isHeroClass(item.classId ?? "")) return <EquippedItemIcon item={item} rarityColor={rarityColor} size={size} />;
+  const classId = item?.classId ?? (item?.uniqueEncounterId ? session.profile?.character.activeClassId ?? "monk" : "");
+  if (item && isHeroClass(classId)) return <EquippedItemIcon item={item} classId={classId} rarityColor={rarityColor} size={size} />;
   return <LegacyItemIcon icon={icon} rarityColor={rarityColor} size={size} />;
 }
 
@@ -82,9 +83,9 @@ export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
     src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(zone))}`} width="54" height="40" />;
 }
 
-function EquippedItemIcon({ item, rarityColor, size }: { item: ItemDef; rarityColor: string; size: number }) {
-  const ready = useRefinedHero(item.classId as HeroClass);
-  const src = useMemo(() => gearIcon(gearSkin(item, item.classId as HeroClass)).toDataURL(), [item, ready]);
+function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef; classId: HeroClass; rarityColor: string; size: number }) {
+  const ready = useRefinedHero(classId);
+  const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
   return <span className="item-icon" data-gear-skin={item.id} style={{ borderColor: rarityColor, width: size, height: size }}>
     <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
   </span>;

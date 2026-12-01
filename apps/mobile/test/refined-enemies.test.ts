@@ -8,7 +8,8 @@ import { validateArt } from "../src/art/types";
 
 describe("matching enemy artwork", () => {
   it("covers every live enemy with distinct local artwork and all combat poses", () => {
-    const names = [...new Set(CONTENT.enemies.map(e => e.sprite))].sort();
+    const names = [...new Set([...CONTENT.enemies.map(e => e.sprite),
+      ...CONTENT.zones.flatMap(zone => zone.uniqueEncounter ? [zone.uniqueEncounter.sprite] : [])])].sort();
     expect(ENEMY_DESIGNS.map(e => e.name).sort()).toEqual(names);
     expect(new Set(ENEMY_DESIGNS.map(e => asset(`enemies/${e.name}`)!.file)).size).toBe(names.length);
     expect(validateArt(refinedEnemyAssets)).toEqual([]);

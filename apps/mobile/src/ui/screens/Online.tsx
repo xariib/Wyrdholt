@@ -3,12 +3,18 @@ import type { ItemInstance } from "@emberbound/shared-types";
 import { useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
 import { ItemCard } from "../components/ItemInspection";
-import { number, pct } from "../format";
+import { UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
+import { SpriteImage } from "../components/icons";
+import { hp, number, pct } from "../format";
 
 interface OnlineProfile extends Pick<Profile, "character" | "gold" | "adventure" | "equipment"> {
   profileId: string;
   revision: number;
   pendingClassId?: string | null;
+  uniqueEncounter?: {
+    active?: { zoneId: string; name: string; elapsedMs: number; durationMs: number; hp100: number; maxHp100: number };
+    lastResult?: NonNullable<Profile["uniqueEncounters"]>["lastResult"];
+  };
   inventory: Pick<ItemInstance, "id" | "baseId" | "isNew">[];
   ladders: { id: string; cleared: number; active: number | null; lastResult: { tier: number; outcome: string } | null }[];
 }
@@ -131,6 +137,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     return mutate("commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current.profile.revision, command: value });
   };
 
+  const watchUnique = Boolean(online?.profile.uniqueEncounter?.active);
   useEffect(() => {
     if (!account) return;
     const sync = () => {
@@ -140,12 +147,18 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
       void perform(async () => {
         try {
           await request(account, "commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: profile.revision, command: null });
-        } finally { await refresh(account); }
+        } finally {
+          if (watchUnique && latest.current) {
+            const profile = await request<OnlineProfile>(account, "profile");
+            latest.current = { ...latest.current, profile };
+            setOnline(latest.current);
+          } else await refresh(account);
+        }
       }, false);
     };
-    const timer = setInterval(sync, 15_000);
+    const timer = setInterval(sync, watchUnique ? 1000 : 15_000);
     return () => clearInterval(timer);
-  }, [account]);
+  }, [account, watchUnique]);
 
   return (
     <main className="screen online-screen stack">
@@ -192,6 +205,8 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
   const activeSeason = events.events.find(candidate => candidate.id === events.active);
   const season = activeSeason ?? events.events.find(candidate => candidate.startMs > events.atMs);
   const ashen = profile.adventure.zones.ashen_mountains?.cleared;
+  const unique = profile.uniqueEncounter?.active;
+  const zone = content.zone(profile.adventure.zoneId);
   const fighting = profile.ladders.some(value => value.active !== null);
   const [rankings, setRankings] = useState<{ displayName: string; profileId: string; tier: number }[]>([]);
   const [rankingError, setRankingError] = useState("");
@@ -224,6 +239,14 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
     </section>
     <section className="panel stack" aria-label="Online Adventure zones">
       <h2>Adventure</h2>
+      {unique && zone.uniqueEncounter && <div className="row" aria-label="Active unique encounter">
+        <SpriteImage name={zone.uniqueEncounter.sprite} portrait />
+        <div className="stack"><b>Unique encounter · {unique.name}</b>
+          <span role="timer">Flees in {Math.max(0, Math.ceil((unique.durationMs - unique.elapsedMs) / 1000))}s</span>
+          <span>{hp(unique.hp100)} / {hp(unique.maxHp100)} HP</span></div>
+      </div>}
+      <UniqueHuntGuide zone={zone} active={!!unique} />
+      {profile.uniqueEncounter?.lastResult && <UniqueResult result={profile.uniqueEncounter.lastResult} />}
       {profile.adventure.run && <p className="small">{profile.adventure.run.mode} · {content.zone(profile.adventure.run.zoneId).name} · Stage {profile.adventure.run.stageIndex + 1}</p>}
       {profile.adventure.lastResult && <p className="small muted">Last Push · {profile.adventure.lastResult.kind} at stage {profile.adventure.lastResult.stage}</p>}
       {content.snapshot.zones.filter(zone => zone.implemented && !zone.hidden).map(zone => {

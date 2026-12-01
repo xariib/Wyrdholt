@@ -3,7 +3,7 @@ import { FightCache, upgradeClassGearIfSafe, type AdventureEvent } from "../adve
 import { ASHEN_KING_ID, activeBossAttempt } from "../boss/progress";
 import { advanceGame } from "../game";
 import { findInstance } from "../items/inventory";
-import type { Activity, BossResult, Profile, RunMode } from "../profile/types";
+import type { Activity, BossResult, Profile, RunMode, UniqueEncounterResult } from "../profile/types";
 
 export interface OfflineSummary {
   requestedMs: number;
@@ -13,6 +13,7 @@ export interface OfflineSummary {
   zoneAtStart: string;
   push: { status: "none" | "cleared" | "failed"; zoneId: string | null; stage: number; stagesTotal: number; enemyHp100: number; enemyMaxHp100: number };
   boss?: { bossId?: string; tier: number; ms: number; result: BossResult | null };
+  uniqueResults?: UniqueEncounterResult[];
   unlockedZoneIds: string[];
   /** Time spent per activity target, in order of first use. */
   segments: { mode: RunMode; zoneId: string; ms: number }[];
@@ -80,6 +81,13 @@ export function simulateOffline(
   const onEvent = (event: AdventureEvent): void => {
     hooks?.onEvent?.(event);
     switch (event.type) {
+      case "uniqueSettled":
+        (summary.uniqueResults ??= []).push(event.result);
+        summary.fights++;
+        if (event.result.outcome === "victory") summary.victories++;
+        else summary.defeats++;
+        if (event.result.reward) found.push(event.result.reward.instanceId);
+        break;
       case "fightSettled":
         summary.fights += 1;
         if (event.outcome === "victory") summary.victories += 1;
@@ -166,6 +174,10 @@ export function simulateOffline(
   if (content.snapshot.previousCatalog) {
     // Include migration grants made at a safe boundary as well as fight drops.
     found.length = 0;
+    // A fight suspended before catch-up reserved its ID before firstNewId.
+    for (const result of summary.uniqueResults ?? []) {
+      if (result.reward && result.reward.instanceId < firstNewId) found.push(result.reward.instanceId);
+    }
     for (const copy of profile.inventory.instances) if (copy.id >= firstNewId) found.push(copy.id);
     summary.gearByRarity = {};
   }

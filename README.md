@@ -173,6 +173,7 @@ Browser throttling is a comparison tool, not an older-phone guarantee. Validate 
 
 - [Development roadmap and milestone gates](docs/ROADMAP.md)
 - [Game systems and rules](docs/design/GAMEPLAY_SYSTEMS.md)
+- [Unique Zone Encounter roster, gear traits and farming odds](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
 - [C4 Ashen King and Ashen Crown](docs/design/C4_SOLO_BOSSES.md)
 - [C5 promotions and seasons](docs/design/C5_LONG_TERM.md)
 - [Architecture](docs/ARCHITECTURE.md) and [save and lifecycle behavior](docs/technical/CLIENT_RUNTIME.md)

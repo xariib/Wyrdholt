@@ -1,3 +1,4 @@
+import { UniqueFightHud, UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
 import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState, type ReactNode } from "react";
 import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
@@ -44,6 +45,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const scenery = zoneScenery(zone);
   const zp = adv.zones[zone.id];
   const run = adv.run;
+  const unique = profile.uniqueEncounters?.active;
+  const lastUnique = profile.uniqueEncounters?.lastResult;
   const cleared = zp?.cleared === true;
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
@@ -80,20 +83,23 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
             <h2 className="zone-name">{zone.name}</h2>
             <span className="tag">{modeLabel}</span>
           </div>
-          <div className="row spread">
+          {!unique && <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />
             <span className="zone-stage">Stage {stageIndex + 1} / {zone.stages.length}{stageRole && <b> · {stageRole}</b>}</span>
-          </div>
+          </div>}
+          {unique && <UniqueFightHud key={unique.occurrenceId} attempt={unique} zone={zone} />}
         </div>
         <div className="combat-frame" data-background={scenery}>
           <CombatView active={active} heroSprite={heroSprite} background={scenery} />
-          {adv.activity !== "idle" && (
+          {!unique && adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}
         </div>
       </section>
 
       <section className="run-readout stack">
+        {unique && <UniqueHuntGuide zone={zone} active />}
+        {!unique && lastUnique && <UniqueResult result={lastUnique} />}
         <div className="row spread small">
           <span>
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
@@ -125,10 +131,11 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       </section>
 
       <section className="activity" aria-label="Adventure actions">
+        {unique && <p className="small unique-leave">Changing activity lets {zone.uniqueEncounter!.name} escape.</p>}
         <button
           className={`activity-btn ${adv.activity === "farm" && run?.zoneId === farmZone.id ? "active" : ""}`}
           data-testid="farm-button"
-          onClick={() => session.dispatch({ type: "startFarm", zoneId: farmZone.id })}
+          onClick={() => void session.changeActivity("startFarm", farmZone.id)}
         >
           <span>
             <span className="title"><FarmIcon /> Farm</span>
@@ -139,7 +146,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           className={`activity-btn ${adv.activity === "push" ? "active" : ""}`}
           disabled={!pushZone}
           onClick={() => {
-            if (pushZone) session.dispatch({ type: "startPush", zoneId: pushZone.id });
+            if (pushZone) void session.changeActivity("startPush", pushZone.id);
           }}
         >
           <span>
@@ -168,8 +175,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           </div>
           <div className="list">
             {zones.map((v) => (
-              <ZoneRow key={v.zone.id} view={v} activity={v.isCurrent ? adv.activity : "idle"} onStart={(type) => {
-                if (session.dispatch({ type, zoneId: v.zone.id }).ok) setZonesOpen(false);
+              <ZoneRow key={v.zone.id} view={v} activity={v.isCurrent ? adv.activity : "idle"} onStart={async (type) => {
+                if ((await session.changeActivity(type, v.zone.id)).ok) setZonesOpen(false);
               }} />
             ))}
           </div>
@@ -203,6 +210,7 @@ function ZoneRow({ view, activity, onStart }: { view: ZoneView; activity: Profil
           Enemy level {view.minLevel}–{view.maxLevel} · {detail}
         </div>
         {zone.stages.at(-1)?.levelPressure && <div className="small muted">Boss target · level {zone.stages.at(-1)!.levelPressure!.level}</div>}
+        <UniqueHuntGuide zone={zone} active={false} />
       </span>
       {status === "locked" ? (
         <button className="btn small" disabled>

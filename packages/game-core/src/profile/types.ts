@@ -1,4 +1,4 @@
-import type { BossFightRecord, EquippedRiftArt, FightOutcome, ItemInstance, SlotId } from "@emberbound/shared-types";
+import type { BossFightRecord, EquippedRiftArt, FightOutcome, FightRecord, ItemInstance, SlotId } from "@emberbound/shared-types";
 
 export type Activity = "push" | "farm" | "idle";
 export type RunMode = "push" | "farm" | "trail";
@@ -71,6 +71,33 @@ export interface AdventureState {
   lastResult: RunResult | null;
 }
 
+export interface UniqueEncounterAttempt {
+  /** The global, monotonically increasing spawn roll that opened this encounter. */
+  occurrenceId: number;
+  record: FightRecord;
+  /** This cursor in the immutable replay determines HP, statuses and remaining time. */
+  elapsedMs: number;
+  rewardBaseId: string;
+  /** Reserved at entry. Inventory grows dynamically and this ID survives an intervening Forge. */
+  reservedInstanceId: number;
+}
+
+export interface UniqueEncounterResult {
+  occurrenceId: number;
+  zoneId: string;
+  uniqueId: string;
+  outcome: FightOutcome | "left";
+  reward?: { baseId: string; instanceId: number };
+}
+
+export interface UniqueEncounterState {
+  rollIndex: number;
+  /** Combat-time credit remaining after the last interval, shared across zone changes. */
+  eligibleMs: number;
+  active: UniqueEncounterAttempt | null;
+  lastResult: UniqueEncounterResult | null;
+}
+
 export interface PendingBuild {
   riftArts?: Record<string, EquippedRiftArt>;
   activeClassId?: string;
@@ -137,6 +164,7 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
   forgeScrap?: number;
   discoveries?: Record<string, { misses: number; copies: number }>;

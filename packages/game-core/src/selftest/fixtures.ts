@@ -132,6 +132,20 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "unique-shuttlewidow-thread-and-glaze",
+    description: "Shuttlewidow delays a Warrior wearing Shuttlegrips and Kilnplate",
+    run(content) {
+      const p = baseProfile(content, 9_013, "warrior", "mage");
+      setLevel(content, p, 20);
+      setMastery(content, p, "warrior", 15);
+      equipNew(content, p, ["bloodletter", "shuttlegrips", "kilnplate", "wickglass_loop"]);
+      const zone = content.zone("darkwood");
+      const record = fightRecordFor(content, p, zone.id, zone.stages.findIndex(stage => stage.role === "boss"), null, 24);
+      record.encounter.uniqueId = zone.uniqueEncounter!.id;
+      return replayCase(content, record);
+    },
+  },
+  {
     id: "rift-rotation-and-art",
     description: "Earn both Rift drops, learn Stillwater Breath and replay the equipped art against Ironroot",
     run(content) {
@@ -230,7 +244,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       const p = baseProfile(content, 4_105, "warrior", "ranger");
       setLevel(content, p, 30);
       setMastery(content, p, "warrior", 20);
-      equipNew(content, p, content.snapshot.items.filter(item => item.rarity === "legendary" && canUseItem(item, "warrior")).map(item => item.id));
+      equipNew(content, p, content.snapshot.items.filter(item => !item.uniqueEncounterId && item.rarity === "legendary" && canUseItem(item, "warrior")).map(item => item.id));
       Object.assign(zoneProgress(p, "ashen_mountains"), { unlocked: true, cleared: true, bestStage: 10, completions: 1 });
       const start = applyCommand(p, content, { type: "startBoss", tier: 1, autoPush: true }, { contentTimeMs: 0 });
       const active = p.ashenKing?.active;
@@ -252,7 +266,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
         const p = baseProfile(content, 6_006, classId, classId === "monk" ? "mage" : "monk");
         setLevel(content, p, 18);
         setMastery(content, p, classId, 15);
-        equipNew(content, p, content.snapshot.items.filter(item => item.rarity === rarity && canUseItem(item, classId)).map(item => item.id));
+        equipNew(content, p, content.snapshot.items.filter(item => !item.uniqueEncounterId && item.rarity === rarity && canUseItem(item, classId)).map(item => item.id));
         return replayCase(content, fightRecordFor(content, p, "ashen_mountains", 9, 18_000, 6));
       },
     })),

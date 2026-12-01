@@ -7,7 +7,7 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
-export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION } from "./rules/version";
+export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seasonTierOpenAt } from "./boss/progress";
 export { partySnapshot, replayPartyFight, runPartyDungeon } from "./replay/party";
 export { BP, HP_SCALE, mulDivRound, mulDivFloor, applyBp, geometricCurveTotals, stepTotals } from "./math/fixed";
@@ -45,6 +45,7 @@ export { ASHEN_KING_ID, createBossFightRecord } from "./boss/attempt";
 export { ASHEN_CROWN, ashenCrownAt } from "./boss/artifact";
 export { prepareBossFight, type BossFightCache, type PreparedBossFight } from "./boss/ladder";
 export { advanceGame, type AdvanceGameOptions } from "./game";
+export { prepareUniqueEncounter, uniqueEncounterSeed, selectedUniqueGear } from "./adventure/unique";
 export {
   canUseItem,
   findInstance,
@@ -79,6 +80,7 @@ export { applyCommand, type Command, type CommandResult } from "./commands/comma
 export { simulateOffline, settleOffline, type OfflineSummary } from "./offline/offline";
 export { createProfile, validateNewCharacter, type NewCharacterInput } from "./profile/create";
 export { cloneProfile } from "./profile/clone";
+export { uniqueEncounterContentValid } from "./save/uniqueEncounter";
 export type * from "./profile/types";
 export {
   executeRecord,

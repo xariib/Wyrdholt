@@ -139,8 +139,8 @@ export function App() {
     setGearFocus(focus);
     setTab("gear");
   };
-  const retryPush = (zoneId: string) => {
-    if (!session.dispatch({ type: "startPush", zoneId }).ok) return;
+  const retryPush = async (zoneId: string) => {
+    if (!(await session.changeActivity("startPush", zoneId)).ok) return;
     session.dismissOffline();
     setGearFocus(null);
     setTab("adventure");
@@ -202,7 +202,8 @@ export function App() {
         </Sheet>}
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack} />}
+      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack}
+        onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {

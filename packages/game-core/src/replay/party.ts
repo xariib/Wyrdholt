@@ -27,9 +27,11 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   // Party records predate the contentVersion field and pin the catalog by hash.
   if (record.contentHash !== content.socialHash) {
     const catalog = content.snapshot;
-    for (const archive of [catalog.previousSkillCatalog, catalog.previousRiftCatalog, catalog.previousBuildCatalog, catalog.previousAdventureCatalog, catalog.masteryTalentCatalog]) {
-      if (!archive) continue;
-      const prior = content.forFightVersion(archive.contentVersion);
+    for (const version of [catalog.previousEncounterVersion, catalog.previousCatalog?.contentVersion,
+      catalog.previousSkillCatalog?.contentVersion, catalog.previousRiftCatalog?.contentVersion,
+      catalog.previousBuildCatalog?.contentVersion, catalog.previousAdventureCatalog?.contentVersion, catalog.masteryTalentCatalog?.contentVersion]) {
+      if (!version) continue;
+      const prior = content.forFightVersion(version);
       if (prior.socialHash === record.contentHash) { content = prior; break; }
     }
   }
