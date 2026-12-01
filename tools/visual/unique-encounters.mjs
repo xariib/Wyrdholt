@@ -162,7 +162,7 @@ try {
   const skills = page.getByRole("dialog", {name: "Monk skill tree"});
   await skills.getByRole("button", {name: "Stat tree"}).click();
   await skills.getByRole("button", {name: "Upgrade Health"}).click();
-  await skills.getByRole("button", {name: "Commit allocation"}).click();
+  await skills.getByRole("button", {name: "Save changes"}).click();
   await skills.getByText("Build saved.").waitFor();
   await skills.getByRole("button", {name: "Close skill tree"}).click();
   await prep.getByRole("button", {name: "Change gear"}).click();
