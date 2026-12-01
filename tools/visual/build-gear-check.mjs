@@ -43,14 +43,15 @@ try {
       await page.goto(base);
       await page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
       const icons = new Map();
+      const rarities = [...new Set(items.map(item => item.rarity))];
       for (const style of ['precision', 'tempo', 'bulwark']) {
         await page.locator('.inventory-entry').click();
         const inventory = page.getByRole('dialog', { name: 'Gear inventory', exact: true });
         await inventory.getByText(/^More filters/).click();
         await inventory.getByRole('searchbox').fill(style);
-        for (const rarity of ['rare', 'epic', 'legendary']) {
+        for (const rarity of rarities) {
           await inventory.getByRole('combobox', { name: 'Rarity', exact: true }).selectOption(rarity);
-          await expect(inventory.locator('.gear-result-count')).toContainText('6 of 54 item types');
+          await expect(inventory.locator('.gear-result-count')).toContainText(`6 of ${items.length} item types`);
           await expect(inventory.locator('[data-gear-skin]')).toHaveCount(6);
           for (const item of items.filter(item => item.rarity === rarity && item.id.startsWith(`${style}_`))) {
             const image = inventory.locator(`[data-gear-skin="${item.id}"] img`);
@@ -102,7 +103,7 @@ try {
         for (const item of items.filter(item => item.rarity === 'rare' && item.id.startsWith(`${style}_`))) {
           await expect(page.locator(`[data-slot="${item.slot}"]`)).toContainText(item.name);
         }
-        report.cases.push({ classId, style, rarityIcons: 18, equippedSlots: 6, reload: true });
+        report.cases.push({ classId, style, rarityIcons: rarities.length * 6, equippedSlots: 6, reload: true });
       }
       for (const item of items.filter(item => item.id.startsWith('precision_'))) {
         const source = item.id.slice('precision_'.length);
@@ -130,7 +131,8 @@ try {
     } finally { await context.close(); }
   }
   assert.deepEqual(report.errors, []);
-  console.log('PASS: 216 icons, 72 UI equips, 12 reloads, distinct style materials and three mobile sizes across all four classes.');
+  const iconCount = report.cases.reduce((count, entry) => count + entry.rarityIcons, 0);
+  console.log(`PASS: ${iconCount} icons, 72 UI equips, 12 reloads, distinct style materials and three mobile sizes across all four classes.`);
 } finally {
   writeFileSync(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
   await browser?.close(); await server.httpServer.close();

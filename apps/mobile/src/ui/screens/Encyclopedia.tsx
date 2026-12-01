@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { canUseItem } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { ItemIcon, NavIcon, SpriteImage } from "../components/icons";
+import { ItemIcon, NavIcon, RegionThumbnail, SpriteImage } from "../components/icons";
 import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
 import { statRows } from "../gearModel";
 import { TechniqueList } from "./Character";
 import { MenuPages } from "../components/Common";
+import { MenuBackdrop } from "../components/MenuArt";
 import { inventoryPage } from "../inventoryModel";
 
 const sections = ["Classes", "Gear", "Bestiary", "Regions", "Challenges"] as const;
@@ -37,7 +38,7 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
         const track = content.track(cls.masteryTrackId);
         const promotion = content.promotions.get(cls.id);
         if (!matches(cls.name, cls.tagline, ...cls.identity, promotion?.name ?? "", ...track.techniques.map(technique => technique.name))) return [];
-        return <Entry key={cls.id} name={cls.name} detail={cls.identity.join(" · ")} art={<SpriteImage name={cls.sprite} />}>
+        return <Entry key={cls.id} name={cls.name} detail={cls.identity.join(" · ")} art={<SpriteImage name={cls.sprite} portrait />}>
           <p>{cls.tagline}</p>
           <p className="small muted">{cls.base.hp} base HP · {cls.base.attack} base Attack · {cls.base.armor} base Armor</p>
           <TechniqueList classId={cls.id} rank={track.maxRank} nextId={null} />
@@ -65,14 +66,14 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
       entries = content.snapshot.enemies.flatMap(enemy => {
         const habitats = zones.filter(zone => zone.stages.some(stage => stage.enemies.includes(enemy.id))).map(zone => zone.name);
         if (habitats.length === 0 || !matches(enemy.name, enemy.damageType, ...habitats)) return [];
-        return <Entry key={enemy.id} name={enemy.name} detail={habitats.join(" · ")} art={<SpriteImage name={enemy.sprite} />}>
+        return <Entry key={enemy.id} name={enemy.name} detail={habitats.join(" · ")} art={<SpriteImage name={enemy.sprite} portrait />}>
           <p>{enemy.damageType === "magic" ? "Magic" : "Physical"} damage · {enemy.armor} Armor · {rate(enemy.attackRateMilli)} attack rate</p>
           <p className="small muted">Appears in {habitats.join(", ")}.</p>
         </Entry>;
       });
       break;
     case "Regions":
-      entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages`}>
+      entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages`} art={<RegionThumbnail zone={zone} />}>
         <p>{zone.description}</p>
         <p className="small muted">Normal encounters can drop up to {content.rarity(content.lootTable(zone.lootTableId).maxRarity).name} gear.</p>
         {zone.stages.filter(stage => stage.role !== "normal").map(stage => <div className="row spread small" key={stage.index}>
@@ -89,7 +90,7 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
         const hunt = content.hunts.get(boss.id);
         const type = hunt?.rift ? "Rift Hunt" : hunt ? "Weekly Hunt" : season ? season.name : promotion ? "Promotion trial" : "Solo Boss";
         if (!matches(boss.name, region, type, season?.rule.name ?? "")) return [];
-        return <Entry key={boss.id} name={boss.name} detail={hunt ? type : boss.endless ? `${type} · Endless tiers` : `${type} · ${boss.tiers.length} ${boss.tiers.length === 1 ? "tier" : "tiers"}`} art={<SpriteImage name={boss.sprite} />}>
+        return <Entry key={boss.id} name={boss.name} detail={hunt ? type : boss.endless ? `${type} · Endless tiers` : `${type} · ${boss.tiers.length} ${boss.tiers.length === 1 ? "tier" : "tiers"}`} art={<SpriteImage name={boss.sprite} portrait />}>
           <p>{hunt?.rift ? "Opens after the Greenfields stage 5 elite." : `Entry requires a ${region} clear.`}</p>
           {promotion && <p className="small muted">Requires {content.classDef(promotion.classId).name} Mastery {promotion.mastery} and Character Level {promotion.level}.</p>}
           {season && <p className="small muted">{season.rule.name} · Relic {season.relicName}</p>}
@@ -104,6 +105,7 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
   const pagination = inventoryPage(entries, page, 8);
   return <main className="screen encyclopedia-screen" aria-labelledby="encyclopedia-title">
     <div className="row spread encyclopedia-title">
+      <MenuBackdrop scene="archive" />
       <span className="row"><NavIcon name="book" /><h2 id="encyclopedia-title">Encyclopedia</h2></span>
       <button className="btn small" onClick={onBack}>Back to menu</button>
     </div>

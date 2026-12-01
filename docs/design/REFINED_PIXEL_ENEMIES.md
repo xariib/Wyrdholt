@@ -38,11 +38,11 @@ sit beneath each combatant on a stable footer line: green for the hero, red for
 enemies, and amber at low health. Ward and status indicators stack above the bar.
 Formation spacing keeps the bars separate on narrow screens.
 
-On defeat, enemies use the grounded hit illustration with a two-logical-pixel
-recoil, then fade out over 360 ms, including a 60 ms hold for the final hit.
-Health and status bars disappear immediately. Combat playback does not show the
-rotated fallen frames or leave corpses between waves. Historical deaths settle
-invisibly when the renderer reconstructs the combat log.
+Each creature has a breathing rhythm and a separate pose for anticipation, contact,
+follow-through and recovery. The shoulders and forequarters move around planted feet.
+On defeat, four grounded poses take the creature from recoil through collapse over
+360 ms. The fade starts after a 60 ms hold for the final hit. Health and status
+bars disappear immediately. Historical deaths settle invisibly during log reconstruction.
 
 Run the README's standard type, art, build and test checks, plus
 `node --import tsx tools/visual/enemy-art-check.mjs`. The browser check verifies

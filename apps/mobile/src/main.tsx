@@ -10,6 +10,7 @@ import { perfMonitor } from "./platform/perfMonitor";
 import "./styles/app.css";
 import "./styles/wyrdholt-tokens.css";
 import "./styles/immersive.css";
+import "./styles/field-guide.css";
 
 // P2 investigation: all static imports are loaded, parsed and evaluated at this point.
 perfMonitor.mark("js");

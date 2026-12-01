@@ -15,11 +15,24 @@ try{
  await page.evaluate(()=>{window.__emberRenderer.onFrame=()=>{};});
  for(const [width,height] of [[320,568],[360,640],[390,844],[480,854],[768,1024],[640,360]]){
   await page.setViewportSize({width,height});
-  for(const background of ['greenfields','darkwood','ashen']){
+  for(const background of ['greenfields','darkwood','ashen','wisp_fen','cinder_spire']){
    await page.evaluate(background=>{document.querySelector('.combat-frame').dataset.background=background;window.__emberRenderer.setBackground(background);},background);
+   await page.waitForFunction(() => window.__emberRenderer.environment?.back.children[0]?.children.length === 1);
+   const covered = await page.evaluate(() => {
+    const r = window.__emberRenderer, plate = r.environment.back.children[0].children[0];
+    return plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;
+   });
+   assert(covered, `${width}×${height}: exposed scenery edge in ${background}`);
    for(const hero of ['warrior','monk','mage','ranger']){
     const scene={hero,enemies:['wolf','spider','wolf'],pose:'idle',effect:hero==='mage'?'ward':'none',timeMs:200};
     await page.evaluate(s=>window.__emberRenderer.renderPreview(s),scene);await page.waitForTimeout(120);
+    if (width === 390 && hero === 'warrior') {
+      const png = await page.evaluate(() => {
+        const r = window.__emberRenderer;
+        return r.app.renderer.extract.canvas({ target: r.app.stage, frame: r.app.screen, resolution: 2 }).toDataURL('image/png').split(',')[1];
+      });
+      writeFileSync(resolve(out, background + '.png'), Buffer.from(png, 'base64'));
+    }
     for(const pose of ['idle','attack','hit','death']){
      const result=await page.evaluate(scene=>{
       const r=window.__emberRenderer;r.renderPreview(scene);

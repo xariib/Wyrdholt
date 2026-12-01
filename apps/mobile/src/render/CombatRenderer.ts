@@ -81,6 +81,7 @@ interface ActorView {
   root: Container;
   hud: Container;
   body: Sprite;
+  shadow: Graphics;
   charge?: Graphics;
   flash: Sprite;
   aura: Sprite;
@@ -154,6 +155,7 @@ export interface RendererInfo {
 export class CombatRenderer {
   private readonly app: Application;
   private readonly host: HTMLElement;
+  private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   private sprites = new TextureBank(() => { this.fightKey = ""; });
   private artScene = "";
   private glyphs = new Map<string, Texture>();
@@ -253,7 +255,7 @@ export class CombatRenderer {
     this.fightKey = "";
   }
 
-  /** Zone background theme (ZoneDef.background). Redraws only when it changes. */
+  /** Swap scenery when the displayed region changes. */
   setBackground(id: string): void {
     if (id === this.backgroundId) return;
     this.backgroundId = id;
@@ -298,17 +300,11 @@ export class CombatRenderer {
       this.background.texture.destroy(true);
       this.background.destroy();
     }
-    let backgroundTexture: Texture;
-    if (this.backgroundId === "darkwood") {
-      // Fixed-width approved art is never stretched; wide phones get quiet palette gutters.
-      const canvas = document.createElement("canvas"); canvas.width = this.W; canvas.height = this.H;
-      const ctx = canvas.getContext("2d")!; ctx.fillStyle = "#0D141A"; ctx.fillRect(0, 0, this.W, this.H);
-      backgroundTexture = Texture.from({ resource: canvas, scaleMode: "nearest" });
-    } else backgroundTexture = drawBackground(this.backgroundId, this.W, this.H);
+    const backgroundTexture = drawBackground(this.backgroundId, this.W, this.H);
     this.background = new Sprite(backgroundTexture);
     this.world.addChildAt(this.background, 0);
     this.environment?.dispose();
-    this.environment = new EnvironmentArt(this.backgroundId, this.W, this.H, () => {
+    this.environment = new EnvironmentArt(this.backgroundId, this.W, this.H, this.ground(), () => {
       if (!this.destroyed && !this.contextLost) this.app.renderer.render(this.app.stage);
     });
     this.world.addChildAt(this.environment.back, 1);
@@ -427,7 +423,11 @@ export class CombatRenderer {
     aura.tint = 0x7fd4ff;
     const bar = new Graphics();
     const pips = new Graphics();
-    root.addChild(aura, body, flash);
+    const radius = isHero ? 10 : spriteName === "wisp" ? 6 : Math.round(tex.width * displayScale / 4);
+    const shadow = new Graphics()
+      .rect(2 - radius, -1, 2 * radius - 4, 3).rect(-radius, 0, 2 * radius, 1)
+      .fill({ color: 0x171820, alpha: .36 });
+    root.addChild(shadow, aura, body, flash);
     const hud = new Container(); hud.addChild(bar, pips); this.uiLayer.addChild(hud);
     root.position.set(x, this.ground());
     this.actorLayer.addChild(root);
@@ -437,6 +437,7 @@ export class CombatRenderer {
       root,
       hud,
       body,
+      shadow,
       flash,
       aura,
       bar,
@@ -716,6 +717,8 @@ export class CombatRenderer {
 
   private animate(now: number): void {
     const ground = this.ground();
+    const quiet = this.reducedMotion.matches;
+    this.environment?.animate(now, quiet);
     let vfxCount = 0;
     for (const a of this.actors.values()) {
       a.hud.visible = a.isHero || a.alive;
@@ -734,7 +737,7 @@ export class CombatRenderer {
       const pose: Pose = this.preview && a.isHero ? this.preview.pose : !a.alive ? "death" : now - a.flashAt < 140 && a.flashAt > 0 ? "hit" : now - a.lungeAt < 180 && a.lungeAt > 0 ? "attack" : "idle";
       if (a.tex.asset) {
         const start = pose === "death" ? a.deathAt : pose === "hit" ? a.flashAt : pose === "attack" ? a.lungeAt : 0;
-        const frame = a.tex.frames[animationFrame(a.tex.asset, pose, this.preview && a.isHero ? this.preview.timeMs : now - start)]!;
+        const frame = a.tex.frames[quiet && pose === "idle" ? 0 : animationFrame(a.tex.asset, pose, this.preview && a.isHero ? this.preview.timeMs : now - start)]!;
         a.body.texture = frame.normal;
         a.flash.texture = a.aura.texture = frame.flash;
       }
@@ -749,7 +752,7 @@ export class CombatRenderer {
         const tex = this.sprites.optional(`vfx/${name}`);
         if (!tex?.asset) continue;
         let sprite = a.vfx.get(name);
-        if (!sprite) { sprite = new Sprite(tex.normal); a.root.addChildAt(sprite, 3); a.vfx.set(name, sprite); }
+        if (!sprite) { sprite = new Sprite(tex.normal); a.root.addChild(sprite); a.vfx.set(name, sprite); }
         sprite.visible = true;
         sprite.texture = tex.frames[animationFrame(tex.asset, "idle", now)]!.normal;
         sprite.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
@@ -765,7 +768,7 @@ export class CombatRenderer {
       if (a.spawnAt > 0) {
         const p = Math.min(1, (now - a.spawnAt) / 350);
         if (p < 1) {
-          x += Math.round((1 - p) * (1 - p) * this.W * 0.35);
+          if (!quiet) x += Math.round((1 - p) * (1 - p) * this.W * 0.35);
           a.root.alpha = Math.max(0, p);
         } else {
           a.root.alpha = 1;
@@ -773,7 +776,7 @@ export class CombatRenderer {
       }
       // Feet stay on the ground; breathing belongs inside the illustrated pose.
       // lunge
-      if (a.lungeAt > 0) {
+      if (!quiet && a.lungeAt > 0) {
         const p = (now - a.lungeAt) / 180;
         if (p < 1) x += Math.round(Math.sin(p * Math.PI) * (a.isHero ? 6 : -5));
       }
@@ -795,6 +798,7 @@ export class CombatRenderer {
       a.aura.alpha = hasted ? 0.35 + 0.15 * Math.sin(now / 90) : 0;
       a.aura.x = hasted ? -2 : 0;
       a.root.position.set(Math.round(x), Math.round(y));
+      a.shadow.y = ground + a.groundOffset - a.root.y;
       a.hud.position.copyFrom(a.root.position); a.hud.alpha = a.root.alpha;
       // health bar easing
       if (a.shownHp100 !== a.hp100) {
@@ -807,7 +811,7 @@ export class CombatRenderer {
     this.actorLayer.sortableChildren = true;
     this.animateArtEffects(now);
     // screen shake
-    if (now < this.shakeUntil) {
+    if (!quiet && now < this.shakeUntil) {
       this.world.x = (Math.floor(now / 30) % 2 === 0 ? 1 : -1) * this.scale;
     } else {
       this.world.x = 0;
@@ -820,7 +824,8 @@ export class CombatRenderer {
         return false;
       }
       const [x, y] = this.actorHead(f.actor);
-      f.node.position.set(Math.round(x + f.x), Math.round(y + f.y - f.rise * Math.min(1, p * 1.6)));
+      const lift = quiet ? 0 : f.rise * (1 - Math.pow(1 - Math.min(1, Math.max(0, p) * 1.35), 2));
+      f.node.position.set(Math.round(x + f.x), Math.round(y + f.y - lift));
       f.node.alpha = p > 0.75 ? (1 - p) / 0.25 : 1;
       return true;
     });
@@ -1059,7 +1064,11 @@ export class CombatRenderer {
     const tex = this.sprites.optional(`vfx/${name}`);
     if (!tex) return;
     let node = a.vfx.get(name);
-    if (!node) { node = new Sprite(tex.normal); a.root.addChildAt(node, behind ? 0 : Math.min(3, a.root.children.length)); a.vfx.set(name, node); }
+    if (!node) {
+      node = new Sprite(tex.normal);
+      a.root.addChildAt(node, behind ? a.root.getChildIndex(a.aura) : a.root.getChildIndex(a.flash) + 1);
+      a.vfx.set(name, node);
+    }
     node.visible = true; node.texture = tex.frames[index]?.normal ?? tex.normal;
     node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
     node.scale.set(1); node.position.set(0, 0);
@@ -1084,19 +1093,21 @@ export class CombatRenderer {
         step = unarmedApproach(target.baseX - a.baseX - weaponReach, now - motion.start, motion.attackTiming, a.spriteName);
       }
     }
+    if (this.reducedMotion.matches) { step = 0; lift = 0; }
     a.root.position.set(
       Math.round(Math.max(a.minX, Math.min(a.maxX, a.baseX + step * (a.isHero ? 1 : -1)))),
       this.ground() + a.groundOffset + lift,
     );
+    a.shadow.y = -lift;
     const id = productionActorId(a.spriteName);
-    // Use grounded recoil for defeated enemies; rotating the standing illustration
-    // makes wolves and boars look upside down and leaves large corpses in the fight.
-    const pose = enemyDeath ? "hit" : sample.pose;
+    const pose = sample.pose;
     const tex = pose === "idle" ? this.sprites.get(a.spriteName) : this.sprites.optional(`${id}/${pose}`);
     if (tex?.asset) {
       a.tex = tex;
-      const frame = enemyDeath ? 0 : a.isHero && sample.pose === "attack" && tex.frames.length === 8
-        ? heroAttackFrame(sample.index, now - motion.start, motion.attackTiming) : sample.index;
+      let frame = sample.index;
+      if (this.reducedMotion.matches && pose === "idle") frame = 0;
+      else if (enemyDeath) frame = Math.min(tex.frames.length - 1, Math.floor(Math.max(0, now - motion.start) * tex.frames.length / ENEMY_DEATH_MS));
+      else if (a.isHero && pose === "attack" && tex.frames.length === 8) frame = heroAttackFrame(sample.index, now - motion.start, motion.attackTiming);
       a.body.texture = tex.frames[frame]?.normal ?? tex.normal;
       a.body.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
       a.body.scale.set(1); a.displayScale = 1;
@@ -1177,6 +1188,7 @@ export class CombatRenderer {
     const contact = this.actorContact(target);
     const crit = src.motion!.critical;
     const projectile = src.attackName === "mage" ? "arcane_bolt" : src.attackName === "ranger" ? "arrow" : src.attackName === "spider" ? "venom_glob" : null;
+    if (projectile && this.reducedMotion.matches) return;
     if (projectile) {
       const clip = src.motion!.actor.animations.attack;
       const point = clip.fx_projectile_spawn!;

@@ -1,6 +1,8 @@
 import { ASHEN_KING_ID, heroStatsFor, type Profile, type RunResult } from "@emberbound/game-core";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
+import { MenuBackdrop } from "../components/MenuArt";
+import { zoneScenery } from "../../art/scenery";
 import { bossResultLabel, duration, hp, number } from "../format";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
@@ -39,23 +41,29 @@ function AttemptTrail({ profile, zoneId }: { profile: Profile; zoneId: string })
   );
 }
 
-export function OfflineOverlay({ data }: { data: OfflineView }) {
+export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onChallenge: (id: string) => void }) {
   const { summary: s, telemetry } = data;
   const content = session.content;
   const finds = content.raritiesByOrder.filter(r => (s.gearByRarity?.[r.id] ?? 0) > 0);
   const target = s.push.zoneId && content.zone(s.push.zoneId).name;
+  const ashen = content.soloBosses.get(ASHEN_KING_ID);
+  const newlyOpened = s.push.status === "cleared" && ashen?.unlockZoneId === s.push.zoneId;
+  const bossId = s.boss ? s.boss.bossId ?? ASHEN_KING_ID : newlyOpened ? ASHEN_KING_ID : null;
   const signature = data.notable.map(i => content.item(i.baseId)).find(i => i.huntId || i.signature);
   return <Modal label="Offline rewards" onClose={() => session.dismissOffline()}>
-    <h2>While you were away…</h2>
+    <header className="journal-heading"><MenuBackdrop scene={zoneScenery(content.zone(s.zoneAtStart))} /><h2>While you were away…</h2></header>
     <p>{duration(s.requestedMs)} away{s.capped && <> · {duration(s.simulatedMs)} rewarded</>}</p>
     <p>{number(s.victories)} victories · Level {s.levelBefore}{s.levelAfter !== s.levelBefore && <> → {s.levelAfter}</>}
       {" · "}Mastery {telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → {telemetry.masteryRankAfter}</>}</p>
-    {target && <p>{target} · {s.push.status === "cleared" ? "cleared" : "reached encounter " + s.push.stage}</p>}
+    {target && <p>{s.push.status === "cleared" ? target + " cleared!" : target + " · reached encounter " + s.push.stage}</p>}
     {s.boss && <p>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</p>}
     <strong>+{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
     <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : "No gear found"}</div>
     {signature && <p>{signature.name} delivered to inventory.</p>}
     {s.riftShards && <p>+{s.riftShards} Rift Shards</p>}
+    {bossId && <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
+      {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
+    </button>}
     <button className="btn primary block" onClick={() => session.dismissOffline()}>Continue</button>
   </Modal>;
 }
@@ -87,14 +95,15 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   };
   return (
     <Modal label={result.kind === "timeout" ? "Out of time" : "Defeated"}>
-      <div>
+      <header className="journal-heading">
+        <MenuBackdrop scene={zoneScenery(zone)} />
         <h2 style={{ fontSize: 22 }}>{result.kind === "timeout" ? "Out of time" : "Defeated"}</h2>
         <div className="muted small">
           {zone.name} · stage {result.stage} / {result.stagesTotal}
           {result.newBest && <span className="tag gold" style={{ marginLeft: 8 }}>New best</span>}
         </div>
         {targetLevel !== undefined && profile.character.level < targetLevel && <p className="small">{zone.description}</p>}
-      </div>
+      </header>
       <div className="stack small">
         <span className="muted">
           Enemy HP left: {hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)} ({result.enemiesAlive} standing)

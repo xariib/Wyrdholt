@@ -1,28 +1,31 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
 
 import { actorPack } from "../../art/darkwood";
-import type { ItemDef } from "@emberbound/shared-types";
+import { isRefinedEnemy } from "../../art/refinedEnemies";
+import type { ItemDef, SlotId, ZoneDef } from "@emberbound/shared-types";
 import type { Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass } from "../../art/gearSkins";
 import { gearIcon, portraitAtlas } from "../../art/gearArt";
 import { loadRefinedHero, refinedReady, REFINED_PIXEL_SCALE } from "../../art/refinedPixelArt";
 import { ICONS } from "../../art/placeholderIcons";
-import { asset, actorId } from "../../art/manifest";
+import { asset, actorId, SLOT_ICONS } from "../../art/manifest";
+import { sceneryFile, zoneScenery } from "../../art/scenery";
 import { ArtScope, frameCanvas } from "../../art/load";
-import type { ArtId } from "../../art/types";
+import type { ArtAsset, ArtId } from "../../art/types";
 
 const cache = new Map<string, string>();
 
-function useRefinedHero(name: HeroClass): boolean {
+function useRefinedHero(name: HeroClass, needed = true): boolean {
   const [ready, setReady] = useState(() => refinedReady(name));
   useEffect(() => {
+    if (!needed) return;
     let active = true; setReady(refinedReady(name));
     void loadRefinedHero(name).then(() => { if (active) setReady(true); }).catch(() => {});
     return () => { active = false; };
-  }, [name]);
+  }, [name, needed]);
   return ready && refinedReady(name);
 }
 
@@ -66,6 +69,19 @@ export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string;
   return <LegacyItemIcon icon={icon} rarityColor={rarityColor} size={size} />;
 }
 
+export function EmptySlotIcon({ slot, classId }: { slot: SlotId; classId: string }) {
+  const weapon = session.content.snapshot.starterWeapons?.[classId];
+  const icon = slot === "weapon" && weapon ? session.content.item(weapon).icon : SLOT_ICONS[slot];
+  return <span className="item-icon item-icon-empty" aria-hidden="true">
+    <img className="pixelated" src={iconUrl(icon)} width="24" height="24" alt="" />
+  </span>;
+}
+
+export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
+  return <img className="region-thumbnail pixelated" alt="" loading="lazy"
+    src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(zone))}`} width="54" height="40" />;
+}
+
 function EquippedItemIcon({ item, rarityColor, size }: { item: ItemDef; rarityColor: string; size: number }) {
   const ready = useRefinedHero(item.classId as HeroClass);
   const src = useMemo(() => gearIcon(gearSkin(item, item.classId as HeroClass)).toDataURL(), [item, ready]);
@@ -86,20 +102,28 @@ function LegacyItemIcon({ icon, rarityColor, size }: { icon: string; rarityColor
 
 export function SpriteImage({ name, className, portrait = false, profile, equipment }: { name: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
   if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} profile={profile} equipment={equipment} />;
+  const enemy = portrait && isRefinedEnemy(name) && asset(actorId(name));
+  if (enemy) return <EnemyPortrait art={enemy} />;
   return <LegacySprite name={name} className={className} />;
 }
 
 function EquippedSprite({ name, className, portrait, profile, equipment }: { name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
-  const ready = useRefinedHero(name);
   const look = profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content);
+  const dressed = Object.keys(look.slots).length > 0;
+  const ready = useRefinedHero(name, dressed);
   const images = useMemo(() => {
+    if (!dressed || !ready) {
+      const file = import.meta.env.BASE_URL + "art/refined-pixel/portraits/" + name;
+      return { atlas: file + "-idle.png", first: file + ".png" };
+    }
     const atlas = portraitAtlas(name, look);
-    const first = document.createElement("canvas"); first.width = actorPack[name]!.animations.idle.frame[0]! * (ready ? REFINED_PIXEL_SCALE : 1); first.height = atlas.height;
+    const first = document.createElement("canvas"); first.width = actorPack[name]!.animations.idle.frame[0]! * REFINED_PIXEL_SCALE; first.height = atlas.height;
     first.getContext("2d")!.drawImage(atlas, 0, 0);
     return { atlas: atlas.toDataURL(), first: first.toDataURL() };
-  }, [name, look.key, ready]);
-  if (portrait) return <AnimatedPortrait key={name} name={name} fallback={images.first} source={images.atlas} appearanceKey={look.key} />;
-  return <img className={`pixelated ${className ?? ""}`} data-appearance={look.key} src={images.first} alt="" draggable={false} />;
+  }, [name, look.key, ready, dressed]);
+  const appearanceKey = dressed && !ready ? name + ":bare" : look.key;
+  if (portrait) return <AnimatedPortrait key={name} name={name} fallback={images.first} source={images.atlas} appearanceKey={appearanceKey} />;
+  return <img className={`pixelated ${className ?? ""}`} data-appearance={appearanceKey} src={images.first} alt="" draggable={false} />;
 }
 
 function LegacySprite({ name, className }: { name: string; className?: string }) {
@@ -108,19 +132,16 @@ function LegacySprite({ name, className }: { name: string; className?: string })
   return <img className={`pixelated ${className ?? ""}`} src={src} alt="" draggable={false} />;
 }
 
-/** One atlas, no React frame loop; pause hidden portraits and respect reduced motion. */
-function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: string; fallback: string; source: string; appearanceKey: string }) {
-  const clip = actorPack[name]!.animations.idle;
-  const image = useRef<HTMLImageElement>(null);
-  const [failed, setFailed] = useState(false);
+interface AtlasStep { x: number; y: number; duration: number }
+function useAtlasMotion(image: RefObject<HTMLImageElement | null>, steps: AtlasStep[], disabled = false) {
   useEffect(() => {
     const node = image.current;
-    if (!node || failed) return;
-    const total = clip.ms.reduce((sum, ms) => sum + ms, 0);
+    if (!node || disabled || steps.length === 0) return;
+    const total = steps.reduce((sum, step) => sum + step.duration, 0);
     let elapsed = 0;
-    const frames = clip.ms.map((ms, i) => {
-      const keyframe = { transform: `translateX(${-i * clip.frame[0]! * 3}px)`, offset: elapsed / total, easing: "steps(1, end)" };
-      elapsed += ms;
+    const frames = steps.map(step => {
+      const keyframe = { transform: `translate(${-step.x}%,${-step.y}%)`, offset: elapsed / total, easing: "steps(1, end)" };
+      elapsed += step.duration;
       return keyframe;
     });
     frames.push({ ...frames[frames.length - 1]!, offset: 1 });
@@ -142,43 +163,69 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
       preference.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [clip, failed]);
-  return <span className="production-portrait" data-actor={name} data-appearance={appearanceKey} data-logical-height="48" data-visual-height={clip.frame[1]}>
-    <span className="portrait-window" style={{ width: clip.frame[0]! * 3, height: clip.frame[1]! * 3,
-      "--foot-x": `${clip.anchor[0]! * 3}px`, "--foot-y": `${clip.anchor[1]! * 3}px` } as CSSProperties}>
+  }, [image, steps, disabled]);
+}
+
+function EnemyPortrait({ art }: { art: ArtAsset }) {
+  const image = useRef<HTMLImageElement>(null);
+  const steps = useMemo(() => art.clips.idle.frames.map(i => {
+    const f = art.frames[i]!;
+    return { x: 100 * f.x / art.atlasWidth, y: 100 * f.y / art.atlasHeight, duration: f.durationMs };
+  }), [art]);
+  useAtlasMotion(image, steps);
+  return <span className="enemy-portrait" style={{ aspectRatio: art.width + "/" + art.height }}>
+    <img ref={image} alt="" draggable={false} src={import.meta.env.BASE_URL + art.file}
+      style={{ width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%" }} />
+  </span>;
+}
+
+/** Portraits use the same timed frames and equipment as the combat rig. */
+function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: string; fallback: string; source: string; appearanceKey: string }) {
+  const clip = actorPack[name]!.animations.idle;
+  const image = useRef<HTMLImageElement>(null);
+  const [failed, setFailed] = useState(false);
+  const steps = useMemo(() => clip.ms.map((duration, i) => ({ x: 100 * i / clip.ms.length, y: 0, duration })), [clip]);
+  useAtlasMotion(image, steps, failed);
+  return <span className="production-portrait" data-actor={name} data-appearance={appearanceKey} data-logical-height="48" data-visual-height={clip.frame[1]}
+    style={{ "--frame-width": clip.frame[0], "--frame-height": clip.frame[1],
+      "--foot-x": `${100 * clip.anchor[0]! / clip.frame[0]!}%`, "--foot-y": `${100 * clip.anchor[1]! / clip.frame[1]!}%` } as CSSProperties}>
+    <span className="portrait-window">
       <img ref={image} className="pixelated" src={failed ? fallback : source} onError={() => setFailed(true)} alt={name} draggable={false}
-        style={{ width: clip.frame[0]! * 3 * (failed ? 1 : clip.ms.length), height: clip.frame[1]! * 3 }} />
+        style={{ width: `${100 * (failed ? 1 : clip.ms.length)}%`, height: "100%" }} />
     </span>
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" }) {
+export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "save" | "update" }) {
   switch (name) {
     case "adventure":
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z" fill="currentColor" stroke="none" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path fillRule="evenodd" d="M10 1h4v2h3l4 4v3h1v5h-1v2l-4 4h-3v1h-4v-1H7l-4-4v-3H2v-4h1V7l4-4h3zm-2 4L5 8v8l3 3h8l3-3V8l-3-3z"/>
+          <path d="m17 7-3 7-4-4z"/><path opacity=".6" d="m7 17 3-7 4 4z"/>
         </svg>
       );
     case "character":
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="12" cy="7.5" r="4" />
-          <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path fillRule="evenodd" d="M8 3h6l4 4v5l-3 3-3-2-4 1-3-3V7zm2 4-2 3 3 1 4-1V8l-3 1z"/>
+          <path d="m7 14 5 1 4 2-3 4H2v-3zm10 1 4 3v3h-6l3-4z"/>
         </svg>
       );
     case "gear":
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M9 3h6a2 2 0 0 1 2 2v1h1a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a3 3 0 0 1 3-3h1V5a2 2 0 0 1 2-2zm0 3h6V5H9zm-3 6v2h12v-2z" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5V3l2-2h4l2 2v2h-2V4l-1-1h-2l-1 1v1zM4 6h16v5l-3 2h-3v-2h-4v2H7l-3-2z"/>
+          <path opacity=".7" d="m3 13 3 2h4v2h4v-2h4l3-2v6l-3 2H6l-3-2z"/>
+          <path d="M11 12h2v4h-2z"/>
         </svg>
       );
     case "challenges":
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 10H5z" />
-          <rect x="5" y="19" width="14" height="2" rx="1" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 3h18v2H3zm3 3h12v13l-6-3-6 3z" fillRule="evenodd"/>
+          <path d="m12 7 3 3-3 4-3-4z" fill="var(--bg)"/>
+          <path opacity=".65" d="m6 20 6-3 6 3v2l-6-3-6 3z"/>
         </svg>
       );
     case "menu":
@@ -189,6 +236,14 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
     case "book":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1zm0 0v14M5 9l4 1m6 0 4-1" />
+      </svg>;
+    case "save":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+        <path d="M5 3h14v18H6a2 2 0 0 1-2-2V5zm2 0v15h12M11 3v7l2-2 2 2V3" />
+      </svg>;
+    case "update":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+        <path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5" />
       </svg>;
   }
 }

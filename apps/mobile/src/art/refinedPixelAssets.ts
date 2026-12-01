@@ -2,6 +2,7 @@ import type { HeroClass } from "./gearSkins";
 import { Pixels } from "./pixels";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
 import { namedGearDesign } from "./gearDesigns";
+import { applySpritePalette } from "./spritePalette";
 export interface PixelRaster {
     canvas: HTMLCanvasElement;
     rgba: Uint8ClampedArray;
@@ -20,9 +21,14 @@ export function raster(width: number, height: number): PixelRaster {
     canvas.height = height;
     return { canvas, width, height, rgba: new Uint8ClampedArray(width * height * 4) };
 }
-export function pixelsOf(canvas: HTMLCanvasElement): PixelRaster {
-    return { canvas, width: canvas.width, height: canvas.height,
-        rgba: canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data };
+export function pixelsOf(canvas: HTMLCanvasElement, finishColors = false): PixelRaster {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (finishColors) {
+        applySpritePalette(image);
+        ctx.putImageData(image, 0, 0);
+    }
+    return { canvas, width: canvas.width, height: canvas.height, rgba: image.data };
 }
 function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: [string, string, string, string, string]): PixelRaster {
     const margin = 6;
@@ -59,7 +65,7 @@ function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: 
             pen.line(palette[4], [x, y + 3], [x + side * 4, y - 3], 2);
         }
     }
-    return pixelsOf(frame.canvas);
+    return pixelsOf(frame.canvas, true);
 }
 function mountWeaponDetails(family: string, cut: PixelRaster): PixelRaster {
     if (!["stormcaller", "willow_focus", "venomstring", "tempo_starfall_spire", "precision_venomstring"].includes(family)) return cut;
@@ -96,7 +102,7 @@ export function refinedDecodedBytes(): number {
     return [...sourceBytes.values()].reduce((n, b) => n + b, 0)
         + [...refinedBodies.values(), ...refinedStrikes.values(), ...refinedItems.values()].reduce((n, p) => n + p.width * p.height * 8, 0);
 }
-function crop(source: HTMLCanvasElement, col: number, row: number, columns: number, rows: number, padding = 0): PixelRaster {
+function crop(source: HTMLCanvasElement, col: number, row: number, columns: number, rows: number, padding = 0, nativeColors = false): PixelRaster {
     const x0 = Math.max(0, Math.floor(col * source.width / columns) - padding), y0 = Math.floor(row * source.height / rows);
     const width = Math.min(source.width, Math.floor((col + 1) * source.width / columns) + padding) - x0, height = Math.floor((row + 1) * source.height / rows) - y0;
     const data = source.getContext("2d", { willReadFrequently: true })!.getImageData(x0, y0, width, height);
@@ -114,7 +120,7 @@ function crop(source: HTMLCanvasElement, col: number, row: number, columns: numb
         throw new Error(`Empty refined pixel cell ${col},${row}`);
     const c = raster(right - left + 1, bottom - top + 1);
     c.canvas.getContext("2d")!.putImageData(data, -left, -top);
-    return pixelsOf(c.canvas);
+    return pixelsOf(c.canvas, nativeColors);
 }
 /** Rasterize imported artwork onto the game's native grid; transparent space stays empty. */
 function native(source: PixelRaster, width: number, height: number, keepLargest = false): PixelRaster {
@@ -149,8 +155,9 @@ function native(source: PixelRaster, width: number, height: number, keepLargest 
         if (component.length < (keepLargest ? largest : Math.max(2, largest * 0.015)))
             for (const at of component)
                 data[at * 4 + 3] = 0;
+    applySpritePalette(image);
     ctx.putImageData(image, 0, 0);
-    return pixelsOf(result.canvas);
+    return { ...result, rgba: data };
 }
 async function load(key: string, source: {
     file: string;
@@ -236,7 +243,7 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
             // These sheets are already authored on the native grid. Trim cell
             // padding only; the bow landmarks use these exact pixels.
             const cells = wardrobeFamilies(cls).map((name, i) =>
-                [`${cls}/${name}`, mountWeaponDetails(name, crop(source, i % 6, Math.floor(i / 6), 6, 10))] as const);
+                [`${cls}/${name}`, mountWeaponDetails(name, crop(source, i % 6, Math.floor(i / 6), 6, 10, 0, true))] as const);
             for (const [key, cell] of cells) refinedItems.set(key, cell);
         }),
     ]);

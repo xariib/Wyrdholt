@@ -32,6 +32,14 @@ export const ENEMY_PIXEL_SCALE = 2;
 export const ENEMY_ATLAS = { columns: 4, cellWidth: 144, cellHeight: 128, width: 576, height: 512 } as const;
 const poses: Pose[] = ["idle", "attack", "hit", "death"];
 const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [150, 60, 110, 150], hit: [80, 120], death: [100, 140, 170, 1] };
+// Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
+const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
+  slime: [230, 105, 165, 100], boar: [210, 105, 85, 180],
+  boar_elite: [235, 125, 100, 195], root_boss: [265, 150, 210, 155], sprout: [155, 75, 120, 110],
+  wisp: [125, 145, 130, 155], brute: [230, 110, 150, 160],
+  warden: [250, 140, 190, 160], matron: [200, 80, 115, 145], imp: [145, 65, 80, 110],
+  hound: [165, 70, 60, 115], golem: [270, 165, 195, 175], warlord: [240, 110, 135, 160], drake: [195, 125, 160, 115],
+};
 export const refinedEnemyActors: Record<string, ProductionActor> = {};
 export const refinedEnemyAssets: ArtAsset[] = [];
 
@@ -44,7 +52,7 @@ for (const design of ENEMY_DESIGNS) {
     const old = original?.animations[pose === "flash" ? "hit" : pose];
     const size = old?.frame ?? [64, 64], anchor = old?.anchor ?? [32, 60];
     const timing = pose === "flash" ? undefined : pacedClip({
-      ...old, frame: [...size], anchor: [...anchor], ms: [...(old?.ms ?? defaults[pose])],
+      ...old, frame: [...size], anchor: [...anchor], ms: [...(old?.ms ?? (pose === "idle" ? restCadence[design.name] : undefined) ?? defaults[pose])],
       loop: pose === "idle", frames: [], sprite_strip: file,
       ...(pose === "attack" && !old ? { impact_frame: 1, min_ms: [60, 60, 60, 60], hold_frame: 2, crit_hold_ms: 140 } : {}),
     }, pose);

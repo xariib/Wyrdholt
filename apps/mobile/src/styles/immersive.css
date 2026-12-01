@@ -38,8 +38,10 @@
   font-size:14px;
   gap:5px}
 .immersive .coin{
-  width:12px;
-  height:12px}
+  position:relative; width:12px; height:12px; border-radius:0;
+  clip-path:polygon(25% 0,75% 0,75% 9%,92% 9%,92% 25%,100% 25%,100% 75%,83% 75%,83% 92%,67% 92%,67% 100%,25% 100%,25% 92%,8% 92%,8% 75%,0 75%,0 25%,8% 25%,8% 9%,25% 9%);
+  background:#dca85a; box-shadow:inset 2px 2px #f3d996,inset -2px -2px #956944}
+.immersive .coin::after{content:"";position:absolute;inset:3px 4px;transform:skew(-14deg);border:1px solid #916638}
 .immersive .portrait{
   width:40px;
   height:48px;
@@ -491,9 +493,9 @@
 .immersive .combat-frame{height:544px;min-height:544px}
 
 /* Logical body rows 12–59 never crop the visual frame, plume, staff or bow. */
-.production-portrait{display:block;position:relative;box-sizing:content-box;width:192px;height:192px;padding:8px;overflow:visible;flex:none}
+.production-portrait{display:block;position:relative;box-sizing:content-box;width:calc(var(--frame-width) * var(--portrait-unit, 3px));height:calc(var(--frame-height) * var(--portrait-unit, 3px));padding:8px;flex:none}
 .production-portrait img{display:block;max-width:none!important;max-height:none!important;object-fit:initial!important;image-rendering:pixelated}
-.portrait-window{display:block;overflow:hidden}
+.portrait-window{display:block;width:100%;height:100%;overflow:hidden}
 .loadout-hero{left:50%;width:208px;transform:translateX(-50%);top:48px}
 .class-card .class-head{flex-wrap:wrap}
 .class-card .production-class-art{width:100%;height:208px;background:none;border:0;overflow:visible}
@@ -505,8 +507,8 @@
 
 /* Forge uses the existing shallow sheet; grouped copies keep large bags compact. */
 .forge-controls { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.forge-controls label, .forge-dev label { display:flex; flex-direction:column; gap:6px; font-size:14px; }
-.forge-controls select, .forge-dev select { min-height:48px; width:100%; color:var(--text); background:#15222a; border:1px solid #597e82; padding:8px; border-radius:4px; font:inherit; }
+.forge-controls label, .forge-dev label, .bulk-forge-target { display:flex; flex-direction:column; gap:6px; font-size:14px; }
+.forge-controls select, .forge-dev select, .bulk-forge-target select { min-height:48px; width:100%; color:var(--text); background:#15222a; border:1px solid #597e82; padding:8px; border-radius:4px; font:inherit; }
 .forge-promise { display:flex; flex-direction:column; gap:8px; padding:14px 0; border-block:1px solid #3c6068; }
 .forge-item { padding:14px 0; border-bottom:1px solid #2a4750; display:flex; flex-direction:column; gap:12px; }
 .forge-item .btn { min-height:48px; min-width:48px; }
@@ -637,15 +639,16 @@
 .sheet > * { flex-shrink:0; }
 .screen p, .sheet p { margin-block:4px; }
 .menu-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
-.gear-shortcuts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
-.gear-shortcuts > button { grid-column:span 2; }
-.gear-shortcuts > button:nth-child(-n+2) { grid-column:span 3; }
+.gear-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .gear-shortcuts .btn { min-height:44px; padding:6px; font-size:13px; white-space:normal; }
 .menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:0; z-index:4; background:var(--bg); padding-block:6px; }
 .menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }
 .menu-sections [aria-pressed="true"] { color:var(--gold); border-color:var(--gold-deep); background:var(--panel-3); }
-.challenge-sections { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-@media (max-width: 480px) { .menu-sections.challenge-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.challenge-sections { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 480px) {
+  .menu-sections.challenge-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .immersive .boss-combat { scroll-margin-top:116px; }
+}
 .challenge-sections .btn { min-height:48px; padding-inline:2px; white-space:normal; }
 .talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .class-actions .btn { padding-inline:4px; font-size:12px; }
@@ -690,7 +693,23 @@
 .compact-loadout .slot-effect { margin-top:2px; font-size:10px; }
 .immersive .compact-loadout .badge-dot { position:absolute; left:6px; bottom:5px; top:auto; right:auto; width:36px; margin:0; line-height:1; font-size:8px; text-align:center; }
 .compact-loadout .slot-card > .item-icon { align-self:start; margin-top:5px; }
-.gear-appearance { display:grid; place-items:center; min-height:220px; }
+.compact-loadout .item-icon-empty { width:36px; height:36px; border:1px dashed #526363; background:#172a2c; }
+.item-icon-empty img { filter:grayscale(1); opacity:.65; }
+.region-thumbnail, .entry-art img.region-thumbnail { object-fit:cover; border:1px solid var(--line); }
+.zone-row > .region-thumbnail { width:clamp(36px,12vw,54px); flex:none; }
+.gear-appearance {
+  --portrait-unit:2px;
+  isolation:isolate; position:relative; display:flex; align-items:center; justify-content:space-between;
+  margin:0; padding:0 10px 0 16px; border-block:1px solid #62715e; background:#273733;
+}
+.gear-appearance::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg, #102026 0%, rgb(16 32 38 / 86%) 32%, rgb(16 32 38 / 16%) 75%);
+}
+.outfit-scenery { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; object-position:center 83%; }
+.gear-appearance figcaption { display:grid; min-width:0; gap:4px; color:#e7e5d7; font-size:12px; }
+.gear-appearance figcaption strong { color:#fff1cf; font:700 19px/1.15 var(--font-display); overflow-wrap:anywhere; }
+.inventory-bulk-actions { margin-top:8px; padding-top:12px; border-top:1px solid var(--line); }
 .compare-portrait { display:block; width:100%; height:clamp(76px, 14vh, 128px); object-fit:contain; }
 .outfit-preview figure { margin:0; min-width:0; text-align:center; }
 .outfit-preview figcaption { color:var(--text-dim); font-size:12px; }

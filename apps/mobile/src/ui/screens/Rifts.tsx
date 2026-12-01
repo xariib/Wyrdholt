@@ -1,3 +1,4 @@
+import { EncounterHeading } from "../components/MenuArt";
 import { RewardTarget } from "../components/RewardTarget";
 import { useState } from "react";
 import { activeBossAttempt, bossProgress, findInstance, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
@@ -41,7 +42,7 @@ export function Rifts({ profile }: { profile: Profile }) {
   }
   return <>
     <section className="panel stack" aria-label="Rift Hunt">
-      <div className="row spread"><h2>{hunt.boss.name}</h2><span className="tag">{claimed ? "Claimed" : "Open Rift"}</span></div>
+      <EncounterHeading boss={hunt.boss} detail={claimed ? "Claimed" : "Open Rift"} />
       <p className="small">{window.half === 0 ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to your character level.</p>
       <p className="small muted">One win earns {hunt.rift!.shards} Rift Shards and exclusive gear for the class that enters. Defeats can be retried.</p>
         <RewardTarget profile={profile} source={hunt.boss.id} />

@@ -1,19 +1,20 @@
-import { useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ItemDef } from "@emberbound/shared-types";
 import { session } from "../../game/session";
+import { registerBackAction } from "../../platform/backNavigation";
 import { gearDifferences, statRows } from "../gearModel";
 import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 
 function itemColor(item: ItemDef): CSSProperties {
-  return { "--item-rarity": rarityColor(session.content, item.rarity) } as CSSProperties;
+  return { "--item-rarity": rarityColor(session.content, item.rarity), "--item-ink": `var(--w-${item.rarity}, #f4bada)` } as CSSProperties;
 }
 
-function ItemHeading({ item, showEffect = false }: { item: ItemDef; showEffect?: boolean }) {
+function ItemHeading({ item, showEffect = false, featured = false }: { item: ItemDef; showEffect?: boolean; featured?: boolean }) {
   const content = session.content;
   return <span className="inspect-heading">
-    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
+    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={featured ? 64 : 40} />
     <span>
       <strong className="inspect-name">{item.name}</strong>
       <span className="inspect-type">{content.rarity(item.rarity).name} · {SLOT_LABELS[item.slot]}{item.classId && ` · ${content.classDef(item.classId).name}`}</span>
@@ -40,7 +41,7 @@ function ItemProperties({ item }: { item: ItemDef }) {
 
 export function ItemCard({ item }: { item: ItemDef }) {
   return <div className="inspect-card" style={itemColor(item)}>
-    <ItemHeading item={item} />
+    <ItemHeading item={item} featured />
     <ItemProperties item={item} />
   </div>;
 }
@@ -139,7 +140,16 @@ export function ItemPreviewButton({ item, children, onClick, ...props }: ButtonH
 export function InspectableItem({ item, children }: { item: ItemDef; children?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
-  return <div className={expanded ? "inspect-entry inspect-card" : "inspect-entry"} style={itemColor(item)}>
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!expanded) return;
+    return registerBackAction(() => {
+      if (!card.current?.getClientRects().length) return false;
+      setExpanded(false);
+      return true;
+    }, card.current?.closest('[role="dialog"]') ? 10 : 0);
+  }, [expanded]);
+  return <div ref={card} className={expanded ? "inspect-entry inspect-card" : "inspect-entry"} style={itemColor(item)}>
     <ItemPreviewButton className="inspect-trigger" item={expanded ? null : item}
       aria-label={`Inspect ${item.name}`} aria-expanded={expanded} aria-controls={id}
       onClick={() => setExpanded(!expanded)}>

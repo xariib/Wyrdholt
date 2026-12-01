@@ -161,7 +161,13 @@ export function drawAttackImpact(
     line(g, x - direction * 6, y + 1, x + direction * (7 + p * 13), y - 4, core);
     if (technique) ring(g, x, y, 4 + p * 12, color, 0.7, 0.7);
   } else if (style === "fang") {
-    for (let i = -1; i <= 1; i++) line(g, x - 7 + i * 5, y - 9, x + 2 + i * 5, y + 6 + p * 4, core, 1);
+    // Two jaws close at contact. Their marks draw away in the attack direction.
+    const gap = Math.max(0, 3 - p * 14);
+    for (const tooth of [-4, 3]) {
+      const tip = x + tooth + direction * p * 5;
+      line(g, tip - direction * 3, y - 7 - gap, tip, y - 1 - gap, core);
+      line(g, tip - direction * 4, y + 7 + gap, tip - direction, y + 2 + gap, color);
+    }
   } else if (style === "venom") {
     ring(g, x, y + 4, 4 + p * 13, color, 0.8, 0.45);
     for (let i = 0; i < 5; i++) {
@@ -184,10 +190,14 @@ export function drawAttackImpact(
     line(g, x - r, y, x + r, y, core);
     line(g, x, y - r, x, y + r, core);
   }
-  const count = critical ? 10 : 5;
+  const physical = style === "fist" || style === "slash" || style === "earth" || style === "arrow" || style === "fang";
+  const count = critical ? 8 : 4;
   for (let i = 0; i < count; i++) {
-    const angle = i * Math.PI * 2 / count + 0.35;
-    const distance = (4 + p * (12 + i % 3 * 3)) * strength;
-    pixel(g, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance + p * p * 5, i % 3 === 0 ? 2 : 1, critical ? core : color);
+    const angle = physical ? -1.32 + (i + .4) * 2.25 / count : i * Math.PI * 2 / count + .35;
+    const distance = (2 + (1 - (1 - p) ** 2) * (9 + i % 3 * 4)) * strength;
+    const sx = x + direction * Math.cos(angle) * distance;
+    const sy = y + Math.sin(angle) * distance + p * p * (physical ? 10 : 2);
+    const size = i % 3 === 0 && p < .55 ? 2 : 1;
+    pixel(g, sx, sy, size, i % 3 === 0 || critical ? core : color);
   }
 }

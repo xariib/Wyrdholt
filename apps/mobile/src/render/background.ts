@@ -101,14 +101,15 @@ export function groundY(height: number): number {
 }
 
 export function drawBackground(themeId: string, width: number, height: number): Texture {
-  const theme = THEMES[themeId] ?? THEMES.greenfields!;
+  const fallbackTheme = themeId === "wisp_fen" ? "darkwood" : themeId === "cinder_spire" ? "ashen" : themeId;
+  const theme = THEMES[fallbackTheme] ?? THEMES.greenfields!;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2D canvas unavailable");
   const rand = lcg(width * 7919 + height);
-  const ground = groundY(height);
+  const ground = themeId === "darkwood" ? height - 50 : groundY(height);
 
   // Sky bands with a 1px dither between bands.
   const band = Math.ceil(ground / theme.sky.length);

@@ -1,3 +1,4 @@
+import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { ASHEN_CROWN, ashenCrownAt, chosenTalentPath, plannedTalentIds, talentPoints, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
@@ -77,7 +78,8 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
     >
       <div className="class-head">
         <div className="class-art compact-class-art">
-          <SpriteImage name={cls.sprite} profile={profile} />
+          <MenuBackdrop scene={classScene(classId)} />
+          <SpriteImage name={cls.sprite} profile={profile} portrait />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="row spread">

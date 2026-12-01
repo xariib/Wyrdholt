@@ -12,7 +12,7 @@ export function RewardTarget({ profile, source }: { profile: Profile; source: st
   const { chanceBp, remaining } = targetOdds(item.signature, history?.misses ?? 0, history?.copies ?? 0);
   const zone = content.zones.has(source), progress = bossProgress(profile, source);
   const repeatTier = content.hunts.has(source) ? (progress?.huntCompletedWeek === undefined ? 0 : 1) : progress?.highestClearedTier ?? 0;
-  return <section className="stack" aria-label="Target reward">
+  return <section className="stack reward-target" aria-label="Target reward">
     {choices.length > 1 ? <label>Target reward<select value={item.id} onChange={async e => {
       const result = await session.selectTarget(source, e.target.value); setMessage(result.ok ? "" : result.error);
     }}>{choices.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label> : <strong>{item.name}</strong>}

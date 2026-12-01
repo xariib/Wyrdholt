@@ -1,3 +1,4 @@
+import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
 import { useUi } from "../hooks";
@@ -38,7 +39,8 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
 
   return (
     <div className="create" aria-busy={pending}>
-      <div className="logo">
+      <div className="logo camp-heading">
+        <MenuBackdrop scene="greenfields" />
         <h1 className="brand-title"><img className="brand-wordmark" src="./brand/A3_2x.png" width="206" height="84" alt="Wyrdholt: Idle" /></h1>
         {notice && (
           <div className="panel small" style={{ marginTop: 12, textAlign: "left", borderColor: "rgba(234,122,59,0.5)" }}>
@@ -71,7 +73,8 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
             return (
               <button key={c.id} className={`class-option ${role}`} aria-pressed={c.id === active} disabled={pending || !c.implemented} onClick={() => choose(c.id)}>
                 <span className="class-art">
-                  <SpriteImage name={c.sprite} />
+                  <MenuBackdrop scene={classScene(c.id)} />
+                  <SpriteImage name={c.sprite} portrait />
                 </span>
                 <b style={{ fontFamily: "var(--font-display)" }}>{c.name}</b>
                 <span className="small muted">{c.implemented ? c.identity.join(" · ") : "Later build"}</span>

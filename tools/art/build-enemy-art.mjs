@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
 
 const out = resolve('tools/smoke/out/enemy-art'); mkdirSync(out, { recursive: true });
 const web = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
@@ -14,8 +15,11 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   const page = await browser.newPage({ viewport: { width: 1100, height: 1200 } });
   await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);
-  const result = await page.evaluate(async () => {
+  const motionModule = '/@fs/' + fileURLToPath(new URL('./enemy-motion.mjs', import.meta.url)).replaceAll('\\', '/');
+  const result = await page.evaluate(async (motionModule) => {
+    const { enemyMotion, drawEnemyPose } = await import(motionModule);
     const { ENEMY_SOURCES, ENEMY_DESIGNS, ENEMY_ATLAS, refinedEnemyAssets } = await import('/src/art/refinedEnemies.ts');
+    const { applySpritePalette } = await import('/src/art/spritePalette.ts');
     const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const context = c => { const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; return x; };
     const extracted = {}, bounds = {}, files = [];
@@ -67,23 +71,22 @@ try {
       const minW = Math.min(...assets.map(a => a.width)), minGround = Math.min(...assets.map(a => a.anchor.y));
       // Both illustrated poses use ONE scale. Their anatomy never grows during attacks.
       const scale = Math.min(design.height / Math.max(idle.height, strike.height), (minW - 16) / Math.max(idle.width, strike.width), (minGround - 12) / Math.max(idle.height, strike.height));
-      const normalize = source => { const c = canvas(Math.round(source.width * scale), Math.round(source.height * scale)); context(c).drawImage(source, 0, 0, c.width, c.height); return c; };
+      const normalize = source => {
+        const c = canvas(Math.round(source.width * scale), Math.round(source.height * scale));
+        const ctx = context(c);
+        ctx.drawImage(source, 0, 0, c.width, c.height);
+        const ink = ctx.getImageData(0, 0, c.width, c.height);
+        applySpritePalette(ink);
+        ctx.putImageData(ink, 0, 0);
+        return c;
+      };
       const bodies = [normalize(idle), normalize(strike)], atlas = canvas(ENEMY_ATLAS.width, ENEMY_ATLAS.height), ctx = context(atlas);
       for (const a of assets) {
         const pose = a.id.split('/')[2] ?? 'idle';
         for (const [i, f] of a.frames.entries()) {
           const body = bodies[pose === 'attack' && (i === 1 || i === 2) ? 1 : 0];
           ctx.save(); ctx.beginPath(); ctx.rect(f.x, f.y, a.width, a.height); ctx.clip();
-          let x = f.x + a.anchor.x - Math.round(body.width / 2), y = f.y + a.anchor.y - body.height;
-          if (pose === 'idle') x += [0, 1, 0, -1][i];
-          if (pose === 'attack') x += [2, -2, -1, 0][i];
-          if (pose === 'hit') x += i ? 1 : 3;
-          if (pose === 'death' && i >= 2) {
-            // Rotate the whole illustration into a fallen pose and fit its bounds.
-            const ratio = Math.min(1, (a.width - 16) / body.height, (a.anchor.y - 8) / body.width);
-            ctx.translate(f.x + a.anchor.x, f.y + a.anchor.y - body.width * ratio / 2);
-            ctx.rotate(-Math.PI / 2); ctx.scale(ratio, ratio); ctx.drawImage(body, -body.width / 2, -body.height / 2);
-          } else ctx.drawImage(body, x, y);
+          drawEnemyPose(ctx, body, f.x + a.anchor.x, f.y + a.anchor.y, enemyMotion[design.name], pose, i);
           ctx.restore();
           if (pose === 'flash') {
             const white = canvas(a.width, a.height), wc = context(white);
@@ -103,7 +106,7 @@ try {
       files.push({ file: assets[0].file, png: atlas.toDataURL('image/png').split(',')[1] });
     }
     return { files, bounds };
-  });
+  }, motionModule);
   assert.equal(result.files.length, 16);
   for (const file of result.files) writeFileSync(resolve('apps/mobile/public', file.file), Buffer.from(file.png, 'base64'));
   writeFileSync(resolve(out, 'source-bounds.json'), JSON.stringify(result.bounds, null, 2));

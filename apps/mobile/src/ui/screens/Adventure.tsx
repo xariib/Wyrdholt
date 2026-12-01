@@ -2,9 +2,11 @@ import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState, type ReactNode } from "react";
 import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
+import { zoneScenery } from "../../art/scenery";
 import { safeFarmZone, zoneViews, type ZoneView } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { Sheet } from "../components/Common";
+import { FarmIcon, NavIcon, PushIcon, RegionThumbnail } from "../components/icons";
 import { number } from "../format";
 
 export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onChallenges, onRifts }: {
@@ -39,6 +41,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const rift = riftUnlocked(profile) && [...content.hunts.values()].find(h => h.rift?.half === riftWindowAt(now).half);
   const adv = profile.adventure;
   const zone = content.zone(adv.zoneId);
+  const scenery = zoneScenery(zone);
   const zp = adv.zones[zone.id];
   const run = adv.run;
   const cleared = zp?.cleared === true;
@@ -82,8 +85,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
             <span className="zone-stage">Stage {stageIndex + 1} / {zone.stages.length}{stageRole && <b> · {stageRole}</b>}</span>
           </div>
         </div>
-        <div className="combat-frame" data-background={zone.background}>
-          <CombatView active={active} heroSprite={heroSprite} background={zone.background} />
+        <div className="combat-frame" data-background={scenery}>
+          <CombatView active={active} heroSprite={heroSprite} background={scenery} />
           {adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}
@@ -128,7 +131,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           onClick={() => session.dispatch({ type: "startFarm", zoneId: farmZone.id })}
         >
           <span>
-            <span className="title">Farm</span>
+            <span className="title"><FarmIcon /> Farm</span>
             <span className="sub">{adv.activity === "push" ? `Stop Push · ${farmName}` : farmName}</span>
           </span>
         </button>
@@ -140,12 +143,12 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           }}
         >
           <span>
-            <span className="title">Push</span>
+            <span className="title"><PushIcon /> Push</span>
             <span className="sub">{pushZone ? `${retryZoneId ? "Retry · " : ""}${pushZone.name}` : "Zone cleared"}</span>
           </span>
         </button>
         <button className="activity-btn" aria-haspopup="dialog" onClick={() => setZonesOpen(true)}>
-          <span className="title">Change Zone</span>
+          <span className="title"><NavIcon name="adventure" /> Change Zone</span>
         </button>
       </section>
 
@@ -190,6 +193,7 @@ function ZoneRow({ view, activity, onStart }: { view: ZoneView; activity: Profil
   const running = view.isCurrent && activity === action;
   return (
     <div className={`list-item zone-row ${status}`} data-zone={zone.id}>
+      <RegionThumbnail zone={zone} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <div className="item-name">
           {zone.name}

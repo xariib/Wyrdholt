@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { registerBackAction } from "../../platform/backNavigation";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { dispatchBack, registerBackAction } from "../../platform/backNavigation";
 import { session, type Toast } from "../../game/session";
 import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core";
 import { SpriteImage } from "./icons";
@@ -76,7 +76,7 @@ function useDialog(onClose?: () => void, priority = 10) {
       if (openDialogs.at(-1) !== dialog) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        close.current?.();
+        dispatchBack();
         return;
       }
       if (event.key !== "Tab") return;
@@ -106,10 +106,18 @@ function useDialog(onClose?: () => void, priority = 10) {
   return ref;
 }
 
-export function Sheet({ children, onClose, label = "Dialog", scrollKey }: { children: ReactNode; onClose: () => void; label?: string; scrollKey?: string | null }) {
-  const ref = useDialog(onClose);
+export interface SheetPosition { key?: string | null; top: number }
+
+export function Sheet({ children, onClose, onBack = onClose, label = "Dialog", scrollKey, position }: {
+  children: ReactNode; onClose: () => void; onBack?: () => void; label?: string;
+  scrollKey?: string | null; position?: RefObject<SheetPosition | null>;
+}) {
+  const ref = useDialog(onBack);
   const start = useRef<number | null>(null);
-  useEffect(() => { if (ref.current) ref.current.scrollTop = 0; }, [scrollKey]);
+  useLayoutEffect(() => {
+    const saved = position?.current;
+    if (ref.current) ref.current.scrollTop = saved && saved.key === scrollKey ? saved.top : 0;
+  }, [scrollKey, position]);
 
   return (
     <div className="scrim" onClick={onClose}>
@@ -120,6 +128,7 @@ export function Sheet({ children, onClose, label = "Dialog", scrollKey }: { chil
         tabIndex={-1}
         aria-modal="true"
         aria-label={label}
+        onScroll={position && (e => { position.current = { key: scrollKey, top: e.currentTarget.scrollTop }; })}
         onClick={e => e.stopPropagation()}
       >
         {/* Only this handle owns a drag. Content retains native vertical scrolling. */}

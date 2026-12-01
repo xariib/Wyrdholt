@@ -328,9 +328,9 @@ try {
         }; check();
       });
     });
-    await app.getByRole('button', { name: 'Appearance', exact: true }).click();
+    await app.locator('.inventory-entry').click();
     await app.waitForFunction(id => document.querySelector('.gear-appearance [data-appearance]')?.dataset.appearance.includes(id), baseId);
-    await app.getByRole('button', { name: 'Close appearance', exact: true }).click();
+    await app.getByRole('button', { name: 'Close inventory', exact: true }).click();
     await app.getByRole('navigation').getByRole('button', { name: 'Adventure', exact: true }).click();
     await app.waitForFunction(id => window.__emberRenderer.heroAppearance.slots.head?.id.endsWith(id), baseId);
     await app.waitForFunction(() => window.__emberRenderer.actors.get('hero')?.tex.normal.source.resolution === 2);

@@ -1,7 +1,9 @@
 import { RewardTarget } from "../components/RewardTarget";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { EncounterHeading } from "../components/MenuArt";
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ASHEN_CROWN, ASHEN_KING_ID, activeBossAttempt, ashenCrownAt, bossLevelDamageBonusBp, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
+import { zoneScenery } from "../../art/scenery";
 import { registerBackAction } from "../../platform/backNavigation";
 import { Bar } from "../components/Common";
 import { CombatView } from "../components/CombatView";
@@ -12,6 +14,13 @@ import { Rifts } from "./Rifts";
 
 const SECTIONS = [["boss", "Solo boss"], ["hunts", "Hunts"], ["rifts", "Rifts"], ["trials", "Trials"], ["seasons", "Seasons"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
+export function sectionForBoss(id: string): ChallengeSection {
+  const { content } = session;
+  if (id === ASHEN_KING_ID) return "boss";
+  const hunt = content.hunts.get(id);
+  if (hunt) return hunt.rift ? "rifts" : "hunts";
+  return [...content.promotions.values()].some(path => path.boss.id === id) ? "trials" : "seasons";
+}
 
 export function ChallengesScreen({ profile, active, onReviewGear, sections, setSections }: {
   profile: Profile;
@@ -25,23 +34,35 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
   const [error, setError] = useState("");
   const boss = session.content.soloBosses.get(ASHEN_KING_ID)!;
   const zone = session.content.zone(boss.unlockZoneId);
+  const scenery = zoneScenery(zone);
   const unlocked = profile.adventure.zones[zone.id]?.cleared === true;
   const progress = profile.ashenKing;
   const currentAttempt = activeBossAttempt(profile);
   const currentBossId = currentAttempt?.record.encounter.bossId;
   const section = sections.at(-1)!;
+  const categoryBar = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<ChallengeSection, number>());
+  const previousSection = useRef(section);
+  const rememberPosition = () => {
+    const screen = categoryBar.current?.closest("main");
+    if (screen) positions.current.set(section, screen.scrollTop);
+  };
   function selectSection(next: ChallengeSection) {
+    rememberPosition();
     setSections(previous => previous.at(-1) === next ? previous : [...previous.slice(-15), next]);
   }
+  useLayoutEffect(() => {
+    if (previousSection.current !== section) categoryBar.current?.closest("main")?.scrollTo(0, positions.current.get(section) ?? 0);
+    previousSection.current = section;
+  }, [section]);
   useEffect(() => registerBackAction(() => {
     if (sections.length <= 1) return false;
+    rememberPosition();
     setSections(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
     return true;
-  }, 1), [sections.length]);
+  }, 1), [sections.length, section]);
   useEffect(() => {
-    if (currentBossId) selectSection(currentBossId === ASHEN_KING_ID ? "boss"
-      : session.content.hunts.get(currentBossId)?.rift ? "rifts" : session.content.hunts.has(currentBossId) ? "hunts"
-      : [...session.content.promotions.values()].some(path => path.boss.id === currentBossId) ? "trials" : "seasons");
+    if (currentBossId) selectSection(sectionForBoss(currentBossId));
   }, [currentBossId]);
   const attempt = progress?.active;
   const result = progress?.lastResult;
@@ -75,17 +96,14 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
 
   return (
     <>
-      <div className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
+      <div ref={categoryBar} className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
         {SECTIONS.map(([id, label]) =>
           <button key={id} className="btn" aria-pressed={section === id} onClick={() => { selectSection(id); }}>{label}</button>)}
       </div>
       {currentAttempt && currentAttempt !== attempt && <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
       {section === "boss" && <>
       <section className="panel stack" aria-label="Ashen King ladder">
-        <div className="row spread">
-          <h2>{boss.name}</h2>
-          <span className={`tag ${complete ? "gold" : ""}`}>{complete ? "Complete" : unlocked ? "Solo Boss" : "Locked"}</span>
-        </div>
+        <EncounterHeading boss={boss} detail={complete ? "Complete" : unlocked ? "Solo Boss" : "Locked"} />
         <RewardTarget profile={profile} source={boss.id} />
         {unlocked ? (
           <>
@@ -102,8 +120,8 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
 
       {attempt && (
         <section className="adventure-world" aria-label={`Ashen King tier ${nextTier} combat`}>
-          <div ref={combatRef} className="combat-frame boss-combat" data-background={zone.background}>
-            <CombatView active={active} heroSprite={session.content.classDef(attempt.record.build.classId).sprite} background={zone.background} />
+          <div ref={combatRef} className="combat-frame boss-combat" data-background={scenery}>
+            <CombatView active={active} heroSprite={session.content.classDef(attempt.record.build.classId).sprite} background={scenery} />
             <div className="combat-banner boss">ASHEN KING · TIER {nextTier}</div>
           </div>
           <div className="combat-names"><span className="hero-name">{profile.character.name}</span><span>{boss.name}</span></div>
@@ -169,10 +187,11 @@ function LongTermCombat({ profile, active, attempt }: { profile: Profile; active
     if (active) combatRef.current?.scrollIntoView({ block: "start" });
   }, [active, bossId, tier]);
   if (!boss) return null;
+  const scenery = zoneScenery(content.zone(boss.unlockZoneId));
   return (
     <section className="adventure-world" aria-label={`${boss.name} combat`}>
-      <div ref={combatRef} className="combat-frame boss-combat" data-background={content.zone(boss.unlockZoneId).background}>
-        <CombatView active={active} heroSprite={content.classDef(attempt.record.build.classId).sprite} background={content.zone(boss.unlockZoneId).background} />
+      <div ref={combatRef} className="combat-frame boss-combat" data-background={scenery}>
+        <CombatView active={active} heroSprite={content.classDef(attempt.record.build.classId).sprite} background={scenery} />
         <div className="combat-banner boss">{boss.name}{content.hunts.has(bossId) ? "" : ` · Tier ${tier}`}</div>
       </div>
       <div className="combat-names"><span className="hero-name">{profile.character.name}</span><span>{boss.name}</span></div>

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { productionAssets, environments } from "../apps/mobile/src/art/manifest";
+import { zoneScenery } from "../apps/mobile/src/art/scenery";
 import { validateArt, ART_BUDGET } from "../apps/mobile/src/art/types";
 import { PAINTED_SHEETS } from "../apps/mobile/src/art/paintedSources";
 import { CONTENT } from "@emberbound/game-content";
@@ -11,6 +12,13 @@ import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
 
 const errors = validateArt(productionAssets);
 const classItems = CONTENT.items.filter(item => item.classId && isHeroClass(item.classId));
+for (const room of ["archive", "armory"]) {
+  try {
+    const png = readFileSync(resolve("apps/mobile/public/art/interiors", room + ".png"));
+    if (png.toString("ascii", 12, 16) !== "IHDR" || png.readUInt32BE(16) !== 480 || png.readUInt32BE(20) !== 200 || png[25] !== 3)
+      errors.push(room + ": expected a 480 × 200 indexed interior");
+  } catch (error) { errors.push(room + ": " + String(error)); }
+}
 for (const source of [REFINED_LINEUP, ...REFINED_CLASSES.map(refinedGearSource), ...REFINED_CLASSES.map(wardrobeSource), ...Object.values(ENEMY_SOURCES)]) {
   try {
     const png = readFileSync(resolve("apps/mobile/public", source.file));
@@ -42,6 +50,8 @@ for (const a of productionAssets) {
     if (!a.id.startsWith("backgrounds/") && ![4, 6].includes(png[25]!)) throw new Error("sprite PNG needs alpha-capable color type 4 or 6");
   } catch (error) { errors.push(`${a.id}: ${String(error)}`); }
 }
+const regions = CONTENT.zones.filter(zone => zone.implemented && !zone.hidden);
+if (new Set(regions.map(zoneScenery)).size !== regions.length) errors.push("Playable regions resolve to the same scenery");
 for (const [zone, layers] of Object.entries(environments)) {
   if (layers.length > ART_BUDGET.maxLayers) errors.push(`${zone}: too many environment layers`);
   for (const layer of layers) {

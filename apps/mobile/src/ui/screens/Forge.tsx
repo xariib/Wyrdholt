@@ -1,3 +1,4 @@
+import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { useRef, useState } from "react";
 import { SLOT_ORDER, type ForgeInput, type ForgeMode, type ForgeReceipt, type SlotId } from "@emberbound/shared-types";
 import { cloneProfile, fuse, previewForgeBatch, type ForgeBatch, eligibleForgeIds, forgeCeiling, findInstance, isItemLocked, type Profile } from "@emberbound/game-core";
@@ -40,7 +41,14 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const unlocked = !!recipe && cap >= index + 1;
   const pagination = inventoryPage([...groups], page, 6);
   const reset = () => { setIds([]); setConfirmation(null); setReceipt(null); setError(""); setPage(0); };
-  const close = () => { if (working.current) return; if (batch) setBatch(null); else if (confirmation) setConfirmation(null); else onClose(); };
+  const close = () => { if (!working.current) onClose(); };
+  const back = () => {
+    if (working.current) return;
+    if (batch) setBatch(null);
+    else if (confirmation) setConfirmation(null);
+    else if (receipt) reset();
+    else close();
+  };
   const forge = async () => {
     if (!confirmation || working.current) return;
     working.current = true; setSubmitting(true); setError("");
@@ -49,8 +57,10 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   };
   const preview = confirmation && fuse(cloneProfile(profile), content, FORGE_V1, confirmation, DEV_TOOLS);
   const rarityName = (id: string) => content.rarity(id).name;
-  return <Sheet label="Forge" onClose={close} scrollKey={receipt ? "result" : confirmation ? "confirm" : `${slot}-${rarity}`}>
-    <div className="row spread"><h2>Forge</h2><button className="btn ghost sheet-close" aria-label="Close Forge" onClick={close}>×</button></div>
+  return <Sheet label="Forge" onClose={close} onBack={back} scrollKey={batch ? "bulk" : receipt ? "result" : confirmation ? "confirm" : `${slot}-${rarity}`}>
+    <div className="row spread forge-heading"><MenuBackdrop scene="armory" />
+      {(batch || receipt || confirmation) && <SheetBack label="Back to Forge materials" onBack={back} />}
+      <h2>Forge</h2><button className="btn ghost sheet-close" aria-label="Close Forge" onClick={close}>×</button></div>
     {batch ? <div className="stack"><h3>Review bulk Forge</h3>
       <p>{batch.steps.length} fusions · {batch.gold.toLocaleString()} Gold</p>
       {Object.entries(batch.steps.reduce<Record<string, number>>((totals, r) => { const name = r.count + " " + rarityName(r.rarity) + " " + SLOT_LABELS[r.slot] + " → " + rarityName(r.outputRarity) + " " + SLOT_LABELS[r.slot]; totals[name] = (totals[name] ?? 0) + 1; return totals; }, {})).map(([label, count]) => <div key={label}>{count} × {label}</div>)}
@@ -85,9 +95,6 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
         setBatchResult(r.ok ? "Scrap exchanged." : r.error);
       }}>Exchange {profile.forgeScrap} Forge Scrap for {profile.forgeScrap} Gold</button>}
       {batchResult && <p role="status">{batchResult}</p>}
-      {recipe && <button className="btn" onClick={() => {setError(""); setBatch(previewForgeBatch(profile, content, FORGE_V1, {mode:"step",tier:rarity}, DEV_TOOLS));}}>Forge All {rarityName(rarity)} → {rarityName(guaranteed!)}</button>}
-      <label>Target rarity<select value={target} onChange={e => setTarget(e.target.value)}>{FORGE_V1.rarities.slice(1).map(r => <option key={r} value={r}>{rarityName(r)}</option>)}</select></label>
-      <button className="btn" onClick={() => {setError(""); setBatch(previewForgeBatch(profile, content, FORGE_V1, {mode:"target",tier:target}, DEV_TOOLS));}}>Forge Up To {rarityName(target)}</button>
       {!recipe ? <p>Mythic is the highest Forge rarity.</p> : <>
       {discovery && <p className="small muted">Legendary Precision, Tempo and Bulwark pieces for this slot enter the Forge at character level {discovery.minFindLevel}.</p>}
       <div className="forge-promise"><strong>Guaranteed: {rarityName(guaranteed!)} {SLOT_LABELS[slot]}</strong>{critical && <span>Critical bonus: {rarityName(critical)} ({recipe.criticalBp / 100}% chance)</span>}<span>{recipe.count} {rarityName(rarity)} items + {recipe.gold.toLocaleString()} Gold</span></div>
@@ -107,6 +114,11 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       {!eligible.length && <p>No eligible {rarityName(rarity)} {SLOT_LABELS[slot]} items.</p>}
       {profile.gold < recipe.gold && <p role="status">Not enough Gold.</p>}
       </>}
+      <section className="stack" aria-label="Bulk Forge">
+        {recipe && <button className="btn" onClick={() => {setError(""); setBatch(previewForgeBatch(profile, content, FORGE_V1, {mode:"step",tier:rarity}, DEV_TOOLS));}}>Forge All {rarityName(rarity)} → {rarityName(guaranteed!)}</button>}
+        <label className="bulk-forge-target">Target rarity<select value={target} onChange={e => setTarget(e.target.value)}>{FORGE_V1.rarities.slice(1).map(r => <option key={r} value={r}>{rarityName(r)}</option>)}</select></label>
+        <button className="btn" onClick={() => {setError(""); setBatch(previewForgeBatch(profile, content, FORGE_V1, {mode:"target",tier:target}, DEV_TOOLS));}}>Forge Up To {rarityName(target)}</button>
+      </section>
       {DEV_TOOLS && <details className="forge-dev"><summary>DEV · Forge testing</summary><div className="stack">
         <label>Outcome<select aria-label="Forge DEV outcome" value={mode} onChange={e => setMode(e.target.value as ForgeMode)}><option value="configured">Use Configured Chance</option><option value="normal">Force Normal</option><option value="critical">Force Critical</option></select></label>
         <button className="btn" onClick={() => session.dispatch({ type: "devForge", action: "unlock" })}>Unlock Forge for testing</button>

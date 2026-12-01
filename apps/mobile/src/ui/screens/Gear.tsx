@@ -1,14 +1,15 @@
 import { CopyControls } from "./GearCopies";
+import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
 import { ForgeSheet } from "./Forge";
 import { SalvageConfirmation, BulkSalvageConfirmation } from "./Salvage";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
 import { applyPendingBuild, canUseItem, cloneProfile, findInstance, isFightActive, isItemLocked, previewSalvage, previewBulkSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { MenuPages, Sheet } from "../components/Common";
+import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
-import { ItemIcon, SpriteImage } from "../components/icons";
+import { EmptySlotIcon, ItemIcon, SpriteImage } from "../components/icons";
 import { ItemCard, ItemChanges, ItemPreviewButton } from "../components/ItemInspection";
 import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
 import { SLOT_LABELS, number, pct, rarityColor, rate } from "../format";
@@ -31,12 +32,12 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
   const [initialInstance, setInitialInstance] = useState<number | undefined>(undefined);
   const slots = slotViews(profile, content);
+  const className = content.classDef(profile.character.activeClassId).name;
   const summary = summaryOpen ? buildSummary(profile, content) : null;
   const inventoryCount = number(classInventory(profile, content).length);
   const equippedCount = slots.filter(slot => slot.equipped).length;
@@ -49,7 +50,6 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
     if (!focus) return;
     setForgeOpen(false);
     setSummaryOpen(false);
-    setAppearanceOpen(false);
     if (focus === "new") {
       setOpenSlot(null);
       setInventory(current => ({ newOnly: true, key: (current?.key ?? 0) + 1 }));
@@ -67,14 +67,13 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
       <section className="hero-loadout stack">
         <div className="row spread">
           <h2 style={{ fontSize: 20 }}>Loadout</h2>
-          <span className="small muted">{content.classDef(profile.character.activeClassId).name}</span>
+          <span className="small muted">{className}</span>
         </div>
         {!inventory && !forgeOpen && !openSlot && retryAction}
         <div className="gear-shortcuts">
           <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {inventoryCount}</button>
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
           <button className="btn" onClick={() => setSummaryOpen(true)}>Build summary</button>
-          <button className="btn" onClick={() => setAppearanceOpen(true)}>Appearance</button>
         </div>
         <div className="loadout-overview">
           <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
@@ -82,8 +81,14 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         </div>
         {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery && <p className="small muted">Next Legendary styles · {SLOT_LABELS[nextDiscovery.slot]} at level {nextDiscovery.minFindLevel}</p>}
         <div className="loadout compact-loadout">
+          <MenuBackdrop scene="armory" />
+          <div className="equipped-figure" aria-hidden="true">
+            <SpriteImage name={content.classDef(profile.character.activeClassId).sprite} profile={profile} portrait />
+          </div>
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
+            const name = item?.name ?? "Empty";
+            const shortName = name.startsWith(className + "'s ") || name.startsWith(className + "’s ") ? name.slice(className.length + 3) : name;
             return (
               <ItemPreviewButton item={item}
                 key={v.slot}
@@ -97,10 +102,10 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                 }}
               >
                 {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={36} />
-                  : <span className="item-icon item-icon-empty" aria-hidden="true">+</span>}
+                  : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
                 <span style={{ minWidth: 0 }}>
                   <div className="slot-label">{SLOT_LABELS[v.slot]}</div>
-                  <div className="item-name">{item?.name ?? "Empty"}</div>
+                  <div className="item-name">{shortName}</div>
                   {item?.effect && <div className="slot-effect">{item.effect.name}</div>}
                   {v.queued && <div className="queued-slot" title={v.queued.item.name}>Change queued</div>}
                   {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
@@ -112,11 +117,6 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         </div>
       </section>
 
-      {appearanceOpen && <Sheet label="Appearance" onClose={() => setAppearanceOpen(false)}>
-        <div className="row spread"><h2>Appearance</h2><button className="btn ghost sheet-close" aria-label="Close appearance" onClick={() => setAppearanceOpen(false)}>×</button></div>
-        <div className="gear-appearance"><SpriteImage name={content.classDef(profile.character.activeClassId).sprite} profile={profile} portrait /></div>
-        <p className="small muted">Lv. {profile.character.level} · {content.classDef(profile.character.activeClassId).name} · Current equipment</p>
-      </Sheet>}
       {summary && <Sheet label="Build summary" onClose={() => setSummaryOpen(false)}>
         <div className="row spread"><h2>Build summary</h2><button className="btn ghost sheet-close" aria-label="Close build summary" onClick={() => setSummaryOpen(false)}>×</button></div>
       <section className="build-summary stack" aria-label="Build summary">
@@ -225,14 +225,16 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   const groups = groupsForSlot(profile, content, slot);
   const [filters, setFilters] = useState<GearFilters>({ search: "", rarityId: "", newOnly: false });
   const [page, setPage] = useState(0);
+  const listPosition = useRef<SheetPosition | null>(null);
   const visibleGroups = filterGearGroups(groups, filters);
   const pagination = inventoryPage(visibleGroups, page, 6);
   const hasFilters = filters.search.trim() !== "" || filters.rarityId !== "" || filters.newOnly;
   const equipped = groups.find((g) => g.equippedHere) ?? null;
-  const [selected, setSelected] = useState<string | null>(
-    initialBaseId ?? null,
+  const [inspection, setInspection] = useState<{ baseId: string; instanceId?: number; fromSlotList: boolean } | null>(
+    initialBaseId ? { baseId: initialBaseId, instanceId: initialInstanceId, fromSlotList: !selection } : null,
   );
-  const [selectedInstance, setSelectedInstance] = useState(initialInstanceId);
+  const selected = inspection?.baseId;
+  const selectedInstance = inspection?.instanceId;
   const [salvage, setSalvage] = useState<SalvageReceipt | null>(null);
   const [localBulkIds, setLocalBulkIds] = useState<Set<number>>(() => new Set());
   const bulkIds = selection?.ids ?? localBulkIds;
@@ -240,6 +242,12 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   const [bulkQuote, setBulkQuote] = useState<BulkSalvageReceipt | null>(null);
   const [bulkError, setBulkError] = useState("");
   const [salvageNotice, setSalvageNotice] = useState("");
+  function goBack() {
+    if (bulkQuote) setBulkQuote(null);
+    else if (salvage) setSalvage(null);
+    else if (inspection?.fromSlotList) setInspection(null);
+    else onClose();
+  }
   const group = groups.find((g) => g.baseId === selected) ?? null;
   // Forge comparison targets its exact output, even if another copy is worn or queued.
   const candidate = group && selectedInstance !== undefined
@@ -259,8 +267,10 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   }, [candidate, profile, selectedInstance]);
 
   return (
-    <Sheet onClose={onClose} label="Equipment" scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : `${selected}-${pagination.page}`}>
+    <Sheet onClose={onClose} onBack={goBack} label="Equipment" position={inspection || salvage || bulkQuote ? undefined : listPosition}
+      scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : `${selected}-${pagination.page}`}>
       <div className="row spread">
+        {(inspection || salvage || bulkQuote) && <SheetBack label={salvage || bulkQuote ? "Back to equipment" : selection ? "Back to inventory" : "Back to " + SLOT_LABELS[slot]} onBack={goBack} />}
         <h2 style={{ fontSize: 22 }}>{candidate && !candidate.equippedHere ? `Compare ${(SLOT_LABELS[slot] ?? slot).toLowerCase()}` : SLOT_LABELS[slot]}</h2>
         <button className="btn small ghost sheet-close" aria-label="Close equipment" onClick={onClose}>
           ×
@@ -269,10 +279,10 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       {salvageNotice && <p className="small" role="status">{salvageNotice}</p>}
       {bulkQuote ? <BulkSalvageConfirmation profile={profile} quote={bulkQuote} onCancel={() => setBulkQuote(null)} onSaved={receipt => {
         setSalvageNotice(`${receipt.copies.length.toLocaleString()} selected copies salvaged for ${receipt.gold.toLocaleString()} Gold and saved.`);
-        setBulkQuote(null); setBulkIds(new Set()); setSelected(null); setSelectedInstance(undefined);
+        setBulkQuote(null); setBulkIds(new Set()); setInspection(null);
       }} /> : salvage ? <SalvageConfirmation profile={profile} quote={salvage} onCancel={() => setSalvage(null)} onSaved={receipt => {
         setSalvageNotice(`Copy #${receipt.instanceId} salvaged for ${receipt.gold} Gold and saved.`);
-        setSalvage(null); setSelected(null); setSelectedInstance(undefined);
+        setSalvage(null); setInspection(null);
       }} /> : <>
       {candidate && !candidate.equippedHere ? (
         <Compare profile={profile} slot={slot} current={equipped?.item ?? null} candidate={candidate} onDone={onEquipped} />
@@ -301,7 +311,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         group={(group ?? equipped)!} selectedInstance={selectedInstance}
         bulkIds={bulkIds} onToggleSalvage={id => setBulkIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
         onSalvage={id => { const quote = previewSalvage(profile, content, id); if (quote.ok) { setSalvageNotice(""); setSalvage(quote.salvage); } }}
-        onSelect={id => { setSelected((group ?? equipped)!.baseId); setSelectedInstance(id); }} />}
+        onSelect={id => setInspection({ baseId: (group ?? equipped)!.baseId, instanceId: id, fromSlotList: inspection?.fromSlotList ?? true })} />}
       <div hidden={!!candidate && !candidate.equippedHere}>
         <div className="gear-filters">
           <label className="gear-search">
@@ -327,13 +337,13 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} />
       <div className="list slot-inventory">
         {pagination.rows.map((g) => (
-          <GroupRow key={g.baseId} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => { setSelected(g.baseId); setSelectedInstance(undefined); }} />
+          <GroupRow key={g.baseId} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => setInspection({ baseId: g.baseId, fromSlotList: true })} />
         ))}
         {groups.length === 0 && <div className="small muted">No items for this slot yet.</div>}
         {groups.length > 0 && visibleGroups.length === 0 && <div className="small muted gear-empty">No gear matches these filters. Clear filters to see all owned items.</div>}
       </div>
       </div>
-      {candidate && !candidate.equippedHere && <button className="btn ghost block" onClick={()=>{ setSelected(null); setSelectedInstance(undefined); }}>Other {(SLOT_LABELS[slot] ?? slot).toLowerCase()}</button>}
+      {candidate && !candidate.equippedHere && <button className="btn ghost block" onClick={() => setInspection(null)}>Other {(SLOT_LABELS[slot] ?? slot).toLowerCase()}</button>}
       </>}
     </Sheet>
   );

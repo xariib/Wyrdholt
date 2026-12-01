@@ -1,3 +1,4 @@
+import { EncounterHeading } from "../components/MenuArt";
 import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState } from "react";
 import { activeBossAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
@@ -60,7 +61,7 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
             && (profile.pending?.activeClassId ?? profile.character.activeClassId) === classId;
           return (
             <div className="list-item stack" key={classId}>
-              <div className="row spread"><b>{content.classDef(classId).name} · {path.name}</b>{complete && <span className="tag gold">Promoted</span>}</div>
+              <EncounterHeading minor boss={path.boss} title={content.classDef(classId).name + " · " + path.name} detail={complete ? "Promoted" : path.boss.name} />
               <p className="small muted">+{pct(path.attackBp)} Attack for this class after victory.</p>
               {!complete && <p className="small muted">Clear {content.zone(path.boss.unlockZoneId).name}, reach Level {path.level} and Mastery {path.mastery}, and make this class active.</p>}
         <RewardTarget profile={profile} source={path.boss.id} />
@@ -72,10 +73,10 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
       </section>}
 
       {section === "seasons" && <section className="panel stack" aria-label="Seasons">
-        <h2>{season?.name ?? "Seasons"}</h2>
+        {season ? <EncounterHeading boss={season.boss} title={season.name} detail={season.boss.name} /> : <h2>Seasons</h2>}
         {season ? (
           <>
-            <p className="small muted">{season.boss.name} · Ends {utcDate(season.endMs)} at 00:00 UTC</p>
+            <p className="small muted">Ends {utcDate(season.endMs)} at 00:00 UTC</p>
             <p className="small">{season.rule.name}</p>
             <p className="small">{season.relicName} · Rank {rank} · +{pct(season.relicAttackBp[rank - 1] ?? 0)} Attack in this ladder</p>
             <p className="small muted">The Relic expires at season end. Earned titles remain in your season history.</p>

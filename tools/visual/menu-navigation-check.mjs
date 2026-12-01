@@ -51,7 +51,8 @@ async function checkItemInspection(page, inventory, item, touch, width) {
   await expect(row.getByRole('list', { name: 'Item stats' }).getByRole('listitem')).toHaveCount(Object.values(item.stats).filter(Boolean).length);
   await expect(row.getByText(item.tags.join(' · '), { exact: true })).toBeVisible();
   if (width === 360) await row.screenshot({ path: resolve(out, 'inspection-touch.png') });
-  await inspect.click();
+  if (touch) assert.equal(await page.evaluate(() => window.__ember.back()), true);
+  else await inspect.click();
   await expect(inspect).toHaveAttribute('aria-expanded', 'false');
   assert.deepEqual(await gear(), before, 'Inspecting and dismissing must preserve gear, the queue and NEW flags');
   await search.fill('');
@@ -212,12 +213,27 @@ try {
       await summary.getByRole('button', { name: /^Inspect / }).first().click();
       await expect(page.getByRole('dialog')).toHaveCount(1);
       await page.getByRole('button', { name: 'Close equipment', exact: true }).click();
-      await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Appearance', exact: true }).locator('[data-appearance]')).toHaveCount(1);
-      await page.getByRole('button', { name: 'Close appearance', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Appearance', exact: true })).toHaveCount(0);
+      const back = () => page.evaluate(() => window.__ember.back());
+      const equipment = page.getByRole('dialog', { name: 'Equipment', exact: true });
+      await page.locator('[data-slot="weapon"]').click();
+      await equipment.getByLabel('Only NEW').check();
+      await equipment.getByRole('button', { name: 'Next items' }).click();
+      const slotPage = await equipment.locator('.menu-pages > span').innerText();
+      await equipment.locator('.slot-inventory .list-item:not(.equipped)').first().click();
+      await expect(equipment.locator('.equip-cta')).toBeVisible();
+      assert.equal(await back(), true);
+      await expect(equipment.getByRole('heading', { name: 'Weapon', exact: true })).toBeVisible();
+      await expect(equipment.getByLabel('Only NEW')).toBeChecked();
+      await expect(equipment.locator('.menu-pages > span')).toHaveText(slotPage);
+      assert.equal(await back(), true);
+      await expect(equipment).toHaveCount(0);
 
       await page.locator('.inventory-entry').click();
       const inventory = page.getByRole('dialog', { name: 'Gear inventory', exact: true });
+      const outfit = inventory.getByRole('figure', { name: 'Current outfit' }).locator('[data-appearance]');
+      await expect(outfit).toBeInViewport();
+      await expect(outfit).toHaveAttribute('data-appearance', await page.locator('.header [data-appearance]').getAttribute('data-appearance'));
       await expect(inventory.locator('.inventory-item')).toHaveCount(6);
       const chest = profile.inventory.instances.find(copy => copy.id === profile.equipment.chest);
       await checkItemInspection(page, inventory, content.item(chest.baseId), touch, width);
@@ -237,13 +253,16 @@ try {
       await expect(inventory.getByRole('checkbox', { name: selectedName, exact: true })).toBeChecked();
       await expect(inventory.getByRole('region', { name: 'Inventory salvage selection' })).toContainText('2 copies selected');
       await inventory.getByRole('button', { name: 'Clear selection', exact: true }).click();
-      await inventory.getByRole('button', { name: 'Back to inventory list', exact: true }).click();
+      assert.equal(await back(), true);
       await inventory.getByRole('button', { name: `Compare ${duplicate.name}`, exact: true }).click();
-      const equipment = page.getByRole('dialog', { name: 'Equipment', exact: true });
+      assert.equal(await back(), true);
+      await expect(inventory.getByRole('searchbox')).toHaveValue(duplicate.name);
+      await inventory.getByRole('button', { name: `Compare ${duplicate.name}`, exact: true }).click();
       await expect(equipment.getByText('No special effect', { exact: true })).toBeVisible();
       await expect(equipment.getByRole('button', { name: `Equip ${duplicate.name}`, exact: true })).toBeEnabled();
       await equipment.getByRole('button', { name: `Equip ${duplicate.name}`, exact: true }).click();
       await expect(inventory.getByRole('searchbox')).toHaveValue(duplicate.name);
+      await expect(outfit).toHaveAttribute('data-appearance', new RegExp(duplicate.id));
       await inventory.getByRole('button', { name: 'Close inventory', exact: true }).click();
       await expect(page.locator('[data-slot="weapon"]')).toContainText(duplicate.name);
 
@@ -264,6 +283,18 @@ try {
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Hunts', exact: true }).click();
       const hunts = page.getByRole('region', { name: 'Weekly Hunts', exact: true });
       await expect(hunts).toContainText('Brambleback Signet');
+      const categories = page.getByRole('group', { name: 'Challenge categories' });
+      assert.equal(await categories.locator('button').evaluateAll(buttons => new Set(buttons.map(b => b.offsetTop)).size), 1);
+      if (width === 390) {
+        await expect(hunts.locator('.enemy-portrait img').first()).toBeVisible();
+        const scroll = await hunts.evaluate(el => { const main = el.closest('main'); main.scrollTop = 90; return main.scrollTop; });
+        assert(scroll > 0);
+        await nav.getByRole('button', { name: 'Character', exact: true }).click();
+        await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
+        assert.equal(await hunts.evaluate(el => el.closest('main').scrollTop), scroll);
+        await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
+        assert.equal(await hunts.evaluate(el => el.closest('main').scrollTop), 0);
+      }
       await expect(hunts.getByRole('button', { name: 'Clear Greenfields', exact: true })).toBeDisabled();
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Trials', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Promotion trials', exact: true })).toBeVisible();

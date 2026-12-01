@@ -23,23 +23,30 @@ try {
       const image = new Image(); image.src = `/${assets[0].file}`; await image.decode();
       const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
       const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(image, 0, 0);
-      const hashes = {};
+      const hashes = {}, silhouettes = {};
       for (const a of assets) for (const [i, f] of a.frames.entries()) {
         const d = ctx.getImageData(f.x, f.y, a.width, a.height).data;
-        let count = 0, hash = 2166136261;
+        let count = 0, hash = 2166136261, top = a.height, foot = 0;
         for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) {
           const at = (y * a.width + x) * 4, alpha = d[at + 3];
           if (alpha !== 0 && alpha !== 255) throw Error(`Nonpixel alpha: ${a.id}/${i}`);
           if (alpha) {
             count++;
+            top = Math.min(top, y); foot = Math.max(foot, y);
             if (x < 2 || y < 2 || x >= a.width - 2 || y >= a.height - 2) throw Error(`Clipped art: ${a.id}/${i}`);
           }
           for (let k = 0; k < 4; k++) hash = Math.imul(hash ^ d[at + k], 16777619);
         }
         if (count < 100) throw Error(`Empty art: ${a.id}/${i}`);
         hashes[`${a.id}/${i}`] = hash >>> 0; cases.push(`${a.id}/${i}`);
+        silhouettes[`${a.id}/${i}`] = { height: foot - top + 1, ground: foot - a.anchor.y };
       }
       const idle = hashes[`enemies/${design.name}/0`], strike = hashes[`enemies/${design.name}/attack/1`];
+      const id = 'enemies/' + design.name;
+      const stand = silhouettes[id + '/0'], fallen = silhouettes[id + '/death/3'];
+      assertPose(new Set([0, 1, 2, 3].map(i => hashes[id + '/' + i])).size >= 3, 'Static idle');
+      assertPose(fallen.height < stand.height && Math.abs(fallen.ground - stand.ground) <= 2, 'Ungrounded defeat');
+      function assertPose(ok, message) { if (!ok) throw Error(message + ': ' + design.name); }
       if (idle === strike || seen.has(idle)) throw Error(`Duplicate art: ${design.name}`); seen.add(idle);
       const bank = new TextureBank(() => {});
       for (const a of assets) bank.optional(a.id);
@@ -105,7 +112,7 @@ try {
         for (const dying of state.dying) {
           assert(dying.alpha > 0 && dying.alpha < 0.2, 'Defeated enemy should be fading away');
           assert.equal(dying.hud, false, 'Defeated enemy retained its health bar');
-          assert(dying.art.endsWith('/hit'), 'Defeated enemy used a rotated corpse illustration');
+          assert(dying.art.endsWith('/death'), 'Defeated enemy skipped its grounded collapse');
         }
         assert(state.cleared.every(alpha => alpha === 0), 'Corpse remained after defeat');
         compositions.push({ width, hero, enemies, pose, decodedBytes: state.memory });
@@ -130,28 +137,33 @@ try {
       const bank = window.__emberRenderer.sprites;
       return [...bank.pending].every(id => bank.optional(id)?.asset);
     });
-    for (const elapsed of [0, 60, 120, 210, 300, 360, 1000]) {
-      const state = await page.evaluate(elapsed => {
+    // Advance the same three enemies in a single turn of the synthetic clock.
+    // An asynchronous texture-ready refresh must not replace the fixture mid-sequence.
+    const sequence = await page.evaluate(width => {
         const r = window.__emberRenderer;
-        if (elapsed === 0) for (const a of r.actors.values()) if (!a.isHero) {
+        for (const a of r.actors.values()) if (!a.isHero) {
           r.apply({ type: 'death', actor: a.id, t: 0 }, 10000, false);
         }
-        r.animate(10000 + elapsed); r.app.renderer.render(r.app.stage);
-        return [...r.actors.values()].map(a => ({ id: a.id, alpha: a.root.alpha, hud: a.hud.visible,
-          scale: [a.body.scale.x, a.body.scale.y], ground: a.root.y === r.ground(), art: a.tex.asset.id }));
-      }, elapsed);
+        return [0, 60, 120, 210, 300, 360, 1000].map(elapsed => {
+          r.animate(10000 + elapsed); r.app.renderer.render(r.app.stage);
+          const state = [...r.actors.values()].map(a => ({ id: a.id, alpha: a.root.alpha, hud: a.hud.visible,
+            scale: [a.body.scale.x, a.body.scale.y], ground: a.root.y === r.ground(), art: a.tex.asset.id }));
+          return { elapsed, state, png: width === 390 ? r.app.canvas.toDataURL('image/png').split(',')[1] : null };
+        });
+    }, width);
+    for (const { elapsed, state, png } of sequence) {
       assert.equal(state[0].alpha, 1, 'Enemy defeat faded the hero');
       assert.equal(state[0].hud, true, 'Enemy defeat hid the hero HUD');
       for (const a of state.slice(1)) {
         assert.equal(a.hud, false, `${width}/${elapsed}/${a.id}: dead enemy health bar`);
         assert.equal(a.ground, true); assert.deepEqual(a.scale, [1, 1]);
-        assert(a.art.endsWith('/hit'));
+        assert(a.art.endsWith('/death'));
         if (elapsed <= 60) assert.equal(a.alpha, 1);
         else if (elapsed < 360) assert(a.alpha > 0 && a.alpha < 1);
         else assert.equal(a.alpha, 0);
       }
       deaths.push({ width, elapsed, actors: state });
-      if (width === 390) await page.locator('.combat-canvas').screenshot({ path: resolve(out, `defeat-${elapsed}ms.png`) });
+      if (png) writeFileSync(resolve(out, `defeat-${elapsed}ms.png`), Buffer.from(png, 'base64'));
     }
     // Reconstructed logs should settle historical deaths without replaying them.
     const settled = await page.evaluate(() => {

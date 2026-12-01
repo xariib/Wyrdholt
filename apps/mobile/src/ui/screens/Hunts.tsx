@@ -1,3 +1,4 @@
+import { EncounterHeading } from "../components/MenuArt";
 import { RewardTarget } from "../components/RewardTarget";
 import { activeBossAttempt, bossProgress, findInstance, huntResetAt, huntWeekAt, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
@@ -36,9 +37,7 @@ export function Hunts({ profile }: { profile: Profile }) {
       const won = latest?.huntRewardId === undefined ? undefined : findInstance(profile, latest.huntRewardId);
       const reward = won ? content.item(won.baseId) : cleared ? undefined : content.item(rewards[classId]!);
       return <article className="hunt-row stack" key={boss.id}>
-        <div className="row spread"><h3>{boss.name}</h3>
-          <span className="small muted">{cleared ? "Claimed" : locked ? zone.name : latest ? bossResultLabel(latest) : zone.name}</span>
-        </div>
+        <EncounterHeading minor boss={boss} detail={cleared ? "Claimed" : locked ? zone.name : latest ? bossResultLabel(latest) : zone.name} />
         <RewardTarget profile={profile} source={boss.id} />
         {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Weekly gear reward collected</p>}
         <p className="small muted">{number(xp)} XP · {number(mastery)} Mastery XP · {number(gold)} Gold</p>

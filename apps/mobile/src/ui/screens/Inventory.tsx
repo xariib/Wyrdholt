@@ -1,10 +1,13 @@
+import { SheetBack } from "../components/MenuArt";
 import { itemBonuses } from "../gearModel";
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 import { previewBulkSalvage, previewSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { MenuPages, Sheet } from "../components/Common";
+import { sceneryFile, zoneScenery } from "../../art/scenery";
+import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { InspectableItem, ItemChanges } from "../components/ItemInspection";
+import { SpriteImage } from "../components/icons";
 import { number, SLOT_LABELS } from "../format";
 import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts, type InventoryFilters, type InventoryGroup } from "../inventoryModel";
 import type { GearFocus } from "./Gear";
@@ -26,7 +29,9 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
   const [filters, setFilters] = useState<InventoryFilters>({ ...EMPTY_INVENTORY_FILTERS, newOnly: initiallyNewOnly });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const [manageBase, setManageBase] = useState<string | null>(null);
+  const listPosition = useRef<SheetPosition | null>(null);
+  const copiesPosition = useRef<SheetPosition | null>(null);
+  const [manage, setManage] = useState<{ baseId: string; instanceId?: number } | null>(null);
   const [comparison, setComparison] = useState<GearFocus | null>(null);
   const [ids, setIds] = useState<Set<number>>(() => new Set());
   const [bulkQuote, setBulkQuote] = useState<BulkSalvageReceipt | null>(null);
@@ -56,7 +61,8 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
   const pagination = inventoryPage(visible, page, 6);
   const counts = inventorySelectionCounts(ids, visible);
   const copyCount = visible.reduce((sum, group) => sum + group.ids.length, 0);
-  const managed = visible.find(group => group.baseId === manageBase);
+  const managed = visible.find(group => group.baseId === manage?.baseId);
+  const hero = content.classDef(profile.character.activeClassId);
   const hasFilters = filters.search.trim() !== "" || !!filters.slot || !!filters.rarityId || filters.newOnly || !!filters.salvage;
   const changeFilters = (next: InventoryFilters) => { setFilters(next); setPage(0); };
   const toggle = (id: number) => {
@@ -67,8 +73,14 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
   // comparison alone marks the targeted copy reviewed; browsing/selection never does.
   if (comparison) return renderComparison(comparison, { ids, setIds, hiddenCount: counts.hidden }, () => setComparison(null), () => {
     setComparison(null);
-    if (initiallyNewOnly || filters.newOnly) setManageBase(null);
+    if (initiallyNewOnly || filters.newOnly) setManage(null);
   });
+  function goBack() {
+    if (bulkQuote) setBulkQuote(null);
+    else if (singleQuote) setSingleQuote(null);
+    else if (managed) setManage(null);
+    else onClose();
+  }
 
   const filterControls = (
       <div className="gear-filters inventory-toolbar">
@@ -93,8 +105,10 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
         {hasFilters && <button className="btn ghost gear-clear" onClick={() => changeFilters({ ...EMPTY_INVENTORY_FILTERS })}>Clear filters</button>}
       </div>;
 
-  return <Sheet label="Gear inventory" onClose={onClose} scrollKey={bulkQuote ? "bulk" : singleQuote ? "single" : manageBase ?? `page-${pagination.page}`}>
+  return <Sheet label="Gear inventory" onClose={onClose} onBack={goBack} position={bulkQuote || singleQuote ? undefined : managed ? copiesPosition : listPosition}
+    scrollKey={bulkQuote ? "bulk" : singleQuote ? "single" : managed?.baseId ?? `page-${pagination.page}`}>
     <div className="row spread">
+      {(managed || bulkQuote || singleQuote) && <SheetBack label={singleQuote ? "Back to copies" : "Back to inventory"} onBack={goBack} />}
       <h2>{initiallyNewOnly ? "Review new gear" : "Gear inventory"}</h2>
       <button className="btn small ghost sheet-close" aria-label="Close inventory" onClick={onClose}>×</button>
     </div>
@@ -107,20 +121,18 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
       // Keep even consumed selected IDs: a later batch must reject stale selections.
       setSingleQuote(null);
     }} /> : <>
+      {!managed && <figure className="gear-appearance" aria-label="Current outfit">
+        <img className="outfit-scenery pixelated" alt="" src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(content.zone(profile.adventure.zoneId)))}`} />
+        <figcaption><span>Current outfit</span><strong>{profile.character.name}</strong>
+          <span>{hero.name} · Lv. {profile.character.level}</span></figcaption>
+        <SpriteImage name={hero.sprite} profile={profile} portrait />
+      </figure>}
       {retryAction}
       {filterControls}
       <details className="inventory-filters-disclosure menu-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>
         <summary>More filters{hasFilters ? " · Active" : ""}</summary>
         {advancedFilters}
       </details>
-      <div className="stack">
-        <label><input type="checkbox" checked={duplicates} onChange={e => setDuplicates(e.target.checked)} /> Duplicates only</label>
-        <label><input type="checkbox" checked={keepVariants} onChange={e => setKeepVariants(e.target.checked)} /> Keep one of each effect variant</label>
-        <button className="btn" disabled={!matchingIds.length} onClick={() => {
-          const quote = previewBulkSalvage(profile, content, matchingIds);
-          if (quote.ok) setBulkQuote(quote.bulkSalvage); else setError(quote.error);
-        }}>Salvage All Matching ({number(matchingIds.length)})</button>
-      </div>
       {ids.size > 0 && <section className="stack inventory-selection" aria-label="Inventory salvage selection">
         <p className="small" role="status">{number(counts.total)} copies selected for salvage · {number(counts.hidden)} outside current filters.</p>
         <div className="gear-copy-actions">
@@ -131,19 +143,22 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
           }}>Review selected salvage</button>
           <button className="btn ghost" disabled={!ids.size} onClick={() => { setIds(new Set()); setError(""); }}>Clear selection</button>
         </div>
-        {error && <p role="alert">{error}</p>}
       </section>}
+      {error && <p role="alert">{error}</p>}
       <p className="small muted gear-result-count" role="status">{visible.length} of {groups.length} item types · {number(copyCount)} matching copies of {number(groups.reduce((sum, group) => sum + group.totalCount, 0))} owned</p>
       {managed && <section className="inventory-managed stack" aria-label="Manage inventory copies">
         <InventoryItem group={managed} />
-        <button className="btn ghost" onClick={() => setManageBase(null)}>Back to inventory list</button>
+        <button className="btn ghost" onClick={() => setManage(null)}>Back to inventory list</button>
         <p className="small muted">Showing copies matching the current filters. Comparing a copy follows the existing NEW review rule.</p>
         <CopyControls key={`${managed.baseId}-${JSON.stringify(filters)}`} profile={profile} slot={managed.item.slot} group={managed}
-          initiallyExpanded selectedInstance={undefined} bulkIds={ids} onToggleSalvage={toggle}
-          onSelect={id => setComparison({ slot: managed.item.slot, baseId: managed.baseId, instanceId: id })}
+          initiallyExpanded selectedInstance={manage?.instanceId} bulkIds={ids} onToggleSalvage={toggle}
+          onSelect={id => {
+            setManage({ baseId: managed.baseId, instanceId: id });
+            setComparison({ slot: managed.item.slot, baseId: managed.baseId, instanceId: id });
+          }}
           onSalvage={id => { const quote = previewSalvage(profile, content, id); if (quote.ok) { setSingleQuote(quote.salvage); setNotice(""); } }} />
       </section>}
-      {manageBase && !managed && <p className="small muted">This item has no copies matching the current filters. Your selection is kept.</p>}
+      {manage && !managed && <p className="small muted">This item has no copies matching the current filters. Your selection is kept.</p>}
       {!managed && <>
         <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} />
         <div className="list inventory-list" aria-label="Inventory item types">
@@ -156,7 +171,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
               <div className={copy ? "gear-copy-actions" : "stack"}>
                 {copy && <button className="btn" aria-label={`Compare ${group.item.name}`}
                   onClick={() => setComparison({ slot, baseId: group.baseId, instanceId: copy.id })}>Compare</button>}
-                <button className="btn" aria-label={`Manage copies of ${group.item.name}`} onClick={() => setManageBase(group.baseId)}>Manage copies</button>
+                <button className="btn" aria-label={`Manage copies of ${group.item.name}`} onClick={() => setManage({ baseId: group.baseId })}>Manage copies</button>
               </div>
             </section>;
           })}
@@ -164,6 +179,15 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
         {groups.length === 0 && <p className="small muted gear-empty">No gear owned yet. Gear you earn will appear here across all six slots.</p>}
         {groups.length > 0 && visible.length === 0 && <p className="small muted gear-empty">No gear matches these filters. Change or clear filters to see your owned copies. Your selection is kept.</p>}
       </>}
+      <div className="stack inventory-bulk-actions">
+        <label><input type="checkbox" checked={duplicates} onChange={e => setDuplicates(e.target.checked)} /> Duplicates only</label>
+        <label><input type="checkbox" checked={keepVariants} onChange={e => setKeepVariants(e.target.checked)} /> Keep one of each effect variant</label>
+        <button className="btn" disabled={!matchingIds.length} onClick={() => {
+          const quote = previewBulkSalvage(profile, content, matchingIds);
+          if (quote.ok) { setBulkQuote(quote.bulkSalvage); setError(""); }
+          else setError(quote.error);
+        }}>Salvage All Matching ({number(matchingIds.length)})</button>
+      </div>
     </>}
   </Sheet>;
 }

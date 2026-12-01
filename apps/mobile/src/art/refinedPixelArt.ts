@@ -279,13 +279,23 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
         ctx.drawImage(clothingLayer(look, "ring", posture).canvas, 0, 0);
     return opaque(result);
 }
+// Shoulder travel in logical pixels, measured from the planted foot. The
+// swordsman settles under his weapon, the monk rolls forward on the exhale.
+const guardCycle: Record<HeroClass, Point[]> = {
+    warrior: [[0, 0], [-.5, -.6], [-.75, -.85], [.25, .6]],
+    monk: [[0, 0], [.65, -.45], [1.1, .6], [.35, .9]],
+    ranger: [[0, 0], [.45, -.7], [.8, -.3], [-.4, .45]],
+    mage: [[0, 0], [-.5, -.8], [-.85, -1.2], [-.15, -.4]],
+};
 function posePoint(x: number, y: number, look: HeroAppearance, pose: Pose | "flash", frame: number): Point {
     const upper = Math.max(0, Math.min(1, (-y - 5) / 35));
     const key = pose === "attack" ? HERO_ATTACK_KEYS[look.classId][frame] : undefined;
-    const lean = key?.lean ?? 0;
-    const breath = pose === "idle" ? [0, .25, .5, .25][frame % 4]! : 0;
-    const recoil = pose === "hit" || pose === "flash" ? (frame ? 1 : 2) : 0;
-    return [x + upper * (lean - recoil), y + upper * (breath + recoil * .25 + (key?.sink ?? 0))];
+    const guard = pose === "idle" ? guardCycle[look.classId][frame % 4] : undefined;
+    const recoil = pose === "hit" || pose === "flash" ? (frame ? .65 : 2.4) : 0;
+    const buckle = pose === "death" ? [1, 3, 1.2, 0][frame] ?? 0 : 0;
+    const lean = (key?.lean ?? guard?.[0] ?? 0) - recoil - buckle * .55;
+    const sink = (key?.sink ?? guard?.[1] ?? 0) + buckle + recoil * .3;
+    return [x + upper * lean, y + upper * sink];
 }
 function useStrikeRig(look: HeroAppearance, pose: Pose | "flash", frame: number): boolean {
     if (look.classId === "warrior" && look.slots.weapon) return false;

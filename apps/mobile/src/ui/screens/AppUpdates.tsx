@@ -1,3 +1,4 @@
+import { NavIcon } from "../components/icons";
 import { App } from "@capacitor/app";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
@@ -108,10 +109,10 @@ function UpdateControl({ menuOpen }: { menuOpen: boolean }) {
     : "";
 
   return <>
-    <button className={`btn block${state?.available ? " primary" : ""}`} onClick={() => {
+    <button className={`btn block menu-link${state?.available ? " primary" : ""}`} onClick={() => {
       setOpen(true);
       if (!state) void perform("loading", () => AppUpdater.getState());
-    }}>App updates{state?.available ? ` · ${state.version} available` : ""}</button>
+    }}><NavIcon name="update" />App updates{state?.available ? ` · ${state.version} available` : ""}</button>
     {open && <Sheet label="App updates" onClose={close}>
       <div className="row spread">
         <h2>App updates</h2>

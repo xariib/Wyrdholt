@@ -1,0 +1,23 @@
+{
+  "source": "Built-in ImageGen",
+  "output": "apps/mobile/public/art/interiors",
+  "format": "480 × 200 indexed PNGs, 48 colours",
+  "references": [
+    {
+      "name": "Medieval RPG Game Inventory UI",
+      "author": "Rizqy Ali Syaifurrahman",
+      "url": "https://dribbble.com/shots/25964428-Medieval-RPG-Game-Inventory-UI",
+      "application": "The six equipment slots flank the dressed character. Each slot has a circular mount and a text label."
+    },
+    {
+      "name": "Arcanis (TCG)",
+      "author": "Pixarts Studio",
+      "url": "https://dribbble.com/shots/25387531-Arcanis-TCG-Trading-Card-Game-PSD-Template",
+      "application": "Item cards use a framed illustration, a separate name band and a dedicated area for stats and effects."
+    }
+  ],
+  "prompts": {
+    "armory": "Original environment vignette for Wyrdholt, a small northern-fantasy pixel RPG. A clean panoramic 2.4:1 landscape scene for a phone menu, built from economical hand-placed-looking stepped pixel clusters, woodcut silhouettes, 24–32 muted inks. No people, words, letters, lettering, HUD, ornament at the edges, symbols drawn over the scene, or watermarks. Quiet value grouping, foreground/midground separation and a few very deliberate bright pixels. Orthographic side view. Place the important silhouettes toward the right two thirds; leave mostly calm dark space in the left third for the game's own headings. Full-bleed illustration. No blur, gradients of light, sparkles or shiny fantasy clutter. The design must read at 384 pixels wide. A stone armorer's bench in an old timber hillside workshop. Squat silhouette of a real blacksmith's anvil with one horn and a square heel. A small coal fire glows behind it. Two different worn hammers hang from pegs, cold daylight cuts through a short arched window. Quiet steel blue shadows, smoke green stone, dry brown leather and sparse copper-orange coals. Distinguish the straight bench edge, horizontal hammer handle and anvil outline. Workshop objects above and around an open area on the bench; no piles of weapons.",
+    "archive": "Original environment vignette for Wyrdholt, a small northern-fantasy pixel RPG. A clean panoramic 2.4:1 landscape scene for a phone menu, built from economical hand-placed-looking stepped pixel clusters, woodcut silhouettes, 24–32 muted inks. No people, words, letters, lettering, HUD, ornament at the edges, symbols drawn over the scene, or watermarks. Quiet value grouping, foreground/midground separation and a few very deliberate bright pixels. Orthographic side view. Place the important silhouettes toward the right two thirds; leave mostly calm dark space in the left third for the game's own headings. Full-bleed illustration. No blur, gradients of light, sparkles or shiny fantasy clutter. The design must read at 384 pixels wide. An open northern cartographer's atlas rests on a carved sloping desk. On its cream pages a hand-inked meander of river and a tiny cluster of forest contour marks, absolutely no writing. Next to it a short guttering candle and one worn brass divider. Behind it two crooked shelves of bound folios and a shaft of pale daylight. An interior of midnight pine wood, old flax paper, gray sage shadows and amber highlights. The book, its thick edges and its folding spine are the focal point on the right, clearly recognizable when small."
+  }
+}

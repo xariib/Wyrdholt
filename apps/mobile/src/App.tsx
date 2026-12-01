@@ -1,17 +1,18 @@
 import { activeBossAttempt } from "@emberbound/game-core";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
 import { retryTarget } from "./game/attempts";
 import { DEV_TOOLS } from "./platform/device";
 import { Busy, Header, Sheet, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
+import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
 import { totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
 import { OfflineOverlay, RunResultOverlay } from "./ui/overlays/Overlays";
 import { AdventureScreen } from "./ui/screens/Adventure";
-import { ChallengesScreen, type ChallengeSection } from "./ui/screens/Challenges";
+import { ChallengesScreen, sectionForBoss, type ChallengeSection } from "./ui/screens/Challenges";
 import { CharacterScreen } from "./ui/screens/Character";
 import { CreateCharacterScreen } from "./ui/screens/CreateCharacter";
 import { GearScreen, type GearFocus } from "./ui/screens/Gear";
@@ -45,17 +46,31 @@ export function App() {
   const ui = useUi();
   const [tab, showTab] = useState<Tab>("adventure");
   const routes = useRef<Tab[]>(["adventure"]);
+  const shell = useRef<HTMLDivElement>(null);
+  const scrollPositions = useRef(new Map<Tab, number>());
+  const rememberScroll = useCallback(() => {
+    const screen = shell.current?.querySelector<HTMLElement>("main.screen:not([hidden])");
+    if (screen) scrollPositions.current.set(routes.current.at(-1)!, screen.scrollTop);
+  }, []);
   const setTab = useCallback((next: Tab) => {
-    if (routes.current.at(-1) === next) return;
+    if (routes.current.at(-1) === next) {
+      shell.current?.querySelector("main.screen:not([hidden])")?.scrollTo(0, 0);
+      return;
+    }
+    rememberScroll();
     routes.current = [...routes.current.slice(-31), next];
     showTab(next);
-  }, []);
+  }, [rememberScroll]);
   const goBack = useCallback(() => {
     if (routes.current.length <= 1) return false;
+    rememberScroll();
     routes.current.pop();
     showTab(routes.current.at(-1)!);
     return true;
-  }, []);
+  }, [rememberScroll]);
+  useLayoutEffect(() => {
+    shell.current?.querySelector("main.screen:not([hidden])")?.scrollTo(0, scrollPositions.current.get(tab) ?? 0);
+  }, [tab]);
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
   const [saveToolsOpen, setSaveToolsOpen] = useState(false);
@@ -137,7 +152,7 @@ export function App() {
   );
 
   return (
-    <div className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
+    <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => setTab("challenges")}
@@ -174,12 +189,13 @@ export function App() {
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2>
           <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
+            <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
             <span><b>Encyclopedia</b><small>Classes, gear, creatures, and regions</small></span>
           </button>
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
-        <button className="btn block" onClick={() => setSaveToolsOpen(true)}>Save management</button>
+        <button className="btn block menu-link" onClick={() => setSaveToolsOpen(true)}><NavIcon name="save" />Save management</button>
         {tab === "menu" && saveToolsOpen && <Sheet label="Save management" onClose={() => setSaveToolsOpen(false)}>
           <div className="row spread"><h2>Save management</h2><button className="btn ghost sheet-close" aria-label="Close save management" onClick={() => setSaveToolsOpen(false)}>×</button></div>
           <SaveTools onChanged={() => { setSaveToolsOpen(false); setTab("adventure"); }} />
@@ -193,7 +209,7 @@ export function App() {
           const current = tab === id || (id === "menu" && tab === "encyclopedia");
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
-              aria-current={current ? "page" : undefined} onClick={() => setTab(id)}>
+              aria-current={current ? "page" : undefined} onClick={() => id === "menu" && tab === "encyclopedia" ? goBack() : setTab(id)}>
               <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
               <span className="nav-label">{label}</span>
               {id === "gear" && newCount > 0 && <span className="nav-badge" aria-hidden="true">{newCount > 99 ? "99+" : newCount}</span>}
@@ -203,7 +219,7 @@ export function App() {
       </nav>
 
       {ui.offline && (
-        <OfflineOverlay data={ui.offline} />
+        <OfflineOverlay data={ui.offline} onChallenge={id => { setChallengeSections([sectionForBoss(id)]); setTab("challenges"); }} />
       )}
       {!ui.offline && runResult && (
         <RunResultOverlay result={runResult} profile={profile} newCount={newCount}

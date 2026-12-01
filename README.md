@@ -61,14 +61,15 @@ Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `
 
 Use `npm run build:web:qa` for browser diagnostics that inspect the renderer or saved game. The development server also enables the DEV panel. `npm run build:web` creates the player build with developer commands and inspection hooks disabled.
 
-Menus use a compact six-slot Gear overview, separate build/appearance sheets,
-collapsed descriptions and category buttons in Challenges. Inventory and slot lists
+Gear opens on a six-slot loadout. Inventory shows the character wearing their current
+equipment. Build summary shows stats and effects. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia
 shows eight entries. Paging controls sit above each list. In Inventory, hover
 over an item's name or focus it with the keyboard to see its stats, traits, and
 full effect. Tap the name to keep the card
-open. Choose **Compare**, then **Equip** to wear the item. Filters and manual salvage
-selections stay intact when changing pages or returning from comparison.
+open. Choose **Compare**, then **Equip** to wear the item. Android Back closes a
+pinned item card first. From comparison it returns to the slot list, inventory list
+or copy list where the item was opened, preserving filters, page and scroll position.
 Run `node --import tsx tools/visual/menu-navigation-check.mjs` after building to check
 these routes on four mobile layouts and desktop. Evidence stays in ignored
 `tools/smoke/out/menu-navigation`; browser checks do not replace device validation
@@ -82,14 +83,22 @@ Run `node --import tsx tools/visual/enemy-art-check.mjs` to check all enemy pose
 native-scale formations, shared textures and disposal in a real browser. Evidence
 stays in ignored `tools/smoke/out/enemy-art`.
 
-The four heroes use detailed pixel artwork in combat and portraits, with separate
-illustrated idle/attack poses and 364 named class items, including eight Rift rewards.
-Each class has 14–16 looks per slot. Gear comparison shows both outfits side by
-side before equipping a piece.
+The four heroes use the same equipment artwork in combat and portraits. The base
+wardrobe has 364 illustrations, including eight Rift rewards. Gear comparison shows
+the current and prospective outfits side by side before equipping a piece. Heroes,
+gear and enemies share color ramps for outlines, cloth, leather, metal and magic.
 See the [refined pixel character contract](docs/design/REFINED_PIXEL_CHARACTERS.md)
 for source artwork, reference credits, equipment attachment and rendering details.
+Run `node --import tsx tools/art/build-hero-portraits.mjs` after changing bare hero
+art or idle poses. Class selection uses these packaged strips on its first frame.
 
-After building, run `node --import tsx tools/visual/mobile-review.mjs` for disposable-fixture screenshots at six phone/tablet sizes, including short landscape, large balances, safe areas, equipment sheets and boss combat. Run `node tools/visual/combat-layout-check.mjs` to check all four classes and poses against the actual canvas clipping bounds in three backgrounds. Both tools start a local preview, accept `CHROMIUM_EXECUTABLE_PATH`, and keep evidence under ignored `tools/smoke/out`.
+Each of the five playable regions has a pixel landscape anchored to its combat
+floor. The [regional art brief](docs/art/region-scenery-prompts.json) records the
+landmark, palette and composition for each scene.
+The [armory and archive art brief](docs/art/menu-art-prompts.json) records the
+interior artwork and the two card layout references.
+
+After building, run `node --import tsx tools/visual/mobile-review.mjs` for disposable-fixture screenshots at six phone/tablet sizes, including short landscape, large balances, safe areas, equipment sheets and boss combat. Run `node tools/visual/combat-layout-check.mjs` to check all four classes and poses against the actual canvas clipping bounds in all five regions. Both tools start a local preview, accept `CHROMIUM_EXECUTABLE_PATH`, and keep evidence under ignored `tools/smoke/out`.
 
 Short browser viewports scroll instead of shrinking away the combat area. Android remains portrait. Browser screenshots do not replace physical-device visual acceptance.
 
@@ -134,8 +143,8 @@ a local Vite server and writes disposable-fixture evidence to
 `tools/smoke/out/class-gear`.
 
 Run `node --import tsx tools/visual/build-gear-check.mjs` after building to check
-Precision, Tempo and Bulwark on all four classes: all 216 added item icons,
-trait/rarity search, all six slots through the real comparison/equip UI, distinct
+Precision, Tempo and Bulwark across all four classes and rarities. It checks the
+item icons, trait and rarity search, all six slots through comparison and equip, distinct
 materials, mobile widths and reload. Evidence stays in ignored
 `tools/smoke/out/build-gear`. New build tuning still needs human balance testing.
 
