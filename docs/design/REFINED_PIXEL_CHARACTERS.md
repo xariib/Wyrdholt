@@ -36,7 +36,9 @@ All project-bound images are under `apps/mobile/public/art/refined-pixel`:
   Each of the first nine rows holds a six-piece outfit. The last row holds the
   three Hunt rewards. Together the sheets provide 356 item illustrations. The
   eight additional Rift rewards add forked shoulder plates and winged ring settings to the class artwork,
-  bringing the catalog to 364 items. [Wardrobe generation prompts](../art/wardrobe-prompts.json)
+  bringing the original illustrations and Rift designs to 364. Stillbell, Anvilwatch,
+  Glassfire and Thornrunner reuse fitted class cuts in four new material palettes.
+  [Wardrobe generation prompts](../art/wardrobe-prompts.json)
 
 `refinedPixelSources.ts` maps each live named item to its exact atlas cell. No
 rarity-based artwork selection or item-instance randomization is used. Different
@@ -49,6 +51,10 @@ copies of the same named item have the same appearance. All six slots mix freely
   tall within a 128 × 128 frame; there are two native pixels per logical pixel.
 - Headpieces, garments, gloves, boots, rings and weapons use their own illustrations.
   Face and limb foreground masks preserve the character's anatomy and layering.
+- Chest pieces fit the ready and strike shoulders and sit at the class's belt.
+  Shoulder capes and trailing sashes draw behind the body. The front of a long
+  robe widens with the stance. The Monk wears glove cuffs at the wrist when
+  weapon wraps cover the knuckles.
 - Each of the 58 headpiece illustrations has a measured brow contact on its class's
   ready and strike poses. The far side narrows in the three-quarter view. Hoods tuck
   back the hair, and visor openings reveal the face between the cheek guards.

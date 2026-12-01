@@ -559,6 +559,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         case "nth_hit_extra_damage": {
           if (hero.hitCount % m.every !== 0) break;
           if (m.requiresStatus !== undefined && !findStatus(hero, m.requiresStatus)) break;
+          if (m.requiresWard && hero.ward100 === 0) break;
           const tgt = aliveOr(target);
           if (!tgt) break;
           if (m.requiresTargetDot && !tgt.statuses.some(status => status.kind === "dot")) break;

@@ -104,6 +104,8 @@ From Rare onward, every class and slot also has Precision (attack/crit), Tempo
 their stat tradeoffs retain the source item's effect behavior. This is provisional
 build-choice tuning, with human balance validation open. [Build options](GEAR_BUILD_OPTIONS.md).
 
+Stillbell, Anvilwatch, Glassfire and Thornrunner each add six mixable Rare and Epic pieces for one class. Their effects support ward-powered strikes, armor-scaled blows and attacks against afflicted targets. [Class wardrobes](GEAR_BUILD_OPTIONS.md#class-wardrobes)
+
 Gear includes name and effect search, rarity filters, and a NEW filter. A class
 only sees compatible gear in Loadout, Inventory, Forge and the gear encyclopedia;
 copy counts and NEW badges follow the same active-class view. Other classes' copies

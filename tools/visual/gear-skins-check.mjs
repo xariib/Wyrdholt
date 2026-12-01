@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { CONTENT } from '@emberbound/game-content';
-import { ContentIndex, createProfile, createInstance } from '@emberbound/game-core';
+import { ContentIndex, createProfile, createInstance, canUseItem } from '@emberbound/game-core';
 import { equippedAppearance, bareAppearance, gearSkin, HERO_CLASSES, GEAR_SLOTS } from '../../apps/mobile/src/art/gearSkins.ts';
 
 const out = resolve('tools/smoke/out/gear-skins'); mkdirSync(out, { recursive: true });
@@ -21,6 +21,11 @@ for (const cls of HERO_CLASSES) {
     }
     looks.push({ label: `${cls} · ${rarity}`, look: equippedAppearance(p, content) });
   }
+  const wardrobe = bareAppearance(cls);
+  for (const piece of CONTENT.items.slice(CONTENT.previousEquipmentCatalog.itemCount).filter(i => i.classId === cls)) {
+    wardrobe.slots[piece.slot] = gearSkin(piece, cls);
+  }
+  looks.push({ label: cls + ' · class wardrobe', look: wardrobe });
   for (let mix = 0; mix < 8; mix++) {
     const look = bareAppearance(cls);
     for (const [offset, slot] of GEAR_SLOTS.entries()) {
@@ -67,6 +72,7 @@ try {
     const clipping = [], unchangedSlots = [], duplicates = [], iconDuplicates = [];
     const exposedFeet = [], coveredEyes = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
     const silhouettes = {};
+    let classItemFits = 0;
     let frames = 0, attachmentFrames = 0;
     for (const { label, look } of looks) {
       const id = `characters/${look.classId}`;
@@ -103,7 +109,8 @@ try {
     for (const cls of ['monk', 'mage', 'warrior', 'ranger']) for (const slot of slots) {
       const seen = new Map(), icons = new Map(), neutralIcons = new Map(), outlines = new Set();
       const starter = looks.find(l => l.label === `${cls} · common`).look;
-      for (const item of items.filter(i => i.classId === cls && i.slot === slot)) {
+      for (const item of items[cls].filter(i => i.slot === slot)) {
+        classItemFits++;
         const skin = gearSkin(item, cls);
         const look = { ...starter, slots: { ...starter.slots, [slot]: skin } };
         const h = hash(gearAtlas(asset(`characters/${cls}`), look));
@@ -201,8 +208,32 @@ try {
       }
       silhouettes[cls + '/' + slot] = { items: seen.size, silhouettes: outlines.size };
     }
-    return { frames, attachmentFrames, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, coveredEyes, nonPixelAlpha, silhouettes, looks: looks.length };
-  }, { looks, items: CONTENT.items, slots: GEAR_SLOTS });
+    // The reported Monk outfit has a short vest front and a rear panel. At the
+    // thigh the panel must be visible outside the silhouette and hidden by the leg.
+    const monk = looks.find(entry => entry.label === 'monk · epic tempo').look;
+    const bulwark = looks.find(entry => entry.label === 'monk · epic bulwark').look;
+    const equipped = { ...monk, slots: { ...monk.slots, weapon: bulwark.slots.weapon } };
+    const without = { ...equipped, slots: { ...equipped.slots } };
+    delete without.slots.chest;
+    for (const pose of ['idle', 'attack', 'hit']) {
+      const a = asset(pose === 'idle' ? 'characters/monk' : 'characters/monk/' + pose);
+      const read = look => gearAtlas(a, look).getContext('2d').getImageData(0, 0, a.atlasWidth * R, a.atlasHeight * R).data;
+      const dressed = read(equipped), bare = read(without);
+      for (const [index, f] of a.frames.entries()) {
+        let trailing = 0, leg = 0;
+        for (let y = -38; y <= -29; y++) for (let x = -34; x <= 8; x++) {
+          const i = ((f.y * R + a.anchor.y * R + y) * a.atlasWidth * R + f.x * R + a.anchor.x * R + x) * 4;
+          if (!bare[i + 3]) { if (dressed[i + 3] && x < -12) trailing++; continue; }
+          leg++;
+          for (let channel = 0; channel < 4; channel++) {
+            if (bare[i+channel] !== dressed[i+channel]) throw new Error('Cape covered Monk leg: ' + pose + '/' + index);
+          }
+        }
+        if (trailing < 10 || leg < 30) throw new Error('Missing trailing cape or leg: ' + pose + '/' + index);
+      }
+    }
+    return { frames, attachmentFrames, classItemFits, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, coveredEyes, nonPixelAlpha, silhouettes, looks: looks.length };
+  }, { looks, items: Object.fromEntries(HERO_CLASSES.map(cls => [cls, CONTENT.items.filter(i => canUseItem(i, cls))])), slots: GEAR_SLOTS });
   await page.screenshot({ path: resolve(out, 'equipment-progression.png'), fullPage: true });
   await page.evaluate(looks => {
     const art = new Map([...document.body.children].map(cell => [cell.textContent, cell.querySelector('canvas')]));

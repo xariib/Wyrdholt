@@ -1,6 +1,6 @@
 import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
 import type { ItemDef, ItemInstance, SlotId } from "@emberbound/shared-types";
-import { namedGearDesign, type GearDesign } from "./gearDesigns";
+import { namedGearDesign, WARDROBE_DYES, type GearDesign } from "./gearDesigns";
 
 /** Cosmetic data only: never stored in a save or used by the simulation. */
 export const GEAR_SLOTS = ["weapon", "head", "chest", "gloves", "boots", "ring"] as const;
@@ -14,6 +14,7 @@ export interface GearSkin {
   tier: number;
   family: string;
   illustration: string;
+  dyed?: true;
   base: string;
   shade: string;
   light: string;
@@ -35,8 +36,10 @@ const tiers: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
-  const design = namedGearDesign(family, classId, item.slot);
-  return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, design, base: design.base, shade: design.shade, light: design.light, trim: design.trim };
+  const cut = namedGearDesign(family, classId, item.slot);
+  const dye = WARDROBE_DYES[item.id.split("_", 1)[0]!];
+  const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
+  return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, ...(dye ? { dyed: true } : {}), design, base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }
 
 export function bareAppearance(classId: HeroClass): HeroAppearance { return { classId, key: `${classId}:bare`, slots: {} }; }

@@ -61,6 +61,8 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousCatalog?: ContentIndex;
+  private previousEquipmentContent?: ContentIndex;
+  private readonly equipmentEncounterVariants = new Map<string, ContentIndex>();
   private preEncounterContent?: ContentIndex;
   private readonly uniqueArchives = new Map<string, ContentIndex>();
   private previousTalentContent?: ContentIndex;
@@ -84,8 +86,37 @@ export class ContentIndex {
       && (encounter.lootPool.includes(baseId) || this.uniquePoolArchives().some(archive => archive?.pools[zoneId]?.includes(baseId)));
   }
 
+  forUniquePreparation(version: string): ContentIndex {
+    const equipment = this.snapshot.previousEquipmentCatalog;
+    if (version === equipment?.contentVersion) return this;
+    const variant = equipment?.encounterVariants?.find(entry => entry.encounterContentVersion === version);
+    return this.forFightVersion(variant?.contentVersion ?? version);
+  }
+
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    const equipment = this.snapshot.previousEquipmentCatalog;
+    if (equipment) {
+      const { previousEquipmentCatalog: _equipment, items, ...shared } = this.snapshot;
+      this.previousEquipmentContent ??= new ContentIndex({
+        ...shared, contentVersion: equipment.contentVersion, items: items.slice(0, equipment.itemCount),
+      });
+      const variant = equipment.encounterVariants?.find(entry => entry.contentVersion === version);
+      if (variant) {
+        let catalog = this.equipmentEncounterVariants.get(version);
+        if (!catalog) {
+          const prior = this.previousEquipmentContent.forFightVersion(variant.encounterContentVersion);
+          catalog = new ContentIndex({
+            ...prior.snapshot, contentVersion: version,
+            items: [...prior.snapshot.items, ...items.slice(equipment.itemCount)],
+          });
+          this.equipmentEncounterVariants.set(version, catalog);
+        }
+        return catalog;
+      }
+      const prior = this.previousEquipmentContent.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const archivePools = this.uniquePoolArchives().find(archive => archive?.contentVersion === version);
     if (archivePools) {
       let archive = this.uniqueArchives.get(version);
@@ -173,7 +204,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));

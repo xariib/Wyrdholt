@@ -1,9 +1,10 @@
 import type { ArtAsset, Pose } from "./types";
 import type { GearSkin, HeroAppearance, HeroClass } from "./gearSkins";
-import { refinedBodies, refinedStrikes, refinedItems, pixelsOf, raster, type PixelRaster } from "./refinedPixelAssets";
+import { refinedBodies, refinedStrikes, refinedItems, dyedIllustration, pixelsOf, raster, type PixelRaster } from "./refinedPixelAssets";
 import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
 import { enclosesHair, fitHeadgear } from "./headgear";
+import { drawBackPanel, fitChest, hasBackPanel } from "./chestFit";
 import { drawWeaponArm, eraseWeaponArm, weaponArm } from "./weaponArms";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
 export { REFINED_PIXEL_SCALE } from "./refinedPixelSources";
@@ -92,11 +93,15 @@ function item(s: GearSkin): PixelRaster {
     const result = refinedItems.get(`${s.classId}/${s.illustration}`);
     if (!result)
         throw new Error(`Missing refined item artwork: ${s.id}`);
-    return result;
+    if (!s.dyed) return result;
+    let tinted = refinedItems.get(s.id);
+    if (!tinted) {
+        tinted = dyedIllustration(result, ["#171820", s.shade, s.base, s.light, s.trim]);
+        refinedItems.set(s.id, tinted);
+    }
+    return tinted;
 }
-function paste(target: PixelRaster, source: PixelRaster, x: number, y: number, width: number, height: number) {
-    ctxOf(target).drawImage(source.canvas, Math.round(64 + x * 2), Math.round(120 + y * 2), Math.round(width * 2), Math.round(height * 2));
-}
+
 function fit(source: PixelRaster, maxWidth: number, maxHeight: number): readonly [
     number,
     number
@@ -104,14 +109,19 @@ function fit(source: PixelRaster, maxWidth: number, maxHeight: number): readonly
     const ratio = Math.min(maxWidth / source.width, maxHeight / source.height);
     return [source.width * ratio, source.height * ratio];
 }
-function cuff(target: PixelRaster, s: GearSkin, hand: Point, elbow: Point, fist = false) {
+function cuff(target: PixelRaster, s: GearSkin, hand: Point, elbow: Point, mount: "glove" | "wrap" | "wrist") {
+    const fist = mount === "wrap";
     const source = item(s), [w, h] = fit(source, fist ? 5.5 : 5, fist ? 5 : 7);
     const palmY = Math.round(source.height * .72), wristY = Math.round(source.height * .18);
     const palmX = opaqueRowCenter(source, palmY), wristX = opaqueRowCenter(source, wristY);
     const angle = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) - Math.atan2(palmY - wristY, palmX - wristX);
     const ctx = ctxOf(target), scale = w * 2 / source.width;
     ctx.save();
-    ctx.translate(Math.round(64 + hand[0] * 2), Math.round(120 + hand[1] * 2));
+    // When the Monk wears both, the glove cuff seats at the wrist and the
+    // weapon wraps cover the knuckles. Follow the forearm as the punch turns.
+    const dx = elbow[0] - hand[0], dy = elbow[1] - hand[1];
+    const inset = mount === "wrist" ? 3 / (Math.hypot(dx, dy) || 1) : 0;
+    ctx.translate(Math.round(64 + hand[0] * 2 + dx * inset), Math.round(120 + hand[1] * 2 + dy * inset));
     ctx.rotate(angle);
     ctx.drawImage(source.canvas, -palmX * scale, -palmY * scale, w * 2, h * 2);
     ctx.restore();
@@ -178,16 +188,19 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
         ctx.restore();
     }
 }
-function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon">, { rig: r, strike, arm }: ReturnType<typeof frameRig>): PixelRaster {
-    const s = look.slots[slot]!;
+function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape", { rig: r, strike, arm }: ReturnType<typeof frameRig>): PixelRaster {
+    const s = look.slots[slot === "cape" ? "chest" : slot]!;
     const moving = slot === "gloves" && arm;
-    const key = moving ? `${s.id}:${strike}:${moving.elbow}:${moving.palm}` : `${s.id}:${strike}`;
+    const underWraps = slot === "gloves" && look.classId === "monk" && !!look.slots.weapon;
+    const key = moving ? `${s.id}:${strike}:${moving.elbow}:${moving.palm}` : `${s.id}:${slot}:${strike}:${underWraps}`;
     const existing = staticLayers.get(key);
     if (existing)
         return existing;
     const p = raster(128, 128), source = item(s);
+    if (slot === "cape")
+        drawBackPanel(ctxOf(p), s, strike);
     if (slot === "chest")
-        paste(p, source, ...r.chest);
+        fitChest(ctxOf(p), source, s, strike);
     if (slot === "head") {
         const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
         fitHeadgear(p, source, body, s, r.head);
@@ -197,8 +210,9 @@ function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weap
         fittedBoots(p, source, body, look.classId, strike, s.family === "road_boots" || s.family === "courtyard_sandals");
     }
     if (slot === "gloves") {
-        cuff(p, s, r.near, r.elbow);
-        cuff(p, s, r.far, r.farElbow);
+        const mount = underWraps ? "wrist" : "glove";
+        cuff(p, s, r.near, r.elbow, mount);
+        cuff(p, s, r.far, r.farElbow, mount);
     }
     if (slot === "ring") {
         const hand = usesLeftHand(look.classId) ? r.near : r.far;
@@ -253,18 +267,24 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     for (const slot of ["boots", "chest"] as const)
         if (look.slots[slot] && (!layer || layer === slot))
             ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
-    if (!layer)
-        restore(body, result, arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : r.arms);
+    if (!layer) {
+        const arms = arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : r.arms;
+        restore(body, result, look.slots.chest ? [...arms, r.face] : arms);
+    }
     if (drawBody && arm && cls === "warrior") drawWeaponArm(ctx, cls, arm, refinedStrikes.get(cls)!.canvas);
     for (const slot of ["head", "gloves"] as const)
         if (look.slots[slot] && (!layer || layer === slot))
             ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
     if (look.classId === "monk" && look.slots.weapon && (!layer || layer === "weapon")) {
-        cuff(result, look.slots.weapon, r.near, r.elbow, true);
-        cuff(result, look.slots.weapon, r.far, r.farElbow, true);
+        cuff(result, look.slots.weapon, r.near, r.elbow, "wrap");
+        cuff(result, look.slots.weapon, r.far, r.farElbow, "wrap");
     }
     if (look.slots.ring && (!layer || layer === "ring"))
         ctx.drawImage(clothingLayer(look, "ring", posture).canvas, 0, 0);
+    if ((!layer || layer === "chest") && look.slots.chest && hasBackPanel(look.slots.chest)) {
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.drawImage(clothingLayer(look, "cape", posture).canvas, 0, 0);
+    }
     return opaque(result);
 }
 // Shoulder travel in logical pixels, measured from the planted foot. The

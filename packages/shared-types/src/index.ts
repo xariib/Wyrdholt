@@ -603,6 +603,12 @@ export interface ContentConfig {
 export interface ContentSnapshot {
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
   previousEncounterVersion?: string;
+  /** Catalog before class wardrobes, with wardrobe views for older reserved encounters. */
+  previousEquipmentCatalog?: {
+    contentVersion: string;
+    itemCount: number;
+    encounterVariants?: { contentVersion: string; encounterContentVersion: string }[];
+  };
   previousUniquePools?: { contentVersion: string; pools: Record<Id, Id[]>; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
   /** Four-piece pools used by the first release with preparation. */
   previousPreparedUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;

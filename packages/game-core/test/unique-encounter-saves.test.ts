@@ -3,7 +3,7 @@ import {
   DEFAULT_SAVE_PATHS, MemorySaveFs, advanceAdventure, cloneProfile, createInstance, loadSaveSafely, parseSave, prepareUniqueEncounter,
   serializeSave, setItemLock, startRun, uniqueEncounterContentValid, type Profile, type UniqueEncounterAttempt,
 } from "../src";
-import { creditUniqueEncounterTime } from "../src/adventure/unique";
+import { creditUniqueEncounterTime, selectedUniqueGear } from "../src/adventure/unique";
 import { content, newProfile, setLevel } from "./helpers";
 
 function warningSave() {
@@ -64,6 +64,25 @@ describe("unique encounter save recovery", () => {
       expect(saved.ok && uniqueEncounterContentValid(saved.profile, content)).toBe(false);
     }
   });
+  it.each([
+    content.snapshot.previousPreparedUniquePools!.contentVersion,
+    content.snapshot.previousOfflineUniquePools!.contentVersion,
+    content.snapshot.previousEquipmentCatalog!.contentVersion,
+  ])("honors a warning from %s when newly available gear is worn at entry", version => {
+    const p = warningSave(), warning = p.uniqueEncounters!.preparation!;
+    const pool = content.forFightVersion(version).zone(warning.zoneId).uniqueEncounter!.lootPool;
+    warning.contentVersion = version;
+    warning.rewardBaseId = selectedUniqueGear(pool, p.masterSeed, warning.occurrenceId);
+    expect(uniqueEncounterContentValid(p, content)).toBe(true);
+    p.equipment.weapon = createInstance(p, "stillbell_wraps", { isNew: false }).id;
+    advanceAdventure(p, content, warning.remainingMs, { offline: false, contentTimeMs: 0 });
+    const fight = p.uniqueEncounters!.active!;
+    expect(fight.rewardBaseId).toBe(warning.rewardBaseId);
+    expect(fight.reservedInstanceId).toBe(warning.reservedInstanceId);
+    expect(fight.record.itemInstances.map(copy => copy.baseId)).toContain("stillbell_wraps");
+    expect(uniqueEncounterContentValid(p, content)).toBe(true);
+  });
+
   it("falls back to the last valid file when an attempt references an already-owned reserved ID", async () => {
     const p = activeSave();
     const fs = new MemorySaveFs();

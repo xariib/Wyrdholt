@@ -21,6 +21,19 @@ and damage over time. Effects have unique source IDs for deterministic event
 attribution. Each style, class, tier and slot has its own equipment illustration
 in the inventory, comparison preview and combat renderer.
 
+## Class wardrobes
+
+The class wardrobes add 24 Rare and Epic items in content version 0.19. Each class gets a weapon, headpiece, chest, gloves, boots and ring. Each piece carries its own effect and can be mixed with existing gear.
+
+| Class | Wardrobe | Example interaction |
+|---|---|---|
+| Monk | Stillbell | Critical hits with Stillbell Wraps heal the wearer. The Mantle stores excess healing as ward. While any ward holds, the Circlet adds a strike every third basic hit. |
+| Warrior | Anvilwatch | The Blade adds armor-scaled damage to every third hit. The Helm can retaliate and apply class Bleed. The Signet can spend a damage-over-time stack for healing. |
+| Mage | Glassfire | The Robe supplies ward to power the Staff’s extra bolts. The Diadem scorches on critical hits and the Gloves deal extra damage against targets taking damage over time. |
+| Ranger | Thornrunner | The Bow spreads class Poison to a second enemy. The Hood strikes on a fresh target and the Treads grant haste when the Ranger switches targets. |
+
+Adventure drops, caches and Forge draw these pieces from their ordinary class, slot and rarity pools. Rare pieces use encounter level 5 and Epic pieces use level 9 for Adventure discovery. Their larger pools change the odds of receiving a particular named piece within a rarity. Each wardrobe has a distinct palette on the class’s fitted equipment cuts.
+
 ## Provisional stat tuning
 
 Let `rank` be 1 for Rare, 2 for Epic, and 3 for Legendary. The source is the first

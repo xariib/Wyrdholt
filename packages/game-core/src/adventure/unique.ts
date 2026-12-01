@@ -81,7 +81,8 @@ export function advanceUniquePreparation(profile: Profile, content: ContentIndex
   profile.clock.simulatedMs += step;
   options.onTime?.(run.mode, run.zoneId, step);
   if (warning.remainingMs === 0) {
-    enterUniqueEncounter(profile, content.forFightVersion(warning.contentVersion), warning, options);
+    // Keep the reserved reward pool while resolving gear fitted during the warning.
+    enterUniqueEncounter(profile, content.forUniquePreparation(warning.contentVersion), warning, options);
   }
   return step;
 }

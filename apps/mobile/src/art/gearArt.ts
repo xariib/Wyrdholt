@@ -3,7 +3,7 @@ import type { ArtAsset, Pose } from "./types";
 import { bareAppearance, heroAttackName, type GearSkin, type HeroAppearance, type HeroClass } from "./gearSkins";
 import { CLASS_BODIES, type ClassBody } from "./classBodies";
 import { Pixels, type PixelPoint as Point } from "./pixels";
-import { head, chest, glove, boots, weapon, ring } from "./pixelGear";
+import { head, cape, chest, glove, boots, weapon, ring } from "./pixelGear";
 import { refinedReady, refinedAtlas, refinedIcon } from "./refinedPixelArt";
 import { asset as findAsset } from "./manifest";
 
@@ -165,6 +165,7 @@ function drawHero(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pos
     if (show("weapon") && s.weapon && cls === "monk") weapon(p, s.weapon, hand, striking);
   };
   // Far arm first, then legs/body/head, then the near arm and held equipment.
+  if (show("chest") && s.chest) cape(torso, s.chest);
   arm(back, false);
   for (const [i, foot] of b.feet.entries()) {
     const hip: Point = [i ? 3 : -4, b.hips];
@@ -230,7 +231,7 @@ export function gearIcon(s: GearSkin): HTMLCanvasElement {
   ctx.translate(16, 29);
   switch (s.slot) {
     case "head": ctx.translate(0, 21); head(p, s); break;
-    case "chest": ctx.translate(0, 3); chest(p, s); break;
+    case "chest": ctx.translate(0, 3); cape(p, s); chest(p, s); break;
     case "boots": boots(p, s, -7, -6); boots(p, s, 2, -2); break;
     case "gloves": ctx.scale(2, 2); glove(p, s, [-5, -7]); glove(p, s, [1, -5]); break;
     case "weapon":

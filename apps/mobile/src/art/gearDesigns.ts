@@ -85,6 +85,13 @@ const BUILD_MATERIALS: Record<string, Palette> = {
     tempo: ["#679d92", "#354f55", "#b8d9bd", "#e0c38a"],
     bulwark: ["#a18b63", "#504a43", "#dacbaa", "#819bb2"],
 };
+// The new class gear uses familiar fitted cuts in a distinct material.
+export const WARDROBE_DYES: Record<string, Palette> = {
+    stillbell: ["#78a4a0", "#35565e", "#d3e7d0", "#f1d38c"],
+    anvilwatch: ["#71676a", "#393143", "#bcb2a2", "#e39c75"],
+    glassfire: ["#88749a", "#413451", "#d7c9dc", "#f5aa51"],
+    thornrunner: ["#758253", "#394d42", "#c1bd84", "#d4a8ba"],
+};
 const HUNT_DESIGNS: Record<string, { shape: string; colors: Palette }> = {
   hunt_rift_ironroot: { shape: "ironbark_mantle", colors: ["#56776f", "#293f43", "#a2c5a4", "#e1b878"] },
   hunt_rift_glasswing: { shape: "moonlit_loop", colors: ["#8889bf", "#464463", "#e0d7ff", "#91dfe2"] },
