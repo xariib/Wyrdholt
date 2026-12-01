@@ -68,7 +68,7 @@ try{
  if(await button('Close equipment').isVisible())await tap('Close equipment');
  if(await button('Close inventory').isVisible())await tap('Close inventory');
  await tap('Character');await tap('Monk skill tree');await tap('Stat tree');await tap('Upgrade Health');await tap('Commit allocation');await tap('Close skill tree');await tap('Adventure');
- await tap('Change Zone');await page.locator('[data-zone="darkwood"]').getByRole('button',{name:'Push',exact:true}).tap();
+ await page.getByRole('region',{name:'Adventure actions'}).getByRole('button',{name:/^Push.*Darkwood/}).tap();
  await page.waitForFunction(()=>JSON.parse(JSON.parse(window.__ember.exportSave()).payload).adventure.zones.darkwood.milestone>=5,null,{timeout:120000});
  const earned=await saved();await page.screenshot({path:resolve(out,'elite.png')});await page.reload();
  await page.waitForFunction(()=>window.__ember?.exportSave());const loaded=await saved();

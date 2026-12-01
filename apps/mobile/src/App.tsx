@@ -4,7 +4,7 @@ import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
 import { retryTarget } from "./game/attempts";
 import { DEV_TOOLS } from "./platform/device";
-import { Busy, Header, Sheet, ToastView } from "./ui/components/Common";
+import { Busy, Header, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
 import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
@@ -18,7 +18,6 @@ import { CreateCharacterScreen } from "./ui/screens/CreateCharacter";
 import { GearScreen, type GearFocus } from "./ui/screens/Gear";
 import { OnlineScreen } from "./ui/screens/Online";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
-import { SaveTools } from "./ui/screens/SaveTools";
 import { AppUpdates } from "./ui/screens/AppUpdates";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 
@@ -73,7 +72,6 @@ export function App() {
   }, [tab]);
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
-  const [saveToolsOpen, setSaveToolsOpen] = useState(false);
   const [challengeSections, setChallengeSections] = useState<ChallengeSection[]>(["boss"]);
   const [overlay, setOverlayState] = useState(readOverlayPref);
   const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
@@ -155,7 +153,11 @@ export function App() {
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
-        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => setTab("challenges")}
+        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => {
+          const attempt = activeBossAttempt(profile);
+          setChallengeSections([attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss"]);
+          setTab("challenges");
+        }}
           onRifts={() => { setChallengeSections(["rifts"]); setTab("challenges"); }} retryZoneId={retry?.zoneId} nextAttempt={retry && !ui.runResult && !ui.offline && (
           <section className="panel stack" aria-label="Next attempt">
             <div className="panel-title">Next attempt</div>
@@ -195,11 +197,6 @@ export function App() {
           </button>
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
-        <button className="btn block menu-link" onClick={() => setSaveToolsOpen(true)}><NavIcon name="save" />Save management</button>
-        {tab === "menu" && saveToolsOpen && <Sheet label="Save management" onClose={() => setSaveToolsOpen(false)}>
-          <div className="row spread"><h2>Save management</h2><button className="btn ghost sheet-close" aria-label="Close save management" onClick={() => setSaveToolsOpen(false)}>×</button></div>
-          <SaveTools onChanged={() => { setSaveToolsOpen(false); setTab("adventure"); }} />
-        </Sheet>}
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
       </main>
       {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack} />}

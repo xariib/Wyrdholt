@@ -217,7 +217,13 @@ try {
       assert.deepEqual(crowded, [], `Overlapping or clipped loadout fields at ${width}×${height}`);
       const scroll = await page.locator('.gear-screen').evaluate(el => el.scrollHeight - el.clientHeight);
       await page.screenshot({ path: resolve(out, `gear-${width}.png`) });
-      if (height >= 568) assert(scroll <= 2, `${width}×${height}: gear overview requires ${scroll}px scrolling`);
+      if (height >= 568) {
+        assert(scroll <= 2, `${width}×${height}: gear overview requires ${scroll}px scrolling`);
+        const board = await page.locator('.compact-loadout').boundingBox();
+        const bar = await nav.boundingBox();
+        const gap = bar.y - board.y - board.height;
+        assert(gap >= 0 && gap <= 20, `Unused space below Loadout at ${width}×${height}: ${gap}px`);
+      }
       await page.getByRole('button', { name: 'Build summary', exact: true }).click();
       const summary = page.getByRole('dialog', { name: 'Build summary', exact: true });
       await expect(summary.locator('.stat')).toHaveCount(6);
@@ -300,7 +306,7 @@ try {
       const categories = page.getByRole('group', { name: 'Challenge categories' });
       assert.equal(await categories.locator('button').evaluateAll(buttons => new Set(buttons.map(b => b.offsetTop)).size), 1);
       if (width === 390) {
-        await expect(hunts.locator('.enemy-portrait img').first()).toBeVisible();
+        await expect(hunts.locator('.encounter-heading .menu-backdrop').first()).toBeVisible();
         const scroll = await hunts.evaluate(el => { const main = el.closest('main'); main.scrollTop = 90; return main.scrollTop; });
         assert(scroll > 0);
         await nav.getByRole('button', { name: 'Character', exact: true }).click();
@@ -310,16 +316,25 @@ try {
         assert.equal(await hunts.evaluate(el => el.closest('main').scrollTop), 0);
       }
       await expect(hunts.getByRole('button', { name: 'Clear Greenfields', exact: true })).toBeDisabled();
+      for (const name of ['Solo boss', 'Rifts', 'Trials', 'Seasons', 'Hunts']) {
+        await categories.getByRole('button', { name, exact: true }).click();
+        await expect(page.locator('main:visible .enemy-portrait, main:visible .combat-host, .encounter-heading img:not(.menu-backdrop)')).toHaveCount(0);
+      }
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Trials', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Promotion trials', exact: true })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toHaveCount(0);
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Seasons', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Seasons', exact: true })).toBeVisible();
       await nav.getByRole('button', { name: 'Menu', exact: true }).click();
-      await page.getByRole('button', { name: 'Save management', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Save management', exact: true }).getByRole('button', { name: 'Back up save', exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Close save management', exact: true }).click();
+      await expect(page.getByRole('button', { name: /save management|back up save|restore backup|restart save/i })).toHaveCount(0);
       await page.locator('.menu-encyclopedia').click();
+      const guide = page.getByRole('group', { name: 'Encyclopedia categories' });
+      for (const name of ['Bestiary', 'Challenges']) {
+        await guide.getByRole('button', { name, exact: true }).click();
+        const portraits = page.locator('.entry-art .enemy-portrait img');
+        await expect(portraits.first()).toBeVisible();
+        assert(await portraits.evaluateAll(images => images.every(img => img.getAnimations().length === 0)));
+      }
       await page.getByRole('group', { name: 'Encyclopedia categories' }).getByRole('button', { name: 'Gear', exact: true }).click();
       await expect(page.locator('.encyclopedia-entry')).toHaveCount(8);
       await page.getByRole('button', { name: 'Next entries', exact: true }).click();
@@ -328,8 +343,8 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal page overflow');
       assert(await page.locator('.encyclopedia-screen').evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal menu overflow');
       if (width === 390) await checkClassSwitch(page, nav);
-      report.cases.push({ width, height, gearScroll: scroll, gearActions: true, retainedSelectionAndFilters: true, classes: true, challengeCategories: true, saveMenu: true, encyclopedia: true });
-      console.log(`PASS ${width}×${height}: gear ${scroll}px scroll, inventory/copy pages, equip, classes, challenges, save menu and encyclopedia.`);
+      report.cases.push({ width, height, gearScroll: scroll, gearActions: true, retainedSelectionAndFilters: true, classes: true, challengeCategories: true, encyclopedia: true });
+      console.log(`PASS ${width}×${height}: gear ${scroll}px scroll, inventory/copy pages, equip, classes, challenges and encyclopedia.`);
     } finally { await context.close(); }
   }
   assert.deepEqual(report.errors, []);

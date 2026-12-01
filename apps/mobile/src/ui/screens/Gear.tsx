@@ -81,8 +81,8 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         </div>
         {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery && <p className="small muted">Next Legendary styles · {SLOT_LABELS[nextDiscovery.slot]} at level {nextDiscovery.minFindLevel}</p>}
         <div className="loadout compact-loadout">
-          <MenuBackdrop scene="armory" />
           <div className="equipped-figure" aria-hidden="true">
+            <MenuBackdrop scene="armory" />
             <SpriteImage name={content.classDef(profile.character.activeClassId).sprite} profile={profile} portrait />
           </div>
           {slots.map((v) => {
@@ -106,7 +106,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                   {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
                 </span>
                 <span className="slot-item">
-                  {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={28} />
+                  {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
                     : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
                   <span className="item-name">{shortName}</span>
                 </span>

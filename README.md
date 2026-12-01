@@ -8,7 +8,7 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 Open the downloaded APK on your Android device and follow the installation prompts. To update from inside Wyrdholt, open **Menu → App updates** and choose **Check for updates**. When an update is available, choose **Download update**, then **Install update**, and confirm in Android.
 
-Open **Menu** for the encyclopedia, backup export, backup restore, or a confirmed restart. On Android 10 and later, **Back up save** exports a JSON file to **Downloads/Wyrdholt**. A backup can also be restored from the character creation screen.
+Progress saves automatically on this device. Open **Menu** for the encyclopedia and app updates.
 
 Open **Character → Skill tree** for either learned class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
@@ -61,8 +61,9 @@ Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `
 
 Use `npm run build:web:qa` for browser diagnostics that inspect the renderer or saved game. The development server also enables the DEV panel. `npm run build:web` creates the player build with developer commands and inspection hooks disabled.
 
-Gear opens on a six-slot loadout. On narrow phones the outfit sits above two
-columns of equipment. Wider layouts place the outfit between the columns.
+Gear opens on a six-slot loadout. The armory fills the space between the header
+and navigation. The outfit stands above two equipment columns in portrait and
+between them on short landscape screens.
 Inventory shows the character wearing their current
 equipment. Build summary shows stats and effects. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia

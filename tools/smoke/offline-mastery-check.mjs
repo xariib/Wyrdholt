@@ -7,7 +7,7 @@
  * Time away is simulated by shifting Date.now() inside the page (the session settles by wall
  * clock) and toggling document.visibilityState, which is what the lifecycle hook listens to.
  *
- *   node tools/smoke/offline-mastery-check.mjs [distDir] [--baseline]
+ *   node --import tsx tools/smoke/offline-mastery-check.mjs [distDir] [--baseline]
  * --baseline: only measure and print (for builds without the fix); no pass/fail.
  */
 import { createServer } from "node:http";
@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { startZoneFixture } from "./zone-fixture.mjs";
 
 const args = process.argv.slice(2);
 const baseline = args.includes("--baseline");
@@ -54,7 +55,6 @@ await context.addInitScript(() => {
   };
 });
 const page = await context.newPage();
-const changeZone = () => page.getByRole("button", { name: "Change Zone", exact: true }).tap();
 const errors = [];
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("pageerror", (e) => errors.push(String(e)));
@@ -98,11 +98,7 @@ const first = await readOffline();
 const h1 = await header();
 
 // 3. Lose a Push in the foreground, then close the app on the result screen for 1 hour.
-await page.getByRole("button", { name: "Developer tools" }).tap();
-await page.getByText("Unlock all zones").tap();
-await page.getByRole("button", { name: "Close" }).first().tap();
-await changeZone();
-await page.locator('.zone-row[data-zone="ashen_mountains"] button').tap();
+await startZoneFixture(page, "ashen_mountains");
 const defeated = await page.getByText("Defeated").waitFor({ timeout: 90_000 }).then(() => true).catch(() => false);
 await page.waitForTimeout(500);
 const resultText = defeated ? (await page.locator(".modal, [role=dialog]").filter({ hasText: "Defeated" }).first().innerText().catch(() => "")).replace(/\s+/g, " ") : "";
@@ -116,12 +112,10 @@ const h3 = await header();
 // 4. With Greenfields cleared, the Farm button in an uncleared zone farms Greenfields (not the trail).
 const keep = page.getByRole("button", { name: /Keep farming/ });
 if (await keep.count()) await keep.tap();
-await changeZone();
-await page.locator('.zone-row[data-zone="greenfields"] button').tap();
+await startZoneFixture(page, "greenfields");
 await away(30 * 60_000);
 const third = await readOffline();
-await changeZone();
-await page.locator('.zone-row[data-zone="darkwood"] button').tap();
+await startZoneFixture(page, "darkwood");
 await page.waitForTimeout(500);
 const farmLabel = (await page.locator('[data-testid="farm-button"]').innerText().catch(() => "")).replace(/\s+/g, " ");
 await page.locator('[data-testid="farm-button"]').tap();

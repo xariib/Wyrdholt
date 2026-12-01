@@ -23,9 +23,9 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const specs=[
   ['ui-smoke',['tools/smoke/ui-smoke.mjs',base]],
   ['classes-check',['tools/smoke/classes-check.mjs',base]],
-  ['zones-check',['tools/smoke/zones-check.mjs',base]],
+  ['zones-check',['--import','tsx','tools/smoke/zones-check.mjs',base]],
   ['overlay-check',['tools/smoke/overlay-check.mjs',base]],
-  ['offline-mastery-check',['tools/smoke/offline-mastery-check.mjs']],
+  ['offline-mastery-check',['--import','tsx','tools/smoke/offline-mastery-check.mjs']],
   ['strict-csp-check',['tools/smoke/strict-csp-check.mjs']],
   ['render-independence',['--import','tsx','tools/smoke/b3-render-independence.ts',base]],
  ];

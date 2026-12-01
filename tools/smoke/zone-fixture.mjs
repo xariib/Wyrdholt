@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { CONTENT } from "@emberbound/game-content";
+import { applyCommand, ContentIndex, parseSave, serializeSave } from "@emberbound/game-core";
+
+const content = new ContentIndex(CONTENT);
+
+/** Place a disposable character in the encounter a visual or offline test needs. */
+export async function startZoneFixture(page, zoneId) {
+  const { raw, now } = await page.evaluate(() => ({ raw: window.__ember.exportSave(), now: Date.now() }));
+  const saved = parseSave(raw);
+  assert(saved.ok);
+  const profile = saved.profile;
+  profile.adventure.zones[zoneId].unlocked = true;
+  assert(applyCommand(profile, content, { type: "startPush", zoneId }, { contentTimeMs: now }).ok);
+  await page.getByRole("button", { name: "Developer tools" }).click();
+  await page.getByLabel("Save text to import").fill(serializeSave(profile, now));
+  await page.getByRole("button", { name: "Review pasted save" }).click();
+  await page.getByRole("button", { name: "Confirm replacement" }).click();
+  await page.locator(".zone-context").getByRole("heading", { name: content.zone(zoneId).name, exact: true }).waitFor();
+}

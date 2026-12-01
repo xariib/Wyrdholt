@@ -959,12 +959,6 @@ h3 {
 .menu-encyclopedia span { display: grid; gap: 3px; }
 .menu-encyclopedia small { color: var(--text-dim); }
 .menu-encyclopedia svg, .encyclopedia-title svg { width: 24px; height: 24px; flex: none; color: var(--gold); }
-.menu-details { border-top: 1px solid var(--line); }
-.menu-details summary { display: list-item; min-height: 44px; padding: 11px 0; cursor: pointer; color: var(--gold); }
-.save-tools .text-input { width: 100%; min-width: 0; }
-.save-tools input[type="file"] { font-size: 12px; }
-.save-confirm { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-.restart-button { color: var(--w-danger, #ff9a90); }
 
 .encyclopedia-title { flex-wrap: wrap; }
 .encyclopedia-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

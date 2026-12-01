@@ -240,7 +240,7 @@
   font-size:11px}
 .immersive .activity{
   flex:none;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:8px}
 .immersive .activity-btn{
   min-height:48px;
@@ -688,7 +688,6 @@
 .hunt-row { border-top:1px solid var(--line); padding-top:8px; }
 .item-icon-empty img { filter:grayscale(1); opacity:.65; }
 .region-thumbnail, .entry-art img.region-thumbnail { object-fit:cover; border:1px solid var(--line); }
-.zone-row > .region-thumbnail { width:clamp(36px,12vw,54px); flex:none; }
 .gear-appearance {
   --portrait-unit:2px;
   isolation:isolate; position:relative; display:flex; align-items:center; justify-content:space-between;
@@ -731,7 +730,6 @@
 .character-screen > .panel:first-child { padding-block:0; }
 .forge-promise { padding-block:8px; gap:4px; }
 .forge-item { padding-block:8px; gap:6px; }
-.sheet .save-tools > h2 { display:none; }
 @media(max-height:700px) {
   .immersive .header { padding-block:4px; }
   .immersive .header-brand { display:none; }

@@ -39,6 +39,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
   const progress = profile.ashenKing;
   const currentAttempt = activeBossAttempt(profile);
   const currentBossId = currentAttempt?.record.encounter.bossId;
+  const fightingSection = currentBossId ? sectionForBoss(currentBossId) : null;
   const section = sections.at(-1)!;
   const categoryBar = useRef<HTMLDivElement>(null);
   const positions = useRef(new Map<ChallengeSection, number>());
@@ -61,9 +62,6 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
     setSections(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
     return true;
   }, 1), [sections.length, section]);
-  useEffect(() => {
-    if (currentBossId) selectSection(sectionForBoss(currentBossId));
-  }, [currentBossId]);
   const attempt = progress?.active;
   const result = progress?.lastResult;
   const cleared = progress?.highestClearedTier ?? 0;
@@ -100,7 +98,8 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         {SECTIONS.map(([id, label]) =>
           <button key={id} className="btn" aria-pressed={section === id} onClick={() => { selectSection(id); }}>{label}</button>)}
       </div>
-      {currentAttempt && currentAttempt !== attempt && <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
+      {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
+        <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
       {section === "boss" && <>
       <section className="panel stack" aria-label="Ashen King ladder">
         <EncounterHeading boss={boss} detail={complete ? "Complete" : unlocked ? "Solo Boss" : "Locked"} />
@@ -171,7 +170,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         </div></details>
       </section>
       </>}
-      {section === "hunts" && (!currentBossId || !session.content.hunts.has(currentBossId)) && <Hunts profile={profile} />}
+      {section === "hunts" && fightingSection !== "hunts" && <Hunts profile={profile} />}
       {section === "rifts" && <Rifts profile={profile} />}
       {(section === "trials" || section === "seasons") && <LongTermChallenges profile={profile} active={active} section={section} />}
     </>

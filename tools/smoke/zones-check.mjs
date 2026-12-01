@@ -2,19 +2,19 @@
 /**
  * C1 zone flow in the built app (Chromium, 390x844 touch):
  * - Stage progress, full-size actors and Adventure actions have separate space on compact and standard phones
- * - the zone picker shows Greenfields open and Darkwood / Ashen Mountains locked
- * - the developer "Unlock all zones" helper opens them (visual check only)
+ * - the Farm and Push actions name their targets, and new regions require manual entry
  * - Push in Darkwood and in Ashen Mountains renders the zone's scene and enemies
  * - a level-1 Push in Ashen fails and the result recommends safe Farm and keeps the same zone available to retry
  *
  *   npm run build:web:qa && (cd apps/mobile && npx vite preview --port 4173)
- *   node tools/smoke/zones-check.mjs [baseUrl]
+ *   node --import tsx tools/smoke/zones-check.mjs [baseUrl]
  * Exits non-zero when a check fails. Screenshots: tools/smoke/out/zones-*.png
  */
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { startZoneFixture } from "./zone-fixture.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173/";
 const out = process.env.ZONES_REPORT_DIR ?? fileURLToPath(new URL("./out/", import.meta.url));
@@ -27,11 +27,7 @@ page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("pageerror", (e) => errors.push(String(e)));
 const shot = (label) => page.screenshot({ path: `${out}/zones-${label}.png` });
 
-const zoneRow = (id) => page.locator(`.zone-row[data-zone="${id}"]`);
-const rowText = async (id) => (await zoneRow(id).innerText()).replace(/\s+/g, " ").trim();
 const actions = page.getByRole("region", { name: "Adventure actions" });
-const changeZone = actions.getByRole("button", { name: "Change Zone", exact: true });
-const picker = page.getByRole("dialog", { name: "Change Zone", exact: true });
 
 async function checkAdventureLayout(width, height) {
   await page.setViewportSize({ width, height });
@@ -84,25 +80,11 @@ await actions.getByRole("button", { name: /^Farm\b/ }).tap();
 await page.locator(".zone-context").getByText("Farming the trail", { exact: true }).waitFor();
 await actions.getByRole("button", { name: /^Push\b/ }).tap();
 await page.locator(".zone-context").getByText("Pushing", { exact: true }).waitFor();
-await changeZone.tap();
-await shot("01-list-new");
-const fresh = {
-  greenfields: await rowText("greenfields"),
-  darkwood: await rowText("darkwood"),
-  ashen: await rowText("ashen_mountains"),
-};
-await page.keyboard.press("Escape");
-await picker.waitFor({ state: "hidden" });
-
-await page.getByRole("button", { name: "Developer tools" }).tap();
-await page.getByText("Unlock all zones").tap();
-await page.getByRole("button", { name: "Close" }).first().tap();
+await shot("01-farm-and-push");
+const fresh = await actions.getByRole("button").allTextContents();
 
 const pushZone = async (id) => {
-  await changeZone.tap();
-  await zoneRow(id).getByRole("button", { name: "Push" }).tap();
-  await picker.waitFor({ state: "hidden" });
-  await page.locator(".zone-name").filter({ hasText: id === "darkwood" ? "Darkwood" : "Ashen Mountains" }).waitFor({ timeout: 5_000 });
+  await startZoneFixture(page, id);
   await page.waitForTimeout(3_000);
 };
 
@@ -139,10 +121,8 @@ const afterFarm = await page.locator(".zone-name").innerText();
 await shot("05-after-farm");
 
 await actions.getByRole("button", { name: /^Push.*Retry.*Ashen Mountains/ }).waitFor();
-await changeZone.tap();
 const next = page.getByRole("region", { name: "Next attempt" });
 await next.getByText(/Last Push: Ashen Mountains/).waitFor();
-await picker.getByRole("button", { name: "Close zone picker" }).tap();
 // Return through a real browser save with no imported gear or reward grants.
 await page.clock.setFixedTime(new Date(Date.now() + 2 * 3_600_000));
 await page.reload();
@@ -177,9 +157,7 @@ assert(Object.values(equipped).includes(chosenId), "Retry should use the exact e
 await browser.close();
 
 const checks = {
-  freshGreenfieldsOpen: /Greenfields.*Enemy level 1–6/.test(fresh.greenfields) && !fresh.greenfields.includes("Locked"),
-  freshDarkwoodLocked: fresh.darkwood.includes("Locked · clear Greenfields"),
-  freshAshenLocked: fresh.ashen.includes("Locked · clear Darkwood"),
+  freshFarmAndPush: fresh.length === 2 && /Farm.*Greenfields trail/.test(fresh[0]) && /Push.*Greenfields/.test(fresh[1]),
   darkwoodEnemies: /Gloom Spider/.test(darkwoodEnemies),
   ashenEnemies: /Ash Hound|Cinder Imp/.test(ashenEnemies),
   combatViewWorks: combatFailed === 0,
