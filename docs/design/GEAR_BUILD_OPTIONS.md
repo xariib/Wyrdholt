@@ -23,7 +23,7 @@ in the inventory, comparison preview and combat renderer.
 
 ## Class wardrobes
 
-The class wardrobes add 24 Rare and Epic items in content version 0.19. Each class gets a weapon, headpiece, chest, gloves, boots and ring. Each piece carries its own effect and can be mixed with existing gear.
+The class wardrobes add 24 Rare and Epic items in the combined content version 0.21. Each class gets a weapon, headpiece, chest, gloves, boots and ring. Each piece carries its own effect and can be mixed with existing gear.
 
 | Class | Wardrobe | Example interaction |
 |---|---|---|

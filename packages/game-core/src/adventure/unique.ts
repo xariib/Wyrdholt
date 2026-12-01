@@ -1,6 +1,6 @@
 import type { ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
-import { currentBuild } from "../items/inventory";
+import { currentBuild, equippedInstances } from "../items/inventory";
 import { setItemLock } from "../items/locks";
 import { Prng, deriveSeed } from "../math/prng";
 import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterPreparation, UniqueEncounterResult } from "../profile/types";
@@ -81,8 +81,11 @@ export function advanceUniquePreparation(profile: Profile, content: ContentIndex
   profile.clock.simulatedMs += step;
   options.onTime?.(run.mode, run.zoneId, step);
   if (warning.remainingMs === 0) {
-    // Keep the reserved reward pool while resolving gear fitted during the warning.
-    enterUniqueEncounter(profile, content.forUniquePreparation(warning.contentVersion), warning, options);
+    const pinned = content.forFightVersion(warning.contentVersion);
+    const equipped = equippedInstances(profile, currentBuild(profile));
+    // Keep the reserved reward pool when a newer catalog is needed for equipped gear.
+    const needsNewGear = [...equipped.values()].some(item => !pinned.items.has(item.baseId));
+    enterUniqueEncounter(profile, needsNewGear ? content.forUniquePreparation(warning.contentVersion) : pinned, warning, options);
   }
   return step;
 }
