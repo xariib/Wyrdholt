@@ -76,7 +76,25 @@ async function checkAuthorityScene(browser, appOrigin) {
     const ring = prepared.inventory.instances.find(copy => catalog.item(copy.baseId).slot === "ring" && copy.id !== prepared.equipment.ring);
     await scene.getByLabel("Slot", {exact:true}).selectOption("ring");
     await scene.getByLabel("Owned copy").selectOption(String(ring.id));
-    await scene.getByRole("button",{name:"Equip selected copy"}).click();
+    // Deliberately hold a real clock sync through pointerdown and click. A
+    // foreground edit must remain actionable and wait for the next revision.
+    const clockRequest = page.waitForRequest(request => request.url() === origin + "/v1/commands" && request.postDataJSON()?.command === null);
+    const pollGate = Promise.withResolvers();
+    await page.route(origin + "/v1/commands", async route => {
+      if (route.request().postDataJSON()?.command === null) await pollGate.promise;
+      await route.continue();
+    });
+    await clockRequest;
+    const equipReceipt = page.waitForResponse(response => {
+      const request = response.request();
+      return request.url() === origin + "/v1/commands" && request.postDataJSON()?.command?.type === "equip";
+    });
+    try {
+      const equip = scene.getByRole("button",{name:"Equip selected copy"});
+      assert.ok(await equip.isEnabled(), "background sync leaves the build controls usable");
+      await equip.click();
+    } finally { pollGate.resolve(); }
+    assert.ok((await (await equipReceipt).json()).ok, "server accepted the player's equipment change");
     await scene.getByLabel("Owned copy").locator("option:checked").filter({hasText:"Equipped"}).waitFor({state:"attached"});
     now += 300_000;
     await scene.getByText("Battle in progress").waitFor();
@@ -218,6 +236,8 @@ try {
   await row.getByRole("button", {name: "Farm", exact: true}).click();
   await picker.waitFor({state: "hidden"});
   assert.equal((await profile()).adventure.zoneId, zone.id);
+  // Persist the normal zone change before starting a separate import scenario.
+  await page.evaluate(async () => { const { session } = await import("/src/game/session.ts"); await session.saveNow(); });
 
   attempt.elapsedMs = summary.durationMs - 4_000;
   await restore(battleSave);
@@ -276,6 +296,7 @@ try {
   console.log("PASS: a restored active encounter from the previous release shows its original two-piece reward pool.");
   assert.deepEqual(errors, []);
   console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear to a dedicated fight, HP and clocks, four exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
+  await page.close();
   await checkAuthorityScene(browser, `http://127.0.0.1:${server.httpServer.address().port}`);
 } finally {
   await browser?.close();

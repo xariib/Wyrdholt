@@ -84,6 +84,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  const pendingPoll = useRef<Promise<void> | null>(null);
   const latest = useRef<OnlineState | null>(null);
 
   async function refresh(connection: Account): Promise<void> {
@@ -94,15 +95,17 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     setOnline(latest.current);
   }
 
-  async function perform(work: () => Promise<void>, clearResult = true): Promise<void> {
+  async function perform(work: () => Promise<void>, foreground = true): Promise<void> {
     if (running.current) return;
     running.current = true;
-    setBusy(true);
-    setMessage("");
-    if (clearResult) setResult("");
+    if (foreground) {
+      setBusy(true);
+      setMessage("");
+      setResult("");
+    }
     try { await work(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Online action failed."); }
-    finally { running.current = false; setBusy(false); }
+    finally { running.current = false; if (foreground) setBusy(false); }
   }
 
   async function connect(register: boolean): Promise<void> {
@@ -118,11 +121,13 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     });
   }
 
-  const mutate: Action = async (path, payload) => {
+  const mutate = async (path: string, payload: Record<string, unknown> | (() => Record<string, unknown>)) => {
     if (!account) return;
+    if (pendingPoll.current) await pendingPoll.current;
     await perform(async () => {
       try {
-        const response = await request<{ receipt?: { won?: boolean; damage100?: number; adds?: number; fights?: { outcome: string }[] }; gold?: number }>(account, path, payload);
+        const body = typeof payload === "function" ? payload() : payload;
+        const response = await request<{ receipt?: { won?: boolean; damage100?: number; adds?: number; fights?: { outcome: string }[] }; gold?: number }>(account, path, body);
         if (path === "dungeons" && response.receipt) {
           const cleared = response.receipt.fights?.filter(fight => fight.outcome === "victory").length ?? 0;
           setResult(`${response.receipt.won ? "Dungeon cleared" : "Dungeon ended"} · ${cleared} waves won`);
@@ -135,7 +140,8 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
 
   const command = (value: Record<string, unknown> | null) => {
     if (!latest.current) return Promise.resolve();
-    return mutate("commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current.profile.revision, command: value });
+    // Build the command after any in-flight clock sync returns its new revision.
+    return mutate("commands", () => ({ format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current!.profile.revision, command: value }));
   };
 
   const [returned, setReturned] = useState<number | null>(null);
@@ -148,7 +154,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
       if (document.hidden || running.current || !latest.current) return;
       const profile = latest.current.profile;
       if (profile.adventure.activity === "idle" && !profile.ladders.some(ladder => ladder.active !== null)) return;
-      void perform(async () => {
+      pendingPoll.current = perform(async () => {
         try {
           await request(account, "commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: profile.revision, command: null });
         } finally {
@@ -158,7 +164,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
             setOnline(latest.current);
           } else await refresh(account);
         }
-      }, false);
+      }, false).finally(() => { pendingPoll.current = null; });
     };
     const timer = setInterval(sync, watchUnique ? 1000 : 15_000);
     document.addEventListener("visibilitychange", sync);
