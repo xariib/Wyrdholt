@@ -5,16 +5,18 @@ import { applyCommand, ContentIndex, parseSave, serializeSave } from "@emberboun
 const content = new ContentIndex(CONTENT);
 
 /** Place a disposable character in the encounter a visual or offline test needs. */
-export async function startZoneFixture(page, zoneId) {
+export async function startZoneFixture(page, zoneId, prepareProfile) {
   const { raw, now } = await page.evaluate(() => ({ raw: window.__ember.exportSave(), now: Date.now() }));
   const saved = parseSave(raw);
   assert(saved.ok);
   const profile = saved.profile;
+  prepareProfile?.(profile, content);
   profile.adventure.zones[zoneId].unlocked = true;
   assert(applyCommand(profile, content, { type: "startPush", zoneId }, { contentTimeMs: now }).ok);
   await page.getByRole("button", { name: "Developer tools" }).click();
   await page.getByLabel("Save text to import").fill(serializeSave(profile, now));
   await page.getByRole("button", { name: "Review pasted save" }).click();
   await page.getByRole("button", { name: "Confirm replacement" }).click();
-  await page.locator(".zone-context").getByRole("heading", { name: content.zone(zoneId).name, exact: true }).waitFor();
+  await page.getByLabel("Save text to import").waitFor({ state: "hidden" });
+  await page.locator(".zone-context .zone-name").filter({ hasText: content.zone(zoneId).name }).waitFor();
 }

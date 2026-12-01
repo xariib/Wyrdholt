@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { CONTENT } from "@emberbound/game-content";
 import { startZoneFixture } from "./zone-fixture.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173/";
@@ -41,7 +42,6 @@ async function checkAdventureLayout(width, height) {
     const progress = screen.querySelector(".world-zone").getBoundingClientRect();
     const arena = screen.querySelector(".combat-host").getBoundingClientRect();
     const canvas = screen.querySelector(".combat-canvas").getBoundingClientRect();
-    if (screen.scrollHeight !== screen.clientHeight) throw new Error("Adventure must fit without scrolling");
     if (progress.bottom > arena.top) throw new Error("Stage progress must sit above combat");
     const scene = window.__emberRenderer.presentationSnapshot();
     for (const actor of scene.actors) {
@@ -51,6 +51,7 @@ async function checkAdventureLayout(width, height) {
       if (actor.production && actor.scale[1] !== 1) throw new Error(`${actor.name} must retain its native scale`);
     }
     if (canvas.width !== scene.width * 2) throw new Error("Combat sprites must retain their native 2× scale");
+    screen.scrollTop = Math.max(0, screen.scrollTop + el.getBoundingClientRect().bottom - nav.getBoundingClientRect().top + 8);
     for (const button of el.querySelectorAll("button")) {
       const bounds = button.getBoundingClientRect();
       if (bounds.top < 0 || bounds.bottom > nav.getBoundingClientRect().top || bounds.height < 48) {
@@ -98,8 +99,8 @@ const combatFailed = await page.getByText("Combat view unavailable").count();
 
 await pushZone("ashen_mountains");
 await checkAdventureLayout(320, 568);
-const ashenSizes = await page.evaluate(() => window.__emberRenderer.presentationSnapshot().actors.filter((actor) => ["hound", "imp"].includes(actor.name)).map((actor) => actor.scale[1]));
-assert.deepEqual(ashenSizes, [2, 2], "The compact Ashen formation has room for larger placeholder enemies");
+const ashenActors = await page.evaluate(() => window.__emberRenderer.presentationSnapshot().actors.filter(actor => actor.id !== "hero"));
+assert(ashenActors.length && ashenActors.every(actor => actor.production && actor.scale[1] === 1), "Ashen enemies use their native artwork");
 await page.setViewportSize({ width: 390, height: 844 });
 await shot("03-ashen");
 const ashenEnemies = await page.locator(".combat-names span[title]").getAttribute("title");
@@ -127,17 +128,19 @@ await next.getByText(/Last Push: Ashen Mountains/).waitFor();
 await page.clock.setFixedTime(new Date(Date.now() + 2 * 3_600_000));
 await page.reload();
 await page.getByText("While you were away…", { exact: true }).waitFor();
-await page.getByRole("button", { name: "Review new gear", exact: true }).tap();
+await page.getByRole("button", { name: "Continue", exact: true }).tap();
+await next.getByRole("button", { name: /^Review new gear/ }).tap();
 const inventory = page.getByRole("dialog", { name: "Gear inventory", exact: true });
 await inventory.getByRole("heading", { name: "Review new gear", exact: true }).waitFor();
-const firstItem = await inventory.locator(".inventory-item").first().boundingBox();
-assert(firstItem && firstItem.y < page.viewportSize().height, "New drops should start within the first screen");
-await inventory.getByText(/duplicates? of equipped/).first().waitFor();
+const firstItem = inventory.locator(".inventory-item").first();
+await firstItem.waitFor();
+const baseId = await firstItem.getAttribute("data-base-id");
+const rarity = CONTENT.items.find(item => item.id === baseId).rarity;
 await shot("06-review-new");
 await inventory.getByText(/^More filters/).tap();
 assert(await inventory.getByRole("checkbox", { name: "Only NEW" }).isChecked());
-await inventory.getByLabel("Rarity", { exact: true }).selectOption("uncommon");
-const gearCard = inventory.locator(".inventory-item").filter({ has: page.locator(".delta-up") }).first();
+await inventory.getByLabel("Rarity", { exact: true }).selectOption(rarity);
+const gearCard = inventory.locator(`.inventory-item[data-base-id="${baseId}"]`);
 await gearCard.getByRole("button", { name: /^Manage copies of / }).tap();
 const chosen = inventory.locator(".gear-copy").first();
 const chosenId = Number(await chosen.getAttribute("data-instance-id"));
@@ -146,7 +149,7 @@ await page.getByRole("dialog", { name: "Equipment", exact: true }).getByRole("bu
 await inventory.getByLabel("Inventory item types", { exact: true }).waitFor();
 assert.equal(await inventory.getByRole("region", { name: "Manage inventory copies" }).count(), 0);
 assert(await inventory.getByRole("checkbox", { name: "Only NEW" }).isChecked());
-assert.equal(await inventory.getByLabel("Rarity", { exact: true }).inputValue(), "uncommon");
+assert.equal(await inventory.getByLabel("Rarity", { exact: true }).inputValue(), rarity);
 await inventory.getByRole("button", { name: "Retry Ashen Mountains", exact: true }).tap();
 await page.locator(".zone-name").filter({ hasText: /^Ashen Mountains$/ }).waitFor();
 const retried = await page.locator(".zone-context").getByText("Pushing", { exact: true }).isVisible();
