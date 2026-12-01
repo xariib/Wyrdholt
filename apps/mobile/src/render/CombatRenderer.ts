@@ -323,7 +323,9 @@ export class CombatRenderer {
     const now = performance.now();
     const showing = frame.fight ?? frame.lastFight;
     if (showing) {
-      if (showing.key !== this.fightKey) this.loadFight(showing, frame, now, frame.fight !== null);
+      if (showing.key !== this.fightKey || (showing.events && showing.events !== this.events)) {
+        this.loadFight(showing, frame, now, frame.fight !== null);
+      }
       const t = frame.fight ? frame.elapsedMs : showing.summary.durationMs;
       this.play(t, now);
       if (!frame.fight && frame.run && frame.run.phase === "rest") this.showRecovery(frame);

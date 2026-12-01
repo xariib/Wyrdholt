@@ -12,10 +12,12 @@ import { resumeAfterDefeat, settlementTelemetry } from "../src/game/settlement";
 const content = new ContentIndex(CONTENT);
 const HOUR = 3_600_000;
 const RARE_SET = ["bloodletter", "seers_circlet", "ironbark_mantle", "flowing_wraps", "huntsmans_stride", "ember_seal"];
+// This seed has no unique sightings in its first 480 eligible minutes.
+const UNINTERRUPTED_FARM_SEED = 76;
 
-function hero(level: number, cleared: string[], gear: string[] = RARE_SET): Profile {
+function hero(level: number, cleared: string[], gear: string[] = RARE_SET, masterSeed = 7): Profile {
   gear = gear.map(id => content.item(id).classVariants?.monk ?? id);
-  const p = createProfile(content, { name: "Tester", activeClassId: "monk", alternateClassId: "mage", masterSeed: 7, nowWallMs: 0 });
+  const p = createProfile(content, { name: "Tester", activeClassId: "monk", alternateClassId: "mage", masterSeed, nowWallMs: 0 });
   p.character.xp = content.levelTotals[level - 1]!;
   p.character.level = level;
   p.character.masteryXp.monk = content.masteryTotals("mastery_monk")[6]!;
@@ -69,13 +71,14 @@ describe("resumeAfterDefeat", () => {
   });
 
   it("closing the app on the result screen no longer loses the night", () => {
-    const idle = hero(11, ["greenfields"]);
+    const idle = hero(11, ["greenfields"], RARE_SET, UNINTERRUPTED_FARM_SEED);
     failForeground(idle, "darkwood", "push", 9);
     const resumed = cloneProfile(idle);
     resumeAfterDefeat(resumed, content, 0);
     const a = simulateOffline(idle, content, 8 * HOUR, 0);
     const b = simulateOffline(resumed, content, 8 * HOUR, 0);
     expect(a.fights).toBe(0);
+    expect(b.simulatedMs).toBe(8 * HOUR);
     expect(b.fights).toBeGreaterThan(1_000);
     expect(b.mastery).toBeGreaterThan(0);
   });
@@ -83,7 +86,7 @@ describe("resumeAfterDefeat", () => {
 
 describe("settlementTelemetry", () => {
   it("reports Character XP, Mastery XP per class, rank, targets and the class used", () => {
-    const before = hero(11, ["greenfields"]);
+    const before = hero(11, ["greenfields"], RARE_SET, UNINTERRUPTED_FARM_SEED);
     applyCommand(before, content, { type: "startFarm", zoneId: "greenfields" }, { contentTimeMs: 0 });
     const after = cloneProfile(before);
     const summary = simulateOffline(after, content, 3 * HOUR, 0);

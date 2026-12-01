@@ -3,12 +3,19 @@ import type { ItemInstance } from "@emberbound/shared-types";
 import { useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
 import { ItemCard } from "../components/ItemInspection";
-import { number, pct } from "../format";
+import { UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
+import { countdown, QuarryHeading } from "./UniqueEncounter";
+import { hp, number, pct } from "../format";
 
 interface OnlineProfile extends Pick<Profile, "character" | "gold" | "adventure" | "equipment"> {
   profileId: string;
   revision: number;
   pendingClassId?: string | null;
+  uniqueEncounter?: {
+    preparation?: { occurrenceId: number; zoneId: string; uniqueId: string; name: string; remainingMs: number; contentVersion?: string };
+    active?: { occurrenceId: number; zoneId: string; name: string; elapsedMs: number; durationMs: number; hp100: number; maxHp100: number; contentVersion?: string };
+    lastResult?: NonNullable<Profile["uniqueEncounters"]>["lastResult"];
+  };
   inventory: Pick<ItemInstance, "id" | "baseId" | "isNew">[];
   ladders: { id: string; cleared: number; active: number | null; lastResult: { tier: number; outcome: string } | null }[];
 }
@@ -77,6 +84,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  const pendingPoll = useRef<Promise<void> | null>(null);
   const latest = useRef<OnlineState | null>(null);
 
   async function refresh(connection: Account): Promise<void> {
@@ -87,15 +95,17 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     setOnline(latest.current);
   }
 
-  async function perform(work: () => Promise<void>, clearResult = true): Promise<void> {
+  async function perform(work: () => Promise<void>, foreground = true): Promise<void> {
     if (running.current) return;
     running.current = true;
-    setBusy(true);
-    setMessage("");
-    if (clearResult) setResult("");
+    if (foreground) {
+      setBusy(true);
+      setMessage("");
+      setResult("");
+    }
     try { await work(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Online action failed."); }
-    finally { running.current = false; setBusy(false); }
+    finally { running.current = false; if (foreground) setBusy(false); }
   }
 
   async function connect(register: boolean): Promise<void> {
@@ -111,11 +121,13 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     });
   }
 
-  const mutate: Action = async (path, payload) => {
+  const mutate = async (path: string, payload: Record<string, unknown> | (() => Record<string, unknown>)) => {
     if (!account) return;
+    if (pendingPoll.current) await pendingPoll.current;
     await perform(async () => {
       try {
-        const response = await request<{ receipt?: { won?: boolean; damage100?: number; adds?: number; fights?: { outcome: string }[] }; gold?: number }>(account, path, payload);
+        const body = typeof payload === "function" ? payload() : payload;
+        const response = await request<{ receipt?: { won?: boolean; damage100?: number; adds?: number; fights?: { outcome: string }[] }; gold?: number }>(account, path, body);
         if (path === "dungeons" && response.receipt) {
           const cleared = response.receipt.fights?.filter(fight => fight.outcome === "victory").length ?? 0;
           setResult(`${response.receipt.won ? "Dungeon cleared" : "Dungeon ended"} · ${cleared} waves won`);
@@ -128,29 +140,41 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
 
   const command = (value: Record<string, unknown> | null) => {
     if (!latest.current) return Promise.resolve();
-    return mutate("commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current.profile.revision, command: value });
+    // Build the command after any in-flight clock sync returns its new revision.
+    return mutate("commands", () => ({ format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current!.profile.revision, command: value }));
   };
 
+  const [returned, setReturned] = useState<number | null>(null);
+  const encounter = online?.profile.uniqueEncounter;
+  const watchUnique = Boolean(encounter?.preparation || encounter?.active);
+  const encounterScene = watchUnique || Boolean(encounter?.lastResult && returned !== encounter.lastResult.occurrenceId);
   useEffect(() => {
     if (!account) return;
     const sync = () => {
       if (document.hidden || running.current || !latest.current) return;
       const profile = latest.current.profile;
       if (profile.adventure.activity === "idle" && !profile.ladders.some(ladder => ladder.active !== null)) return;
-      void perform(async () => {
+      pendingPoll.current = perform(async () => {
         try {
           await request(account, "commands", { format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: profile.revision, command: null });
-        } finally { await refresh(account); }
-      }, false);
+        } finally {
+          if (watchUnique && latest.current) {
+            const profile = await request<OnlineProfile>(account, "profile");
+            latest.current = { ...latest.current, profile };
+            setOnline(latest.current);
+          } else await refresh(account);
+        }
+      }, false).finally(() => { pendingPoll.current = null; });
     };
-    const timer = setInterval(sync, 15_000);
-    return () => clearInterval(timer);
-  }, [account]);
+    const timer = setInterval(sync, watchUnique ? 1000 : 15_000);
+    document.addEventListener("visibilitychange", sync);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", sync); };
+  }, [account, watchUnique]);
 
   return (
-    <main className="screen online-screen stack">
-      <button className="btn block" onClick={onBack}>Back to Wyrdholt</button>
-      <h1>Online adventure</h1>
+    <main className={`screen online-screen stack${encounterScene ? " unique-scene" : ""}${encounter?.active ? " unique-battle" : ""}`} aria-label={encounterScene ? "Online unique encounter scene" : "Online adventure"}>
+      {!encounterScene && <><button className="btn block" onClick={onBack}>Back to Wyrdholt</button>
+      <h1>Online adventure</h1></>}
       {newKey && <section className="panel stack" aria-label="Save online credentials">
         <p className="small">Save this account key privately. It opens your online character on another device.</p>
         <input aria-label="New account key" readOnly value={newKey} onFocus={event => event.target.select()} />
@@ -159,9 +183,10 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
       {message && <p className="panel small" role="alert">{message}</p>}
       {result && <p className="panel small" role="status">{result}</p>}
       {account && online ? <>
-        <OnlineAdventure profile={online.profile} events={online.events} account={account} busy={busy} command={command} mutate={mutate} />
-        <OnlineSocial profileId={online.profile.profileId} social={online.social} busy={busy} mutate={mutate} />
-        <button className="btn block" disabled={busy} onClick={() => { setAccount(null); setOnline(null); latest.current = null; setKey(""); setNewKey(null); }}>Disconnect online account</button>
+        <OnlineAdventure profile={online.profile} events={online.events} account={account} busy={busy} command={command} mutate={mutate}
+          encounterScene={encounterScene} onReturn={setReturned} />
+        {!encounterScene && <><OnlineSocial profileId={online.profile.profileId} social={online.social} busy={busy} mutate={mutate} />
+        <button className="btn block" disabled={busy} onClick={() => { setAccount(null); setOnline(null); latest.current = null; setKey(""); setNewKey(null); setReturned(null); }}>Disconnect online account</button></>}
       </> : <>
         <section className="panel stack" aria-label="Connect online account">
           <p className="small muted">The server stores one character per account. Online progress and the save on this device are separate.</p>
@@ -181,9 +206,10 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
+function OnlineAdventure({ profile, events, account, busy, command, mutate, encounterScene, onReturn }: {
   profile: OnlineProfile; events: EventsView; account: Account; busy: boolean;
   command: (value: Record<string, unknown> | null) => Promise<void>; mutate: Action;
+  encounterScene: boolean; onReturn: (id: number) => void;
 }) {
   const content = session.content;
   const char = profile.character;
@@ -192,6 +218,10 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
   const activeSeason = events.events.find(candidate => candidate.id === events.active);
   const season = activeSeason ?? events.events.find(candidate => candidate.startMs > events.atMs);
   const ashen = profile.adventure.zones.ashen_mountains?.cleared;
+  const unique = profile.uniqueEncounter?.active;
+  const prep = profile.uniqueEncounter?.preparation;
+  const last = profile.uniqueEncounter?.lastResult;
+  const zone = content.zone(profile.adventure.zoneId);
   const fighting = profile.ladders.some(value => value.active !== null);
   const [rankings, setRankings] = useState<{ displayName: string; profileId: string; tier: number }[]>([]);
   const [rankingError, setRankingError] = useState("");
@@ -213,6 +243,35 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
     catch (error) { setRankingError(error instanceof Error ? error.message : "Leaderboard unavailable."); }
   }
 
+  const gear = <section className="panel stack" aria-label="Online gear">
+    <h2>Gear</h2>
+    <label>Slot<select aria-label="Slot" value={slot} onChange={e => { setSlot(e.target.value); setCopy(0); }}>{["weapon", "head", "chest", "gloves", "boots", "ring"].map(value => <option key={value}>{value}</option>)}</select></label>
+    <label>Owned copy<select aria-label="Owned copy" value={copy} onChange={e => setCopy(Number(e.target.value))}>
+      <option value={0}>Select gear</option>{available.map(item => <option key={item.id} value={item.id}>{content.item(item.baseId).name} #{item.id}{item.id === equipped ? " · Equipped" : ""}</option>)}
+    </select></label>
+    {selectedItem && <ItemCard item={selectedItem} />}
+    <button className="btn block" disabled={busy || !canEquip || copy === equipped} onClick={() => void command({ type: "equip", slot, instanceId: copy })}>Equip selected copy</button>
+  </section>;
+  if (encounterScene && (prep || unique || last)) {
+    const version = (prep ?? unique)?.contentVersion;
+    const encounterContent = version ? content.forFightVersion(version) : content;
+    const region = encounterContent.zone((prep ?? unique ?? last)!.zoneId);
+    const occurrenceId = (unique ?? prep)?.occurrenceId;
+    return <>
+      {!unique && <QuarryHeading zone={region} detail={prep ? "Battle approaching" : "Encounter ended"} />}
+      {prep && <section className="prep-card stack"><div className="row spread"><h2>Battle begins in</h2><strong role="timer">{countdown(prep.remainingMs)}</strong></div>
+        <p>Prepare your online character. Equipped gear and class changes apply when battle begins.</p>
+        <button className="btn" disabled={busy} onClick={() => void command({ type: "setActiveClass", classId: char.alternateClassId })}>Switch to {content.classDef(char.alternateClassId).name}</button>
+        {gear}</section>}
+      {unique && <div className="online-battle-hud"><QuarryHeading zone={region} detail="Battle in progress" />
+        <div className="unique-fight" aria-label="Active unique encounter"><strong>Flees in <span role="timer">{countdown(unique.durationMs - unique.elapsedMs)}</span></strong>
+          <span>{hp(unique.hp100)} / {hp(unique.maxHp100)} HP</span><progress aria-label="Unique enemy health" value={unique.hp100} max={unique.maxHp100}/></div></div>}
+      {occurrenceId !== undefined && <><UniqueHuntGuide zone={region} active content={encounterContent} />
+        <button className="btn small ghost" disabled={busy} onClick={() => void command({type:"leaveUniqueEncounter", occurrenceId})}>Leave encounter without gear</button></>}
+      {!prep && !unique && last && <><UniqueResult result={last} copies={profile.inventory.filter(copy => copy.baseId === last.reward?.baseId).length} />
+        <button className="btn primary" onClick={() => onReturn(last.occurrenceId)}>Return to online Adventure</button></>}
+    </>;
+  }
   return <>
     <section className="panel stack" aria-label="Online character">
       <h2>{char.name}</h2>
@@ -224,6 +283,8 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
     </section>
     <section className="panel stack" aria-label="Online Adventure zones">
       <h2>Adventure</h2>
+      <UniqueHuntGuide zone={zone} active={false} />
+      {profile.uniqueEncounter?.lastResult && <UniqueResult result={profile.uniqueEncounter.lastResult} />}
       {profile.adventure.run && <p className="small">{profile.adventure.run.mode} · {content.zone(profile.adventure.run.zoneId).name} · Stage {profile.adventure.run.stageIndex + 1}</p>}
       {profile.adventure.lastResult && <p className="small muted">Last Push · {profile.adventure.lastResult.kind} at stage {profile.adventure.lastResult.stage}</p>}
       {content.snapshot.zones.filter(zone => zone.implemented && !zone.hidden).map(zone => {
@@ -235,15 +296,7 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate }: {
         </div>;
       })}
     </section>
-    <section className="panel stack" aria-label="Online gear">
-      <h2>Gear</h2>
-      <label>Slot<select value={slot} onChange={e => { setSlot(e.target.value); setCopy(0); }}>{["weapon", "head", "chest", "gloves", "boots", "ring"].map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Owned copy<select value={copy} onChange={e => setCopy(Number(e.target.value))}>
-        <option value={0}>Select gear</option>{available.map(item => <option key={item.id} value={item.id}>{content.item(item.baseId).name} #{item.id}{item.id === equipped ? " · Equipped" : ""}</option>)}
-      </select></label>
-      {selectedItem && <ItemCard item={selectedItem} />}
-      <button className="btn block" disabled={busy || !canEquip || copy === equipped} onClick={() => void command({ type: "equip", slot, instanceId: copy })}>Equip selected copy</button>
-    </section>
+    {gear}
     <section className="panel stack" aria-label="Online boss challenges">
       <h2>Boss challenges</h2>
       <p className="small muted">Clear Ashen Mountains to enter. Progress is saved on the server.</p>

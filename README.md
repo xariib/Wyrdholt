@@ -17,6 +17,8 @@ sheet or returns to the previous menu.
 
 Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts.
 
+Each Adventure zone also has a rare unique enemy. Enable encounter notifications from **Menu** to hear about a sighting while away. You have five minutes to adjust your build before its dedicated battle opens. A win before the enemy escapes always awards one of four exclusive gear pieces. The same piece can drop twice in a row.
+
 This repository starts from the game snapshot identified as `81153feef35d1bad949fe11329ecfe4223b7ac59` in the source ZIP. The active branch is `main`.
 
 ## Build and test
@@ -174,6 +176,7 @@ Browser throttling is a comparison tool, not an older-phone guarantee. Validate 
 
 - [Development roadmap and milestone gates](docs/ROADMAP.md)
 - [Game systems and rules](docs/design/GAMEPLAY_SYSTEMS.md)
+- [Unique Zone Encounter roster, gear traits and farming odds](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
 - [C4 Ashen King and Ashen Crown](docs/design/C4_SOLO_BOSSES.md)
 - [C5 promotions and seasons](docs/design/C5_LONG_TERM.md)
 - [Architecture](docs/ARCHITECTURE.md) and [save and lifecycle behavior](docs/technical/CLIENT_RUNTIME.md)

@@ -1,5 +1,5 @@
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, cloneProfile, simulateOffline, type OfflineSummary, type Profile } from "@emberbound/game-core";
+import { ContentIndex, cloneProfile, simulateOffline, type DeliveredUniqueWarning, type OfflineSummary, type Profile } from "@emberbound/game-core";
 
 export interface OfflineRunResult {
   profile: Profile;
@@ -19,6 +19,7 @@ export interface OfflineRunResult {
 export type OfflineRunMode = "worker" | "main-thread-short" | "main-thread-fallback";
 
 export interface OfflineRunOptions {
+  deliveredWarning?: DeliveredUniqueWarning;
   /** Content already built on the main thread (avoids building a second index). */
   content?: ContentIndex;
   /**
@@ -87,7 +88,7 @@ export async function runOfflineCatchUp(
           };
           w.addEventListener("message", onMessage);
           w.addEventListener("error", onError, { once: true });
-          try { w.postMessage({ id, profile, elapsedMs, contentTimeMs }); }
+          try { w.postMessage({ id, profile, elapsedMs, contentTimeMs, deliveredWarning: options.deliveredWarning }); }
           catch (error) { cleanup(); reject(error); }
         },
       );
@@ -116,7 +117,7 @@ export async function runOfflineCatchUp(
   const content = options.content ?? (fallbackContent ??= new ContentIndex(CONTENT));
   const copy = cloneProfile(profile);
   const computeStart = performance.now();
-  const summary = simulateOffline(copy, content, elapsedMs, contentTimeMs);
+  const summary = simulateOffline(copy, content, elapsedMs, contentTimeMs, { deliveredWarning: options.deliveredWarning });
   const computeMs = performance.now() - computeStart;
   return {
     profile: copy,

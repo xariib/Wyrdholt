@@ -91,10 +91,18 @@ export function checkMechanic(m: MechanicDef, label: string): void {
   range(r.tickMs, 1, 600_000, "tickMs", where);
   range(r.maxStacks, 1, 20, "maxStacks", where);
   range(r.hasteBp, 0, 5 * BP, "hasteBp", where);
+  range(r.reductionBp, 1, BP - 1, "reductionBp", where);
+  if (m.kind === "nth_hit_extra_damage" && m.armorBonus) {
+    range(m.armorBonus.potencyBp, 1, BP, "armorBonus.potencyBp", where);
+    range(m.armorBonus.attackCapBp, 1, BP, "armorBonus.attackCapBp", where);
+  }
   range(r.thresholdBp, 1, BP, "thresholdBp", where);
   range(r.bonusBp, 0, 10 * BP, "bonusBp", where);
   range(r.pierceBp, 0, BP, "pierceBp", where);
   range(r.requiresTargetHpBelowBp, 1, BP, "requiresTargetHpBelowBp", where);
+  range(r.requiresHpBelowBp, 1, BP, "requiresHpBelowBp", where);
+  range(r.delayMs, 1, 5_000, "delayMs", where);
+  if (m.kind === "nth_hit_delay" && m.cooldownMs <= m.delayMs) throw new Error(`${where}: delay must leave time for enemy attacks`);
   range(r.targets, 1, 2, "targets", where);
   range(r.appliesDots, 0, 1, "appliesDots", where);
   range(r.minStacks, 1, 20, "minStacks", where);

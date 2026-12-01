@@ -1,3 +1,4 @@
+import { UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
 import { RewardTarget } from "../components/RewardTarget";
 import type { ReactNode } from "react";
 import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
@@ -38,6 +39,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const scenery = zoneScenery(zone);
   const zp = adv.zones[zone.id];
   const run = adv.run;
+  const lastUnique = profile.uniqueEncounters?.lastResult;
   const cleared = zp?.cleared === true;
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
@@ -88,6 +90,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       </section>
 
       <section className="run-readout stack">
+        {lastUnique && <UniqueResult result={lastUnique} />}
         <div className="row spread small">
           <span>
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
@@ -122,7 +125,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
         <button
           className={`activity-btn ${adv.activity === "farm" && run?.zoneId === farmZone.id ? "active" : ""}`}
           data-testid="farm-button"
-          onClick={() => session.dispatch({ type: "startFarm", zoneId: farmZone.id })}
+          onClick={() => void session.changeActivity("startFarm", farmZone.id)}
         >
           <span>
             <span className="title"><FarmIcon /> Farm</span>
@@ -133,7 +136,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           className={`activity-btn ${adv.activity === "push" ? "active" : ""}`}
           disabled={!pushZone}
           onClick={() => {
-            if (pushZone) session.dispatch({ type: "startPush", zoneId: pushZone.id });
+            if (pushZone) void session.changeActivity("startPush", pushZone.id);
           }}
         >
           <span>
@@ -152,6 +155,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       )}
 
       {nextAttempt}
+      <UniqueHuntGuide zone={zone} active={false} />
     </>
   );
 }

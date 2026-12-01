@@ -4,6 +4,18 @@ import { applyCommand, ContentIndex, parseSave, serializeSave } from "@emberboun
 
 const content = new ContentIndex(CONTENT);
 
+/** Seed 76 has no sightings in the first 480 eligible minutes of these ordinary farm fixtures. */
+export function seedUninterruptedFarm(context) {
+  return context.addInitScript(() => {
+    const randomValues = Crypto.prototype.getRandomValues;
+    Crypto.prototype.getRandomValues = function (array) {
+      if (!(array instanceof Uint32Array) || array.length !== 1) return randomValues.call(this, array);
+      array[0] = 76;
+      return array;
+    };
+  });
+}
+
 /** Place a disposable character in the encounter a visual or offline test needs. */
 export async function startZoneFixture(page, zoneId, prepareProfile) {
   const { raw, now } = await page.evaluate(() => ({ raw: window.__ember.exportSave(), now: Date.now() }));

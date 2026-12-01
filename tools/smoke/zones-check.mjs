@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { CONTENT } from "@emberbound/game-content";
-import { startZoneFixture } from "./zone-fixture.mjs";
+import { seedUninterruptedFarm, startZoneFixture } from "./zone-fixture.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173/";
 const out = process.env.ZONES_REPORT_DIR ?? fileURLToPath(new URL("./out/", import.meta.url));
@@ -62,15 +62,7 @@ async function checkAdventureLayout(width, height) {
   await insets?.evaluate((el) => el.remove());
 }
 
-// Fix the disposable character seed so the offline trail drops are reproducible.
-await context.addInitScript(() => {
-  const randomValues = Crypto.prototype.getRandomValues;
-  Crypto.prototype.getRandomValues = function (array) {
-    if (!(array instanceof Uint32Array) || array.length !== 1) return randomValues.call(this, array);
-    array[0] = 1042;
-    return array;
-  };
-});
+await seedUninterruptedFarm(context);
 await page.goto(base);
 await page.getByText("Begin in Greenfields").tap({ timeout: 15_000 });
 await page.locator(".combat-canvas").waitFor({ timeout: 15_000 });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
 import {
-  BOSS_SAVE_SCHEMA_VERSION, ContentIndex, advanceGame, applyCommand, ashenCrownAt, createInstance,
+  BOSS_SAVE_SCHEMA_VERSION, ContentIndex, advanceGame, applyCommand, ashenCrownAt,
   currentBuild, executeRecord, heroStatsFor, parseSave, prepareFight, replayFight, serializeSave, settleOffline,
   simulateOffline, type Profile,
 } from "@emberbound/game-core";
 import { forgeState } from "../src/items/forge";
-import { content, newProfile, run, setLevel, setMastery } from "./helpers";
+import { content, newProfile, run, setLevel, setMastery, withLegendaryLadderGear } from "./helpers";
 
 const options = { offline: false, contentTimeMs: 0 };
 
@@ -20,11 +20,7 @@ function ready(): Profile {
   unlock(profile);
   setLevel(profile, 30);
   setMastery(profile, "mage", 20);
-  // Pin the original calibration loadout when the catalog gains alternatives.
-  for (const item of CONTENT.items.filter(item => item.rarity === "legendary" && !item.huntId && !/^(precision|tempo|bulwark)_/.test(item.id))) {
-    profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
-  }
-  return profile;
+  return withLegendaryLadderGear(profile);
 }
 
 function reload(profile: Profile): Profile {

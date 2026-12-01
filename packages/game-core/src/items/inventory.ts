@@ -50,7 +50,7 @@ export function canUseItem(item: ItemDef, classId: string): boolean {
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {

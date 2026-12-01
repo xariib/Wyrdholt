@@ -31,6 +31,14 @@ export function withLegacyStarterGear(profile: Profile): Profile {
   return profile;
 }
 
+/** Fixed six-slot veteran build shared by the solo boss and promotion fixtures. */
+export function withLegendaryLadderGear(profile: Profile): Profile {
+  const cls = profile.character.activeClassId;
+  const ids = [`cinder_spire_sweep_${cls}_legendary`, ...["cinder_crown", "last_light_vest", "hands_of_the_dawn", "ghostwalk", "oath_of_embers"].map(id => `${id}_${cls}`)];
+  for (const id of ids) profile.equipment[content.item(id).slot] = createInstance(profile, id, { isNew: false }).id;
+  return profile;
+}
+
 export function run(profile: Profile, command: Command, offline = false) {
   return applyCommand(profile, content, command, { contentTimeMs: 0, offline });
 }

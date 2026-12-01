@@ -7,6 +7,7 @@ import { statRows } from "../gearModel";
 import { TechniqueList } from "./Character";
 import { MenuPages } from "../components/Common";
 import { MenuBackdrop } from "../components/MenuArt";
+import { UniqueLootGuide, uniqueGearSource } from "../components/UniqueEncounter";
 import { inventoryPage } from "../inventoryModel";
 
 const sections = ["Classes", "Gear", "Bestiary", "Regions", "Challenges"] as const;
@@ -22,7 +23,7 @@ function Entry({ name, detail, art, children }: { name: string; detail: string; 
   </details>;
 }
 
-export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBack: () => void }) {
+export function EncyclopediaScreen({ classId, onBack, onFarm }: { classId: string; onBack: () => void; onFarm: (zoneId: string) => void }) {
   const [section, setSection] = useState<Section>("Classes");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -52,25 +53,34 @@ export function EncyclopediaScreen({ classId, onBack }: { classId: string; onBac
         const rarity = content.rarity(item.rarity);
         const slot = SLOT_LABELS[item.slot] ?? item.slot;
         const className = item.classId ? content.classDef(item.classId).name : "";
-        if (!matches(item.name, className, rarity.name, slot, item.effect?.name ?? "", item.effect?.description ?? "", ...item.tags)) return [];
+        const source = item.uniqueEncounterId ? uniqueGearSource(item.uniqueEncounterId) : undefined;
+        if (!matches(item.name, className, rarity.name, slot, source?.uniqueEncounter?.name ?? "", source?.name ?? "", item.effect?.name ?? "", item.effect?.description ?? "", ...item.tags)) return [];
         return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
           <div className="chips">{statRows(null, item, { pct, rate }).map(stat => <span className="tag" key={stat.key}>{stat.format(stat.candidate)} {stat.label}</span>)}</div>
           {item.effect && <p><b>{item.effect.name}</b> · {item.effect.description}</p>}
-          <p className="small muted">{item.signature ? `${content.zones.get(item.signature.source)?.name ?? content.soloBosses.get(item.signature.source)?.name} · ${content.zones.has(item.signature.source) ? "Elite 15 and the zone boss" : "Tier 1 or higher"}${item.promotionBase ? " · Promote the earned weapon in Forge" : ""}` : item.huntId ? `${content.hunts.get(item.huntId)?.rift ? "Rift Hunt" : "Weekly Hunt"} reward · ${content.hunts.get(item.huntId)!.boss.name}`
+          <p className="small muted">{source ? `Exclusive gear · ${source.uniqueEncounter!.name} in ${source.name}` : item.signature ? `${content.zones.get(item.signature.source)?.name ?? content.soloBosses.get(item.signature.source)?.name} · ${content.zones.has(item.signature.source) ? "Elite 15 and the zone boss" : "Tier 1 or higher"}${item.promotionBase ? " · Promote the earned weapon in Forge" : ""}` : item.huntId ? `${content.hunts.get(item.huntId)?.rift ? "Rift Hunt" : "Weekly Hunt"} reward · ${content.hunts.get(item.huntId)!.boss.name}`
             : `Minimum encounter level ${item.minEncounterLevel}`}</p>
           {item.minFindLevel && <p className="small">Can drop or be forged from character level {item.minFindLevel}.</p>}
         </Entry>;
       });
       break;
     case "Bestiary":
-      entries = content.snapshot.enemies.flatMap(enemy => {
+      entries = zones.flatMap(zone => {
+        const def = zone.uniqueEncounter;
+        if (!def || !matches(def.name, "unique encounter", zone.name, def.description, ...def.lootPool.map(id => content.item(id).name))) return [];
+        return <Entry key={def.id} name={def.name} detail={`Unique encounter · ${zone.name}`} art={<SpriteImage name={def.sprite} portrait />}>
+          <UniqueLootGuide zone={zone} />
+          {session.profile?.adventure.zones[zone.id]?.unlocked &&
+            <button type="button" className="btn small" onClick={() => onFarm(zone.id)}>Farm {zone.name}</button>}
+        </Entry>;
+      }).concat(content.snapshot.enemies.flatMap(enemy => {
         const habitats = zones.filter(zone => zone.stages.some(stage => stage.enemies.includes(enemy.id))).map(zone => zone.name);
         if (habitats.length === 0 || !matches(enemy.name, enemy.damageType, ...habitats)) return [];
         return <Entry key={enemy.id} name={enemy.name} detail={habitats.join(" · ")} art={<SpriteImage name={enemy.sprite} portrait />}>
           <p>{enemy.damageType === "magic" ? "Magic" : "Physical"} damage · {enemy.armor} Armor · {rate(enemy.attackRateMilli)} attack rate</p>
           <p className="small muted">Appears in {habitats.join(", ")}.</p>
         </Entry>;
-      });
+      }));
       break;
     case "Regions":
       entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages`} art={<RegionThumbnail zone={zone} />}>

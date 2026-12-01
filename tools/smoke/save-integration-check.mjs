@@ -298,8 +298,11 @@ try {
   bossProfile.character.xp = content.levelTotals[29];
   bossProfile.character.level = 30;
   bossProfile.character.masteryXp.mage = content.masteryTotals(content.classDef("mage").masteryTrackId)[19];
-  for (const item of CONTENT.items.filter(item => item.rarity === "legendary")) {
-    bossProfile.equipment[item.slot] = createInstance(bossProfile, item.id, { isNew: false }).id;
+  const mageGear = ["cinder_spire_sweep_mage_legendary", "cinder_crown_mage", "last_light_vest_mage",
+    "hands_of_the_dawn_mage", "ghostwalk_mage", "oath_of_embers_mage"];
+  for (const baseId of mageGear) {
+    const item = createInstance(bossProfile, baseId, { isNew: false });
+    assert(applyCommand(bossProfile, content, { type: "equip", slot: content.item(baseId).slot, instanceId: item.id }, { contentTimeMs: bossWall }).ok);
   }
   const clearingProfile = cloneProfile(bossProfile);
   clearingProfile.adventure.zones.ashen_mountains.unlocked = true;
@@ -460,6 +463,17 @@ try {
   await c5Page.clock.setSystemTime(nextSeason.startMs + 1);
   await c5Page.reload();
   const offlineModal = c5Page.locator(".modal").filter({ hasText: "While you were away" });
+  const preparation = c5Page.getByRole("region", { name: "Encounter preparation" });
+  await preparation.or(offlineModal).first().waitFor();
+  if (await preparation.isVisible()) {
+    const warning = (await readC5()).uniqueEncounters.preparation;
+    await c5Page.getByRole("button", { name: "Leave encounter without gear", exact: true }).tap();
+    await c5Page.getByRole("button", { name: "Return to Adventure", exact: true }).tap();
+    const result = (await readC5()).uniqueEncounters.lastResult;
+    assert.equal(result.occurrenceId, warning.occurrenceId);
+    assert.equal(result.outcome, "left");
+    assert.equal(result.reward, undefined);
+  }
   await offlineModal.getByRole("button", { name: "Continue", exact: true }).tap();
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Seasons", exact: true }).tap();

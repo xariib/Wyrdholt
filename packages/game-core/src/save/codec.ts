@@ -1,11 +1,13 @@
 import { SLOT_ORDER, type ItemInstance } from "@emberbound/shared-types";
 import { ASHEN_KING_ID, bossFightSeed } from "../boss/attempt";
+import { uniqueEncounterSeed } from "../adventure/unique";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import type { Profile } from "../profile/types";
-import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { TALENT_POINT_LEVELS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
+import { findInstance } from "../items/inventory";
 
 /**
  * Versioned save envelope with a SHA-256 checksum of the payload.
@@ -269,7 +271,7 @@ export function parseSave(text: string): ParseResult {
   const envelope = rawEnvelope as unknown as SaveEnvelope;
   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
-  if (envelope.schema > RIFT_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+  if (envelope.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
   let encoded: unknown;
   try {
     encoded = JSON.parse(envelope.payload);
@@ -330,7 +332,8 @@ export function parseSave(text: string): ParseResult {
 function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null {
   if (schema === SAVE_SCHEMA_VERSION || schema === FORGE_SAVE_SCHEMA_VERSION || schema === ITEM_LOCK_SAVE_SCHEMA_VERSION
     || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION || schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
-    || schema === RIFT_SAVE_SCHEMA_VERSION) return encoded;
+    || schema === RIFT_SAVE_SCHEMA_VERSION || schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION
+    || schema === UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return encoded;
   return null;
 }
 
@@ -398,7 +401,7 @@ function ownedRiftArt(profile: Profile, classId: string, selection: unknown): bo
 function riftValid(profile: Profile): boolean {
   const rift = profile.rift;
   if (rift === undefined) return profile.schema !== RIFT_SAVE_SCHEMA_VERSION && profile.pending?.riftArts === undefined;
-  if (profile.schema !== RIFT_SAVE_SCHEMA_VERSION || !isRecord(rift) || !Number.isSafeInteger(rift.shards) || rift.shards < 0
+  if (profile.schema < RIFT_SAVE_SCHEMA_VERSION || !isRecord(rift) || !Number.isSafeInteger(rift.shards) || rift.shards < 0
     || !Number.isSafeInteger(rift.latestWindow) || rift.latestWindow < 0 || !isRecord(rift.ranks) || !isRecord(rift.equipped)) return false;
   const classes = [profile.character.activeClassId, profile.character.alternateClassId];
   if (!Object.entries(rift.ranks).every(([id, rank]) => /^[a-z]+_rift_[a-z0-9_]{1,60}$/.test(id)
@@ -415,10 +418,13 @@ function bossRecordProblem(record: unknown, bossId: string, tier: number, attemp
     || record.seed !== bossFightSeed(profile.masterSeed, bossId, tier, attemptIndex)
     || !Array.isArray(record.activeRuleIds) || record.activeRuleIds.length !== (season ? 1 : 0)
     || (season && typeof record.activeRuleIds[0] !== "string")
-    || !isRecord(record.encounter) || record.encounter.bossId !== bossId || record.encounter.tier !== tier
-    || !isRecord(record.build) || !isRecord(record.build.equipment)
-    || !Array.isArray(record.itemInstances) || record.itemInstances.length > SLOT_ORDER.length) return true;
+    || !isRecord(record.encounter) || record.encounter.bossId !== bossId || record.encounter.tier !== tier) return true;
+  return fightBuildProblem(record, profile, bossId, tier);
+}
 
+function fightBuildProblem(record: Record<string, unknown>, profile: Profile, bossId = "", tier = 0): boolean {
+  if (!isRecord(record.build) || !isRecord(record.build.equipment)
+    || !Array.isArray(record.itemInstances) || record.itemInstances.length > SLOT_ORDER.length) return true;
   const { build } = record;
   if (stateFieldsProblem(build, "build", [["characterLevel", "positive"], ["classId", "string"], ["masteryXp", "counter"]])) return true;
   if (build.promoted !== undefined && (build.promoted !== true || profile.schema < LONG_TERM_SAVE_SCHEMA_VERSION)) return true;
@@ -430,7 +436,7 @@ function bossRecordProblem(record: unknown, bossId: string, tier: number, attemp
   if (build.talentIds !== undefined && (profile.schema < TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
     || !talentIdsValid(build.talentIds, classId, hasHuntPoint))) return true;
   if (bossId.startsWith("trial_") && (tier !== 1 || bossId !== `trial_${build.classId}` || (build.promoted !== undefined && profile.longTerm?.ladders[bossId]?.highestClearedTier !== 1))) return true;
-  if (build.seasonRelicAttackBp !== undefined && (!season || tier < 2 || !Number.isSafeInteger(build.seasonRelicAttackBp)
+  if (build.seasonRelicAttackBp !== undefined && (!bossId.startsWith("season_") || tier < 2 || !Number.isSafeInteger(build.seasonRelicAttackBp)
     || (build.seasonRelicAttackBp as number) <= 0 || (build.seasonRelicAttackBp as number) > 10_000)) return true;
   if (build.artifactId === null) {
     if (build.artifactAttackBp !== undefined) return true;
@@ -522,6 +528,52 @@ function bossProgressProblem(profile: Profile): string | null {
   return active <= 1 ? null : "multiple-active-challenges";
 }
 
+function uniqueEncounterProblem(profile: Profile): string | null {
+  const state: unknown = profile.uniqueEncounters;
+  if (state === undefined) return profile.schema >= UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION ? "unique-encounter-schema" : null;
+  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION || !isRecord(state)
+    || stateFieldsProblem(state, "unique", [["rollIndex", "counter"], ["eligibleMs", "counter"]])) return "unique-encounter-state";
+  const { active, preparation, lastResult } = state;
+  const run = profile.adventure.run;
+  if (preparation !== undefined && (profile.schema < UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION || active !== null ||
+    !isRecord(preparation) || stateFieldsProblem(preparation, "unique", [
+      ["zoneId", "string"], ["uniqueId", "string"], ["contentVersion", "string"], ["remainingMs", "positive"], ["announced", "boolean"],
+    ]) || preparation.zoneId !== run?.zoneId)) return "unique-encounter-preparation";
+  const occurrence = preparation ?? active;
+  if (occurrence !== null) {
+    if (!isRecord(occurrence) || stateFieldsProblem(occurrence, "unique", [
+      ["occurrenceId", "positive"], ["reservedInstanceId", "positive"], ["rewardBaseId", "string"],
+    ]) || (occurrence.occurrenceId as number) > (state.rollIndex as number) || !run || run.phase !== "rest"
+      || profile.adventure.activity === "idle" || run.zoneId !== profile.adventure.zoneId
+      || (occurrence.reservedInstanceId as number) >= profile.inventory.nextInstanceId
+      || findInstance(profile, occurrence.reservedInstanceId as number)) return "unique-encounter-attempt";
+  }
+  if (active !== null) {
+    if (!isRecord(active) || !run || stateFieldsProblem(active, "unique", [["elapsedMs", "counter"]])) return "unique-encounter-attempt";
+    const record = active.record;
+    if (!isRecord(record) || stateFieldsProblem(record, "unique", [
+      ["format", ["emberbound-fight-record/1", "emberbound-fight-record/2", "emberbound-fight-record/3"]],
+      ["rulesVersion", "string"], ["contentVersion", "string"], ["activeRuleIds", "strings"],
+    ]) || record.startHp100 !== null || typeof record.contentHash !== "string" || !/^[0-9a-f]{64}$/.test(record.contentHash)
+      || record.seed !== uniqueEncounterSeed(profile.masterSeed, active.occurrenceId as number, "combat")
+      || !isRecord(record.encounter) || record.encounter.zoneId !== run.zoneId
+      || stateFieldsProblem(record.encounter, "unique", [["stageIndex", "counter"], ["uniqueId", "string"]])
+      || fightBuildProblem(record, profile)) return "unique-encounter-record";
+  }
+  if (lastResult === null) return null;
+  if (!isRecord(lastResult) || stateFieldsProblem(lastResult, "unique", [
+    ["occurrenceId", "positive"], ["zoneId", "string"], ["uniqueId", "string"], ["outcome", ["victory", "defeat", "timeout", "left"]],
+  ]) || (lastResult.occurrenceId as number) > (state.rollIndex as number)
+    || (isRecord(occurrence) && (lastResult.occurrenceId as number) >= (occurrence.occurrenceId as number))) return "unique-encounter-result";
+  const { reward } = lastResult;
+  if (lastResult.outcome !== "victory") return reward === undefined ? null : "unique-encounter-reward";
+  if (!isRecord(reward) || stateFieldsProblem(reward, "reward", [["baseId", "string"], ["instanceId", "positive"]])
+    || (reward.instanceId as number) >= profile.inventory.nextInstanceId) return "unique-encounter-reward";
+  // An owner may deliberately unlock and consume this copy after receiving it.
+  const item = findInstance(profile, reward.instanceId as number);
+  return item && item.baseId !== reward.baseId ? "unique-encounter-reward" : null;
+}
+
 export function validateProfile(profile: Profile): string | null {
   if (!Number.isSafeInteger(profile.masterSeed)) return "seed";
   if (!isRecord(profile.character) || typeof profile.character.activeClassId !== "string") return "character";
@@ -549,7 +601,7 @@ export function validateProfile(profile: Profile): string | null {
   }
   if (profile.itemLocks !== undefined) {
     const locks: unknown = profile.itemLocks;
-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > RIFT_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return "item-locks-schema";
     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
     let previous = 0;
     const owned = new Set(profile.inventory.instances.map(i => i.id));
@@ -560,6 +612,8 @@ export function validateProfile(profile: Profile): string | null {
   } else if (profile.schema === ITEM_LOCK_SAVE_SCHEMA_VERSION) return "item-locks-schema";
   const boss = bossProgressProblem(profile);
   if (boss) return boss;
+  const unique = uniqueEncounterProblem(profile);
+  if (unique) return unique;
   const forge = forgeProblem(profile);
   if (forge) return forge;
   const run = profile.adventure?.run;

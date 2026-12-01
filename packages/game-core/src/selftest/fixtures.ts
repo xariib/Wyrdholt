@@ -1,5 +1,5 @@
 import type { CombatRecord, FightRecord, SlotId } from "@emberbound/shared-types";
-import { prepareFight, startRun, zoneProgress } from "../adventure/run";
+import { advanceAdventure, prepareFight, startRun, zoneProgress } from "../adventure/run";
 import { createBossFightRecord } from "../boss/attempt";
 import { prepareBossFight } from "../boss/ladder";
 import { applyCommand } from "../commands/commands";
@@ -132,6 +132,48 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "unique-hart-preparation",
+    description: "Prepare for the Harvest Hart, wear Bellows Grips at entry, and settle the reserved single drop",
+    run(content) {
+      const live = { offline: false, contentTimeMs: 0 };
+      const p = baseProfile(content, 9_014, "monk", "mage");
+      setLevel(content, p, 20);
+      setMastery(content, p, "monk", 12);
+      equipNew(content, p, ["thunder_palm_wraps", "bogglass_mantle", "fenferry_sandals", "vesper_helm"]);
+      const run = startRun(p, content, "greenfields", "trail", 0);
+      const cfg = content.snapshot.config.uniqueEncounters!;
+      // This seed's 46th appearance roll wins. Credit its last millisecond in normal combat.
+      p.uniqueEncounters = { rollIndex: 45, eligibleMs: cfg.intervalMs - 1, active: null, lastResult: null };
+      const ordinary = prepareFight(p, content, run, { ...live, recordEvents: false });
+      advanceAdventure(p, content, ordinary.summary.durationMs, live);
+      const warning = p.uniqueEncounters.preparation;
+      if (!warning) throw new Error("Missing preparation");
+      const gloves = createInstance(p, "bellows_grips", { isNew: false });
+      const equip = applyCommand(p, content, { type: "equip", slot: "gloves", instanceId: gloves.id }, live);
+      if (!equip.ok) throw new Error(equip.error);
+      advanceAdventure(p, content, cfg.preparationMs!, live);
+      const fight = replayFight(content, p.uniqueEncounters.active!.record);
+      advanceAdventure(p, content, fight.summary.durationMs, live);
+      const reward = p.uniqueEncounters.lastResult?.reward;
+      if (reward?.baseId !== warning.rewardBaseId || reward?.instanceId !== warning.reservedInstanceId) throw new Error("Lost promised gear");
+      return { hash: profileHash(p, { fightHash: fight.hash, warning }), detail: "Prepared, equipped and defeated the Harvest Hart" };
+    },
+  },
+  {
+    id: "unique-shuttlewidow-thread-and-glaze",
+    description: "Shuttlewidow delays a Warrior wearing Shuttlegrips and Kilnplate",
+    run(content) {
+      const p = baseProfile(content, 9_013, "warrior", "mage");
+      setLevel(content, p, 20);
+      setMastery(content, p, "warrior", 15);
+      equipNew(content, p, ["bloodletter", "shuttlegrips", "kilnplate", "wickglass_loop"]);
+      const zone = content.zone("darkwood");
+      const record = fightRecordFor(content, p, zone.id, zone.stages.findIndex(stage => stage.role === "boss"), null, 24);
+      record.encounter.uniqueId = zone.uniqueEncounter!.id;
+      return replayCase(content, record);
+    },
+  },
+  {
     id: "rift-rotation-and-art",
     description: "Earn both Rift drops, learn Stillwater Breath and replay the equipped art against Ironroot",
     run(content) {
@@ -230,7 +272,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       const p = baseProfile(content, 4_105, "warrior", "ranger");
       setLevel(content, p, 30);
       setMastery(content, p, "warrior", 20);
-      equipNew(content, p, content.snapshot.items.filter(item => item.rarity === "legendary" && canUseItem(item, "warrior")).map(item => item.id));
+      equipNew(content, p, content.snapshot.items.filter(item => !item.uniqueEncounterId && item.rarity === "legendary" && canUseItem(item, "warrior")).map(item => item.id));
       Object.assign(zoneProgress(p, "ashen_mountains"), { unlocked: true, cleared: true, bestStage: 10, completions: 1 });
       const start = applyCommand(p, content, { type: "startBoss", tier: 1, autoPush: true }, { contentTimeMs: 0 });
       const active = p.ashenKing?.active;
@@ -252,7 +294,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
         const p = baseProfile(content, 6_006, classId, classId === "monk" ? "mage" : "monk");
         setLevel(content, p, 18);
         setMastery(content, p, classId, 15);
-        equipNew(content, p, content.snapshot.items.filter(item => item.rarity === rarity && canUseItem(item, classId)).map(item => item.id));
+        equipNew(content, p, content.snapshot.items.filter(item => !item.uniqueEncounterId && item.rarity === rarity && canUseItem(item, classId)).map(item => item.id));
         return replayCase(content, fightRecordFor(content, p, "ashen_mountains", 9, 18_000, 6));
       },
     })),

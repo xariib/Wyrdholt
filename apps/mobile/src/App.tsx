@@ -19,10 +19,11 @@ import { GearScreen, type GearFocus } from "./ui/screens/Gear";
 import { OnlineScreen } from "./ui/screens/Online";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
+import { EncounterAlerts, PreparationBanner, UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
-type Tab = NavTab | "encyclopedia";
+type Tab = NavTab | "encyclopedia" | "encounter";
 
 const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY === "true";
 const TABS: { id: NavTab; label: string }[] = [
@@ -52,6 +53,7 @@ export function App() {
     if (screen) scrollPositions.current.set(routes.current.at(-1)!, screen.scrollTop);
   }, []);
   const setTab = useCallback((next: Tab) => {
+    if (next === "adventure" && session.profile?.uniqueEncounters?.preparation) next = "encounter";
     if (routes.current.at(-1) === next) {
       shell.current?.querySelector("main.screen:not([hidden])")?.scrollTo(0, 0);
       return;
@@ -76,14 +78,42 @@ export function App() {
   const [overlay, setOverlayState] = useState(readOverlayPref);
   const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
   const clearFocus = useCallback(() => setGearFocus(null), []);
+  // The save gate can retain an untrusted profile solely for recovery. Only a
+  // live, writable character may trigger scene navigation.
+  const liveProfile = ui.phase === "playing" && ui.save.gate.mode === "writable" ? ui.profile : null;
+  const encounter = liveProfile?.uniqueEncounters;
+  const owner = `${liveProfile?.masterSeed}/${liveProfile?.createdAtWallMs}`;
+  const arriving = encounter?.active ?? encounter?.preparation;
+  const arrival = arriving ? `${owner}/${arriving.occurrenceId}` : null;
+  const fighting = Boolean(encounter?.active);
+  const preparing = Boolean(encounter?.preparation);
+  const resolved = encounter?.lastResult ? `${owner}/${encounter.lastResult.occurrenceId}` : null;
+  const seen = useRef<string | null>(null);
+  const returnToAdventure = useCallback(() => {
+    routes.current = ["adventure"];
+    showTab("adventure");
+  }, []);
+  useLayoutEffect(() => {
+    if (ui.phase !== "playing" || onlineOpen) return;
+    const finishedWhileAway = seen.current !== null && seen.current === resolved;
+    seen.current = arrival;
+    if (!arrival && !finishedWhileAway) return;
+    setDebugOpen(false);
+    setTab("encounter");
+  }, [arrival, fighting, resolved, ui.phase, onlineOpen, setTab]);
 
   useEffect(() => registerBackAction(() => {
     if (onlineOpen) {
       setOnlineOpen(false);
       return true;
     }
+    if (fighting) return true;
+    if (routes.current.at(-1) === "encounter") {
+      if (preparing) return true;
+      returnToAdventure(); return true;
+    }
     return goBack();
-  }), [goBack, onlineOpen]);
+  }), [fighting, goBack, onlineOpen, preparing, returnToAdventure]);
 
   const setOverlay = (value: boolean) => {
     setOverlayState(value);
@@ -137,8 +167,8 @@ export function App() {
     setGearFocus(focus);
     setTab("gear");
   };
-  const retryPush = (zoneId: string) => {
-    if (!session.dispatch({ type: "startPush", zoneId }).ok) return;
+  const retryPush = async (zoneId: string) => {
+    if (!(await session.changeActivity("startPush", zoneId)).ok) return;
     session.dismissOffline();
     setGearFocus(null);
     setTab("adventure");
@@ -149,9 +179,19 @@ export function App() {
     </button>
   );
 
+  if ((encounter?.active || tab === "encounter") && (encounter?.preparation || encounter?.active || encounter?.lastResult)) {
+    return <div ref={shell} className="app immersive">
+      <Header profile={profile} />
+      <UniqueEncounterScreen profile={profile} onGear={() => openGear(null)} onReturn={returnToAdventure} />
+      {ui.busy && <Busy text={ui.busy} />}
+      <ToastView toast={ui.toast} />
+    </div>;
+  }
+
   return (
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
+      {encounter?.preparation && <PreparationBanner preparation={encounter.preparation} onOpen={() => setTab("encounter")} />}
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => {
           const attempt = activeBossAttempt(profile);
@@ -196,10 +236,12 @@ export function App() {
             <span><b>Encyclopedia</b><small>Classes, gear, creatures, and regions</small></span>
           </button>
           <AppUpdates menuOpen={tab === "menu"} />
+          {tab === "menu" && <EncounterAlerts />}
         </section>
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack} />}
+      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack}
+        onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {

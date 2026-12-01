@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { startZoneFixture } from "./zone-fixture.mjs";
+import { seedUninterruptedFarm, startZoneFixture } from "./zone-fixture.mjs";
 import { equipCommonGear } from "../fixtures/equipment.mjs";
 
 const args = process.argv.slice(2);
@@ -42,6 +42,7 @@ await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await seedUninterruptedFarm(context);
 // Controllable wall clock and visibility (applies to the page and its workers' main-thread inputs).
 await context.addInitScript(() => {
   const realNow = Date.now.bind(Date);
