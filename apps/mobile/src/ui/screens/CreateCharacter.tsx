@@ -38,7 +38,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
     <div className="create" aria-busy={pending}>
       <div className="logo camp-heading">
         <MenuBackdrop scene="greenfields" />
-        <h1 className="brand-title"><img className="brand-wordmark" src="./brand/A3_2x.png" width="206" height="84" alt="Wyrdholt: Idle" /></h1>
+        <h1 className="brand-title"><img className="brand-wordmark" src="./brand/wordmark-brass@2x.png" width="206" height="84" alt="Wyrdholt: Idle" /></h1>
         {notice && (
           <div className="panel small" style={{ marginTop: 12, textAlign: "left", borderColor: "rgba(234,122,59,0.5)" }}>
             {notice}

@@ -25,7 +25,7 @@ export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () =>
         <SpriteImage name={cls.sprite} profile={profile} />
       </div>
       <div className="header-main">
-        <div className="header-brand"><img src="./brand/A3_native.png" width="103" height="42" alt="Wyrdholt: Idle" /></div><div className="header-name">{c.name}</div>
+        <div className="header-brand"><img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" /></div><div className="header-name">{c.name}</div>
         <div className="header-sub">
           <b>Lv. {c.level}</b> · {cls.name} <span data-testid="header-mastery">M{masteryRank(content, cls.id, c.masteryXp[cls.id] ?? 0)}</span>
         </div>

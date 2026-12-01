@@ -73,7 +73,7 @@
 .create .camp-heading { position:relative; isolation:isolate; overflow:hidden; display:grid; place-items:center; min-height:82px; padding:6px; border:1px solid #73694e; border-radius:3px; }
 .camp-heading .brand-title { margin:0; }
 .camp-heading .menu-backdrop { object-position:50% 50%; filter:brightness(.58); }
-.camp-heading .brand-wordmark { width:164px; height:auto; filter:drop-shadow(0 2px 2px #0e171c); }
+.camp-heading .brand-wordmark { max-width:100%; height:auto; filter:drop-shadow(0 2px 2px #0e171c); }
 .journal-heading { position:relative; isolation:isolate; overflow:hidden; padding:13px 10px; text-align:left; border:1px solid #6b654f; border-radius:3px; }
 .journal-heading .menu-backdrop { object-position:center 65%; }
 .journal-heading::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#172127ec,#172127c4 48%,#17212755); }

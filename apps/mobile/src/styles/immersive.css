@@ -500,7 +500,7 @@
 .class-card .class-head{flex-wrap:wrap}
 .class-card .production-class-art{width:100%;height:208px;background:none;border:0;overflow:visible}
 
-/* Approved A3 wordmark: integer native scale, no recoloring or cropping. */
+/* Render the wordmark at native scale in the header. */
 .brand-title { margin: 0 0 12px; line-height: 0; }
 .brand-wordmark { display: block; margin: auto; image-rendering: pixelated; }
 .header-brand img { display: block; width: 103px; height: 42px; max-width: none; image-rendering: pixelated; }
