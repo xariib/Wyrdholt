@@ -116,17 +116,19 @@
 .forge-heading .menu-backdrop { object-position:center 54%; }
 
 .immersive .compact-loadout {
-  display:grid; grid-template-columns:minmax(0,1fr) clamp(72px,23%,138px) minmax(0,1fr);
+  display:grid; grid-template-columns:minmax(0,1fr) 22% minmax(0,1fr); grid-template-rows:none;
   grid-template-areas:"weapon figure head" "chest figure gloves" "boots figure ring";
-  gap:6px 2px; padding:18px 7px 10px; border:1px solid #796a4e; border-radius:4px;
+  gap:6px; padding:8px; border:1px solid #796a4e; border-radius:4px;
   box-shadow:inset 0 0 0 3px #191f1e; background:#222722;
 }
 .compact-loadout .menu-backdrop { object-position:55% center; }
 .compact-loadout::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#0f191ce6,transparent 72%); }
 .compact-loadout .equipped-figure {
-  grid-area:figure; align-self:center; justify-self:center; display:grid; place-items:center; --portrait-unit:clamp(1.45px,.48vw,2.4px);
+  grid-area:figure; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center;
 }
-.equipped-figure .production-portrait { pointer-events:none; padding:0; }
+.equipped-figure .production-portrait {
+  pointer-events:none; padding:0; width:100%; height:auto; aspect-ratio:var(--frame-width) / var(--frame-height);
+}
 .equipped-figure .portrait-window { background:radial-gradient(ellipse 29% 4% at var(--foot-x) var(--foot-y),#0b141ad9,transparent); }
 .immersive .compact-loadout [data-slot=weapon] { grid-area:weapon; }
 .immersive .compact-loadout [data-slot=head] { grid-area:head; }
@@ -135,13 +137,20 @@
 .immersive .compact-loadout [data-slot=boots] { grid-area:boots; }
 .immersive .compact-loadout [data-slot=ring] { grid-area:ring; }
 .immersive .compact-loadout .slot-card {
-  position:relative; grid-template-columns:32px minmax(0,1fr); gap:5px; min-height:76px; padding:6px;
-  background:#1c2829f5; border-color:#746b55; border-radius:3px; box-shadow:inset 0 1px #e6d4a812;
+  display:flex; flex-direction:column; align-self:stretch; align-items:stretch; justify-content:center;
+  min-width:0; min-height:72px; gap:4px; padding:7px;
+  background:#1c2829f5; border:1px solid #746b55; border-radius:3px; box-shadow:inset 0 1px #e6d4a812;
 }
-.immersive .compact-loadout .slot-card > .item-icon { align-self:center; width:32px; height:32px; margin:0; border-radius:50%; background-color:#182020; }
+.compact-loadout .slot-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 4px; }
+.compact-loadout .slot-item { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px; }
+.compact-loadout .slot-item .item-icon { border-radius:4px; background-color:#172123; }
+.compact-loadout .slot-item .item-icon-empty { width:28px; height:28px; border:1px dashed #526363; }
+.compact-loadout .slot-item .item-icon img { max-width:100%; max-height:100%; object-fit:contain; }
 .compact-loadout .slot-card .slot-label { color:#d5bb87; font:700 10px/1.2 var(--font-body); letter-spacing:.04em; }
-.immersive .compact-loadout .item-name { font:650 13px/1.18 var(--font-body); color:#f1e7d2; -webkit-line-clamp:3; }
-.immersive .compact-loadout .badge-dot { left:3px; bottom:2px; padding:1px 3px; width:auto; color:#f0d195; white-space:nowrap; background:#172021; }
+.immersive .compact-loadout .item-name { display:block; min-width:0; overflow:visible; font:650 13px/1.18 var(--font-body); color:#f1e7d2; }
+.immersive .compact-loadout .badge-dot { margin:0; padding:2px 4px; font:700 9px/1 var(--font-body); color:#f0d195; white-space:nowrap; background:#2c3530; }
+.compact-loadout .slot-effect { margin:0; white-space:normal; font-size:10px; line-height:1.2; }
+.compact-loadout .tag.locked { align-self:flex-start; }
 .character-screen .class-card { padding:9px 10px 12px!important; }
 .character-screen .compact-class-art, .class-option .class-art {
   display:grid; place-items:center; width:76px; height:77px; border:1px solid #6f6a52; border-radius:2px;
@@ -174,18 +183,35 @@
 .immersive .skill-level { color:#f1d197; }
 .immersive .talent-node[aria-pressed=true], .immersive .skill-path[aria-pressed=true] { border-color:#b08f5d; background:#354039; }
 .immersive .menu-disclosure[open] > summary, .immersive .encyclopedia-entry[open] b { color:#edc989; }
+@media (max-width:420px) {
+  .immersive .compact-loadout {
+    --figure-height:clamp(72px,14vh,124px);
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"figure figure" "weapon head" "chest gloves" "boots ring";
+    background:#182224;
+  }
+  .compact-loadout .equipped-figure { height:var(--figure-height); }
+  .equipped-figure .production-portrait {
+    width:calc(var(--figure-height) * var(--frame-width) / var(--frame-height)); height:var(--figure-height);
+  }
+  .compact-loadout > .menu-backdrop, .compact-loadout::before { height:calc(var(--figure-height) + 10px); }
+  .compact-loadout > .menu-backdrop { object-position:center 80%; }
+  .compact-loadout::before { background:linear-gradient(0deg,#182224,transparent 24%); }
+}
 @media (max-width:360px) {
-  .immersive .compact-loadout { grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr); padding:12px 4px 7px; }
-  .immersive .compact-loadout .slot-card { grid-template-columns:24px minmax(0,1fr); gap:3px; padding:4px; }
-  .immersive .compact-loadout .slot-card > .item-icon { width:24px; height:24px; }
+  .immersive .compact-loadout { padding:5px; gap:5px; }
+  .immersive .compact-loadout .slot-card { gap:3px; padding:5px; }
   .immersive .compact-loadout .item-name { font-size:12px; }
   .immersive .activity-btn .title { gap:2px; }
   .activity-btn .title svg { width:12px; height:12px; }
   .immersive .encyclopedia-filters .btn { font-size:11px; }
 }
 @media (max-height:620px) {
-  .immersive .compact-loadout { padding-block:6px; gap:4px 2px; }
+  .immersive .compact-loadout { padding-block:5px; gap:4px; }
   .immersive .compact-loadout .slot-card { min-height:65px; }
+}
+@media (max-height:620px) and (max-width:420px) {
+  .immersive .compact-loadout { --figure-height:60px; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .immersive :is(.btn,.nav-btn,.slot-card,.class-option,.activity-btn) { transition:background-color .14s,border-color .14s,color .14s; }

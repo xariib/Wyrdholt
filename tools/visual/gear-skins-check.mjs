@@ -65,7 +65,7 @@ try {
       return h >>> 0;
     };
     const clipping = [], unchangedSlots = [], duplicates = [], iconDuplicates = [];
-    const exposedFeet = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
+    const exposedFeet = [], coveredEyes = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
     const silhouettes = {};
     let frames = 0, attachmentFrames = 0;
     for (const { label, look } of looks) {
@@ -152,6 +152,14 @@ try {
                 if (dx * dx + dy * dy <= radius * radius && alpha(gd, cx + dx, cy + dy) && alpha(bd, cx + dx, cy + dy)) contact = true;
               }
               if (!contact) missedMounts.push(`${item.id}/${pose}/${frameIndex}/${socket}`);
+              if (socket === 'head' && pose !== 'death') {
+                // Twelve native pixels over the near eye, just below the fitted brow.
+                let visible = 0;
+                for (let y = cy + 4; y <= cy + 6; y++) for (let x = cx - 4; x < cx; x++) {
+                  if (alpha(bd, x, y) && !alpha(gd, x, y)) visible++;
+                }
+                if (visible < 8) coveredEyes.push(`${item.id}/${pose}/${frameIndex}: ${visible}/12`);
+              }
             }
             if (slot === 'boots' && pose !== 'death') {
               // Measure the actual posed bare foot under each boot independently.
@@ -193,7 +201,7 @@ try {
       }
       silhouettes[cls + '/' + slot] = { items: seen.size, silhouettes: outlines.size };
     }
-    return { frames, attachmentFrames, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, nonPixelAlpha, silhouettes, looks: looks.length };
+    return { frames, attachmentFrames, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, coveredEyes, nonPixelAlpha, silhouettes, looks: looks.length };
   }, { looks, items: CONTENT.items, slots: GEAR_SLOTS });
   await page.screenshot({ path: resolve(out, 'equipment-progression.png'), fullPage: true });
   await page.evaluate(looks => {
@@ -261,7 +269,7 @@ try {
   assert.equal(identity.find(i => i.classId === 'mage').height, Math.max(...identity.map(i => i.height)), 'Mage should remain the tallest base body');
   report.bodies = identity.map(({ signature, ...body }) => body);
   writeFileSync(resolve(out, 'report.json'), JSON.stringify({ ...report, errors }, null, 2));
-  assert.deepEqual(errors, []); assert.deepEqual(report.clipping, []);
+  assert.deepEqual(errors, []); assert.deepEqual(report.clipping, []); assert.deepEqual(report.coveredEyes, []);
   assert.deepEqual(report.unchangedSlots, []); assert.deepEqual(report.duplicates, []); assert.deepEqual(report.iconDuplicates, []);
   assert.deepEqual(report.neutralDuplicates, []); assert.deepEqual(report.classDuplicates, []);
   assert.deepEqual(report.exposedFeet, []); assert.deepEqual(report.detached, []); assert.deepEqual(report.nonPixelAlpha, []);

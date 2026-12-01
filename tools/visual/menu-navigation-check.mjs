@@ -201,6 +201,20 @@ try {
       }
       await nav.getByRole('button', { name: 'Gear', exact: true }).click();
       await expect(page.locator('.slot-card')).toHaveCount(6);
+      const crowded = await page.locator('.slot-card').evaluateAll(cards => cards.flatMap(card => {
+        const bounds = card.getBoundingClientRect();
+        const fields = [...card.querySelectorAll('.slot-label,.badge-dot,.item-icon,.item-name,.slot-effect,.queued-slot,.tag.locked')];
+        const rects = fields.map(field => field.getBoundingClientRect());
+        return fields.flatMap((field, i) => {
+          const box = rects[i];
+          const outside = box.left < bounds.left - .5 || box.right > bounds.right + .5
+            || box.top < bounds.top - .5 || box.bottom > bounds.bottom + .5;
+          const overlap = rects.slice(i + 1).some(other => Math.min(box.right, other.right) - Math.max(box.left, other.left) > .5
+            && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > .5);
+          return outside || overlap || field.scrollWidth > field.clientWidth + 1 ? [card.dataset.slot + '/' + field.className] : [];
+        });
+      }));
+      assert.deepEqual(crowded, [], `Overlapping or clipped loadout fields at ${width}×${height}`);
       const scroll = await page.locator('.gear-screen').evaluate(el => el.scrollHeight - el.clientHeight);
       await page.screenshot({ path: resolve(out, `gear-${width}.png`) });
       if (height >= 568) assert(scroll <= 2, `${width}×${height}: gear overview requires ${scroll}px scrolling`);

@@ -49,8 +49,10 @@ copies of the same named item have the same appearance. All six slots mix freely
   tall within a 128 × 128 frame; there are two native pixels per logical pixel.
 - Headpieces, garments, gloves, boots, rings and weapons use their own illustrations.
   Face and limb foreground masks preserve the character's anatomy and layering.
-- The specialization headpieces have measured forehead positions for each class.
-  Long ribbons, cheek guards and feathers extend around that point. Worn rings
+- Each of the 58 headpiece illustrations has a measured brow contact on its class's
+  ready and strike poses. The far side narrows in the three-quarter view. Hoods tuck
+  back the hair, and visor openings reveal the face between the cheek guards.
+  The Mage's ward passes behind the headgear. Worn rings
   expose the setting and front band above the glove or fist wrap. The Gear
   comparison shows both outfits using
   the player's other equipped pieces.

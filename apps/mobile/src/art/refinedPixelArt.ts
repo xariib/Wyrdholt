@@ -3,6 +3,7 @@ import type { GearSkin, HeroAppearance, HeroClass } from "./gearSkins";
 import { refinedBodies, refinedStrikes, refinedItems, pixelsOf, raster, type PixelRaster } from "./refinedPixelAssets";
 import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
+import { enclosesHair, fitHeadgear } from "./headgear";
 import { drawWeaponArm, eraseWeaponArm, weaponArm } from "./weaponArms";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
 export { REFINED_PIXEL_SCALE } from "./refinedPixelSources";
@@ -24,30 +25,30 @@ interface Rig {
 }
 // Landmarks measured on the generated, normalized 128px bodies. Units are logical pixels.
 const RIG: Record<HeroClass, Rig> = {
-    monk: { near: [-2, -30], far: [9.5, -32], elbow: [-9, -28.5], farElbow: [8, -28], chest: [-7, -38, 15, 28], head: [0, -44.5],
+    monk: { near: [-2, -30], far: [9.5, -32], elbow: [-9, -28.5], farElbow: [8, -28], chest: [-7, -38, 15, 28], head: [3.5, -45],
         arms: [[[51, 45], [57, 51], [58, 55], [63, 56], [67, 63], [60, 68], [55, 65], [45, 67], [42, 62], [46, 51]], [[74, 48], [80, 50], [86, 56], [86, 67], [79, 68], [73, 59]]],
         face: [[63, 29], [72, 29], [77, 34], [76, 43], [70, 47], [63, 42]] },
-    warrior: { near: [-7.5, -20], far: [9, -20], elbow: [-9, -28], farElbow: [8, -28], chest: [-7, -39, 15, 25], head: [.5, -45.5],
+    warrior: { near: [-7.5, -20], far: [9, -20], elbow: [-9, -28], farElbow: [8, -28], chest: [-7, -39, 15, 25], head: [4.5, -46],
         arms: [[[48, 43], [55, 48], [55, 58], [50, 65], [51, 76], [53, 81], [48, 84], [44, 81], [43, 65], [43, 59]], [[76, 47], [81, 53], [81, 63], [85, 74], [85, 82], [81, 84], [77, 79], [76, 67]]],
         face: [[64, 28], [73, 28], [78, 34], [76, 45], [69, 48], [63, 42]] },
-    mage: { near: [.5, -29], far: [9, -21], elbow: [-7, -31], farElbow: [8, -30], chest: [-10, -40, 21, 38], head: [1, -47.5],
+    mage: { near: [.5, -29], far: [9, -21], elbow: [-7, -31], farElbow: [8, -30], chest: [-10, -40, 21, 38], head: [4, -48.5],
         arms: [[[50, 43], [58, 48], [58, 54], [67, 54], [73, 58], [71, 63], [61, 63], [59, 70], [53, 73], [47, 64], [47, 54]], [[79, 61], [85, 64], [87, 74], [83, 78], [79, 73]]],
         face: [[66, 25], [75, 26], [80, 31], [77, 43], [72, 50], [65, 44]] },
-    ranger: { near: [-1, -26.5], far: [8.5, -20], elbow: [-7, -27], farElbow: [8, -28], chest: [-7, -37, 15, 25], head: [1.5, -44],
+    ranger: { near: [-1, -26.5], far: [8.5, -20], elbow: [-7, -27], farElbow: [8, -28], chest: [-7, -37, 15, 25], head: [5, -45],
         arms: [[[48, 46], [55, 49], [56, 56], [63, 57], [67, 62], [64, 67], [57, 66], [49, 66], [46, 62], [45, 54]], [[76, 56], [80, 58], [84, 72], [86, 79], [82, 82], [79, 77], [77, 67]]],
         face: [[65, 29], [74, 29], [79, 35], [77, 44], [70, 48], [64, 42]] },
 };
 const STRIKE_RIG: Record<HeroClass, Rig> = {
-    monk: { near: [16.5, -36.5], far: [-4.5, -30], elbow: [9.5, -36.5], farElbow: [-8.5, -29], chest: [-7, -37, 15, 27], head: [0, -44],
+    monk: { near: [16.5, -36.5], far: [-4.5, -30], elbow: [9.5, -36.5], farElbow: [-8.5, -29], chest: [-7, -37, 15, 27], head: [3.5, -44],
         arms: [[[69, 43], [79, 44], [85, 45], [98, 45], [104, 48], [103, 53], [95, 54], [83, 51], [73, 52]], [[43, 55], [49, 55], [53, 57], [60, 57], [62, 64], [55, 67], [48, 65], [42, 62]]],
         face: [[63, 31], [73, 31], [78, 37], [75, 47], [68, 49], [62, 43]] },
-    warrior: { near: [16, -35], far: [-5.5, -28.5], elbow: [9, -35], farElbow: [-9, -31], chest: [-7, -38, 16, 25], head: [2.5, -44.5],
+    warrior: { near: [16, -35], far: [-5.5, -28.5], elbow: [9, -35], farElbow: [-9, -31], chest: [-7, -38, 16, 25], head: [6, -45],
         arms: [[[71, 43], [81, 45], [84, 48], [97, 46], [102, 49], [102, 55], [91, 56], [81, 53], [76, 54]], [[47, 56], [54, 59], [61, 60], [63, 64], [59, 68], [51, 66], [45, 62]]],
         face: [[67, 30], [76, 30], [81, 36], [78, 47], [71, 50], [65, 43]] },
-    mage: { near: [-6, -30], far: [14.5, -40.5], elbow: [-10, -34], farElbow: [9, -37], chest: [-10, -40, 22, 38], head: [1, -47.5],
+    mage: { near: [-6, -30], far: [14.5, -40.5], elbow: [-10, -34], farElbow: [9, -37], chest: [-10, -40, 22, 38], head: [4.5, -48],
         arms: [[[74, 43], [80, 44], [86, 41], [91, 36], [98, 37], [98, 44], [93, 46], [91, 62], [84, 64], [77, 54]], [[43, 54], [50, 54], [55, 56], [61, 58], [62, 64], [54, 65], [48, 70], [42, 66]]],
         face: [[66, 25], [76, 26], [81, 31], [78, 43], [72, 50], [65, 44]] },
-    ranger: { near: [-4.5, -37.5], far: [15.5, -36.5], elbow: [-9, -35], farElbow: [9, -35.5], chest: [-7, -37, 16, 25], head: [1.5, -43.5],
+    ranger: { near: [-4.5, -37.5], far: [15.5, -36.5], elbow: [-9, -35], farElbow: [9, -35.5], chest: [-7, -37, 16, 25], head: [5.5, -44.5],
         arms: [[[43, 45], [49, 43], [51, 39], [57, 39], [59, 44], [55, 47], [49, 48], [45, 51], [41, 49]], [[73, 45], [82, 47], [86, 47], [94, 44], [101, 44], [103, 49], [101, 53], [92, 52], [84, 53], [77, 52]]],
         face: [[65, 30], [75, 30], [81, 36], [78, 46], [71, 49], [64, 43]] },
 };
@@ -177,25 +178,6 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
         ctx.restore();
     }
 }
-// Brow positions measured inside each cut. A long ribbon, cheek guard or
-// swept feather can move the bounding box several pixels away from the skull.
-type BrowFit = readonly [width: number, height: number, x: number, y: number];
-const buildHeadFits: Record<string, Record<HeroClass, BrowFit>> = {
-    precision_seers_circlet: { monk:[14,12,.62,.24], warrior:[13,15,.53,.45], mage:[13,8,.54,.38], ranger:[14,16,.57,.36] },
-    tempo_seers_circlet: { monk:[14,13,.63,.27], warrior:[13,15,.55,.40], mage:[14,12,.61,.20], ranger:[14,16,.52,.37] },
-    bulwark_seers_circlet: { monk:[13,14,.52,.32], warrior:[14,15,.55,.41], mage:[13,14,.52,.36], ranger:[14,15,.55,.39] },
-    precision_crown_of_thorns: { monk:[11,7,.53,.35], warrior:[13,15,.54,.52], mage:[12,7,.52,.40], ranger:[13,16,.55,.42] },
-    tempo_crown_of_thorns: { monk:[11,8,.52,.69], warrior:[14,16,.51,.40], mage:[13,10,.51,.51], ranger:[16,13,.43,.69] },
-    bulwark_crown_of_thorns: { monk:[13,13,.52,.45], warrior:[13,15,.52,.47], mage:[12,9,.51,.57], ranger:[13,15,.53,.40] },
-    precision_cinder_crown: { monk:[14,12,.63,.47], warrior:[15,16,.64,.46], mage:[13,12,.53,.62], ranger:[15,16,.61,.47] },
-    tempo_cinder_crown: { monk:[15,14,.65,.36], warrior:[15,16,.64,.41], mage:[15,13,.62,.27], ranger:[16,14,.67,.38] },
-    bulwark_cinder_crown: { monk:[13,15,.53,.44], warrior:[14,16,.54,.42], mage:[14,11,.52,.48], ranger:[14,16,.52,.42] },
-};
-function coversHead(s: GearSkin): boolean {
-    if (buildHeadFits[s.illustration]) return s.classId === "warrior" || s.classId === "ranger"
-        || (s.illustration.startsWith("bulwark_") && s.classId === "monk");
-    return s.family.endsWith("hood") || s.family === "watch_helm";
-}
 function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon">, { rig: r, strike, arm }: ReturnType<typeof frameRig>): PixelRaster {
     const s = look.slots[slot]!;
     const moving = slot === "gloves" && arm;
@@ -207,11 +189,8 @@ function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weap
     if (slot === "chest")
         paste(p, source, ...r.chest);
     if (slot === "head") {
-        const hood = coversHead(s);
-        const mount = buildHeadFits[s.illustration]?.[look.classId];
-        const [w, h] = fit(source, mount?.[0] ?? (hood ? 13 : 10.5), mount?.[1] ?? (hood ? 16 : s.family === "cinder_crown" ? 8 : 5.5));
-        const top = mount ? r.head[1] - h * mount[3] : hood ? r.head[1] - 6 : r.head[1] + 2 - h;
-        paste(p, source, r.head[0] - w * (mount?.[2] ?? .5), top, w, h);
+        const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
+        fitHeadgear(p, source, body, s, r.head);
     }
     if (slot === "boots") {
         const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
@@ -255,6 +234,17 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     const drawBody = !layer || layer === "body";
     if (drawBody) {
         ctx.drawImage(body.canvas, 0, 0);
+        if (!layer && look.slots.head && enclosesHair(look.slots.head)) {
+            const x = 64 + r.head[0] * 2, y = 120 + r.head[1] * 2;
+            // Tuck the crown and the high ponytail under a closed hood. Keep
+            // hair below the nape, the jaw and beard behind the opening.
+            ctx.save(); ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(128, 0); ctx.lineTo(128, y);
+            ctx.lineTo(x - 6, y); ctx.lineTo(x - 13, y + 9);
+            ctx.lineTo(x - 19, y + 13); ctx.lineTo(0, y + 13);
+            ctx.closePath(); ctx.clip(); ctx.clearRect(0, 0, 128, 128); ctx.restore();
+            restore(body, result, [r.face]);
+        }
         if (arm && cls !== "monk") {
             eraseWeaponArm(ctx, cls);
             if (usesLeftHand(cls)) drawWeaponArm(ctx, cls, arm, refinedStrikes.get(cls)!.canvas);
@@ -269,8 +259,6 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     for (const slot of ["head", "gloves"] as const)
         if (look.slots[slot] && (!layer || layer === slot))
             ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
-    if (!layer && look.slots.head && coversHead(look.slots.head))
-        restore(body, result, [r.face]);
     if (look.classId === "monk" && look.slots.weapon && (!layer || layer === "weapon")) {
         cuff(result, look.slots.weapon, r.near, r.elbow, true);
         cuff(result, look.slots.weapon, r.far, r.farElbow, true);

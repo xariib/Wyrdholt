@@ -101,16 +101,18 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                   setOpenSlot(v.slot);
                 }}
               >
-                {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={36} />
-                  : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
-                <span style={{ minWidth: 0 }}>
-                  <div className="slot-label">{SLOT_LABELS[v.slot]}</div>
-                  <div className="item-name">{shortName}</div>
-                  {item?.effect && <div className="slot-effect">{item.effect.name}</div>}
-                  {v.queued && <div className="queued-slot" title={v.queued.item.name}>Change queued</div>}
-                  {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
+                <span className="slot-heading">
+                  <span className="slot-label">{SLOT_LABELS[v.slot]}</span>
+                  {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
                 </span>
-                {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
+                <span className="slot-item">
+                  {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={28} />
+                    : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
+                  <span className="item-name">{shortName}</span>
+                </span>
+                {item?.effect && <span className="slot-effect">{item.effect.name}</span>}
+                {v.queued && <span className="queued-slot" title={v.queued.item.name}>Change queued</span>}
+                {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
               </ItemPreviewButton>
             );
           })}

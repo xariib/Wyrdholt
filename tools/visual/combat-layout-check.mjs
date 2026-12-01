@@ -26,6 +26,17 @@ try{
    for(const hero of ['warrior','monk','mage','ranger']){
     const scene={hero,enemies:['wolf','spider','wolf'],pose:'idle',effect:hero==='mage'?'ward':'none',timeMs:200};
     await page.evaluate(s=>window.__emberRenderer.renderPreview(s),scene);await page.waitForTimeout(120);
+    if (width === 390 && hero === 'mage' && background === 'greenfields') {
+      await page.waitForFunction(() => window.__emberRenderer.actors.get('hero')?.vfx.get('arcane_ward_front')?.visible);
+      const behindHero = await page.evaluate(() => {
+        const mage = window.__emberRenderer.actors.get('hero');
+        return ['arcane_ward_back','arcane_ward_front'].every(name => {
+          const arc = mage.vfx.get(name);
+          return arc?.visible && mage.root.getChildIndex(arc) < mage.root.getChildIndex(mage.body);
+        });
+      });
+      assert(behindHero, 'The ward must pass behind the Mage’s hair and headgear');
+    }
     if (width === 390 && hero === 'warrior') {
       const png = await page.evaluate(() => {
         const r = window.__emberRenderer;

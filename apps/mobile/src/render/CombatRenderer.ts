@@ -1060,18 +1060,20 @@ export class CombatRenderer {
 
   private ground(): number { return this.backgroundId === "darkwood" ? this.H - 50 : groundY(this.H) + 1; }
 
-  private artOverlay(a: ActorView, name: string, index: number, behind = false): void {
+  private wardLayer(a: ActorView, name: string, index: number): void {
     const tex = this.sprites.optional(`vfx/${name}`);
     if (!tex) return;
     let node = a.vfx.get(name);
     if (!node) {
       node = new Sprite(tex.normal);
-      a.root.addChildAt(node, behind ? a.root.getChildIndex(a.aura) : a.root.getChildIndex(a.flash) + 1);
+      a.root.addChildAt(node, a.root.getChildIndex(a.aura));
       a.vfx.set(name, node);
     }
     node.visible = true; node.texture = tex.frames[index]?.normal ?? tex.normal;
     node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
-    node.scale.set(1); node.position.set(0, 0);
+    // Both arcs share the ground anchor. The upper arc clears the dressed
+    // head and passes behind the wearer while the lower rim stays at the feet.
+    node.scale.set(1, 1.2);
   }
 
   private animateProduction(a: ActorView, now: number): void {
@@ -1180,8 +1182,8 @@ export class CombatRenderer {
     const segment = fx.segments![phase]!;
     const durations = (fx.ms as Record<string, number | number[]>)[phase]!;
     const index = segment[sequenceIndex(typeof durations === "number" ? segment.map(() => durations) : durations, now - a.wardAt, phase === "idle_loop")]!;
-    this.artOverlay(a, "arcane_ward_back", index, true);
-    this.artOverlay(a, "arcane_ward_front", index);
+    this.wardLayer(a, "arcane_ward_back", index);
+    this.wardLayer(a, "arcane_ward_front", index);
   }
 
   private attackArt(src: ActorView, target: ActorView, now: number, scheduled = false): void {

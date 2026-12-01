@@ -61,7 +61,9 @@ Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `
 
 Use `npm run build:web:qa` for browser diagnostics that inspect the renderer or saved game. The development server also enables the DEV panel. `npm run build:web` creates the player build with developer commands and inspection hooks disabled.
 
-Gear opens on a six-slot loadout. Inventory shows the character wearing their current
+Gear opens on a six-slot loadout. On narrow phones the outfit sits above two
+columns of equipment. Wider layouts place the outfit between the columns.
+Inventory shows the character wearing their current
 equipment. Build summary shows stats and effects. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia
 shows eight entries. Paging controls sit above each list. In Inventory, hover

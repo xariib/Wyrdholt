@@ -639,7 +639,7 @@
 .sheet > * { flex-shrink:0; }
 .screen p, .sheet p { margin-block:4px; }
 .menu-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
-.gear-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.gear-shortcuts { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) minmax(0,1.2fr); gap:6px; }
 .gear-shortcuts .btn { min-height:44px; padding:6px; font-size:13px; white-space:normal; }
 .menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:0; z-index:4; background:var(--bg); padding-block:6px; }
 .menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }
@@ -686,14 +686,6 @@
 .stat-ranks [data-trained="true"] { border-color:var(--green-bright); background:var(--green-bright); }
 .skill-detail { border-left:2px solid var(--gold-deep); padding-left:10px; }
 .hunt-row { border-top:1px solid var(--line); padding-top:8px; }
-.immersive .compact-loadout { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:6px; }
-.immersive .compact-loadout .slot-card { grid-column:auto; grid-row:auto; display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; align-self:stretch; gap:4px 6px; min-height:80px; padding:7px 6px; border:1px solid var(--line); border-radius:var(--radius-m); background:var(--panel); }
-.compact-loadout .slot-card .slot-label { font-size:10px; letter-spacing:0; }
-.compact-loadout .slot-card .item-name { font-size:12px; }
-.compact-loadout .slot-effect { margin-top:2px; font-size:10px; }
-.immersive .compact-loadout .badge-dot { position:absolute; left:6px; bottom:5px; top:auto; right:auto; width:36px; margin:0; line-height:1; font-size:8px; text-align:center; }
-.compact-loadout .slot-card > .item-icon { align-self:start; margin-top:5px; }
-.compact-loadout .item-icon-empty { width:36px; height:36px; border:1px dashed #526363; background:#172a2c; }
 .item-icon-empty img { filter:grayscale(1); opacity:.65; }
 .region-thumbnail, .entry-art img.region-thumbnail { object-fit:cover; border:1px solid var(--line); }
 .zone-row > .region-thumbnail { width:clamp(36px,12vw,54px); flex:none; }
@@ -744,5 +736,4 @@
   .immersive .header { padding-block:4px; }
   .immersive .header-brand { display:none; }
   .gear-shortcuts .btn { line-height:1.15; }
-  .immersive .compact-loadout .slot-card { min-height:76px; }
 }
