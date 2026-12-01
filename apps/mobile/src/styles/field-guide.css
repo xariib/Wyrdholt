@@ -37,7 +37,7 @@
 .sheet-back + h2 { margin-right:auto; }
 .immersive .nav-btn { position:relative; color:var(--text-dim); }
 .immersive .nav-btn.active { color:var(--gold); background:linear-gradient(#baa27012,transparent 90%); }
-.immersive .nav-btn.active::after {
+.immersive .nav-btn.active:not(.nav-adventure)::after {
   content:""; position:absolute; inset:0 20% auto; height:2px; background:var(--gold);
 }
 .immersive .activity-btn .title { display:flex; align-items:center; justify-content:center; gap:5px; }
