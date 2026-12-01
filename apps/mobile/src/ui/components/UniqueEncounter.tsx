@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ZoneDef } from "@emberbound/shared-types";
-import type { Profile } from "@emberbound/game-core";
+import type { ContentIndex, Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { hp, rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
@@ -12,17 +12,18 @@ export function uniqueGearSource(id: string) {
   return session.content.snapshot.zones.find(zone => zone.uniqueEncounter?.id === id);
 }
 
-export function UniqueLootGuide({ zone, showRule = true }: { zone: ZoneDef; showRule?: boolean }) {
+export function UniqueLootGuide({ zone, showRule = true, content = session.content }: { zone: ZoneDef; showRule?: boolean; content?: ContentIndex }) {
   const encounter = zone.uniqueEncounter;
   if (!encounter) return null;
   return <div className="unique-guide stack">
-    <p>{encounter.description}</p>
-    {showRule && <p className="small">Rarely appears after combat victories while pushing or farming {zone.name}. {rewardRule}</p>}
+    {showRule && <><p>{encounter.description}</p>
+      <p className="small">Rarely appears after combat victories while pushing or farming {zone.name}. {rewardRule}</p></>}
+    <p className="small">Each victory awards one of these {encounter.lootPool.length} pieces with equal odds. You can receive a piece you already own.</p>
     <ul className="unique-drops">
       {encounter.lootPool.map(id => {
-        const item = session.content.item(id);
+        const item = content.item(id);
         return <li key={id}>
-          <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(session.content, item.rarity)} size={32} />
+          <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
           <div><b>{item.name}</b> <span className="small muted">· {SLOT_LABELS[item.slot]}</span>
             <p className="small">{item.effect?.name} · {item.effect?.description}</p>
           </div>
@@ -65,14 +66,14 @@ export function UniqueFightHud({ attempt, zone }: { attempt: NonNullable<Encount
   }, [attempt.record, durationMs]);
 
   return <div className="unique-fight" aria-label="Active unique encounter">
-    <div><span className="unique-label">Unique encounter</span><strong>{zone.uniqueEncounter!.name}</strong></div>
+    <div><span className="unique-label">{zone.name} · Unique encounter battle</span><h1>{zone.uniqueEncounter!.name}</h1></div>
     <div className="unique-deadline"><span className="small">Flees in</span> <b role="timer" ref={timer}>{Math.max(0, Math.ceil((durationMs - attempt.elapsedMs) / 1000))}s</b></div>
     <progress ref={bar} aria-label="Unique enemy health" />
     <span ref={health} className="unique-health small"></span>
   </div>;
 }
 
-export function UniqueResult({ result }: { result: NonNullable<EncounterState["lastResult"]> }) {
+export function UniqueResult({ result, copies }: { result: NonNullable<EncounterState["lastResult"]>; copies?: number }) {
   const zone = session.content.zone(result.zoneId);
   const name = zone.uniqueEncounter!.name;
   const item = result.reward && session.content.item(result.reward.baseId);
@@ -80,17 +81,18 @@ export function UniqueResult({ result }: { result: NonNullable<EncounterState["l
     <span className="unique-label">{zone.name} · Unique encounter</span>
     {item ? <><b>{name} defeated · {item.name} earned</b>
       <p className="small">{item.effect?.name} · {item.effect?.description}</p>
+      {(copies ?? 0) > 1 && <span className="small muted">{copies} copies owned</span>}
     </> : <p>{name} escaped{result.outcome === "timeout" ? " when time ran out." : result.outcome === "left" ? " when you left the encounter." : " after defeating you."}</p>}
   </div>;
 }
 
-export function UniqueHuntGuide({ zone, active }: { zone: ZoneDef; active: boolean }) {
+export function UniqueHuntGuide({ zone, active, content = session.content }: { zone: ZoneDef; active: boolean; content?: ContentIndex }) {
   if (!zone.uniqueEncounter) return null;
   return <>
-    {active && <p className="small">{rewardRule}</p>}
+    {active && <><p className="small">{zone.uniqueEncounter.description}</p><p className="small">{rewardRule}</p></>}
     <details className="menu-disclosure unique-hunt">
       <summary>{active ? "Possible exclusive gear" : `Unique encounter · ${zone.uniqueEncounter.name}`}</summary>
-      <UniqueLootGuide zone={zone} showRule={!active} />
+      <UniqueLootGuide zone={zone} showRule={!active} content={content} />
     </details>
   </>;
 }

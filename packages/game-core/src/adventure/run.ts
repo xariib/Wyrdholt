@@ -16,7 +16,7 @@ import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
 import { activeBossAttempt } from "../boss/progress";
 import { adventureFightRecord } from "./record";
-import { advanceUniqueEncounter, creditUniqueEncounterTime, leaveUniqueEncounter } from "./unique";
+import { advanceUniqueEncounter, advanceUniquePreparation, creditUniqueEncounterTime, leaveUniqueEncounter } from "./unique";
 
 // ---------------------------------------------------------------------------
 // Seeds
@@ -236,6 +236,7 @@ export function leaveCurrentRun(profile: Profile): void {
 }
 
 export function isFightActive(profile: Profile): boolean {
+  if (profile.uniqueEncounters?.preparation) return false;
   const adv = profile.adventure;
   return Boolean(profile.uniqueEncounters?.active || activeBossAttempt(profile))
     || (adv.activity !== "idle" && adv.run !== null && adv.run.phase === "fight");
@@ -285,6 +286,7 @@ function clampHpToBuild(hp100: number | null, maxHp100: number): number | null {
 // ---------------------------------------------------------------------------
 
 export type AdventureEvent =
+  | { type: "uniqueWarning"; occurrenceId: number; zoneId: string }
   | { type: "uniqueStarted"; occurrenceId: number; zoneId: string }
   | { type: "uniqueSettled"; result: UniqueEncounterResult }
   | {
@@ -310,6 +312,8 @@ export type AdventureEvent =
   | { type: "stopped"; reason: string };
 
 export interface AdvanceOptions {
+  /** A delivered OS notification translated to this simulation clock by offline settlement. */
+  warningDelivery?: { occurrenceId: number; zoneId: string; uniqueId: string; atSimulatedMs: number };
   /** Offline catch-up: a failed Push falls back to safe Farm instead of stopping. */
   offline: boolean;
   /** Time used to evaluate content availability windows. */
@@ -343,6 +347,13 @@ export function advanceAdventure(
     const adv = profile.adventure;
     const run = adv.run;
     if (adv.activity === "idle" || !run) break;
+
+    if (profile.uniqueEncounters?.preparation) {
+      const step = advanceUniquePreparation(profile, content, run, remaining, options);
+      if (step === 0) break;
+      remaining -= step;
+      continue;
+    }
 
     if (profile.uniqueEncounters?.active) {
       remaining -= advanceUniqueEncounter(profile, content, run, remaining, options);

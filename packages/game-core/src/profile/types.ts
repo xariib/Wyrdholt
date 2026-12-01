@@ -71,15 +71,27 @@ export interface AdventureState {
   lastResult: RunResult | null;
 }
 
-export interface UniqueEncounterAttempt {
+interface UniqueRewardReservation {
   /** The global, monotonically increasing spawn roll that opened this encounter. */
   occurrenceId: number;
-  record: FightRecord;
-  /** This cursor in the immutable replay determines HP, statuses and remaining time. */
-  elapsedMs: number;
   rewardBaseId: string;
   /** Reserved at entry. Inventory grows dynamically and this ID survives an intervening Forge. */
   reservedInstanceId: number;
+}
+
+export interface UniqueEncounterAttempt extends UniqueRewardReservation {
+  record: FightRecord;
+  /** This cursor in the immutable replay determines HP, statuses and remaining time. */
+  elapsedMs: number;
+}
+
+export interface UniqueEncounterPreparation extends UniqueRewardReservation {
+  zoneId: string;
+  uniqueId: string;
+  contentVersion: string;
+  remainingMs: number;
+  /** Offline discovery waits for the warning to be delivered before spending preparation time. */
+  announced: boolean;
 }
 
 export interface UniqueEncounterResult {
@@ -95,6 +107,7 @@ export interface UniqueEncounterState {
   /** Combat-time credit remaining after the last interval, shared across zone changes. */
   eligibleMs: number;
   active: UniqueEncounterAttempt | null;
+  preparation?: UniqueEncounterPreparation;
   lastResult: UniqueEncounterResult | null;
 }
 

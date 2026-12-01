@@ -62,6 +62,7 @@ export class ContentIndex {
 
   private previousCatalog?: ContentIndex;
   private preEncounterContent?: ContentIndex;
+  private previousUniqueContent?: ContentIndex;
   private previousTalentContent?: ContentIndex;
   private previousAdventureContent?: ContentIndex;
   private previousBuildContent?: ContentIndex;
@@ -74,9 +75,24 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    const archivePools = this.snapshot.previousUniquePools;
+    if (archivePools && version === archivePools.contentVersion) {
+      if (!this.previousUniqueContent) {
+        const { previousUniquePools: _archive, items, zones, config, ...shared } = this.snapshot;
+        const oldIds = new Set(Object.values(archivePools.pools).flat());
+        this.previousUniqueContent = new ContentIndex({ ...shared, contentVersion: version,
+          config: { ...config, uniqueEncounters: archivePools.tuning },
+          items: items.filter(item => !item.uniqueEncounterId || oldIds.has(item.id)),
+          zones: zones.map(zone => zone.uniqueEncounter ? { ...zone, uniqueEncounter: {
+            ...zone.uniqueEncounter, lootPool: archivePools.pools[zone.id]!,
+          } } : zone),
+        });
+      }
+      return this.previousUniqueContent;
+    }
     if (version === this.snapshot.previousEncounterVersion) {
       if (!this.preEncounterContent) {
-        const { previousEncounterVersion, config, zones, items, ...catalog } = this.snapshot;
+        const { previousEncounterVersion, previousUniquePools: _pools, config, zones, items, ...catalog } = this.snapshot;
         const { uniqueEncounters: _settings, ...oldConfig } = config;
         this.preEncounterContent = new ContentIndex({ ...catalog, contentVersion: previousEncounterVersion,
           config: oldConfig, zones: zones.map(({ uniqueEncounter: _hunt, ...zone }) => zone),
@@ -144,7 +160,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousCatalog: _archive, previousEncounterVersion: _encounters, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -230,6 +246,7 @@ export class ContentIndex {
   private validate(): void {
     const tuning = this.snapshot.config.uniqueEncounters;
     if (tuning && (!Number.isSafeInteger(tuning.intervalMs) || tuning.intervalMs < 1 ||
+      (tuning.preparationMs !== undefined && (!Number.isSafeInteger(tuning.preparationMs) || tuning.preparationMs < 1)) ||
       !Number.isSafeInteger(tuning.durationMs) || tuning.durationMs < 1 ||
       !Number.isSafeInteger(tuning.chanceBp) || tuning.chanceBp < 0 || tuning.chanceBp > 10_000)) throw new Error("Invalid unique encounter tuning");
     const uniqueIds = new Set<string>();

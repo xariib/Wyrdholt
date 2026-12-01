@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  ArraySink, buildEncounter, canUseItem, combineRuleEffects, createInstance, createProfile, currentBuild, equippedInstances,
-  executeRecord, partySnapshot, prepareFight, replayFight, replayPartyFight, resolveHeroStats, runPartyDungeon, simulateFight, type FightInput,
+  ArraySink, Prng, advanceAdventure, buildEncounter, canUseItem, combineRuleEffects, createInstance, createProfile, currentBuild, equippedInstances,
+  executeRecord, parseSave, partySnapshot, prepareFight, replayFight, replayPartyFight, resolveHeroStats, runPartyDungeon, runSelfTest,
+  selectedUniqueGear, serializeSave, simulateFight, startRun, uniqueEncounterContentValid, uniqueEncounterSeed, type FightInput,
 } from "@emberbound/game-core";
 import { canDiscoverItem } from "../src/items/inventory";
 import { content, newProfile, setLevel } from "./helpers";
@@ -41,7 +42,21 @@ describe("exclusive gear in automatic combat", () => {
   it("uses a disjoint, wearable pool for every zone and keeps it out of ordinary loot and Forge outputs", () => {
     const all = zones.flatMap(zone => {
       const { id, lootPool } = zone.uniqueEncounter!;
-      expect(lootPool.length).toBeGreaterThan(1);
+      expect(lootPool).toHaveLength(4);
+      expect(new Set(lootPool.map(id => content.item(id).slot)).size).toBe(4);
+      const counts = new Map(lootPool.map(id => [id, 0]));
+      let previous: string | undefined, backToBack = false;
+      for (let occurrence = 1; occurrence <= 8_192; occurrence++) {
+        const id = selectedUniqueGear(lootPool, 73, occurrence);
+        counts.set(id, counts.get(id)! + 1);
+        if (previous === id) backToBack = true;
+        previous = id;
+      }
+      expect(backToBack).toBe(true);
+      for (const count of counts.values()) {
+        expect(count / 8_192).toBeGreaterThan(0.23);
+        expect(count / 8_192).toBeLessThan(0.27);
+      }
       for (const piece of lootPool) {
         expect(content.item(piece)).toMatchObject({ uniqueEncounterId: id, minEncounterLevel: zone.stages.at(-1)!.level });
         for (const cls of classes) {
@@ -56,7 +71,13 @@ describe("exclusive gear in automatic combat", () => {
   });
 
   it.each(zones.flatMap(z => z.uniqueEncounter!.lootPool))("triggers every equipped mechanic on %s", itemId => {
-    const { result } = play(controlledFight(itemId));
+    const input = controlledFight(itemId, itemId === "bogglass_mantle" ? "monk" : "warrior");
+    if (itemId === "bogglass_mantle") {
+      input.startHp100 = null;
+      input.enemies.forEach(e => { e.hitDamage100 = 1; });
+    }
+    if (itemId === "vesper_helm") input.enemies.forEach(e => { e.hitDamage100 = input.hero.maxHp100 * 3; });
+    const { result } = play(input);
     for (const m of content.item(itemId).effect!.mechanics) expect(result.counters.procs[m.id], m.id).toBeGreaterThan(0);
   });
 
@@ -115,9 +136,120 @@ describe("exclusive gear in automatic combat", () => {
     toll.enemies.forEach(e => { e.maxHp100 *= 100; });
     expect(play(toll).result.counters.procs.last_toll).toBeUndefined();
   });
+
+  it("regrows one binding every eight seconds and gives retargeting haste only after the opening enemy", () => {
+    const guarded = controlledFight("sheafguard_vest");
+    const unguarded: FightInput = { ...guarded, hero: { ...guarded.hero, mechanics: [], mechanicSources: [] } };
+    const incoming = (input: FightInput) => play(input).events.filter(e => e.type === "hit" && e.tgt === "hero");
+    const before = incoming(unguarded), after = incoming(guarded);
+    const blocked = after.filter(e => Number(e.amt) < Number(before.find(b => b.t === e.t)?.amt));
+    spacing(blocked.map(e => e.t), 8_000);
+    expect(blocked[0]!.t).toBe(before[0]!.t);
+    const input = controlledFight("gleaners_gloves");
+    const group = play(input);
+    expect(group.events.filter(e => e.status === "fresh_furrow" && e.type === "status")).toHaveLength(1);
+    input.enemies.length = 1;
+    expect(play(input).result.counters.procs.fresh_furrow).toBeUndefined();
+  });
+
+  it("ambushes each primary target once and never uses an ally's damaging status for silk healing", () => {
+    const ambush = play(controlledFight("broodveil_coat"));
+    expect(ambush.events.filter(e => e.via === "silken_ambush").map(e => e.tgt)).toEqual(["e0", "e1"]);
+    const silk = controlledFight("spindlewalk_boots"), casts = play(silk).events.filter(e => e.via === "draw_silk");
+    spacing(casts.map(e => e.t), 4_000);
+    const monk = controlledFight("spindlewalk_boots", "monk");
+    monk.companions = [silk.hero, controlledFight(undefined, "ranger").hero];
+    monk.enemies.forEach(e => { e.maxHp100 *= 5; });
+    const partyHeals = play(monk).events.filter(e => e.via === "draw_silk");
+    expect(partyHeals.length).toBeGreaterThan(0);
+    expect(partyHeals.every(e => e.tgt === "hero1")).toBe(true);
+  });
+
+  it("caps the brand at one and vents only when a basic hit wounds low health", () => {
+    const brand = controlledFight("bellows_grips");
+    const burns = play(brand).events.filter(e => e.type === "status" && e.status === "bellows_brand");
+    spacing(burns.map(e => e.t), 3_000);
+    expect(burns.every(e => e.stacks === 1 && Number(e.until) === e.t + 4_000)).toBe(true);
+    brand.hero.critBp = 0;
+    expect(play(brand).result.counters.procs.bellows_brand).toBeUndefined();
+    const vent = controlledFight("cinderlid_helm");
+    spacing(play(vent).events.filter(e => e.type === "status" && e.status === "cooling_vent").map(e => e.t), 6_000);
+    vent.startHp100 = null;
+    vent.enemies.forEach(e => { e.hitDamage100 = 1; });
+    expect(play(vent).result.counters.procs.cooling_vent).toBeUndefined();
+  });
+
+  it("stores only excess healing, caps its contribution to the shared ward, and respects the number of living foes", () => {
+    const bottle = controlledFight("bogglass_mantle", "monk");
+    bottle.startHp100 = null;
+    bottle.enemies.forEach(e => { e.hitDamage100 = 1; });
+    const wards = play(bottle).events.filter(e => e.type === "ward" && e.via === "bottled_light");
+    expect(wards.length).toBeGreaterThan(0);
+    expect(wards.every(e => Number(e.ward) <= bottle.hero.maxHp100 * 0.04)).toBe(true);
+    bottle.startHp100 = 5_000;
+    expect(play(bottle).result.counters.procs.bottled_light).toBeUndefined();
+    const ferry = controlledFight("fenferry_sandals");
+    const firstHeal = () => Number(play(ferry).events.find(e => e.via === "ferry_lights")!.amt);
+    expect(firstHeal()).toBe(Math.round(ferry.hero.attack100 * 0.36));
+    ferry.enemies.length = 1;
+    expect(firstHeal()).toBe(Math.round(ferry.hero.attack100 * 0.18));
+  });
+
+  it("caps the armor contribution to Iron Peal and spends Last Vesper only once above its health threshold", () => {
+    const iron = controlledFight("belfry_greaves");
+    const peal = () => Number(play(iron).events.find(e => e.via === "iron_peal")!.amt);
+    iron.hero.armor = 0;
+    const unarmored = peal();
+    iron.hero.armor = 1_000;
+    const capped = peal();
+    iron.hero.armor = 50_000;
+    expect(capped).toBeGreaterThan(unarmored);
+    expect(peal()).toBe(capped);
+    const helm = controlledFight("vesper_helm");
+    helm.enemies.forEach(e => { e.hitDamage100 = helm.hero.maxHp100 * 3; });
+    const lethal = play(helm);
+    expect(lethal.result.counters.procs.last_vesper).toBe(1);
+    expect(lethal.events.filter(e => e.type === "hit" && e.tgt === "hero").map(e => e.hp)).toEqual([100, 0]);
+    helm.startHp100 = Math.floor(helm.hero.maxHp100 / 5);
+    expect(play(helm).result.counters.procs.last_vesper).toBeUndefined();
+  });
 });
 
 describe("zone enemy budgets, behaviors and replay", () => {
+  it("settles a saved 0.17 encounter using its original two-piece draw and combat record", () => {
+    const old = content.forFightVersion("emberbound-content/0.17.0-unique-encounters");
+    expect(old.hash).toBe("208fac3f527ca91ad87569b129ba9c44220b2046ff09c5d51c58fbbc04c43da5");
+    const oldFixture = runSelfTest(old, null, () => 0, ["unique-shuttlewidow-thread-and-glaze"]);
+    expect(oldFixture[0]!.actual).toBe("89c6281d25dacef0fb1e815389358df609ffc27130be4954f720e9cd6a1d39d7");
+    expect(old.snapshot.config.uniqueEncounters?.preparationMs).toBeUndefined();
+    for (const z of zones) expect(old.zone(z.id).uniqueEncounter!.lootPool).toEqual(z.uniqueEncounter!.lootPool.slice(0, 2));
+    const p = newProfile(93);
+    p.contentVersion = old.snapshot.contentVersion;
+    setLevel(p, 40);
+    const zone = "greenfields", oldPool = old.zone(zone).uniqueEncounter!.lootPool, newPool = content.zone(zone).uniqueEncounter!.lootPool;
+    const oldTiming = old.snapshot.config.uniqueEncounters!;
+    let occurrence = 1;
+    while (!new Prng(uniqueEncounterSeed(p.masterSeed, occurrence, "appearance")).rollBp(oldTiming.chanceBp) ||
+      selectedUniqueGear(oldPool, p.masterSeed, occurrence) === selectedUniqueGear(newPool, p.masterSeed, occurrence)) occurrence++;
+    const live = { contentTimeMs: 0, offline: false };
+    const run = startRun(p, old, zone, "trail", 0);
+    const ordinary = prepareFight(p, old, run, { ...live, recordEvents: false });
+    p.uniqueEncounters = { rollIndex: occurrence - 1, eligibleMs: oldTiming.intervalMs - 1, active: null, lastResult: null };
+    advanceAdventure(p, old, ordinary.summary.durationMs + 333, live);
+    const attempt = p.uniqueEncounters.active!;
+    expect(attempt.record.contentVersion).toBe(old.snapshot.contentVersion);
+    expect(attempt.elapsedMs).toBe(333);
+    const parsed = parseSave(serializeSave(p, 0));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    expect(uniqueEncounterContentValid(parsed.profile, content)).toBe(true);
+    const fight = executeRecord(old, attempt.record, { recordEvents: false });
+    expect(fight.summary.outcome).toBe("victory");
+    advanceAdventure(parsed.profile, content, fight.summary.durationMs - attempt.elapsedMs, live);
+    expect(parsed.profile.uniqueEncounters!.lastResult?.reward).toEqual({
+      baseId: selectedUniqueGear(oldPool, p.masterSeed, occurrence), instanceId: attempt.reservedInstanceId,
+    });
+  });
   it("keeps the previous progression catalog hash and never attaches a unique fight to an archived record", () => {
     const old = content.forFightVersion("emberbound-content/0.16.0-progression");
     expect(old.hash).toBe("73db29e99f23d665ea34d77f6b00c2a529f018c0b8978d0e3816c6a66e79dd05");

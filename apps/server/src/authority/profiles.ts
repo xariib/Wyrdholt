@@ -50,6 +50,12 @@ const receipt = (record: AuthorityProfile) => ({
 
 function visibleUniqueEncounter(profile: Profile, content: ContentIndex) {
   const state = profile.uniqueEncounters;
+  const pending = state?.preparation;
+  if (pending) return {
+    preparation: { occurrenceId: pending.occurrenceId, zoneId: pending.zoneId, uniqueId: pending.uniqueId, contentVersion: pending.contentVersion,
+      name: content.forFightVersion(pending.contentVersion).zone(pending.zoneId).uniqueEncounter!.name, remainingMs: pending.remainingMs },
+    ...(state.lastResult ? { lastResult: state.lastResult } : {}),
+  };
   if (!state?.active) return state?.lastResult ? { lastResult: state.lastResult } : undefined;
   const attempt = state.active;
   const catalog = content.forFightVersion(attempt.record.contentVersion);
@@ -62,7 +68,7 @@ function visibleUniqueEncounter(profile: Profile, content: ContentIndex) {
   }
   // Only expose the settled cursor. The replay, future events and selected drop stay on the authority.
   return {
-    active: { zoneId: fight.setup.zone.id, uniqueId: enemy.archetypeId, name: enemy.name,
+    active: { occurrenceId: attempt.occurrenceId, contentVersion: attempt.record.contentVersion, zoneId: fight.setup.zone.id, uniqueId: enemy.archetypeId, name: enemy.name,
       elapsedMs: attempt.elapsedMs, durationMs: catalog.snapshot.config.uniqueEncounters!.durationMs,
       hp100, maxHp100: enemy.maxHp100 },
     ...(state.lastResult ? { lastResult: state.lastResult } : {}),

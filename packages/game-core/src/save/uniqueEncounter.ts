@@ -16,6 +16,15 @@ export function uniqueEncounterContentValid(profile: Profile, content: ContentIn
     if (!source || last.uniqueId !== source.id || (last.reward && !source.lootPool.includes(last.reward.baseId))) return false;
   }
   const active = state.active;
+  const pending = state.preparation;
+  if (pending) {
+    const pinned = content.forFightVersion(pending.contentVersion);
+    const limit = pinned.snapshot.config.uniqueEncounters?.preparationMs;
+    const source = pinned.zones.get(pending.zoneId)?.uniqueEncounter;
+    return pinned.snapshot.contentVersion === pending.contentVersion && !!limit && pending.remainingMs <= limit
+      && (pending.announced || pending.remainingMs === limit) && !!source && pending.uniqueId === source.id
+      && selectedUniqueGear(source.lootPool, profile.masterSeed, pending.occurrenceId) === pending.rewardBaseId;
+  }
   if (!active) return true;
   const record = active.record;
   const catalog = content.forFightVersion(record.contentVersion);

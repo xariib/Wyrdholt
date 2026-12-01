@@ -5,6 +5,18 @@ import { advanceGame } from "../game";
 import { findInstance } from "../items/inventory";
 import type { Activity, BossResult, Profile, RunMode, UniqueEncounterResult } from "../profile/types";
 
+export interface DeliveredUniqueWarning {
+  occurrenceId: number;
+  zoneId: string;
+  uniqueId: string;
+  atWallMs: number;
+}
+
+export interface OfflineOptions {
+  deliveredWarning?: DeliveredUniqueWarning;
+  onEvent?: (event: AdventureEvent) => void;
+}
+
 export interface OfflineSummary {
   requestedMs: number;
   simulatedMs: number;
@@ -45,14 +57,19 @@ export function simulateOffline(
   content: ContentIndex,
   elapsedMs: number,
   contentTimeMs: number,
-  /** Optional telemetry hook (balance simulations, dev tools). Never changes results. */
-  hooks?: { onEvent?: (event: AdventureEvent) => void },
+  options?: OfflineOptions,
 ): OfflineSummary {
   const firstNewId = profile.inventory.nextInstanceId;
+  const clockBefore = profile.clock.simulatedMs;
   const goldBefore = profile.gold;
   upgradeClassGearIfSafe(profile, content);
   const cfg = content.snapshot.config;
   const simulatedMs = Math.max(0, Math.min(elapsedMs, cfg.offlineCapMs));
+  const startWallMs = contentTimeMs - elapsedMs;
+  const delivery = options?.deliveredWarning;
+  const validDelivery = delivery && Number.isSafeInteger(delivery.atWallMs) && delivery.atWallMs >= 0
+    && delivery.atWallMs <= startWallMs + simulatedMs && Number.isSafeInteger(delivery.occurrenceId)
+    && delivery.occurrenceId > 0 && typeof delivery.zoneId === "string" && typeof delivery.uniqueId === "string";
   const adv = profile.adventure;
   const summary: OfflineSummary = {
     requestedMs: elapsedMs,
@@ -77,10 +94,14 @@ export function simulateOffline(
     stoppedReason: null,
   };
   const found: number[] = [];
+  let preparingDuringAbsence = !!profile.uniqueEncounters?.preparation;
 
   const onEvent = (event: AdventureEvent): void => {
-    hooks?.onEvent?.(event);
+    options?.onEvent?.(event);
     switch (event.type) {
+      case "uniqueWarning":
+        preparingDuringAbsence = true;
+        break;
       case "uniqueSettled":
         (summary.uniqueResults ??= []).push(event.result);
         summary.fights++;
@@ -146,6 +167,7 @@ export function simulateOffline(
     const bossMs = advanceGame(profile, content, simulatedMs, {
       offline: true,
       contentTimeMs,
+      warningDelivery: validDelivery ? { ...delivery, atSimulatedMs: clockBefore + Math.max(0, delivery.atWallMs - startWallMs) } : undefined,
       cache: new FightCache(2),
       reuseFights: false,
       onEvent,
@@ -164,6 +186,10 @@ export function simulateOffline(
   } else if (adv.activity === "idle") {
     summary.stoppedReason = "idle";
   }
+  if (profile.uniqueEncounters?.preparation?.announced === false) {
+    summary.stoppedReason = "unique-warning";
+  }
+  if (preparingDuringAbsence) summary.simulatedMs = profile.clock.simulatedMs - clockBefore;
   // Authoritative totals (include completion caches and first-clear gold).
   summary.xp = profile.character.xp - xpBefore;
   summary.gold = profile.gold - goldBefore;
@@ -204,9 +230,10 @@ export function settleOffline(
   content: ContentIndex,
   nowWallMs: number,
   contentTimeMs = nowWallMs,
+  options?: OfflineOptions,
 ): OfflineSummary {
   const elapsed = Math.max(0, nowWallMs - profile.clock.lastSettledWallMs);
-  const summary = simulateOffline(profile, content, elapsed, contentTimeMs);
+  const summary = simulateOffline(profile, content, elapsed, contentTimeMs, options);
   profile.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
   return summary;
 }

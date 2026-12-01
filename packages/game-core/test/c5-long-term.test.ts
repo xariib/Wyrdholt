@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CONTENT } from "@emberbound/game-content";
 import {
-  activeBossAttempt, advanceGame, applyCommand, bossProgress, createInstance, currentBuild, currentSeason,
+  activeBossAttempt, advanceGame, applyCommand, bossProgress, currentBuild, currentSeason,
   heroStatsFor, parseSave, prepareFight, promotionCleared, replayFight, seasonTierOpenAt, serializeSave,
   settleOffline, type Profile,
 } from "@emberbound/game-core";
-import { content, newProfile, setLevel, setMastery } from "./helpers";
+import { content, newProfile, setLevel, setMastery, withLegendaryLadderGear } from "./helpers";
 
 const [first, second] = [...content.seasons.values()];
 
@@ -14,10 +13,7 @@ function ready(classId = "monk") {
   setLevel(profile, 30);
   setMastery(profile, classId, 20);
   Object.assign(profile.adventure.zones.ashen_mountains!, { unlocked: true, cleared: true, completions: 1, bestStage: 10 });
-  for (const item of CONTENT.items.filter(item => item.rarity === "legendary")) {
-    profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
-  }
-  return profile;
+  return withLegendaryLadderGear(profile);
 }
 
 function start(profile: Profile, bossId: string, tier = 1, contentTimeMs = 0) {

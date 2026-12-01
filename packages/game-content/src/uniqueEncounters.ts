@@ -1,13 +1,26 @@
 import type { ContentSnapshot, ItemDef, UniqueZoneEncounterDef } from "@emberbound/shared-types";
 
+type Gear = Omit<ItemDef, "uniqueEncounterId" | "rarity" | "minEncounterLevel"> & { effect: NonNullable<ItemDef["effect"]> };
 type ZoneHunt = {
   enemy: Omit<UniqueZoneEncounterDef, "lootPool" | "sprite">;
-  gear: (Omit<ItemDef, "uniqueEncounterId" | "rarity" | "minEncounterLevel"> & { effect: NonNullable<ItemDef["effect"]> })[];
+  /** Original pair, in draw order, retained for encounters saved under content 0.17. */
+  gear: Gear[];
+  additionalGear: Gear[];
   rarity: string;
 };
 
 const roster: Record<string, ZoneHunt> = {
   greenfields: {
+    additionalGear: [
+      { id: "sheafguard_vest", name: "Sheafguard Vest", slot: "chest", icon: "tunic", artworkBase: "rootwoven_coat",
+        stats: { hp: 22, armor: 3 }, tags: ["DEFENSE"],
+        effect: { name: "Bound Sheaf", description: "Reduce the first incoming basic strike by 30% before ward. The binding regrows after 8 seconds and protects one strike at a time.",
+          mechanics: [{ kind: "periodic_guard", id: "bound_sheaf", reductionBp: 3_000, cooldownMs: 8_000 }] } },
+      { id: "gleaners_gloves", name: "Gleaner's Gloves", slot: "gloves", icon: "gloves", artworkBase: "duelist_gloves",
+        stats: { attack: 2, attackRateMilli: 35 }, tags: ["HASTE", "GROUP DAMAGE"],
+        effect: { name: "Fresh Furrow", description: "Changing basic-attack targets in a fight grants 16% attack speed for 2.4 seconds. The first target gives no haste. Subsequent switches refresh the duration.",
+          mechanics: [{ kind: "new_target_haste", id: "fresh_furrow", hasteBp: 1_600, durationMs: 2_400 }] } },
+    ],
     enemy: {
       id: "harvest_hart", name: "Harvest Hart", hpBp: 15_000, damageBp: 14_100,
       description: "A bronze stag carries ears of golden grain in its antlers. It pauses to gather speed before every fourth blow, then charges for double damage.",
@@ -26,6 +39,16 @@ const roster: Record<string, ZoneHunt> = {
     ],
   },
   darkwood: {
+    additionalGear: [
+      { id: "spindlewalk_boots", name: "Spindlewalk Boots", slot: "boots", icon: "boots", artworkBase: "ghostwalk",
+        stats: { hp: 22, armor: 4 }, tags: ["DOT", "SUSTAIN"],
+        effect: { name: "Draw Silk", description: "Every fourth basic hit unravels one stack of your oldest damaging status on its target to heal 35% of Attack. Four-second cooldown. Other stacks keep ticking.",
+          mechanics: [{ kind: "weave_heal", id: "draw_silk", every: 4, potencyBp: 3_500, cooldownMs: 4_000 }] } },
+      { id: "broodveil_coat", name: "Broodveil Coat", slot: "chest", icon: "tunic", artworkBase: "ironbark_mantle",
+        stats: { hp: 32, armor: 7 }, tags: ["AMBUSH", "MAGIC"],
+        effect: { name: "Silken Ambush", description: "Your first basic attack against each new target adds a magic strike for 60% of Attack if the target survives. The extra strike cannot trigger on-hit effects.",
+          mechanics: [{ kind: "opening_strike", id: "silken_ambush", potencyBp: 6_000, damageType: "magic" }] } },
+    ],
     enemy: {
       id: "shuttlewidow", name: "Shuttlewidow", hpBp: 14_000, damageBp: 11_600,
       description: "A silver spider trails threads between the trees. Every third bite webs the hero, delaying their next basic attack by 0.45 seconds.",
@@ -47,6 +70,17 @@ const roster: Record<string, ZoneHunt> = {
     ],
   },
   ashen_mountains: {
+    additionalGear: [
+      { id: "bellows_grips", name: "Bellows Grips", slot: "gloves", icon: "gloves", artworkBase: "flowing_wraps",
+        stats: { attack: 4, critBp: 240 }, tags: ["CRIT", "DOT"],
+        effect: { name: "Bellows Brand", description: "A critical basic hit brands its target for 18% of Attack each second for 4 seconds. One brand per wearer per target. Reapplication refreshes duration. Three-second cooldown.",
+          mechanics: [{ kind: "on_hit_dot", id: "bellows_brand", statusId: "bellows_brand", criticalOnly: true, cooldownMs: 3_000,
+            chanceBp: 10_000, maxStacks: 1, tickMs: 1_000, durationMs: 4_000, potencyBp: 1_800 }] } },
+      { id: "cinderlid_helm", name: "Cinderlid Helm", slot: "head", icon: "hood", artworkBase: "crown_of_thorns",
+        stats: { hp: 36, armor: 7 }, tags: ["HASTE", "DEFENSE"],
+        effect: { name: "Cooling Vent", description: "An enemy basic strike that leaves you wounded at half health or less vents 20% attack speed for 2.5 seconds. Six-second cooldown. A fully warded strike cannot trigger it.",
+          mechanics: [{ kind: "wounded_haste", id: "cooling_vent", thresholdBp: 5_000, hasteBp: 2_000, durationMs: 2_500, cooldownMs: 6_000 }] } },
+    ],
     enemy: {
       id: "kilnback", name: "Kilnback", hpBp: 14_000, damageBp: 13_300,
       description: "A mountain tortoise carries a glowing kiln. Its shell closes for the first two seconds of every six, reducing direct strikes by 30%. Damage over time passes through.",
@@ -68,6 +102,16 @@ const roster: Record<string, ZoneHunt> = {
     ],
   },
   wisp_fen: {
+    additionalGear: [
+      { id: "bogglass_mantle", name: "Bogglass Mantle", slot: "chest", icon: "tunic", artworkBase: "last_light_vest",
+        stats: { hp: 48, armor: 8 }, tags: ["HEALING", "WARD"],
+        effect: { name: "Bottled Light", description: "Healing above maximum health converts 60% of the excess into ward, up to 4% of maximum health. Other ward effects use the same pool. Stored ward ends with the fight.",
+          mechanics: [{ kind: "overheal_ward", id: "bottled_light", potencyBp: 6_000, capBp: 400 }] } },
+      { id: "fenferry_sandals", name: "Fenferry Sandals", slot: "boots", icon: "boots", artworkBase: "windstep_boots",
+        stats: { hp: 24, attackRateMilli: 75 }, tags: ["GROUP COMBAT", "SUSTAIN"],
+        effect: { name: "Ferry Lights", description: "Every fifth basic hit heals 18% of Attack per enemy still alive, up to three enemies. Four-second cooldown.",
+          mechanics: [{ kind: "nth_hit_heal", id: "ferry_lights", every: 5, perLivingEnemy: true, potencyBp: 1_800, cooldownMs: 4_000 }] } },
+    ],
     enemy: {
       id: "marsh_lantern", name: "Marsh Lantern", hpBp: 14_000, damageBp: 12_000,
       description: "A drowned lantern floats above the reeds. Once per fight, on its first attack at half health or less, its wick rekindles for 8% of its maximum health.",
@@ -86,6 +130,17 @@ const roster: Record<string, ZoneHunt> = {
     ],
   },
   cinder_spire: {
+    additionalGear: [
+      { id: "belfry_greaves", name: "Belfry Greaves", slot: "boots", icon: "boots", artworkBase: "pilgrims_pace",
+        stats: { hp: 26, armor: 8 }, tags: ["ARMOR", "PHYSICAL"],
+        effect: { name: "Iron Peal", description: "Every fifth basic hit adds a physical strike for 40% of Attack plus 35% of Armor. Armor can add up to another 30% of Attack. Extra strikes cannot ring the bell again.",
+          mechanics: [{ kind: "nth_hit_extra_damage", id: "iron_peal", every: 5, potencyBp: 4_000,
+            armorBonus: { potencyBp: 3_500, attackCapBp: 3_000 }, damageType: "physical" }] } },
+      { id: "vesper_helm", name: "Vesper Helm", slot: "head", icon: "hood", artworkBase: "cinder_crown",
+        stats: { hp: 54, armor: 7 }, tags: ["DEFENSE"],
+        effect: { name: "Last Vesper", description: "Once per fight, survive a lethal enemy basic strike at 1 HP if your pre-hit health exceeds 20% of maximum. Ward absorbs first. Damage-over-time ticks bypass this protection.",
+          mechanics: [{ kind: "survive_strike", id: "last_vesper", thresholdBp: 2_000 }] } },
+    ],
     enemy: {
       id: "bell_keeper", name: "The Bell Keeper", hpBp: 15_000, damageBp: 9_200,
       description: "This knight wears a bell for a helm and wields its clapper as a mace. Every third blow leaves a knell that burns twice, a second apart, for 18% of its strike power each time.",
@@ -107,14 +162,19 @@ const roster: Record<string, ZoneHunt> = {
 
 export function withUniqueEncounters(prior: ContentSnapshot, contentVersion: string): ContentSnapshot {
   const items = [...prior.items];
+  const pools: Record<string, string[]> = {};
   const zones = prior.zones.map(zone => {
     if (!zone.implemented || zone.hidden) return zone;
     const hunt = roster[zone.id];
     if (!hunt) throw new Error("Missing unique encounter for " + zone.id);
     const minEncounterLevel = zone.stages.find(stage => stage.role === "boss")!.level;
-    items.push(...hunt.gear.map(gear => ({ ...gear, rarity: hunt.rarity, uniqueEncounterId: hunt.enemy.id, minEncounterLevel })));
-    return { ...zone, uniqueEncounter: { ...hunt.enemy, sprite: hunt.enemy.id, lootPool: hunt.gear.map(piece => piece.id) } };
+    pools[zone.id] = hunt.gear.map(gear => gear.id);
+    const gear = [...hunt.gear, ...hunt.additionalGear];
+    items.push(...gear.map(piece => ({ ...piece, rarity: hunt.rarity, uniqueEncounterId: hunt.enemy.id, minEncounterLevel })));
+    return { ...zone, uniqueEncounter: { ...hunt.enemy, sprite: hunt.enemy.id, lootPool: gear.map(piece => piece.id) } };
   });
+  const tuning = { intervalMs: 60_000, chanceBp: 100, durationMs: 90_000 };
   return { ...prior, previousEncounterVersion: prior.contentVersion, contentVersion, zones, items,
-    config: { ...prior.config, uniqueEncounters: { intervalMs: 60_000, chanceBp: 100, durationMs: 90_000 } } };
+    previousUniquePools: { contentVersion: "emberbound-content/0.17.0-unique-encounters", pools, tuning },
+    config: { ...prior.config, uniqueEncounters: { ...tuning, preparationMs: 300_000 } } };
 }

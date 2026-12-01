@@ -4,7 +4,7 @@ import { uniqueEncounterSeed } from "../adventure/unique";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import type { Profile } from "../profile/types";
-import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { TALENT_POINT_LEVELS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
 import { findInstance } from "../items/inventory";
@@ -271,7 +271,7 @@ export function parseSave(text: string): ParseResult {
   const envelope = rawEnvelope as unknown as SaveEnvelope;
   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
-  if (envelope.schema > UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+  if (envelope.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
   let encoded: unknown;
   try {
     encoded = JSON.parse(envelope.payload);
@@ -332,7 +332,8 @@ export function parseSave(text: string): ParseResult {
 function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null {
   if (schema === SAVE_SCHEMA_VERSION || schema === FORGE_SAVE_SCHEMA_VERSION || schema === ITEM_LOCK_SAVE_SCHEMA_VERSION
     || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION || schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
-    || schema === RIFT_SAVE_SCHEMA_VERSION || schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION) return encoded;
+    || schema === RIFT_SAVE_SCHEMA_VERSION || schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION
+    || schema === UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return encoded;
   return null;
 }
 
@@ -529,18 +530,26 @@ function bossProgressProblem(profile: Profile): string | null {
 
 function uniqueEncounterProblem(profile: Profile): string | null {
   const state: unknown = profile.uniqueEncounters;
-  if (state === undefined) return profile.schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION ? "unique-encounter-schema" : null;
-  if (profile.schema !== UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || !isRecord(state)
+  if (state === undefined) return profile.schema >= UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION ? "unique-encounter-schema" : null;
+  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION || !isRecord(state)
     || stateFieldsProblem(state, "unique", [["rollIndex", "counter"], ["eligibleMs", "counter"]])) return "unique-encounter-state";
-  const { active, lastResult } = state;
-  if (active !== null) {
-    const run = profile.adventure.run;
-    if (!isRecord(active) || stateFieldsProblem(active, "unique", [
-      ["occurrenceId", "positive"], ["elapsedMs", "counter"], ["reservedInstanceId", "positive"], ["rewardBaseId", "string"],
-    ]) || (active.occurrenceId as number) > (state.rollIndex as number) || !run || run.phase !== "rest"
+  const { active, preparation, lastResult } = state;
+  const run = profile.adventure.run;
+  if (preparation !== undefined && (profile.schema < UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION || active !== null ||
+    !isRecord(preparation) || stateFieldsProblem(preparation, "unique", [
+      ["zoneId", "string"], ["uniqueId", "string"], ["contentVersion", "string"], ["remainingMs", "positive"], ["announced", "boolean"],
+    ]) || preparation.zoneId !== run?.zoneId)) return "unique-encounter-preparation";
+  const occurrence = preparation ?? active;
+  if (occurrence !== null) {
+    if (!isRecord(occurrence) || stateFieldsProblem(occurrence, "unique", [
+      ["occurrenceId", "positive"], ["reservedInstanceId", "positive"], ["rewardBaseId", "string"],
+    ]) || (occurrence.occurrenceId as number) > (state.rollIndex as number) || !run || run.phase !== "rest"
       || profile.adventure.activity === "idle" || run.zoneId !== profile.adventure.zoneId
-      || (active.reservedInstanceId as number) >= profile.inventory.nextInstanceId
-      || findInstance(profile, active.reservedInstanceId as number)) return "unique-encounter-attempt";
+      || (occurrence.reservedInstanceId as number) >= profile.inventory.nextInstanceId
+      || findInstance(profile, occurrence.reservedInstanceId as number)) return "unique-encounter-attempt";
+  }
+  if (active !== null) {
+    if (!isRecord(active) || !run || stateFieldsProblem(active, "unique", [["elapsedMs", "counter"]])) return "unique-encounter-attempt";
     const record = active.record;
     if (!isRecord(record) || stateFieldsProblem(record, "unique", [
       ["format", ["emberbound-fight-record/1", "emberbound-fight-record/2", "emberbound-fight-record/3"]],
@@ -555,7 +564,7 @@ function uniqueEncounterProblem(profile: Profile): string | null {
   if (!isRecord(lastResult) || stateFieldsProblem(lastResult, "unique", [
     ["occurrenceId", "positive"], ["zoneId", "string"], ["uniqueId", "string"], ["outcome", ["victory", "defeat", "timeout", "left"]],
   ]) || (lastResult.occurrenceId as number) > (state.rollIndex as number)
-    || (isRecord(active) && (lastResult.occurrenceId as number) >= (active.occurrenceId as number))) return "unique-encounter-result";
+    || (isRecord(occurrence) && (lastResult.occurrenceId as number) >= (occurrence.occurrenceId as number))) return "unique-encounter-result";
   const { reward } = lastResult;
   if (lastResult.outcome !== "victory") return reward === undefined ? null : "unique-encounter-reward";
   if (!isRecord(reward) || stateFieldsProblem(reward, "reward", [["baseId", "string"], ["instanceId", "positive"]])
@@ -592,7 +601,7 @@ export function validateProfile(profile: Profile): string | null {
   }
   if (profile.itemLocks !== undefined) {
     const locks: unknown = profile.itemLocks;
-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION) return "item-locks-schema";
     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
     let previous = 0;
     const owned = new Set(profile.inventory.instances.map(i => i.id));

@@ -3,10 +3,10 @@ import type { ContentIndex } from "../content";
 import { currentBuild } from "../items/inventory";
 import { setItemLock } from "../items/locks";
 import { Prng, deriveSeed } from "../math/prng";
-import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterResult } from "../profile/types";
+import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterPreparation, UniqueEncounterResult } from "../profile/types";
 import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
-import { UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { adventureFightRecord } from "./record";
 import type { AdvanceOptions, FightCache, PreparedFight } from "./run";
 
@@ -27,7 +27,7 @@ export function creditUniqueEncounterTime(
   const cfg = content.snapshot.config.uniqueEncounters;
   const zone = content.zone(zoneId);
   const def = zone.uniqueEncounter;
-  if (!cfg || !def || !durationMs || profile.uniqueEncounters?.active) return;
+  if (!cfg || !def || !durationMs || profile.uniqueEncounters?.active || profile.uniqueEncounters?.preparation) return;
   const state = profile.uniqueEncounters ??= { rollIndex: 0, eligibleMs: 0, active: null, lastResult: null };
   profile.schema = Math.max(profile.schema, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION);
   const credit = state.eligibleMs + durationMs;
@@ -41,19 +41,79 @@ export function creditUniqueEncounterTime(
     // At most one arrival at a stage boundary. Even at the numeric limit a
     // fight can only start once a deliverable instance ID has been reserved.
     if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return;
-    const boss = zone.stages.find(stage => stage.role === "boss")!;
-    const record = adventureFightRecord(profile, content, currentBuild(profile),
-      { zoneId, stageIndex: boss.index, uniqueId: def.id }, null,
-      resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
-      uniqueEncounterSeed(profile.masterSeed, n, "combat"), true);
-    state.active = {
-      occurrenceId: n, record, elapsedMs: 0,
+    const preparation: UniqueEncounterPreparation = {
+      occurrenceId: n, zoneId, uniqueId: def.id, contentVersion: content.snapshot.contentVersion,
+      remainingMs: cfg.preparationMs ?? 0, announced: !options.offline,
       rewardBaseId: selectedUniqueGear(def.lootPool, profile.masterSeed, n),
       reservedInstanceId: profile.inventory.nextInstanceId++,
     };
-    options.onEvent?.({ type: "uniqueStarted", zoneId, occurrenceId: n });
+    if (preparation.remainingMs > 0) {
+      if (deliveryMatches(preparation, options) && options.warningDelivery!.atSimulatedMs <= profile.clock.simulatedMs) {
+        preparation.announced = true;
+      }
+      profile.schema = Math.max(profile.schema, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION);
+      state.preparation = preparation;
+      options.onEvent?.({ type: "uniqueWarning", zoneId, occurrenceId: n });
+    } else {
+      enterUniqueEncounter(profile, content, preparation, options);
+    }
     return;
   }
+}
+
+function enterUniqueEncounter(profile: Profile, content: ContentIndex, warning: UniqueEncounterPreparation, options: AdvanceOptions): void {
+  const { zoneId, uniqueId, occurrenceId, reservedInstanceId, rewardBaseId } = warning;
+  const zone = content.zone(zoneId);
+  const boss = zone.stages.find(stage => stage.role === "boss")!;
+  const record = adventureFightRecord(profile, content, currentBuild(profile),
+    { zoneId, stageIndex: boss.index, uniqueId }, null,
+    resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
+    uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"), true);
+  const state = profile.uniqueEncounters!;
+  state.active = { record, occurrenceId, elapsedMs: 0, rewardBaseId, reservedInstanceId };
+  delete state.preparation;
+  options.onEvent?.({ type: "uniqueStarted", zoneId, occurrenceId });
+}
+
+/** Acknowledgment only starts the preparation clock; repeated/stale messages cannot reset it. */
+export function announceUniqueWarning(profile: Profile, occurrenceId: number): boolean {
+  const warning = profile.uniqueEncounters?.preparation;
+  if (!warning || warning.occurrenceId !== occurrenceId || warning.announced) return false;
+  warning.announced = true;
+  return true;
+}
+
+function deliveryMatches(warning: UniqueEncounterPreparation, options: AdvanceOptions): boolean {
+  const delivery = options.warningDelivery;
+  return !!delivery && warning.occurrenceId === delivery.occurrenceId && warning.zoneId === delivery.zoneId
+    && warning.uniqueId === delivery.uniqueId;
+}
+
+export function advanceUniquePreparation(profile: Profile, content: ContentIndex, run: RunState, deltaMs: number, options: AdvanceOptions): number {
+  const warning = profile.uniqueEncounters!.preparation!;
+  if (!warning.announced) {
+    if (options.offline) {
+      if (!deliveryMatches(warning, options)) return 0;
+      const delay = options.warningDelivery!.atSimulatedMs - profile.clock.simulatedMs;
+      if (delay > 0) {
+        // The character was waiting to be notified. Remove that part of the
+        // absence from the time budget without advancing either simulation clock.
+        const waiting = Math.min(deltaMs, delay);
+        if (waiting === delay) announceUniqueWarning(profile, warning.occurrenceId);
+        return waiting;
+      }
+    }
+    announceUniqueWarning(profile, warning.occurrenceId);
+    if (!options.offline) options.onEvent?.({ type: "uniqueWarning", zoneId: warning.zoneId, occurrenceId: warning.occurrenceId });
+  }
+  const step = Math.min(deltaMs, warning.remainingMs);
+  warning.remainingMs -= step;
+  profile.clock.simulatedMs += step;
+  options.onTime?.(run.mode, run.zoneId, step);
+  if (warning.remainingMs === 0) {
+    enterUniqueEncounter(profile, content.forFightVersion(warning.contentVersion), warning, options);
+  }
+  return step;
 }
 
 export function prepareUniqueEncounter(
@@ -110,8 +170,13 @@ function finish(profile: Profile, attempt: UniqueEncounterAttempt, outcome: Uniq
 }
 
 export function leaveUniqueEncounter(profile: Profile): void {
-  const attempt = profile.uniqueEncounters?.active;
-  if (attempt) finish(profile, attempt, "left");
+  const state = profile.uniqueEncounters;
+  if (state?.active) finish(profile, state.active, "left");
+  else if (state?.preparation) {
+    const { occurrenceId, uniqueId, zoneId } = state.preparation;
+    state.lastResult = { occurrenceId, uniqueId, zoneId, outcome: "left" };
+    delete state.preparation;
+  }
 }
 
 export function advanceUniqueEncounter(

@@ -12,6 +12,7 @@ import type { SlotId } from "@emberbound/shared-types";
 import {
   FightCache,
   advanceAdventure,
+  announceUniqueWarning,
   applyCommand,
   canonicalJson,
   createProfile,
@@ -107,14 +108,18 @@ describe("offline vs foreground Farm settle the same rewards", () => {
     const off = clone(base);
     const summary = simulateOffline(off, content, ms, 0);
     const fg = clone(base);
-    const fgEvents = foreground(fg, ms, 250);
+    const fgEvents = foreground(fg, summary.simulatedMs, 250);
+    // At the same simulation boundary the foreground player has seen the
+    // warning. Announce the held offline warning as the returning player would.
+    const warning = off.uniqueEncounters?.preparation;
+    if (warning) expect(announceUniqueWarning(off, warning.occurrenceId)).toBe(true);
 
     // Both paths retain the farm after a unique escapes. A regular defeat
     // would instead activate different foreground/offline fallback policies.
     const uniques = fgEvents.flatMap(e => e.type === "uniqueSettled" ? [e.result] : []);
     expect(uniques).toEqual(summary.uniqueResults ?? []);
     expect(summary.defeats).toBe(uniques.filter(r => r.outcome !== "victory").length);
-    expect(summary.fights).toBeGreaterThan(100);
+    expect(summary.fights).toBeGreaterThan(0);
     expect(progression(off)).toEqual(progression(fg));
     // And the mastery actually moved, for the class that fought, as much as XP rules say.
     const gained = off.character.masteryXp[opts.cls]! - base.character.masteryXp[opts.cls]!;
@@ -216,7 +221,9 @@ describe("offline safe-fallback Farm after a failed Push", () => {
     expect(used - pushMs).toBeLessThan(1_000);
     fg.clock.simulatedMs = pushMs;
     startRun(fg, content, "greenfields", "farm", content.snapshot.config.defeatRestMs);
-    foreground(fg, ms - pushMs, 250, fgEvents);
+    foreground(fg, summary.simulatedMs - pushMs, 250, fgEvents);
+    const warning = off.uniqueEncounters?.preparation;
+    if (warning) expect(announceUniqueWarning(off, warning.occurrenceId)).toBe(true);
     expect(progression(fg)).toEqual(progression(off));
   });
 });

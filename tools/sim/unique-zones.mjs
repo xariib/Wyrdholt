@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { CONTENT } from "@emberbound/game-content";
 import {
-  ContentIndex, applyCommand, createInstance, createProfile, executeRecord, prepareFight, simulateOffline, startRun,
+  ContentIndex, advanceAdventure, applyCommand, createInstance, createProfile, executeRecord, prepareFight, startRun,
 } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
@@ -84,7 +84,7 @@ for (const [zoneId, level, mastery, rarity] of builds) {
     if (cls.id === "monk") {
       Object.assign(p.adventure.zones[zoneId], { unlocked: true, cleared: true, bestStage: 20, milestone: 15, completions: 1 });
       startRun(p, catalog, zoneId, "farm", 0);
-      simulateOffline(p, catalog, hourMs, 0);
+      advanceAdventure(p, catalog, hourMs, { offline: false, contentTimeMs: 0 });
       const eligibleMs = p.uniqueEncounters.rollIndex * intervalMs + p.uniqueEncounters.eligibleMs;
       farming.push({ zone: zone.name, eligibleMinutes: +(eligibleMs / 60_000).toFixed(1),
         expectedPerHour: +(eligibleMs / intervalMs * chanceBp / 10_000).toFixed(3) });

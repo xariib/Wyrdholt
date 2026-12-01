@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ContentIndex,
   advanceAdventure,
   canonicalJson,
   encodeProfile,
@@ -56,14 +57,19 @@ describe("offline catch-up", () => {
 
   it("is capped at the content's offline storage (24 hours since the C1 retune)", () => {
     expect(content.snapshot.config.offlineCapMs).toBe(24 * 3_600_000);
+    // Measure the storage limit with uninterrupted farming. An unannounced
+    // unique otherwise deliberately parks the run before that limit.
+    const cfg = content.snapshot.config;
+    const continuous = new ContentIndex({ ...content.snapshot, config: { ...cfg,
+      uniqueEncounters: { ...cfg.uniqueEncounters!, chanceBp: 0 } } });
     const p = newProfile(33);
     run(p, { type: "startFarm", zoneId: "greenfields" });
-    const s = simulateOffline(p, content, 30 * 3_600_000, 0);
+    const s = simulateOffline(p, continuous, 30 * 3_600_000, 0);
     expect(s.capped).toBe(true);
     expect(s.simulatedMs).toBe(24 * 3_600_000);
     const q = newProfile(33);
     run(q, { type: "startFarm", zoneId: "greenfields" });
-    const t = simulateOffline(q, content, 20 * 3_600_000, 0);
+    const t = simulateOffline(q, continuous, 20 * 3_600_000, 0);
     expect(t.capped).toBe(false);
     expect(t.simulatedMs).toBe(20 * 3_600_000);
   });

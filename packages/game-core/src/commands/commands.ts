@@ -2,11 +2,13 @@ import { targetsFor } from "../loot/targets";
 import type { ForgeConfig, ForgeInput, SlotId } from "@emberbound/shared-types";
 import {
   applyPendingBuild,
+  heroStatsFor,
   isFightActive,
   leaveCurrentRun,
   startRun,
   zoneProgress,
 } from "../adventure/run";
+import { leaveUniqueEncounter } from "../adventure/unique";
 import { startBossAttempt } from "../boss/ladder";
 import { activeBossAttempt } from "../boss/progress";
 import { setTalents } from "../character/talents";
@@ -25,6 +27,7 @@ import type { Profile } from "../profile/types";
  * so a future server can validate a command log by replaying it.
  */
 export type Command =
+  | { type: "leaveUniqueEncounter"; occurrenceId: number }
   | { type: "bulkSalvage"; input: BulkSalvageInput }
   | { type: "salvage"; input: SalvageInput }
   | { type: "setItemLock"; instanceId: number; locked: boolean }
@@ -60,6 +63,17 @@ export function applyCommand(
   options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
 ): CommandResult {
   switch (command.type) {
+    case "leaveUniqueEncounter": {
+      const state = profile.uniqueEncounters;
+      const occurrence = state?.preparation ?? state?.active;
+      if (!occurrence || occurrence.occurrenceId !== command.occurrenceId) return { ok: false, error: "This encounter has already ended." };
+      leaveUniqueEncounter(profile);
+      const run = profile.adventure.run;
+      if (applyPendingBuild(profile, content) && run && run.hp100 !== null) {
+        run.hp100 = Math.min(run.hp100, heroStatsFor(profile, content).maxHp100);
+      }
+      return OK;
+    }
     case "exchangeScrap": {
       if (!Number.isSafeInteger(command.amount) || command.amount <= 0 || profile.forgeScrap !== command.amount || !Number.isSafeInteger(profile.gold + command.amount)) return { ok: false, error: "Scrap balance changed." };
       profile.gold += command.amount;

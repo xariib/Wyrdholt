@@ -20,6 +20,7 @@
     "@capacitor/core": "^8.5.2",
     "@capacitor/filesystem": "^8.1.3",
     "@capacitor/ios": "^8.5.2",
+    "@capacitor/local-notifications": "^8.3.1",
     "@emberbound/game-content": "0.1.0",
     "@emberbound/game-core": "0.1.0",
     "@emberbound/shared-types": "0.1.0",

@@ -69,6 +69,7 @@ export type MechanicDef =
       cooldownMs: number;
       /** Check the wearer's current HP after the basic hit. */
       requiresHpBelowBp?: Bp;
+      perLivingEnemy?: true;
     }
   | {
       kind: "nth_hit_extra_damage";
@@ -81,6 +82,7 @@ export type MechanicDef =
       /** Only triggers when the struck target is at or below this share of its max HP (C2). */
       requiresTargetHpBelowBp?: Bp;
       requiresTargetDot?: true;
+      armorBonus?: { potencyBp: Bp; attackCapBp: Bp };
     }
   | {
       kind: "nth_hit_haste";
@@ -92,6 +94,8 @@ export type MechanicDef =
     }
   | {
       kind: "on_hit_dot";
+      criticalOnly?: true;
+      cooldownMs?: number;
       id: Id;
       statusId: Id;
       chanceBp: Bp;
@@ -123,6 +127,13 @@ export type MechanicDef =
       damageType: DamageType;
     }
   | { kind: "critical_heal"; id: Id; potencyBp: Bp; cooldownMs: number }
+  | { kind: "periodic_guard"; id: Id; reductionBp: Bp; cooldownMs: number }
+  | { kind: "new_target_haste"; id: Id; hasteBp: Bp; durationMs: number }
+  | { kind: "weave_heal"; id: Id; every: number; potencyBp: Bp; cooldownMs: number }
+  | { kind: "opening_strike"; id: Id; potencyBp: Bp; damageType: DamageType }
+  | { kind: "wounded_haste"; id: Id; thresholdBp: Bp; hasteBp: Bp; durationMs: number; cooldownMs: number }
+  | { kind: "overheal_ward"; id: Id; potencyBp: Bp; capBp: Bp }
+  | { kind: "survive_strike"; id: Id; thresholdBp: Bp }
   | { kind: "nth_hit_delay"; id: Id; every: number; delayMs: number; cooldownMs: number }
   // --- C2 (Warrior, Ranger) ---------------------------------------------------
   | {
@@ -551,7 +562,7 @@ export interface RuleDef {
 }
 
 export interface ContentConfig {
-  uniqueEncounters?: { intervalMs: number; chanceBp: Bp; durationMs: number };
+  uniqueEncounters?: { intervalMs: number; chanceBp: Bp; durationMs: number; preparationMs?: number };
   /** Inter-stage recovery after non-final victories. */
   recoveryBp: Bp;
   restMs: number;
@@ -584,6 +595,7 @@ export interface ContentConfig {
 export interface ContentSnapshot {
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
   previousEncounterVersion?: string;
+  previousUniquePools?: { contentVersion: string; pools: Record<Id, Id[]>; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;
