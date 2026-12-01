@@ -606,6 +606,8 @@ export interface ContentSnapshot {
   previousUniquePools?: { contentVersion: string; pools: Record<Id, Id[]>; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
   /** Four-piece pools used by the first release with preparation. */
   previousPreparedUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
+  /** Six-piece pools from before encounter rarity followed the zone's loot ceiling. */
+  previousOfflineUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;

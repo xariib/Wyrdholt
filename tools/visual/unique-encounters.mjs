@@ -235,6 +235,8 @@ try {
   for (const zone of CONTENT.zones.filter(z => z.uniqueEncounter)) {
     await bestiary.getByText(zone.uniqueEncounter.name, {exact: true}).waitFor();
   }
+  await bestiary.getByText("The Bell Keeper", {exact: true}).click();
+  await bestiary.getByText(/one of these 6 pieces with equal odds\. All are Mythic\./).waitFor();
   await bestiary.getByText("Harvest Hart", {exact: true}).click();
   await bestiary.getByRole("button", {name: "Farm Greenfields", exact: true}).click();
   await page.locator(".zone-name").filter({hasText:"Greenfields"}).waitFor();

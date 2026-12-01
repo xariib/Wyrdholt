@@ -73,14 +73,24 @@ export class ContentIndex {
     return this.snapshot.contentVersion === "emberbound-content/0.10.0-hunts-and-talents";
   }
 
+  private uniquePoolArchives() {
+    const { previousUniquePools, previousPreparedUniquePools, previousOfflineUniquePools } = this.snapshot;
+    return [previousUniquePools, previousPreparedUniquePools, previousOfflineUniquePools];
+  }
+
+  isUniqueEncounterReward(zoneId: string, baseId: string): boolean {
+    const encounter = this.zones.get(zoneId)?.uniqueEncounter;
+    return !!encounter && this.items.get(baseId)?.uniqueEncounterId === encounter.id
+      && (encounter.lootPool.includes(baseId) || this.uniquePoolArchives().some(archive => archive?.pools[zoneId]?.includes(baseId)));
+  }
+
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
-    const archivePools = [this.snapshot.previousUniquePools, this.snapshot.previousPreparedUniquePools]
-      .find(archive => archive?.contentVersion === version);
+    const archivePools = this.uniquePoolArchives().find(archive => archive?.contentVersion === version);
     if (archivePools) {
       let archive = this.uniqueArchives.get(version);
       if (!archive) {
-        const { previousUniquePools: _archive, previousPreparedUniquePools: _prepared, items, zones, config, ...shared } = this.snapshot;
+        const { previousUniquePools: _archive, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, items, zones, config, ...shared } = this.snapshot;
         const oldIds = new Set(Object.values(archivePools.pools).flat());
         archive = new ContentIndex({ ...shared, contentVersion: version,
           config: { ...config, uniqueEncounters: archivePools.tuning },
@@ -95,7 +105,7 @@ export class ContentIndex {
     }
     if (version === this.snapshot.previousEncounterVersion) {
       if (!this.preEncounterContent) {
-        const { previousEncounterVersion, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, config, zones, items, ...catalog } = this.snapshot;
+        const { previousEncounterVersion, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, config, zones, items, ...catalog } = this.snapshot;
         const { uniqueEncounters: _settings, ...oldConfig } = config;
         this.preEncounterContent = new ContentIndex({ ...catalog, contentVersion: previousEncounterVersion,
           config: oldConfig, zones: zones.map(({ uniqueEncounter: _hunt, ...zone }) => zone),
@@ -163,7 +173,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -372,8 +382,9 @@ export class ContentIndex {
       });
     }
     for (const i of this.snapshot.items) {
-      if (i.uniqueEncounterId && !this.snapshot.zones.some(z => z.uniqueEncounter && z.uniqueEncounter.id === i.uniqueEncounterId &&
-        z.uniqueEncounter.lootPool.includes(i.id))) throw new Error("Unknown exclusive gear source for " + i.id);
+      if (i.uniqueEncounterId && !this.snapshot.zones.some(z => this.isUniqueEncounterReward(z.id, i.id))) {
+        throw new Error("Unknown exclusive gear source for " + i.id);
+      }
       this.rarity(i.rarity);
       if (i.minFindLevel !== undefined && (i.minFindLevel < 1 || i.minFindLevel > this.levelTotals.length)) throw new Error(`Invalid discovery level for ${i.id}`);
       if (i.classId !== undefined) this.classDef(i.classId);

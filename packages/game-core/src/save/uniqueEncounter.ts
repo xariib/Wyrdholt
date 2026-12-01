@@ -13,7 +13,7 @@ export function uniqueEncounterContentValid(profile: Profile, content: ContentIn
   const last = state.lastResult;
   if (last) {
     const source = current.zones.get(last.zoneId)?.uniqueEncounter;
-    if (!source || last.uniqueId !== source.id || (last.reward && !source.lootPool.includes(last.reward.baseId))) return false;
+    if (!source || last.uniqueId !== source.id || (last.reward && !content.isUniqueEncounterReward(last.zoneId, last.reward.baseId))) return false;
   }
   const active = state.active;
   const pending = state.preparation;

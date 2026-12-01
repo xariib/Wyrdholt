@@ -15,10 +15,11 @@ export function uniqueGearSource(id: string) {
 export function UniqueLootGuide({ zone, showRule = true, content = session.content }: { zone: ZoneDef; showRule?: boolean; content?: ContentIndex }) {
   const encounter = zone.uniqueEncounter;
   if (!encounter) return null;
+  const rarity = content.rarity(content.item(encounter.lootPool[0]!).rarity).name;
   return <div className="unique-guide stack">
     {showRule && <><p>{encounter.description}</p>
       <p className="small">Rarely appears after combat victories while pushing or farming {zone.name}. {rewardRule}</p></>}
-    <p className="small">Each victory awards one of these {encounter.lootPool.length} pieces with equal odds. You can receive a piece you already own.</p>
+    <p className="small">Each victory awards one of these {encounter.lootPool.length} pieces with equal odds. All are {rarity}. You can receive a piece you already own.</p>
     <ul className="unique-drops">
       {encounter.lootPool.map(id => {
         const item = content.item(id);

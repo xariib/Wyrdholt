@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SAVE_PATHS, MemorySaveFs, advanceAdventure, cloneProfile, createInstance, loadSaveSafely, parseSave, prepareUniqueEncounter,
-  serializeSave, startRun, uniqueEncounterContentValid, type Profile, type UniqueEncounterAttempt,
+  serializeSave, setItemLock, startRun, uniqueEncounterContentValid, type Profile, type UniqueEncounterAttempt,
 } from "../src";
 import { creditUniqueEncounterTime } from "../src/adventure/unique";
 import { content, newProfile, setLevel } from "./helpers";
@@ -25,6 +25,21 @@ function activeSave() {
 }
 
 describe("unique encounter save recovery", () => {
+  it("accepts a legacy Legendary Bell Keeper reward on current saves alongside the Mythic pool", () => {
+    const p = warningSave();
+    const reward = createInstance(p, "clapper_band", { isNew: true, provenance: { source: "bell_keeper", zoneId: "cinder_spire" } });
+    setItemLock(p, reward.id, true);
+    const state = p.uniqueEncounters!;
+    state.lastResult = { occurrenceId: state.preparation!.occurrenceId - 1, zoneId: "cinder_spire", uniqueId: "bell_keeper",
+      outcome: "victory", reward: { baseId: reward.baseId, instanceId: reward.id } };
+    const restored = parseSave(serializeSave(p, 0));
+    if (!restored.ok) throw new Error(restored.reason);
+    expect(uniqueEncounterContentValid(restored.profile, content)).toBe(true);
+    expect(restored.profile.inventory.instances).toContainEqual(expect.objectContaining({ id: reward.id, baseId: reward.baseId }));
+    expect(restored.profile.itemLocks?.lockedInstanceIds).toContain(reward.id);
+    expect(content.item(reward.baseId).rarity).toBe("legendary");
+    expect(content.zone("cinder_spire").uniqueEncounter!.lootPool).not.toContain(reward.baseId);
+  });
   it("preserves the reserved warning and rejects incompatible, conflicting or impossible warning cursors", () => {
     const original = warningSave();
     advanceAdventure(original, content, 45_000, { offline: false, contentTimeMs: 0 });
