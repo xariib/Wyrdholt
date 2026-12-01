@@ -108,9 +108,9 @@ function useDialog(onClose?: () => void, priority = 10) {
 
 export interface SheetPosition { key?: string | null; top: number }
 
-export function Sheet({ children, onClose, onBack = onClose, label = "Dialog", scrollKey, position }: {
+export function Sheet({ children, onClose, onBack = onClose, label = "Dialog", scrollKey, position, className }: {
   children: ReactNode; onClose: () => void; onBack?: () => void; label?: string;
-  scrollKey?: string | null; position?: RefObject<SheetPosition | null>;
+  scrollKey?: string | null; position?: RefObject<SheetPosition | null>; className?: string;
 }) {
   const ref = useDialog(onBack);
   const start = useRef<number | null>(null);
@@ -122,7 +122,7 @@ export function Sheet({ children, onClose, onBack = onClose, label = "Dialog", s
   return (
     <div className="scrim" onClick={onClose}>
       <div
-        className="sheet"
+        className={className ? `sheet ${className}` : "sheet"}
         ref={ref}
         role="dialog"
         tabIndex={-1}

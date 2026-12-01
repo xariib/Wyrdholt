@@ -85,7 +85,7 @@
 .immersive :is(.challenge-sections,.encyclopedia-filters) .btn {
   min-height:46px; padding:3px 1px; border:0; background:transparent; box-shadow:none; font-size:12px;
 }
-.immersive :is(.challenge-sections,.encyclopedia-filters,.skill-sections) .btn[aria-pressed=true] {
+.immersive :is(.challenge-sections,.encyclopedia-filters) .btn[aria-pressed=true] {
   color:#f3cf92; background:#303a32; box-shadow:inset 0 -3px #dcae65;
 }
 .immersive .boss-combat { scroll-margin-top:58px; }
@@ -189,9 +189,7 @@
 .inspect-card .inspect-properties { padding:10px 13px; margin:0; border:0; }
 .inspect-stats { display:flex; flex-wrap:wrap; gap:4px 14px; }
 .inspect-stats b { font-variant-numeric:tabular-nums; }
-.immersive .skill-detail, .immersive .forge-promise { padding:10px; border-inline-start:3px solid #a38b5e; background:#25312f; }
-.immersive .skill-level { color:#f1d197; }
-.immersive .talent-node[aria-pressed=true], .immersive .skill-path[aria-pressed=true] { border-color:#b08f5d; background:#354039; }
+.immersive .forge-promise { padding:10px; border-inline-start:3px solid #a38b5e; background:#25312f; }
 .immersive .menu-disclosure[open] > summary, .immersive .encyclopedia-entry[open] b { color:#edc989; }
 @media (orientation:landscape) and (max-height:560px) {
   .immersive .compact-loadout {
@@ -227,7 +225,7 @@
   .immersive :is(.btn,.nav-btn,.slot-card,.class-option,.activity-btn) { transition:background-color .14s,border-color .14s,color .14s; }
   .immersive :is(.btn,.slot-card,.class-option,.activity-btn):enabled:active { transform:translateY(1px); }
   .immersive .sheet { animation:open-sheet .19s cubic-bezier(.15,.7,.25,1); }
-  .immersive :is(.encounter-heading,.inspect-card,.encyclopedia-entry[open] .entry-body,.skill-detail) { animation:open-page .18s ease-out; }
+  .immersive :is(.encounter-heading,.inspect-card,.encyclopedia-entry[open] .entry-body) { animation:open-page .18s ease-out; }
   .immersive .inspect-chevron { transition:transform .16s; }
 }
 @keyframes open-sheet { from { opacity:.5; transform:translateY(18px); } to { opacity:1; transform:none; } }
