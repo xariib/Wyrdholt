@@ -19,8 +19,7 @@ const zone = catalog.zone("darkwood"), def = zone.uniqueEncounter;
 const out = resolve("tools/smoke/out/unique-encounters");
 mkdirSync(out, { recursive: true });
 
-// Use a disposable developed character with a known successful next appearance
-// roll. The forecast fixture still needs to earn a full interval in normal combat.
+// The disposable character's next won farm stage earns a seeded sighting.
 function fixture(phase = "preparation", content = catalog) {
   const profile = createProfile(content, { name: "Timekeeper", activeClassId: "monk", alternateClassId: "mage", masterSeed: 1, nowWallMs: Date.now() });
   profile.character.level = 24;
@@ -38,12 +37,16 @@ function fixture(phase = "preparation", content = catalog) {
   let roll = 1;
   while (!new Prng(uniqueEncounterSeed(profile.masterSeed, roll, "appearance")).rollBp(chanceBp)) roll++;
   profile.schema = Math.max(profile.schema, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION);
-  profile.uniqueEncounters = { rollIndex: roll - 1, eligibleMs: phase === "before-warning" ? 0 : intervalMs - 1, active: null, lastResult: null };
+  profile.uniqueEncounters = { rollIndex: roll - 1, eligibleMs: intervalMs - 1, active: null, lastResult: null };
   if (phase === "before-warning") return profile;
   const opts = { contentTimeMs: Date.now(), offline: false, recordEvents: false };
   const normal = prepareFight(profile, content, run, opts);
   advanceAdventure(profile, content, normal.summary.durationMs, opts);
-  if (phase === "archived-battle") assert.ok(profile.uniqueEncounters.active);
+  if (phase === "archived-battle") {
+    const remaining = profile.uniqueEncounters.preparation?.remainingMs;
+    if (remaining) advanceAdventure(profile, content, remaining, opts);
+    assert.ok(profile.uniqueEncounters.active);
+  }
   else assert.equal(profile.uniqueEncounters.preparation.remainingMs, 300_000);
   return profile;
 }
@@ -126,13 +129,19 @@ try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
   await page.locator(".class-option").first().waitFor();
   async function restore(profile) {
-    profile.clock.lastSettledWallMs = Date.now();
+    const now = await page.evaluate(() => Date.now());
+    profile.clock.lastSettledWallMs = now;
     const outcome = await page.evaluate(async raw => {
       const { session } = await import("/src/game/session.ts");
-      const preview = session.prepareImport(raw);
-      const result = preview.status === "ready" ? await session.importSave(raw, preview.intent) : preview;
-      return { status: result.status, message: result.message ?? result.reason };
-    }, serializeSave(profile, Date.now()));
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const preview = session.prepareImport(raw);
+        const result = preview.status === "ready" ? await session.importSave(raw, preview.intent) : preview;
+        if (result.status !== "skipped" || result.reason !== "stale-generation") {
+          return { status: result.status, message: result.message ?? result.reason };
+        }
+      }
+      return { status: "skipped", message: "Autosave replaced all four fixture import reviews" };
+    }, serializeSave(profile, now));
     assert.equal(outcome.status, "imported", outcome.message);
   }
   async function profile() {
@@ -193,8 +202,8 @@ try {
   await page.screenshot({path: resolve(out, "darkwood-active.png")});
   await page.getByText("Possible exclusive gear", { exact: true }).click();
   const guide = page.locator(".unique-guide:visible");
-  assert.equal(def.lootPool.length, 4);
-  await guide.getByText(/one of these 4 pieces with equal odds.*already own/).waitFor();
+  assert.equal(def.lootPool.length, 6);
+  await guide.getByText(/one of these 6 pieces with equal odds.*already own/).waitFor();
   for (const id of def.lootPool) {
     const item = catalog.item(id);
     await guide.getByText(item.name, { exact: true }).waitFor();
@@ -253,49 +262,47 @@ try {
   assert.equal(won.adventure.zoneId, zone.id);
   assert.deepEqual(won.inventory.instances.filter(item => def.lootPool.includes(item.baseId)).map(copy => copy.id), [attempt.reservedInstanceId]);
   assert.ok(won.itemLocks.lockedInstanceIds.includes(attempt.reservedInstanceId));
-  await page.context().grantPermissions(["notifications"]);
   const farming = fixture("before-warning");
   await restore(farming);
-  const nextRoll = farming.uniqueEncounters.rollIndex + 1;
-  await page.waitForFunction(({ owner, occurrenceId, zoneId, uniqueId }) => {
-    const alert = JSON.parse(localStorage.getItem("wyrdholt.encounter-alert.v1") ?? "null");
-    return alert?.owner === owner && alert.occurrenceId === occurrenceId && alert.zoneId === zoneId
-      && alert.uniqueId === uniqueId && alert.atWallMs > Date.now() && alert.postedMs === undefined;
-  }, { owner: farming.masterSeed, occurrenceId: nextRoll, zoneId: zone.id, uniqueId: def.id });
-  assert.ok(page.workers().some(worker => worker.url().includes("offline.worker")), "session created the forecast worker");
-  const stillFarming = await profile();
-  assert.equal(stillFarming.uniqueEncounters.rollIndex + 1, nextRoll);
-  assert.ok(!stillFarming.uniqueEncounters.preparation && !stillFarming.uniqueEncounters.active);
-  assert.equal(stillFarming.inventory.instances.filter(copy => def.lootPool.includes(copy.baseId)).length, 0);
-  console.log("PASS: the browser worker forecasts the correct future sighting while the live character still farms with no encounter or exclusive gear.");
-  // Reopen on a discovery seen for the first time after offline play. Exercise
-  // the actual service worker and the browser's notification center.
-  const unseen = fixture();
-  unseen.uniqueEncounters.preparation.announced = false;
-  await restore(unseen);
-  await page.waitForFunction(async () => {
-    const worker = await navigator.serviceWorker.getRegistration();
-    const notices = await worker?.getNotifications({ tag: "wyrdholt-unique" });
-    return notices?.some(note => note.title === "Shuttlewidow is approaching" && note.body.includes("five minutes"));
+  await page.clock.install();
+  await page.evaluate(async () => {
+    const { session } = await import("/src/game/session.ts");
+    session.handleBackground();
+    const saved = await session.saveNow();
+    if (saved.status !== "saved") throw new Error("Could not save before the simulated absence");
   });
-  await page.waitForFunction(async ({ owner, occurrenceId }) => {
-    const { deliveredEncounterWarning } = await import("/src/platform/encounterNotifications.ts");
-    return (await deliveredEncounterWarning(owner))?.occurrenceId === occurrenceId;
-  }, { owner: unseen.masterSeed, occurrenceId: unseen.uniqueEncounters.preparation.occurrenceId });
-  console.log("PASS: an offline discovery on return posts one real Chromium service-worker notification with a matching delivery receipt.");
-  const archive = catalog.forFightVersion(CONTENT.previousUniquePools.contentVersion);
-  const archived = fixture("archived-battle", archive);
-  await restore(archived);
-  await scene.getByText("Possible exclusive gear", {exact: true}).click();
-  const originalPool = archive.zone(zone.id).uniqueEncounter.lootPool;
-  assert.equal(originalPool.length, 2);
-  const olderGuide = scene.locator(".unique-guide:visible");
-  await olderGuide.getByText(/one of these 2 pieces with equal odds/).waitFor();
-  assert.equal(await olderGuide.locator("li").count(), originalPool.length);
-  for (const id of originalPool) await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
-  console.log("PASS: a restored active encounter from the previous release shows its original two-piece reward pool.");
+  const departed = await profile();
+  const nextRoll = farming.uniqueEncounters.rollIndex + 1;
+  assert.ok(!departed.uniqueEncounters.preparation && !departed.uniqueEncounters.active);
+  await page.clock.setSystemTime(departed.clock.lastSettledWallMs + 600_000);
+  await page.reload();
+  const offline = page.getByRole("dialog").filter({hasText:"While you were away"});
+  await offline.getByText(/Shuttlewidow defeated/).waitFor();
+  await offline.getByRole("button", {name:"Continue",exact:true}).click();
+  const afterAbsence = await profile();
+  assert.equal(afterAbsence.uniqueEncounters.lastResult.occurrenceId, nextRoll);
+  assert.equal(afterAbsence.uniqueEncounters.lastResult.outcome, "victory");
+  assert.ok(!afterAbsence.uniqueEncounters.active && !afterAbsence.uniqueEncounters.preparation);
+  assert.equal(afterAbsence.inventory.instances.filter(copy => def.lootPool.includes(copy.baseId)).length, 1);
+  assert.ok(afterAbsence.itemLocks.lockedInstanceIds.includes(afterAbsence.uniqueEncounters.lastResult.reward.instanceId));
+  assert.equal(await prep.count(), 0);
+  console.log("PASS: after a ten-minute absence, a newly discovered encounter finished and delivered its loot without restarting a warning.");
+  for (const [data, count] of [[CONTENT.previousUniquePools, 2], [CONTENT.previousPreparedUniquePools, 4]]) {
+    const archive = catalog.forFightVersion(data.contentVersion);
+    await restore(fixture("archived-battle", archive));
+    const toggle = scene.getByText("Possible exclusive gear", {exact:true});
+    await toggle.waitFor();
+    const olderGuide = scene.locator(".unique-guide:visible");
+    if (!(await olderGuide.isVisible())) await toggle.click();
+    const originalPool = archive.zone(zone.id).uniqueEncounter.lootPool;
+    assert.equal(originalPool.length, count);
+    await olderGuide.getByText(new RegExp(`one of these ${count} pieces with equal odds`)).waitFor();
+    assert.equal(await olderGuide.locator("li").count(), count);
+    for (const id of originalPool) await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
+  }
+  console.log("PASS: restored active fights show their original two- and four-piece reward pools.");
   assert.deepEqual(errors, []);
-  console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear to a dedicated fight, HP and clocks, four exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
+  console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear to a dedicated fight, HP and clocks, six exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
   await page.close();
   await checkAuthorityScene(browser, `http://127.0.0.1:${server.httpServer.address().port}`);
 } finally {

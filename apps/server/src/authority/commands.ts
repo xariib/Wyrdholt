@@ -1,5 +1,5 @@
 import { FORGE_V1 } from "@emberbound/game-content";
-import { announceUniqueWarning, applyCommand, canonicalJson, cloneProfile, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { applyCommand, canonicalJson, cloneProfile, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
@@ -71,10 +71,6 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile, 
   const profile = cloneProfile(before);
   if (atMs > profile.clock.lastSettledWallMs) settleOffline(profile, content, atMs);
   else upgradeClassGearIfSafe(profile, content);
-  // An authenticated foreground sync is the first opportunity to present an
-  // encounter discovered by the authority while this character was away.
-  const preparation = profile.uniqueEncounters?.preparation;
-  if (preparation) announceUniqueWarning(profile, preparation.occurrenceId);
   const result: CommandResult = request.command === null ? { ok: true, queued: false }
     : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: forgeSeed });
   if (!result.ok) return result;

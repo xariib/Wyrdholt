@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
 import {
   ContentIndex, FightCache, Prng, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, activeBossAttempt,
-  advanceAdventure, announceUniqueWarning, applyCommand, cloneProfile, createInstance,
+  advanceAdventure, applyCommand, cloneProfile, createInstance,
   eligibleForgeIds, isItemLocked, parseSave, prepareFight, prepareUniqueEncounter, previewBulkSalvage,
   serializeSave, settleOffline, simulateOffline, startRun, uniqueEncounterContentValid, uniqueEncounterSeed,
   type Profile, type RunMode,
@@ -96,65 +96,54 @@ describe("unique encounters during Adventure", () => {
     expect(copies(saved)).toHaveLength(0);
   });
 
-  it("holds an offline discovery until notified, including across restart, stale receipts and repeated settlements", () => {
+  it("uses elapsed offline time for a newly discovered fight and awards a victory without input", () => {
     const p = player();
     const stage = armStage(p, "push");
-    const now = 1_000_000;
-    const summary = settleOffline(p, content, now);
-    const warning = p.uniqueEncounters!.preparation!;
-    expect(summary).toMatchObject({ stoppedReason: "unique-warning", simulatedMs: stage });
-    expect(summary.uniqueResults).toBeUndefined();
-    expect(warning).toMatchObject({ announced: false, remainingMs: 300_000 });
-    const parked = reload(p);
-    const capped = cloneProfile(parked);
-    const horizon = now + content.snapshot.config.offlineCapMs;
-    const outsideCap = settleOffline(capped, content, horizon + 60_000, horizon + 60_000, {
-      deliveredWarning: { occurrenceId: warning.occurrenceId, zoneId: zone, uniqueId: warning.uniqueId, atWallMs: horizon + 1 },
-    });
-    expect(outsideCap).toMatchObject({ capped: true, stoppedReason: "unique-warning", simulatedMs: 0 });
-    const foreground = reload(p);
-    const notices: string[] = [];
-    advanceAdventure(foreground, content, 16, { ...live, onEvent: e => notices.push(e.type) });
-    advanceAdventure(foreground, content, 16, { ...live, onEvent: e => notices.push(e.type) });
-    expect(notices).toEqual(["uniqueWarning"]);
-    expect(foreground.uniqueEncounters?.preparation?.remainingMs).toBe(299_968);
-    for (const invalid of [
-      { occurrenceId: warning.occurrenceId - 1, zoneId: zone, uniqueId: warning.uniqueId, atWallMs: now },
-      { occurrenceId: warning.occurrenceId, zoneId: "darkwood", uniqueId: warning.uniqueId, atWallMs: now },
-      { occurrenceId: warning.occurrenceId, zoneId: zone, uniqueId: warning.uniqueId, atWallMs: now + 90_000 },
-    ]) {
-      const stale = cloneProfile(parked);
-      expect(settleOffline(stale, content, now + 60_000, now + 60_000, { deliveredWarning: invalid }).simulatedMs).toBe(0);
-      expect(stale.uniqueEncounters!.preparation).toEqual(warning);
-    }
-    expect(announceUniqueWarning(parked, warning.occurrenceId - 1)).toBe(false);
-    expect(announceUniqueWarning(parked, warning.occurrenceId)).toBe(true);
-    expect(announceUniqueWarning(parked, warning.occurrenceId)).toBe(false);
-    settleOffline(parked, content, now + 299_999);
-    expect(parked.uniqueEncounters!.preparation?.remainingMs).toBe(1);
-    settleOffline(parked, content, now + 300_000);
-    expect(parked.uniqueEncounters!.active?.elapsedMs).toBe(0);
-    expect(settleOffline(parked, content, now + 300_000).itemsFound).toBe(0);
+    const id = p.uniqueEncounters!.rollIndex + 1;
+    const early = cloneProfile(p);
+    settleOffline(early, content, stage + 120_000);
+    const warning = early.uniqueEncounters!.preparation!;
+    expect(warning).toMatchObject({ occurrenceId: id, remainingMs: 180_000 });
+    expect(reload(early).uniqueEncounters?.preparation).toEqual(warning);
+    const summary = settleOffline(p, content, stage + 600_000);
+    expect(summary.simulatedMs).toBe(stage + 600_000);
+    expect(summary.uniqueResults).toEqual([expect.objectContaining({ occurrenceId: id, outcome: "victory" })]);
+    expect(p.uniqueEncounters?.preparation).toBeUndefined();
+    expect(p.uniqueEncounters?.active).toBeNull();
+    expect(p.adventure.run?.mode).toBe("farm");
+    expect(summary.push.status).toBe("cleared");
+    expect(copies(reload(p))).toHaveLength(1);
+    expect(isItemLocked(p, warning.reservedInstanceId)).toBe(true);
+    expect(settleOffline(p, content, stage + 600_000).uniqueResults).toBeUndefined();
   });
 
-  it("starts a matched offline warning at the later of discovery and actual delivery, identically in split absences", () => {
-    const base = player();
-    const stage = armStage(base, "push");
-    const id = base.uniqueEncounters!.rollIndex + 1;
-    for (const atWallMs of [stage - 100, stage, stage + 80_000]) {
-      const time = stage + 150_000;
-      const notice = { occurrenceId: id, zoneId: zone, uniqueId: "harvest_hart", atWallMs };
-      const once = cloneProfile(base);
-      settleOffline(once, content, time, time, { deliveredWarning: notice });
-      expect(once.uniqueEncounters!.preparation).toMatchObject({ occurrenceId: id, announced: true,
-        remainingMs: 300_000 - (time - Math.max(stage, atWallMs)) });
-      const pieces = cloneProfile(base);
-      for (const t of [stage, stage + 20_000, stage + 90_000, time]) {
-        settleOffline(pieces, content, t, t, { deliveredWarning: notice });
-      }
-      expect(pieces.uniqueEncounters).toEqual(once.uniqueEncounters);
-      expect(pieces.clock).toEqual(once.clock);
-    }
+  it("resolves defeats while away and continues the underlying run without awarding gear", () => {
+    const p = player(false);
+    const stage = armStage(p);
+    const id = p.uniqueEncounters!.rollIndex + 1;
+    const summary = settleOffline(p, content, stage + 600_000);
+    expect(summary.uniqueResults).toEqual([{ occurrenceId: id, zoneId: zone, uniqueId: "harvest_hart", outcome: "defeat" }]);
+    expect(p.adventure.run?.mode).toBe("trail");
+    expect(p.uniqueEncounters?.preparation).toBeUndefined();
+    expect(copies(reload(p))).toHaveLength(0);
+  });
+
+  it("uses the time remaining on an older unannounced save and keeps the original reward", () => {
+    const archived = content.forFightVersion(CONTENT.previousPreparedUniquePools!.contentVersion);
+    const p = player();
+    p.contentVersion = archived.snapshot.contentVersion;
+    const stage = armStage(p, "push", archived);
+    advanceAdventure(p, archived, stage, live);
+    const warning = p.uniqueEncounters!.preparation!;
+    warning.announced = false;
+    const restored = reload(p);
+    settleOffline(restored, content, 300_000);
+    expect(restored.uniqueEncounters?.active).toMatchObject({
+      elapsedMs: 0, rewardBaseId: warning.rewardBaseId, record: { contentVersion: archived.snapshot.contentVersion },
+    });
+    const finish = prepareUniqueEncounter(content, restored.uniqueEncounters!.active!, false).summary.durationMs;
+    const summary = settleOffline(restored, content, 300_000 + finish);
+    expect(summary.uniqueResults?.[0]?.reward?.baseId).toBe(warning.rewardBaseId);
   });
 
   it("flees only the requested warning or battle, keeps prior rewards and resumes the parked activity", () => {

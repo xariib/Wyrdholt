@@ -6,6 +6,7 @@ import { prewarmOfflineWorker } from "./game/offlineRunner";
 import { DEV_TOOLS } from "./platform/device";
 import { dispatchBack, watchNativeBack } from "./platform/backNavigation";
 import { watchLifecycle } from "./platform/lifecycle";
+import { clearRetiredEncounterAlerts } from "./platform/retiredEncounterAlerts";
 import { perfMonitor } from "./platform/perfMonitor";
 import "./styles/app.css";
 import "./styles/wyrdholt-tokens.css";
@@ -46,6 +47,7 @@ createRoot(document.getElementById("root")!).render(
 );
 
 void session.init();
+void clearRetiredEncounterAlerts();
 
 if (DEV_TOOLS) {
   // Test hook for automated smoke tests (spike builds only).

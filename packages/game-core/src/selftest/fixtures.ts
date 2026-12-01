@@ -132,6 +132,23 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "unique-hart-offline-victory",
+    description: "Discover and defeat the Harvest Hart during a ten-minute absence with Banked Heat and a ward",
+    run(content) {
+      const p = baseProfile(content, 9_014, "monk", "mage");
+      setLevel(content, p, 20);
+      setMastery(content, p, "monk", 12);
+      equipNew(content, p, ["thunder_palm_wraps", "kilnplate", "crucible_band", "fenferry_sandals", "vesper_helm"]);
+      startRun(p, content, "greenfields", "trail", 0);
+      const cfg = content.snapshot.config.uniqueEncounters!;
+      p.uniqueEncounters = { rollIndex: 45, eligibleMs: cfg.intervalMs - 1, active: null, lastResult: null };
+      const summary = simulateOffline(p, content, 600_000, 600_000);
+      const result = summary.uniqueResults?.[0];
+      if (result?.outcome !== "victory" || !result.reward || p.uniqueEncounters.preparation) throw new Error("Offline fight did not finish");
+      return { hash: profileHash(p, summary), detail: "Offline discovery, preparation, combat and locked gear delivery completed" };
+    },
+  },
+  {
     id: "unique-hart-preparation",
     description: "Prepare for the Harvest Hart, wear Bellows Grips at entry, and settle the reserved single drop",
     run(content) {

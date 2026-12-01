@@ -12,7 +12,6 @@ import type { SlotId } from "@emberbound/shared-types";
 import {
   FightCache,
   advanceAdventure,
-  announceUniqueWarning,
   applyCommand,
   canonicalJson,
   createProfile,
@@ -109,11 +108,6 @@ describe("offline vs foreground Farm settle the same rewards", () => {
     const summary = simulateOffline(off, content, ms, 0);
     const fg = clone(base);
     const fgEvents = foreground(fg, summary.simulatedMs, 250);
-    // At the same simulation boundary the foreground player has seen the
-    // warning. Announce the held offline warning as the returning player would.
-    const warning = off.uniqueEncounters?.preparation;
-    if (warning) expect(announceUniqueWarning(off, warning.occurrenceId)).toBe(true);
-
     // Both paths retain the farm after a unique escapes. A regular defeat
     // would instead activate different foreground/offline fallback policies.
     const uniques = fgEvents.flatMap(e => e.type === "uniqueSettled" ? [e.result] : []);
@@ -222,8 +216,6 @@ describe("offline safe-fallback Farm after a failed Push", () => {
     fg.clock.simulatedMs = pushMs;
     startRun(fg, content, "greenfields", "farm", content.snapshot.config.defeatRestMs);
     foreground(fg, summary.simulatedMs - pushMs, 250, fgEvents);
-    const warning = off.uniqueEncounters?.preparation;
-    if (warning) expect(announceUniqueWarning(off, warning.occurrenceId)).toBe(true);
     expect(progression(fg)).toEqual(progression(off));
   });
 });

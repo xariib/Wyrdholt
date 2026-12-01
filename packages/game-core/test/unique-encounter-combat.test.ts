@@ -42,8 +42,10 @@ describe("exclusive gear in automatic combat", () => {
   it("uses a disjoint, wearable pool for every zone and keeps it out of ordinary loot and Forge outputs", () => {
     const all = zones.flatMap(zone => {
       const { id, lootPool } = zone.uniqueEncounter!;
-      expect(lootPool).toHaveLength(4);
-      expect(new Set(lootPool.map(id => content.item(id).slot)).size).toBe(4);
+      expect(lootPool).toHaveLength(6);
+      expect(new Set(lootPool.map(id => content.item(id).rarity))).toEqual(new Set([
+        ({ greenfields: "rare", darkwood: "epic", ashen_mountains: "epic", wisp_fen: "legendary", cinder_spire: "legendary" } as Record<string, string>)[zone.id],
+      ]));
       const counts = new Map(lootPool.map(id => [id, 0]));
       let previous: string | undefined, backToBack = false;
       for (let occurrence = 1; occurrence <= 8_192; occurrence++) {
@@ -54,8 +56,8 @@ describe("exclusive gear in automatic combat", () => {
       }
       expect(backToBack).toBe(true);
       for (const count of counts.values()) {
-        expect(count / 8_192).toBeGreaterThan(0.23);
-        expect(count / 8_192).toBeLessThan(0.27);
+        expect(count / 8_192).toBeGreaterThan(0.15);
+        expect(count / 8_192).toBeLessThan(0.19);
       }
       for (const piece of lootPool) {
         expect(content.item(piece)).toMatchObject({ uniqueEncounterId: id, minEncounterLevel: zone.stages.at(-1)!.level });
@@ -70,7 +72,7 @@ describe("exclusive gear in automatic combat", () => {
     expect(new Set(zones.map(z => z.uniqueEncounter!.behavior.kind)).size).toBe(zones.length);
   });
 
-  it.each(zones.flatMap(z => z.uniqueEncounter!.lootPool))("triggers every equipped mechanic on %s", itemId => {
+  it.each(zones.flatMap(z => z.uniqueEncounter!.lootPool.slice(0, 4)))("triggers every equipped mechanic on %s", itemId => {
     const input = controlledFight(itemId, itemId === "bogglass_mantle" ? "monk" : "warrior");
     if (itemId === "bogglass_mantle") {
       input.startHp100 = null;
@@ -92,6 +94,76 @@ describe("exclusive gear in automatic combat", () => {
         input.enemies.forEach(e => { e.hitDamage100 = 1; });
       } else input.hero.critBp = 0;
       expect(play(input).result.counters.procs[id]).toBeUndefined();
+    }
+  });
+
+  it("triggers Field Rations and Pass the Flame on basic killing blows", () => {
+    for (const [item, id, type] of [
+      ["reapers_mask", "field_rations", "heal"], ["lamplighters_mitts", "pass_the_flame", "status"],
+    ] as const) {
+      const input = controlledFight(item);
+      for (const enemy of input.enemies) enemy.maxHp100 = 10;
+      const { result, events } = play(input);
+      expect(result.counters.procs[id]).toBe(1);
+      expect(events.some(e => e.type === type && (e.via === id || e.status === id))).toBe(true);
+    }
+  });
+
+  it("requires high health for First Light and three own damage-over-time stacks for Threaded Hex", () => {
+    const healthy = controlledFight("dawnseed_signet", "ranger");
+    expect(play(healthy).result.counters.procs.first_light).toBeUndefined();
+    healthy.startHp100 = null;
+    for (const enemy of healthy.enemies) enemy.hitDamage100 = 1;
+    expect(play(healthy).result.counters.procs.first_light).toBeGreaterThan(0);
+
+    const threaded = controlledFight("loomstone_ring", "warrior");
+    threaded.hero.mechanics = threaded.hero.mechanics.filter(m => m.kind !== "on_hit_dot");
+    expect(play(threaded).result.counters.procs.threaded_hex).toBeUndefined();
+    threaded.hero.mechanics = [...threaded.hero.mechanics,
+      { kind: "on_hit_dot", id: "hex_test_stack", statusId: "hex_test_stack", chanceBp: 10_000, maxStacks: 3, tickMs: 1000, durationMs: 4000, potencyBp: 700 }];
+    expect(play(threaded).result.counters.procs.threaded_hex).toBeGreaterThan(0);
+  });
+
+  it("cleanses the Bell Keeper's burn and delays strikes only on a critical basic hit", () => {
+    const cleanse = controlledFight("cocoon_mitts");
+    cleanse.enemies[0]!.behavior = { kind: "knell", every: 1, tickBp: 1800, ticks: 2, tickMs: 1000 };
+    const { result, events } = play(cleanse);
+    expect(result.counters.procs.shed_silk).toBeGreaterThan(0);
+    expect(events.some(e => e.type === "status_end" && e.status === "death_knell")).toBe(true);
+    const crown = controlledFight("dissonant_crown");
+    const delays = play(crown).events.filter(e => e.type === "status" && e.status === "broken_cadence");
+    spacing(delays.map(e => e.t), 7000);
+    crown.hero.critBp = 0;
+    expect(play(crown).result.counters.procs.broken_cadence).toBeUndefined();
+  });
+
+  it("uses health crossings once and limits weaponized ward to available ward and 60% of Attack", () => {
+    for (const [piece, id] of [["tempered_carapace", "quenched_shell"], ["ferryglass_signet", "second_wick"]] as const) {
+      const input = controlledFight(piece);
+      input.startHp100 = Math.floor(input.hero.maxHp100 * 0.62);
+      for (const enemy of input.enemies) enemy.hitDamage100 = Math.ceil(input.hero.maxHp100 * 0.15);
+      expect(play(input).result.counters.procs[id]).toBe(1);
+      input.startHp100 = Math.floor(input.hero.maxHp100 * 0.3);
+      expect(play(input).result.counters.procs[id]).toBeUndefined();
+    }
+    for (const [piece, id] of [["crucible_band", "banked_heat"], ["belltower_cuirass", "shattered_bronze"]] as const) {
+      const input = controlledFight(piece, "ranger");
+      expect(play(input).result.counters.procs[id]).toBeUndefined();
+      input.hero.mechanics = [...input.hero.mechanics,
+        { kind: "ward", id: "test_ward", startBp: 1000, capBp: 1000, every: 5, potencyBp: 5000 }];
+      for (const enemy of input.enemies) enemy.hitDamage100 = 1;
+      const { result, events } = play(input);
+      expect(result.counters.procs[id]).toBeGreaterThan(0);
+      const spent = events.filter(e => e.type === "ward" && e.via === id);
+      if (piece === "crucible_band") expect(spent).toHaveLength(0);
+      else {
+        expect(spent).toHaveLength(result.counters.procs[id]!);
+        for (const event of spent) {
+          expect(event.amt).toBeLessThan(0);
+          expect(-event.amt!).toBeLessThanOrEqual(Math.round(input.hero.attack100 * 0.6));
+          expect(event.ward).toBeGreaterThanOrEqual(0);
+        }
+      }
     }
   });
 
@@ -216,6 +288,11 @@ describe("exclusive gear in automatic combat", () => {
 });
 
 describe("zone enemy budgets, behaviors and replay", () => {
+  it("reconstructs the Android 0.14.0 catalog and its original four-piece pools", () => {
+    const old = content.forFightVersion(content.snapshot.previousPreparedUniquePools!.contentVersion);
+    expect(old.hash).toBe("84077ad8a921d9b5069b9b13c98d32bc45498c060a47e670f4e0a58d978a7cf9");
+    for (const zone of zones) expect(old.zone(zone.id).uniqueEncounter!.lootPool).toEqual(zone.uniqueEncounter!.lootPool.slice(0, 4));
+  });
   it("settles a saved 0.17 encounter using its original two-piece draw and combat record", () => {
     const old = content.forFightVersion("emberbound-content/0.17.0-unique-encounters");
     expect(old.hash).toBe("208fac3f527ca91ad87569b129ba9c44220b2046ff09c5d51c58fbbc04c43da5");

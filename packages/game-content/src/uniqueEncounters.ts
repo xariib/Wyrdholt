@@ -5,7 +5,9 @@ type ZoneHunt = {
   enemy: Omit<UniqueZoneEncounterDef, "lootPool" | "sprite">;
   /** Original pair, in draw order, retained for encounters saved under content 0.17. */
   gear: Gear[];
+  /** The additions in Android 0.14.0, kept in draw order for saved fights. */
   additionalGear: Gear[];
+  newGear: Gear[];
   rarity: string;
 };
 
@@ -27,6 +29,16 @@ const roster: Record<string, ZoneHunt> = {
       behavior: { kind: "charge", every: 4, windupMs: 1_600, hitBp: 20_000 },
     },
     rarity: "rare",
+    newGear: [
+      { id: "reapers_mask", name: "Reaper's Mask", slot: "head", icon: "hood", artworkBase: "seers_circlet",
+        stats: { hp: 17, armor: 2 }, tags: ["KILL", "SUSTAIN"],
+        effect: { name: "Field Rations", description: "Landing a killing blow with a basic attack heals 45% of Attack. Four-second cooldown. Extra strikes and damage over time cannot trigger it.",
+          mechanics: [{ kind: "basic_finish", id: "field_rations", healBp: 4_500, cooldownMs: 4_000 }] } },
+      { id: "dawnseed_signet", name: "Dawnseed Signet", slot: "ring", icon: "ring", artworkBase: "amber_ring",
+        stats: { attack: 2, hp: 8 }, tags: ["MAGIC", "HIGH HEALTH"],
+        effect: { name: "First Light", description: "Above 85% health, every fifth basic hit adds 50% of Attack as magic damage. Healing can bring this effect back.",
+          mechanics: [{ kind: "nth_hit_extra_damage", id: "first_light", every: 5, requiresHeroHpAboveBp: 8_500, potencyBp: 5_000, damageType: "magic" }] } },
+    ],
     gear: [
       { id: "fallowstep_boots", name: "Fallowstep Boots", slot: "boots", icon: "boots", artworkBase: "huntsmans_stride",
         stats: { hp: 16, armor: 2 }, tags: ["SUSTAIN"],
@@ -55,6 +67,16 @@ const roster: Record<string, ZoneHunt> = {
       behavior: { kind: "web", every: 3, delayMs: 450 },
     },
     rarity: "epic",
+    newGear: [
+      { id: "loomstone_ring", name: "Loomstone Ring", slot: "ring", icon: "ring", artworkBase: "moonlit_loop",
+        stats: { attack: 4, hp: 16 }, tags: ["DOT", "MAGIC"],
+        effect: { name: "Threaded Hex", description: "Every fourth basic hit adds 75% of Attack as magic damage against a target carrying at least three stacks of your own damaging statuses.",
+          mechanics: [{ kind: "nth_hit_extra_damage", id: "threaded_hex", every: 4, requiresOwnDotStacks: 3, potencyBp: 7_500, damageType: "magic" }] } },
+      { id: "cocoon_mitts", name: "Cocoon Mitts", slot: "gloves", icon: "gloves", artworkBase: "venom_grips",
+        stats: { hp: 24, armor: 4 }, tags: ["CLEANSE"],
+        effect: { name: "Shed Silk", description: "Every fourth basic hit sheds one enemy damage-over-time effect from you, including its stacks. Six-second cooldown. Other hostile effects keep their timing.",
+          mechanics: [{ kind: "purge_dot", id: "shed_silk", every: 4, cooldownMs: 6_000 }] } },
+    ],
     gear: [
       { id: "shuttlegrips", name: "Shuttlegrips", slot: "gloves", icon: "gloves", artworkBase: "venom_grips",
         stats: { attack: 3, attackRateMilli: 55 }, tags: ["DOT", "BURST"],
@@ -87,6 +109,16 @@ const roster: Record<string, ZoneHunt> = {
       behavior: { kind: "shell", cycleMs: 6_000, closedMs: 2_000, reductionBp: 3_000 },
     },
     rarity: "epic",
+    newGear: [
+      { id: "crucible_band", name: "Crucible Band", slot: "ring", icon: "ring", artworkBase: "oath_of_embers",
+        stats: { attack: 4, armor: 4 }, tags: ["WARD", "MAGIC"],
+        effect: { name: "Banked Heat", description: "While you have ward, every fourth basic hit adds 75% of Attack as magic damage. The strike preserves your ward.",
+          mechanics: [{ kind: "nth_hit_extra_damage", id: "banked_heat", every: 4, requiresWard: true, potencyBp: 7_500, damageType: "magic" }] } },
+      { id: "tempered_carapace", name: "Tempered Carapace", slot: "chest", icon: "tunic", artworkBase: "cinderweave",
+        stats: { hp: 38, armor: 10 }, tags: ["WARD", "DEFENSE"],
+        effect: { name: "Quenched Shell", description: "Once per fight, surviving an enemy basic strike that takes you from above 60% health to 60% or less grants ward equal to 6% of maximum health, up to your shared ward cap.",
+          mechanics: [{ kind: "health_threshold", id: "quenched_shell", thresholdBp: 6_000, wardBp: 600 }] } },
+    ],
     gear: [
       { id: "kilnplate", name: "Kilnplate", slot: "chest", icon: "tunic", artworkBase: "cinderweave",
         stats: { hp: 42, armor: 9 }, tags: ["WARD"],
@@ -118,6 +150,16 @@ const roster: Record<string, ZoneHunt> = {
       behavior: { kind: "rekindle", thresholdBp: 5_000, healBp: 800 },
     },
     rarity: "legendary",
+    newGear: [
+      { id: "lamplighters_mitts", name: "Lamplighter's Mitts", slot: "gloves", icon: "gloves", artworkBase: "hands_of_the_dawn",
+        stats: { attack: 5, critBp: 180 }, tags: ["KILL", "HASTE"],
+        effect: { name: "Pass the Flame", description: "Landing a killing blow with a basic attack grants 22% attack speed for 3 seconds. Five-second cooldown. Extra strikes and damage over time cannot trigger it.",
+          mechanics: [{ kind: "basic_finish", id: "pass_the_flame", haste: { potencyBp: 2_200, durationMs: 3_000 }, cooldownMs: 5_000 }] } },
+      { id: "ferryglass_signet", name: "Ferryglass Signet", slot: "ring", icon: "ring", artworkBase: "moonlit_loop",
+        stats: { hp: 31, attack: 4 }, tags: ["SUSTAIN"],
+        effect: { name: "Second Wick", description: "Once per fight, surviving an enemy basic strike that takes you from above 35% health to 35% or less relights the wick and heals 9% of maximum health.",
+          mechanics: [{ kind: "health_threshold", id: "second_wick", thresholdBp: 3_500, healBp: 900 }] } },
+    ],
     gear: [
       { id: "wickglass_loop", name: "Wickglass Loop", slot: "ring", icon: "ring", artworkBase: "moonlit_loop",
         stats: { attack: 5, critBp: 280 }, tags: ["MAGIC", "DOT"],
@@ -147,6 +189,16 @@ const roster: Record<string, ZoneHunt> = {
       behavior: { kind: "knell", every: 3, tickBp: 1_800, ticks: 2, tickMs: 1_000 },
     },
     rarity: "legendary",
+    newGear: [
+      { id: "belltower_cuirass", name: "Belltower Cuirass", slot: "chest", icon: "tunic", artworkBase: "last_light_vest",
+        stats: { hp: 48, armor: 9 }, tags: ["WARD", "MAGIC"],
+        effect: { name: "Shattered Bronze", description: "Every fifth basic hit consumes ward up to 60% of Attack. If it spends any ward, it adds a magic strike for 50% of Attack plus the ward spent.",
+          mechanics: [{ kind: "nth_hit_extra_damage", id: "shattered_bronze", every: 5, spendWardBp: 6_000, potencyBp: 5_000, damageType: "magic" }] } },
+      { id: "dissonant_crown", name: "Dissonant Crown", slot: "head", icon: "hood", artworkBase: "cinder_crown",
+        stats: { attack: 4, critBp: 310 }, tags: ["CRIT", "CONTROL"],
+        effect: { name: "Broken Cadence", description: "A critical basic hit delays the struck enemy's next basic attack by 0.8 seconds. Seven-second cooldown. Damage-over-time ticks keep their timing.",
+          mechanics: [{ kind: "critical_delay", id: "broken_cadence", delayMs: 800, cooldownMs: 7_000 }] } },
+    ],
     gear: [
       { id: "tollkeepers_gauntlets", name: "Tollkeeper's Gauntlets", slot: "gloves", icon: "gloves", artworkBase: "hands_of_the_dawn",
         stats: { attack: 7, critBp: 200 }, tags: ["EXECUTE", "MAGIC"],
@@ -163,18 +215,22 @@ const roster: Record<string, ZoneHunt> = {
 export function withUniqueEncounters(prior: ContentSnapshot, contentVersion: string): ContentSnapshot {
   const items = [...prior.items];
   const pools: Record<string, string[]> = {};
+  const preparedPools: Record<string, string[]> = {};
   const zones = prior.zones.map(zone => {
     if (!zone.implemented || zone.hidden) return zone;
     const hunt = roster[zone.id];
     if (!hunt) throw new Error("Missing unique encounter for " + zone.id);
     const minEncounterLevel = zone.stages.find(stage => stage.role === "boss")!.level;
     pools[zone.id] = hunt.gear.map(gear => gear.id);
-    const gear = [...hunt.gear, ...hunt.additionalGear];
+    preparedPools[zone.id] = [...hunt.gear, ...hunt.additionalGear].map(piece => piece.id);
+    const gear = [...hunt.gear, ...hunt.additionalGear, ...hunt.newGear];
     items.push(...gear.map(piece => ({ ...piece, rarity: hunt.rarity, uniqueEncounterId: hunt.enemy.id, minEncounterLevel })));
     return { ...zone, uniqueEncounter: { ...hunt.enemy, sprite: hunt.enemy.id, lootPool: gear.map(piece => piece.id) } };
   });
   const tuning = { intervalMs: 60_000, chanceBp: 100, durationMs: 90_000 };
+  const preparation = { ...tuning, preparationMs: 300_000 };
   return { ...prior, previousEncounterVersion: prior.contentVersion, contentVersion, zones, items,
     previousUniquePools: { contentVersion: "emberbound-content/0.17.0-unique-encounters", pools, tuning },
-    config: { ...prior.config, uniqueEncounters: { ...tuning, preparationMs: 300_000 } } };
+    previousPreparedUniquePools: { contentVersion: "emberbound-content/0.18.0-encounter-preparation", pools: preparedPools, tuning: preparation },
+    config: { ...prior.config, uniqueEncounters: preparation } };
 }

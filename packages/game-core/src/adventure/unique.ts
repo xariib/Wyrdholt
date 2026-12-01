@@ -43,14 +43,11 @@ export function creditUniqueEncounterTime(
     if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return;
     const preparation: UniqueEncounterPreparation = {
       occurrenceId: n, zoneId, uniqueId: def.id, contentVersion: content.snapshot.contentVersion,
-      remainingMs: cfg.preparationMs ?? 0, announced: !options.offline,
+      remainingMs: cfg.preparationMs ?? 0, announced: true,
       rewardBaseId: selectedUniqueGear(def.lootPool, profile.masterSeed, n),
       reservedInstanceId: profile.inventory.nextInstanceId++,
     };
     if (preparation.remainingMs > 0) {
-      if (deliveryMatches(preparation, options) && options.warningDelivery!.atSimulatedMs <= profile.clock.simulatedMs) {
-        preparation.announced = true;
-      }
       profile.schema = Math.max(profile.schema, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION);
       state.preparation = preparation;
       options.onEvent?.({ type: "uniqueWarning", zoneId, occurrenceId: n });
@@ -75,37 +72,10 @@ function enterUniqueEncounter(profile: Profile, content: ContentIndex, warning: 
   options.onEvent?.({ type: "uniqueStarted", zoneId, occurrenceId });
 }
 
-/** Acknowledgment only starts the preparation clock; repeated/stale messages cannot reset it. */
-export function announceUniqueWarning(profile: Profile, occurrenceId: number): boolean {
-  const warning = profile.uniqueEncounters?.preparation;
-  if (!warning || warning.occurrenceId !== occurrenceId || warning.announced) return false;
-  warning.announced = true;
-  return true;
-}
-
-function deliveryMatches(warning: UniqueEncounterPreparation, options: AdvanceOptions): boolean {
-  const delivery = options.warningDelivery;
-  return !!delivery && warning.occurrenceId === delivery.occurrenceId && warning.zoneId === delivery.zoneId
-    && warning.uniqueId === delivery.uniqueId;
-}
-
 export function advanceUniquePreparation(profile: Profile, content: ContentIndex, run: RunState, deltaMs: number, options: AdvanceOptions): number {
   const warning = profile.uniqueEncounters!.preparation!;
-  if (!warning.announced) {
-    if (options.offline) {
-      if (!deliveryMatches(warning, options)) return 0;
-      const delay = options.warningDelivery!.atSimulatedMs - profile.clock.simulatedMs;
-      if (delay > 0) {
-        // The character was waiting to be notified. Remove that part of the
-        // absence from the time budget without advancing either simulation clock.
-        const waiting = Math.min(deltaMs, delay);
-        if (waiting === delay) announceUniqueWarning(profile, warning.occurrenceId);
-        return waiting;
-      }
-    }
-    announceUniqueWarning(profile, warning.occurrenceId);
-    if (!options.offline) options.onEvent?.({ type: "uniqueWarning", zoneId: warning.zoneId, occurrenceId: warning.occurrenceId });
-  }
+  // Older saves can still carry an unannounced sighting. Charge its saved remaining time.
+  warning.announced = true;
   const step = Math.min(deltaMs, warning.remainingMs);
   warning.remainingMs -= step;
   profile.clock.simulatedMs += step;

@@ -96,13 +96,31 @@ export function checkMechanic(m: MechanicDef, label: string): void {
     range(m.armorBonus.potencyBp, 1, BP, "armorBonus.potencyBp", where);
     range(m.armorBonus.attackCapBp, 1, BP, "armorBonus.attackCapBp", where);
   }
+  if (m.kind === "nth_hit_extra_damage") {
+    range(m.requiresOwnDotStacks, 1, 20, "requiresOwnDotStacks", where);
+    range(m.requiresHeroHpAboveBp, 1, BP - 1, "requiresHeroHpAboveBp", where);
+    range(m.spendWardBp, 1, BP, "spendWardBp", where);
+  }
+  if (m.kind === "basic_finish") {
+    if (Boolean(m.healBp) === Boolean(m.haste)) throw new Error(`${where}: choose one finish effect`);
+    range(m.healBp, 1, BP, "healBp", where);
+    range(m.haste?.potencyBp, 1, BP, "haste.potencyBp", where);
+    range(m.haste?.durationMs, 1, 600_000, "haste.durationMs", where);
+  }
+  if (m.kind === "health_threshold") {
+    if (Boolean(m.healBp) === Boolean(m.wardBp)) throw new Error(`${where}: choose one threshold effect`);
+    range(m.healBp, 1, BP, "healBp", where);
+    range(m.wardBp, 1, BP, "wardBp", where);
+  }
   range(r.thresholdBp, 1, BP, "thresholdBp", where);
   range(r.bonusBp, 0, 10 * BP, "bonusBp", where);
   range(r.pierceBp, 0, BP, "pierceBp", where);
   range(r.requiresTargetHpBelowBp, 1, BP, "requiresTargetHpBelowBp", where);
   range(r.requiresHpBelowBp, 1, BP, "requiresHpBelowBp", where);
   range(r.delayMs, 1, 5_000, "delayMs", where);
-  if (m.kind === "nth_hit_delay" && m.cooldownMs <= m.delayMs) throw new Error(`${where}: delay must leave time for enemy attacks`);
+  if ((m.kind === "nth_hit_delay" || m.kind === "critical_delay") && m.cooldownMs <= m.delayMs) {
+    throw new Error(`${where}: delay must leave time for enemy attacks`);
+  }
   range(r.targets, 1, 2, "targets", where);
   range(r.appliesDots, 0, 1, "appliesDots", where);
   range(r.minStacks, 1, 20, "minStacks", where);
