@@ -26,9 +26,20 @@ export async function startZoneFixture(page, zoneId, prepareProfile) {
   profile.adventure.zones[zoneId].unlocked = true;
   assert(applyCommand(profile, content, { type: "startPush", zoneId }, { contentTimeMs: now }).ok);
   await page.getByRole("button", { name: "Developer tools" }).click();
-  await page.getByLabel("Save text to import").fill(serializeSave(profile, now));
-  await page.getByRole("button", { name: "Review pasted save" }).click();
-  await page.getByRole("button", { name: "Confirm replacement" }).click();
-  await page.getByLabel("Save text to import").waitFor({ state: "hidden" });
+  const input = page.getByLabel("Save text to import");
+  await input.fill(serializeSave(profile, now));
+  // An ordinary autosave between review and confirmation invalidates the first
+  // intent. Review again against the current save when the app requests it.
+  const stale = page.getByText("The confirmation is no longer current. Review and confirm again.", { exact: true });
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    await page.getByRole("button", { name: "Review pasted save" }).click();
+    await page.getByRole("button", { name: "Confirm replacement" }).click();
+    const outcome = await Promise.race([
+      input.waitFor({ state: "hidden" }).then(() => "imported"),
+      stale.waitFor().then(() => "stale"),
+    ]);
+    if (outcome === "imported") break;
+    assert(attempt < 4, `Could not confirm the disposable ${zoneId} fixture after four reviews`);
+  }
   await page.locator(".zone-context .zone-name").filter({ hasText: content.zone(zoneId).name }).waitFor();
 }
