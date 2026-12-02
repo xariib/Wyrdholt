@@ -219,8 +219,8 @@ def background():
             rgb = [round((c * weight + floor * (1 - weight)) * (1 - edge) / 4) * 4
                    for c, floor in zip((r, g, b), base)]
             result.putpixel((x, y), tuple(rgb))
-    # A quiet combat crop within the authored landmark. Y=198 remains the
-    # shared World footline and there are 58 native rows below it for tall hosts.
+    # A quiet combat crop within the authored landmark. The local y=198
+    # footline stays fixed when the tall encounter receives extra canopy.
     result = result.crop((0, 9, 384, 256))
     plate = Image.new("RGB", (384, 272), "#20282a")
     plate.paste(result, (0, 0))
@@ -242,7 +242,18 @@ def background():
     d.line([(251,37),(244,29),(233,27)], fill="#556763")
     d.line([(303,61),(308,57),(318,56)], fill="#556763")
     d.line([(275,76),(278,80),(280,84)], fill="#819591")
-    save_art(plate, ART / "scenery" / "darkwood-combat.png")
+    # Extend the upper tree and clearing tones above the normal viewport.
+    # Taller encounter canvases use these rows at the same native scale.
+    bleed = 144
+    canopy = result.crop((0, 0, plate.width, bleed)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    for y in range(bleed):
+        value = .56 + .44 * y / (bleed - 1)
+        for x in range(canopy.width):
+            canopy.putpixel((x, y), tuple(round(c * value / 4) * 4 for c in canopy.getpixel((x, y))))
+    tall_plate = Image.new("RGB", (plate.width, plate.height + bleed))
+    tall_plate.paste(canopy, (0, 0))
+    tall_plate.paste(plate, (0, bleed))
+    save_art(tall_plate, ART / "scenery" / "darkwood-combat.png")
 
 
 def impacts():

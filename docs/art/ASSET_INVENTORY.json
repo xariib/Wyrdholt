@@ -249,7 +249,7 @@
     ["art/refined-pixel/warrior-wardrobe.png","active",[384,640],284655,"47bc10fd8afac2e8ec1ac3cdb4dbf13cbb1f57f1d335a422dfa36871e8e6eb4c",[],"docs/art/wardrobe-prompts.json"],
     ["art/scenery/ashen.png","active",[384,256],17544,"5537cb48f656cb2fe597797199f6fbd3a5ce677e8c90e5210a14573bf70c0bd4",["backgrounds/ashen_trail"],"docs/art/region-scenery-prompts.json"],
     ["art/scenery/cinder_spire.png","active",[384,256],18201,"2c3ae68620390ed62660e66cae4caddbe52c1b82c6b80b8728d8a4880355c3ed",["backgrounds/cinder_spire_trail"],"docs/art/region-scenery-prompts.json"],
-    ["art/scenery/darkwood-combat.png","active",[384,272],63815,"e3a32b78c12b8ba971ec326276b81ee1c1dc8d0de3bb7a4d113ed4cd541d20d9",["backgrounds/darkwood_combat_plate"],"tools/art/draw-darkwood-benchmark.py"],
+    ["art/scenery/darkwood-combat.png","active",[384,416],108110,"0e839966128fdaba5912825a7ea1c345ea36b6b130375d292c79bcc1c7fa157b",["backgrounds/darkwood_combat_plate"],"tools/art/draw-darkwood-benchmark.py"],
     ["art/scenery/darkwood.png","active",[384,256],26784,"be919e6828983f7dba93384062700740527c3158c30df7c875bcfdec84df2a2b",["backgrounds/darkwood_trail"],"docs/art/region-scenery-prompts.json"],
     ["art/scenery/greenfields.png","active",[384,256],21290,"2e12d197c4c7d0c1ba215e245d70df736f56c9a175c25df074283cbda6fe5caf",["backgrounds/greenfields_trail"],"docs/art/region-scenery-prompts.json"],
     ["art/scenery/wisp_fen.png","active",[384,256],27841,"ad0e1bbac2a522b9989d6e16a988a2d929d8e8188617e353cf94da8c25bbb82d",["backgrounds/wisp_fen_trail"],"docs/art/region-scenery-prompts.json"],

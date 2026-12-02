@@ -29,8 +29,8 @@ export const sceneryAssets: ArtAsset[] = sceneryIds.map(id => ({
 
 // The regional card uses the wide landscape. Combat uses this native plate.
 const trail = sceneryAssets.find(a => a.id === "backgrounds/darkwood_trail")!;
-const combatGround = { x: 192, y: 198 };
+const combatGround = { x: 192, y: 342 };
 sceneryAssets.push({ ...trail, id: "backgrounds/darkwood_combat_plate", file: "art/scenery/darkwood-combat.png",
-  height: 272, atlasHeight: 272, anchor: combatGround,
+  height: 416, atlasHeight: 416, anchor: combatGround,
   attachments: { head: combatGround, chest: combatGround, feet: combatGround },
 });
