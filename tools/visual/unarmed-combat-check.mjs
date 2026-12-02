@@ -46,10 +46,13 @@ try {
       const r = window.__emberRenderer;
       const probe = window.unarmedProbe = { hits: [], bursts: [], maxApproach: 0, hudMoved: false, clipped: false, samples: [] };
       let lastActor, generation = 0;
-      const impact = r.attackImpact.bind(r);
-      r.attackImpact = (src, target, now, crit, via) => {
-        if (src.isHero && via === 'basic') probe.hits.push({ mode: src.attackName, now });
-        return impact(src, target, now, crit, via);
+      // Count basic hits from playback even when contact uses a sprite rather than Graphics.
+      const apply = r.apply.bind(r);
+      r.apply = (event, now, historical) => {
+        if (!historical && event.type === 'hit' && event.src === 'hero' && event.via === 'basic') {
+          probe.hits.push({ mode: r.actors.get('hero')?.attackName, now });
+        }
+        return apply(event, now, historical);
       };
       const burst = r.artBurst.bind(r);
       r.artBurst = (name, ...args) => { probe.bursts.push({ mode: r.actors.get('hero')?.attackName, name }); return burst(name, ...args); };

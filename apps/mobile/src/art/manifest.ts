@@ -19,5 +19,5 @@ export function actorId(name: string): ArtId {
   return `${(HEROES as readonly string[]).includes(name) ? "characters" : "enemies"}/${name}`;
 }
 export const environments: Record<string, readonly EnvironmentLayer[]> = Object.fromEntries(
-  sceneryIds.map(id => [id, [{ asset: `backgrounds/${id}_trail`, plane: "ground", opacity: 1 }]]),
+  sceneryIds.map(id => [id, [{ asset: id === "darkwood" ? "backgrounds/darkwood_combat_plate" : `backgrounds/${id}_trail`, plane: "ground", opacity: 1 }]]),
 );

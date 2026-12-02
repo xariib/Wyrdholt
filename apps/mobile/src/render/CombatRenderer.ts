@@ -601,8 +601,10 @@ export class CombatRenderer {
         tgt.flashAbsorbed = absorbed > 0 && Number(e.eff) === 0;
         tgt.motion?.hit(now, tgt.flashAbsorbed);
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
-        if (src?.motion && e.via === "basic" && this.events.includes(e)) this.contactArt(src, tgt, now, e.crit === 1);
-        if (src) this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
+        const usesContactArt = src?.motion && e.via === "basic" && this.events.includes(e)
+          && this.contactArt(src, tgt, now, e.crit === 1);
+        if (src && !(src.attackName === "warrior" && usesContactArt))
+          this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
         const crit = e.crit === 1;
         const via = String(e.via);
         let color = COLORS.heroHit;
@@ -1245,13 +1247,15 @@ export class CombatRenderer {
     return [a.root.x + a.body.x + x * a.body.scale.x, a.root.y + a.body.y + y * a.body.scale.y];
   }
 
-  private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): void {
-    if (src.attackName === "unarmed") return; // The logged HIT draws the physical fist impact.
+  private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): boolean {
+    if (src.attackName === "unarmed") return false; // The logged HIT draws the physical fist impact.
     const point = this.actorContact(target);
     const name = src.attackName === "mage" ? "arcane_bolt_hit" : src.attackName === "ranger" ? "arrow_hit" : src.attackName === "spider" ? "venom_splash" : src.attackName === "wolf" ? "wolf_bite" : `${src.attackName}_impact${crit ? "_crit" : ""}`;
     const before = this.artEffects.length;
     this.artBurst(name, point, point, now);
-    if (this.artEffects.length > before) this.artEffects[this.artEffects.length - 1]!.target = target.id;
+    if (this.artEffects.length === before) return false;
+    this.artEffects[this.artEffects.length - 1]!.target = target.id;
+    return true;
   }
 
   /** Stable headroom from all production poses; same collision rule for fallback art. */

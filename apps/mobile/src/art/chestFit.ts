@@ -19,6 +19,7 @@ const torsos: Record<HeroClass, [Torso, Torso]> = {
 const waistlines: Record<string, readonly number[]> = {
     trail_tunic: [.63,.70,.58,.60], rootwoven_coat: [.65,.70,.45,.65],
     ironbark_mantle: [.65,.73,.49,.64], cinderweave: [.61,.65,.49,.62],
+    darkwood_broodveil_coat: [0,.75],
     last_light_vest: [.55,.68,.50,.61],
     temple_vest: [.58], bastion_mail: [0,.67], spellweave_robe: [0,0,.49],
     precision_ironbark_mantle: [.80,.82,.39,.73], tempo_ironbark_mantle: [.66,.73,.44,.61],

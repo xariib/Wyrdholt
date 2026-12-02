@@ -27,7 +27,10 @@ describe("refined pixel artwork", () => {
   it("shares concurrent requests and releases failed source images", async () => {
     const images = fakeImages(), art = await import("../src/art/refinedPixelAssets");
     const results = Promise.allSettled([art.loadRefinedHero("warrior"), art.loadRefinedHero("warrior"), art.loadRefinedHero("mage")]);
-    expect(images).toHaveLength(5);
+    // The optional Warrior kit is requested once with the five shared/base atlases.
+    const sources = images.map(image => image.src.split("/").at(-1)).sort();
+    expect(sources).toEqual(["mage-gear-v1.png", "mage-wardrobe.png", "poses-v1.png",
+      "warrior-darkwood-kit.png", "warrior-gear-v1.png", "warrior-wardrobe.png"]);
     images.forEach(i => i.onerror?.());
     expect((await results).every(r => r.status === "rejected")).toBe(true);
     expect(art.refinedReady("warrior")).toBe(false); expect(art.refinedDecodedBytes()).toBe(0);

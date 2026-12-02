@@ -8,10 +8,15 @@ import { PAINTED_SHEETS } from "../apps/mobile/src/art/paintedSources";
 import { CONTENT } from "@emberbound/game-content";
 import { gearSkin, isHeroClass } from "../apps/mobile/src/art/gearSkins";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearSource, refinedGearFamilies, wardrobeFamilies, wardrobeSource } from "../apps/mobile/src/art/refinedPixelSources";
+import { DARKWOOD_WARRIOR_ATLAS, DARKWOOD_WARRIOR_GEAR } from "../apps/mobile/src/art/darkwoodBenchmark";
 import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
 
 const errors = validateArt(productionAssets);
 const classItems = CONTENT.items.filter(item => item.classId && isHeroClass(item.classId));
+for (const id of DARKWOOD_WARRIOR_GEAR) {
+  const item = CONTENT.items.find(i => i.id === id);
+  if (!item || gearSkin(item, "warrior").nativeOverride !== `darkwood_${id}`) errors.push(`Missing benchmark gear: ${id}`);
+}
 for (const room of ["archive", "armory"]) {
   try {
     const png = readFileSync(resolve("apps/mobile/public/art/interiors", room + ".png"));
@@ -19,7 +24,7 @@ for (const room of ["archive", "armory"]) {
       errors.push(room + ": expected a 480 × 200 indexed interior");
   } catch (error) { errors.push(room + ": " + String(error)); }
 }
-for (const source of [REFINED_LINEUP, ...REFINED_CLASSES.map(refinedGearSource), ...REFINED_CLASSES.map(wardrobeSource), ...Object.values(ENEMY_SOURCES)]) {
+for (const source of [REFINED_LINEUP, DARKWOOD_WARRIOR_ATLAS, ...REFINED_CLASSES.map(refinedGearSource), ...REFINED_CLASSES.map(wardrobeSource), ...Object.values(ENEMY_SOURCES)]) {
   try {
     const png = readFileSync(resolve("apps/mobile/public", source.file));
     if (png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a" || png[25] !== 6 || png.readUInt32BE(16) !== source.width || png.readUInt32BE(20) !== source.height) throw new Error("Invalid refined pixel PNG contract");

@@ -79,7 +79,7 @@ export class TextureBank {
     // Darkwood supplies its own flash poses. Read frames directly from the atlas:
     // no per-frame canvas copies, duplicate flash pixels, or per-frame GPU uploads.
     const nativeEnemy = a.file.startsWith("art/refined-pixel/enemies/");
-    const separateFlash = !a.file.startsWith("art/darkwood/") && !nativeEnemy;
+    const separateFlash = !a.id.startsWith("vfx/") && !a.file.startsWith("art/darkwood/") && !nativeEnemy;
     const bytes = separateFlash ? a.frames.length * a.width * a.height * 8 : 0;
     if (this.decodedBytes + bytes + a.atlasWidth * a.atlasHeight * 4 > ART_BUDGET.maxDecodedBytes) return;
     void this.scope.load(a).then(image => {

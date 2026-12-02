@@ -1,0 +1,45 @@
+# Art progress
+
+## 2026-12-02 — Darkwood benchmark
+
+Branch `art/pixel-art-overhaul` in the sibling `Wyrdholt-pixel-art` worktree. Baseline `b05175862c04eb4ed1f6c0ad7bf3f65841e18ebc` from fetched `origin/main`. The original integration checkout contained local art and regression edits and was left in place.
+
+### Implemented
+
+- Installed the `wyrdholt-pixel-art-director` repository skill and routed art work to it in AGENTS.md. Skill Creator validation passed.
+- Recorded the asset program, [visual audit](VISUAL_AUDIT.md), [art direction](ART_DIRECTION.md), [quality standards](QUALITY_STANDARDS.md), [plan](ART_OVERHAUL_PLAN.md), and generated [asset inventory](ASSET_INVENTORY.json).
+- Drew the Warrior's Iron Vow and five Shuttlewidow rewards as six separable native art cells. The hero keeps his existing body landmarks and appearance ID. The hood has an open cheek line, the chest plate maps to shoulder and belt, and the glove, boot, ring and blade use the existing independent mounting paths. Worn art and inventory icons use the same source. The other classes load their existing cuts. If the optional atlas fails, the Warrior can still use the existing illustrations and fit rules.
+- Extended Iron Vow's anticipation and follow-through within the existing clip timings. Replaced the Warrior's contact strip with small directional iron shards and a critical variant. The procedural impact remains a fallback when a contact strip cannot be sampled. Props and damage use the renderer's original event stream.
+- Refined the Gloom Spider and Shuttlewidow native atlases. Kept the original articulated legs and ground line, muted the common creature's shell, and added a split silver shell fitted to each Widow pose, with a matching hit flash. Matron's Brood shares the Gloom Spider runtime identity and receives its material refinement.
+- Reworked the Darkwood combat plate to preserve the mature tree and quiet the ground behind combat. Added a web landmark above the action. Its integer nearest-neighbour placement is separate from the regional card image.
+
+### Asset sources
+
+The benchmark uses original local pixel drawing and existing Wyrdholt sources, with no external image generation. `tools/art/draw-darkwood-benchmark.py` draws the independent item and effect cells, paints the enemy shell and colors on the archived pre-benchmark atlas frames, and grades the scenery plate from `art/scenery/darkwood.png`. The input enemy and scenery images remain packaged and the original Darkwood production pack remains byte-preserved. Use the script with Pillow and `--check` to compare deterministic pixels and binary sprite alpha. Historical asset provenance and active paths are recorded per file in the inventory.
+
+### Provider checks
+
+| Provider | Verified status |
+| --- | --- |
+| PixelLab | Project-scoped HTTP endpoint enabled in `.codex/config.toml`. MCP initialize and tools/list succeeded. The free `pixelart_workbench` help call returned HTTP 401 inside its tool result because a bearer token was missing. Account-authenticated drawing, generation, equipment and animation remain unverified. [PixelLab MCP](https://www.pixellab.ai/mcp) |
+| Retro Diffusion | Project-scoped HTTP endpoint enabled. MCP initialize and tools/list succeeded. The public `get_service_status` call succeeded. API-key-authenticated editing or generation remains unverified. [Retro Diffusion API and MCP](https://retrodiffusion.ai/app/guide/api) |
+| Local tooling | Aseprite and LibreSprite executables were absent from PATH and checked install locations. Python 3.13 with Pillow 13 compiled the hand-authored pixel layers and verified exports. Chromium Canvas produced all visual sheets and Pixi rendered the real scene. [Aseprite CLI](https://www.aseprite.org/docs/cli/) |
+
+Once an account token is available, use local secret configuration or the provider's account authentication flow. Estimate cost with the provider's free tools and ask for approval before any paid call. These endpoints list tools in the configured project without a key. The account-level tools have separate authorization requirements. No secrets or provider job output belong in the repository.
+
+### Verification
+
+| Level | Evidence |
+| --- | --- |
+| Automated | Workspace TypeScript checks, 1,858 unit tests, game-core purity and Node/V8 golden parity, art manifest and archived pack checks, inventory freshness, source drawing reproducibility, production/QA builds and Chrome/WebView 97 compatibility passed. Browser save integration and the disposable equipment/Forge flow passed. |
+| Chromium visual | 78-screen mobile matrix, 480 combat layouts, 315 enemy frames across 21 sprite identities, and 756 enemy composition checks passed. All eight sword keys were captured in order. Benchmark hits at 1,500 ms and 340 ms updated HP at every logged hit, and all four phone widths used integer scenery sampling. Unarmed, four-class character motion, incoming attack attachment, and weapon readability checks passed. |
+| Texture memory | Peak benchmark texture-bank decoded art rose from 8,754,240 to 8,865,336 bytes across the four widths, within the 32 MiB cap. The separate combat plate is 417,792 bytes of RGBA in the candidate. |
+| Throttled browser | Four-class 360×640 Chromium at six-times CPU throttle completed on both builds. Median render samples ranged from 2.0–4.8 ms before and 2.1–4.1 ms after. Candidate Greenfields texture-bank maxima ranged from 5.55–5.92 MiB. Those samples establish browser behavior and allocation under this workload. |
+| Device and human | Independent art approval and physical Android, Android emulator, and human playtime remain open. Browser motion and CPU throttling establish behavior in Chromium. |
+
+
+### Review evidence and resume
+
+The baseline QA build is at `artifacts/art-baseline/dist` in the worktree. Build current QA mode with `npm run build:web:qa` or `node node_modules/vite/bin/vite.js build apps/mobile --mode qa` in the current Windows environment. Run `node --import tsx tools/visual/art-benchmark.mjs <output> [build-directory]` against each build. It seeds the same synthetic six-slot profile, captures four handset sizes, cycles the eight sword keys and verifies immediate health updates under one normal and one high-haste case. It does not import any player save. The full browser mobile matrix is in `tools/smoke/out/art-mobile-baseline` and `tools/smoke/out/art-mobile-after`, and the bulk visual gallery is under `tools/smoke/out/art-audit-gallery-after`. Matched combat, gear and inventory stills plus the swing GIF and contact sheet are in the local `tools/smoke/out/art-benchmark/review` directory. Review captures and the local baseline build are Git-ignored.
+
+**Next gate:** Art owner review of the before/after scene, six-slot fit and ordinary/high-haste motion. Next batch is the remaining Darkwood reward looks and its boss tells. Preserve independently verified compositions and scale the accepted style to other regions only after approval. Physical Android, emulator and human playtime remain open.

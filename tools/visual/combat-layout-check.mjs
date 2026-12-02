@@ -25,7 +25,12 @@ try{
    assert(covered, `${width}×${height}: exposed scenery edge in ${background}`);
    for(const hero of ['warrior','monk','mage','ranger']){
     const scene={hero,enemies:['wolf','spider','wolf'],pose:'idle',effect:hero==='mage'?'ward':'none',timeMs:200};
-    await page.evaluate(s=>window.__emberRenderer.renderPreview(s),scene);await page.waitForTimeout(120);
+    await page.evaluate(s=>window.__emberRenderer.renderPreview(s),scene);
+    await page.waitForFunction(() => {
+      const r = window.__emberRenderer;
+      return [...r.actors.values()].every(actor => actor.tex.asset && ['attack','hit','death','flash'].every(pose =>
+        r.sprites.optional((actor.isHero ? 'characters/' : 'enemies/') + actor.spriteName + '/' + pose)?.asset));
+    });
     if (width === 390 && hero === 'mage' && background === 'greenfields') {
       await page.waitForFunction(() => window.__emberRenderer.actors.get('hero')?.vfx.get('arcane_ward_front')?.visible);
       const behindHero = await page.evaluate(() => {

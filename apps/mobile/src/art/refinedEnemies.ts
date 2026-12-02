@@ -1,5 +1,6 @@
 import meta from "../../public/art/darkwood/animation_meta.json";
 import { pacedClip, type ProductionActor, type ProductionClip } from "./darkwood";
+import { DARKWOOD_ENEMY_ART } from "./darkwoodBenchmark";
 import type { ArtAsset, Pose } from "./types";
 
 /** Existing enemy identities, illustrated on the same two-pixel grid as the heroes. */
@@ -55,7 +56,7 @@ for (const design of ENEMY_DESIGNS) {
   const original = design.name === "wolf" ? meta.enemies.dire_wolf : design.name === "spider" ? meta.enemies.gloom_spider : undefined;
   const animations = {} as Record<Pose, ProductionClip>;
   let offset = 0;
-  const file = `art/refined-pixel/enemies/${design.name}-v1.png`;
+  const file = DARKWOOD_ENEMY_ART[design.name] ?? `art/refined-pixel/enemies/${design.name}-v1.png`;
   for (const pose of [...poses, "flash"] as const) {
     const old = original?.animations[pose === "flash" ? "hit" : pose];
     const size = old?.frame ?? [64, 64], anchor = old?.anchor ?? [32, 60];

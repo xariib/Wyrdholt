@@ -2,6 +2,7 @@ import type { HeroClass } from "./gearSkins";
 import { Pixels } from "./pixels";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
 import { namedGearDesign } from "./gearDesigns";
+import { DARKWOOD_WARRIOR_ATLAS, DARKWOOD_WARRIOR_GEAR } from "./darkwoodBenchmark";
 import { applySpritePalette } from "./spritePalette";
 export interface PixelRaster {
     canvas: HTMLCanvasElement;
@@ -254,6 +255,12 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
                 [`${cls}/${name}`, mountWeaponDetails(name, crop(source, i % 6, Math.floor(i / 6), 6, 10, 0, true))] as const);
             for (const [key, cell] of cells) refinedItems.set(key, cell);
         }),
+        // If the optional review atlas fails, the established illustrated cuts remain usable.
+        cls === "warrior" ? load("darkwood-warrior-kit", DARKWOOD_WARRIOR_ATLAS, source => {
+            const cells = DARKWOOD_WARRIOR_GEAR.map((id, i) =>
+                [`warrior/darkwood_${id}`, crop(source, i, 0, 6, 1, 0, true)] as const);
+            for (const [key, cell] of cells) refinedItems.set(key, cell);
+        }).catch(() => {}) : Promise.resolve(),
     ]);
     readyClasses.add(cls);
 }

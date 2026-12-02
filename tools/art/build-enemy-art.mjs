@@ -19,6 +19,7 @@ try {
   const result = await page.evaluate(async ({motionModule, group}) => {
     const { enemyMotion, drawEnemyPose } = await import(motionModule);
     const { ENEMY_SOURCES, ENEMY_DESIGNS, ENEMY_ATLAS, refinedEnemyAssets } = await import('/src/art/refinedEnemies.ts');
+    const { DARKWOOD_ENEMY_ART } = await import('/src/art/darkwoodBenchmark.ts');
     const { applySpritePalette } = await import('/src/art/spritePalette.ts');
     const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const context = c => { const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; return x; };
@@ -66,7 +67,7 @@ try {
     document.body.replaceChildren();
     document.body.style.cssText = 'margin:20px;background:#182830;color:#eee2c5;font:14px system-ui;display:grid;grid-template-columns:repeat(4,1fr);gap:14px';
     for (const design of ENEMY_DESIGNS) {
-      if (group && group !== design.zone) continue;
+      if (DARKWOOD_ENEMY_ART[design.name] || (group && group !== design.zone)) continue;
       const [col, row] = design.cell, idle = extracted[`${design.zone}/${col}/${row}`];
       const horizontal = ENEMY_SOURCES[design.zone].columns === 2;
       const strike = extracted[`${design.zone}/${horizontal ? col + 1 : col}/${horizontal ? row : row + 1}`];

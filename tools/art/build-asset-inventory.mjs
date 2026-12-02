@@ -1,0 +1,98 @@
+// node --import tsx tools/art/build-asset-inventory.mjs [--check]
+// Stable asset paths, authored lookups and live content references. Visual ratings live in VISUAL_AUDIT.md.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CONTENT } from '@emberbound/game-content';
+import { productionAssets } from '../../apps/mobile/src/art/manifest.ts';
+import { zoneScenery } from '../../apps/mobile/src/art/scenery.ts';
+import { gearSkin, HERO_CLASSES, isHeroClass } from '../../apps/mobile/src/art/gearSkins.ts';
+
+const directory = 'apps/mobile/public';
+const catalog = 'docs/art/ASSET_INVENTORY.json';
+const assets = Map.groupBy(productionAssets, asset => asset.file);
+const originals = new Set(['I0_32_native.png', 'I0_1024.png', 'A3_native.png', 'A3_2x.png', 'A3_3x.png']);
+const benchmarkArt = /(?:darkwood-kit|enemies\/(?:spider|shuttlewidow)-darkwood|darkwood-combat|vfx\/iron-impact)/;
+const artFiles = readdirSync(directory, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && /\.(png|svg)$/i.test(entry.name))
+  .map(entry => join(entry.parentPath, entry.name).slice(directory.length + 1).replaceAll('\\', '/'))
+  .sort();
+
+function status(file, registered) {
+  if (file.startsWith('art/painted/')) return 'legacy';
+  if (/^art\/darkwood\/(heroes|enemies)\//.test(file)) return 'legacy';
+  if (file.startsWith('art/darkwood/') && registered.some(a => a.id.startsWith('characters/'))) return 'contract only';
+  if (file.startsWith('art/darkwood/')) return registered.some(a => a.id.startsWith('vfx/')) ? 'active' : 'legacy';
+  if (file.endsWith('-source-v1.png')) return 'build source';
+  if (file.endsWith('/lineup-v1.png')) return 'experimental';
+  if (/\/enemies\/(spider|shuttlewidow)-v1\.png$/.test(file)) return 'legacy';
+  if (file.startsWith('art/refined-pixel/') && registered.length === 0 && !/\/portraits\/|wardrobe|gear-v1|poses-v1|darkwood-kit/.test(file)) return 'not yet verified';
+  if (file.startsWith('brand/') && originals.has(file.split('/').at(-1))) return 'build source';
+  if (file === 'favicon.svg') return 'legacy';
+  return 'active';
+}
+function provenance(file) {
+  if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (file.startsWith('art/darkwood/')) return 'docs/art/darkwood-production-v1/MANIFEST.json';
+  if (file.startsWith('art/painted/')) return 'docs/art/painted-character-prompts.json';
+  if (file.includes('/enemies/')) return 'docs/art/refined-enemy-prompts.json';
+  if (file.includes('/portraits/')) return 'tools/art/build-hero-portraits.mjs';
+  if (file.includes('wardrobe')) return 'docs/art/wardrobe-prompts.json';
+  if (file.startsWith('art/refined-pixel/')) return 'docs/art/refined-pixel-prompts.json';
+  if (file.startsWith('art/scenery/')) return 'docs/art/region-scenery-prompts.json';
+  if (file.startsWith('art/interiors/')) return 'docs/art/menu-art-prompts.json';
+  return 'repository brand artwork';
+}
+const files = artFiles.map(file => {
+  const data = readFileSync(join(directory, file));
+  const registered = assets.get(file) ?? [];
+  const png = file.endsWith('.png');
+  const sha256 = createHash('sha256').update(data).digest('hex');
+  return [file, status(file, registered), png ? [data.readUInt32BE(16), data.readUInt32BE(20)] : null,
+    data.length, sha256, registered.map(a => a.id), provenance(file)];
+});
+for (const file of assets.keys()) assert(artFiles.includes(file), 'Missing manifest asset ' + file);
+const itemRows = CONTENT.items.map(item => {
+  const classes = item.classId && isHeroClass(item.classId) ? [item.classId] : item.uniqueEncounterId ? HERO_CLASSES : [];
+  const artwork = Object.fromEntries(classes.map(cls => {
+    const skin = gearSkin(item, cls);
+    return [cls, (skin.nativeOverride ?? skin.illustration) + (skin.dyed ? ' (dye)' : '')];
+  }));
+  return [item.id, item.name, item.slot, item.rarity, item.icon, artwork, item.uniqueEncounterId ?? item.huntId ?? null];
+}).sort((a, b) => a[0].localeCompare(b[0], 'en'));
+const zones = CONTENT.zones.map(zone => ({
+  id: zone.id, visible: zone.implemented && !zone.hidden, scenery: zoneScenery(zone),
+  unique: zone.uniqueEncounter?.id ?? null,
+}));
+const enemies = CONTENT.enemies.map(enemy => [enemy.id, enemy.name, enemy.sprite,
+  productionAssets.some(a => a.id === 'enemies/' + enemy.sprite) ? 'atlas' : 'procedural fallback']);
+const encounterRows = [
+  ...CONTENT.zones.filter(zone => zone.uniqueEncounter).map(zone => ['zone unique', zone.uniqueEncounter.id,
+    zone.uniqueEncounter.sprite, zone.id, zone.uniqueEncounter.lootPool]),
+  ...(CONTENT.soloBosses ?? []).map(boss => ['solo boss', boss.id, boss.sprite, boss.unlockZoneId, null]),
+  ...(CONTENT.hunts ?? []).map(hunt => ['hunt', hunt.boss.id, hunt.boss.sprite, hunt.boss.unlockZoneId,
+    Object.values(hunt.rewards).flat()]),
+];
+const exactDuplicateFiles = [...Map.groupBy(files, file => file[4]).values()]
+  .filter(group => group.length > 1).map(group => group.map(row => row[0]));
+const sections = [
+  ['schema', 1], ['contentVersion', CONTENT.contentVersion],
+  ['rarityOrder', CONTENT.rarities.map(r => r.id)], ['zones', zones], ['runtimeCode', {
+    heroFallback: 'apps/mobile/src/art/gearArt.ts',
+    enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
+    environmentFallback: 'apps/mobile/src/render/background.ts',
+    effects: ['apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts'],
+    ui: ['apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/placeholderIcons.ts'],
+  }],
+  ['fileColumns', ['publicPath', 'use', 'dimensions', 'bytes', 'sha256', 'manifestIds', 'provenance']],
+  ['files', files, true], ['exactDuplicateFiles', exactDuplicateFiles, true],
+  ['itemColumns', ['id', 'name', 'slot', 'rarity', 'fallbackIcon', 'illustrationByClass', 'encounterOrHunt']],
+  ['items', itemRows, true], ['enemyColumns', ['id', 'name', 'sprite', 'renderer']], ['enemies', enemies, true],
+  ['encounterColumns', ['kind', 'id', 'sprite', 'region', 'rewardIds']], ['encounters', encounterRows, true],
+];
+const json = '{\n' + sections.map(([key, value, rows]) => '  ' + JSON.stringify(key) + ': ' +
+  (rows ? '[\n' + value.map(row => '    ' + JSON.stringify(row)).join(',\n') + '\n  ]' : JSON.stringify(value))).join(',\n') + '\n}\n';
+if (process.argv.includes('--check')) assert.equal(readFileSync(catalog, 'utf8').replaceAll('\r\n', '\n'), json, 'Art inventory is stale. Regenerate it with tools/art/build-asset-inventory.mjs.');
+else writeFileSync(catalog, json);
+console.log('Inventory: ' + files.length + ' packaged image files, ' + itemRows.length + ' items, ' + enemies.length + ' enemy definitions.');

@@ -6,4 +6,6 @@ Keep game outcomes in the deterministic `packages/game-core` simulation. React a
 
 Keep one persistent character, automatic combat, manual entry into new zones, and rewards already earned on a failed push. [Gameplay systems](docs/design/GAMEPLAY_SYSTEMS.md) and the individual C3 contracts describe the current rules. Treat changes to progression, balance, or save schemas as separate decisions.
 
+Use the repository skill [Wyrdholt Pixel Art Director](.agents/skills/wyrdholt-pixel-art-director/SKILL.md) for visual asset and rendering work. The [art direction](docs/art/ART_DIRECTION.md) and [quality standards](docs/art/QUALITY_STANDARDS.md) guide review.
+
 Use JavaScript for simple tooling and TypeScript where it protects game and app contracts. Run the relevant checks in [README](README.md) and distinguish browser testing, physical-device validation, and human playtesting in results. Keep raw player saves, credentials, test output, and archives out of commits.
