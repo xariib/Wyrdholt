@@ -7,6 +7,7 @@ import { createServer } from 'vite';
 import { CONTENT } from '@emberbound/game-content';
 import { ENEMY_DESIGNS } from '../../apps/mobile/src/art/refinedEnemies.ts';
 import { productionAssets } from '../../apps/mobile/src/art/manifest.ts';
+import { REGIONAL_ENEMY_CUTS } from '../../apps/mobile/src/art/regionalArt.ts';
 import { GEAR_SLOTS, HERO_CLASSES } from '../../apps/mobile/src/art/gearSkins.ts';
 
 const out = resolve(process.argv[2] ?? 'tools/smoke/out/art-audit-gallery');
@@ -95,6 +96,12 @@ try {
     }));
     await capture('enemy-poses-' + (index / 7 + 1), 'Runtime enemy atlases', 2, entries);
   }
+  for (const [region, names] of Object.entries(REGIONAL_ENEMY_CUTS)) {
+    await capture('enemy-poses-' + region, region + ' · regional enemy atlases', 2, names.map(name => ({
+      label: name + ' · idle / attack / hit / death and flash rows',
+      url: productionAssets.find(a => a.id === 'enemies/' + region + '/' + name).file,
+    })));
+  }
   const slots = Object.groupBy(CONTENT.items, item => item.slot);
   for (const [slot, definitions] of Object.entries(slots)) {
     const sorted = [...definitions].sort((a, b) => a.id.localeCompare(b.id)).flatMap(item => {
@@ -122,11 +129,33 @@ try {
   ]);
   const skillNodes = CONTENT.talentTrees.flatMap(tree => tree.branches.flatMap(branch => branch.nodes));
   await capture('skills', 'Class skill tree icons', 9, skillNodes.map(node => ({ label: node.name, skill: node.id, size: 28 })));
+  const skillShapes = await page.evaluate(async ids => {
+    const { skillArt } = await import('/src/art/skillArt.ts');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 10;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    return Promise.all(ids.map(async id => {
+      const image = new Image();
+      image.src = skillArt(id);
+      await image.decode();
+      if (image.width !== 10 || image.height !== 10) throw Error('Invalid skill glyph dimensions: ' + id);
+      ctx.clearRect(0, 0, 10, 10);
+      ctx.drawImage(image, 0, 0);
+      const data = ctx.getImageData(0, 0, 10, 10).data;
+      let mask = '';
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 255) throw Error('Unknown glyph pigment: ' + id);
+        mask += data[i + 3] ? '1' : '0';
+      }
+      return mask;
+    }));
+  }, [...new Set(skillNodes.map(node => node.id.split('_focus_')[0]))]);
+  assert.equal(new Set(skillShapes).size, skillShapes.length, 'Base skills should be identifiable by glyph contour');
   assert.deepEqual(errors, []);
   writeFileSync(join(out, 'coverage.json'), JSON.stringify({
     itemDefinitions: CONTENT.items.length, classFitsOfSharedEncounterDrops: CONTENT.items.filter(i => !i.classId && i.uniqueEncounterId).length * HERO_CLASSES.length,
-    skillNodes: skillNodes.length, heroOutfits: HERO_CLASSES.length * 8, heroPoseStrips: HERO_CLASSES.length * 8 * 4,
-    enemyAtlases: ENEMY_DESIGNS.length, scenery: productionAssets.filter(a => a.id.startsWith('backgrounds/') && a.id !== 'backgrounds/darkwood').length,
+    skillNodes: skillNodes.length, distinctSkillGlyphs: skillShapes.length, heroOutfits: HERO_CLASSES.length * 8, heroPoseStrips: HERO_CLASSES.length * 8 * 4,
+    enemyAtlases: ENEMY_DESIGNS.length + Object.values(REGIONAL_ENEMY_CUTS).flat().length, scenery: productionAssets.filter(a => a.id.startsWith('backgrounds/') && a.id !== 'backgrounds/darkwood').length,
   }, null, 2));
   console.log('Captured asset gallery in ' + out);
 } finally {

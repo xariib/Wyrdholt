@@ -34,6 +34,7 @@ function status(file, registered) {
 }
 function provenance(file) {
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (/art\/scenery\/.*-combat\.png$|\/enemies\/(?:wisp_fen|cinder_spire)-/.test(file)) return 'tools/art/draw-regional-art.py';
   if (file.startsWith('art/darkwood/')) return 'docs/art/darkwood-production-v1/MANIFEST.json';
   if (file.startsWith('art/painted/')) return 'docs/art/painted-character-prompts.json';
   if (file.includes('/enemies/')) return 'docs/art/refined-enemy-prompts.json';
@@ -81,6 +82,7 @@ const sections = [
   ['rarityOrder', CONTENT.rarities.map(r => r.id)], ['zones', zones], ['runtimeCode', {
     heroFallback: 'apps/mobile/src/art/gearArt.ts',
     enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
+    classCutDrawings: ['apps/mobile/src/art/cocoonMitts.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
     effects: ['apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts'],
     ui: ['apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/placeholderIcons.ts'],

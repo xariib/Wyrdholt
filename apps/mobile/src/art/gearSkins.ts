@@ -1,6 +1,6 @@
 import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
 import type { ItemDef, ItemInstance, SlotId } from "@emberbound/shared-types";
-import { darkwoodWarriorIllustration } from "./darkwoodBenchmark";
+import { darkwoodIllustration } from "./darkwoodBenchmark";
 import { namedGearDesign, WARDROBE_DYES, type GearDesign } from "./gearDesigns";
 
 /** Cosmetic data only: never stored in a save or used by the simulation. */
@@ -41,7 +41,7 @@ export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const cut = namedGearDesign(family, classId, item.slot);
   const dye = WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
-  const nativeOverride = darkwoodWarriorIllustration(classId, item.id);
+  const nativeOverride = darkwoodIllustration(classId, item.id);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, nativeOverride, ...(dye ? { dyed: true } : {}), design, base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }
 

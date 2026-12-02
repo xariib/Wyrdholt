@@ -10,12 +10,17 @@ import { gearSkin, isHeroClass } from "../apps/mobile/src/art/gearSkins";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearSource, refinedGearFamilies, wardrobeFamilies, wardrobeSource } from "../apps/mobile/src/art/refinedPixelSources";
 import { DARKWOOD_WARRIOR_ATLAS, DARKWOOD_WARRIOR_GEAR } from "../apps/mobile/src/art/darkwoodBenchmark";
 import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
+import { COCOON_MITTS_ART } from "../apps/mobile/src/art/cocoonMitts";
 
 const errors = validateArt(productionAssets);
 const classItems = CONTENT.items.filter(item => item.classId && isHeroClass(item.classId));
 for (const id of DARKWOOD_WARRIOR_GEAR) {
   const item = CONTENT.items.find(i => i.id === id);
   if (!item || gearSkin(item, "warrior").nativeOverride !== `darkwood_${id}`) errors.push(`Missing benchmark gear: ${id}`);
+}
+const cocoon = CONTENT.items.find(i => i.id === "cocoon_mitts");
+if (!cocoon || REFINED_CLASSES.some(cls => gearSkin(cocoon, cls).nativeOverride !== COCOON_MITTS_ART)) {
+  errors.push("Missing class cut for Cocoon Mitts");
 }
 for (const room of ["archive", "armory"]) {
   try {

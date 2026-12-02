@@ -36,7 +36,7 @@ export class EnvironmentArt {
         const s = new Sprite(tex);
         // Cover both sides of the trail without distorting the landmark or moving the actors.
         const cover = Math.max(width / a.width, ground / a.anchor.y, (height - ground) / (a.height - a.anchor.y));
-        const scale = a.id === "backgrounds/darkwood_combat_plate" ? Math.ceil(cover) : cover;
+        const scale = Math.ceil(cover);
         s.scale.set(scale);
         s.position.set(Math.round((width - a.width * scale) * a.anchor.x / a.width), Math.round(ground - a.anchor.y * scale));
         s.alpha = layer.opacity;

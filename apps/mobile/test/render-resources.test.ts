@@ -170,7 +170,7 @@ describe("animation texture ownership", () => {
     };
   }
   function browserMocks() {
-    const images: { onload: (() => void) | null }[] = [];
+    const images: { onload: (() => void) | null; onerror: (() => void) | null; src: string }[] = [];
     const whitePaint = vi.fn();
     vi.stubGlobal("Image", class {
       onload = null; onerror = null; src = ""; naturalWidth = 32; naturalHeight = 16;
@@ -201,6 +201,25 @@ describe("animation texture ownership", () => {
     for (const texture of new Set(frames.flatMap(f => [f.normal, f.flash]))) expect(texture.destroy).toHaveBeenCalledExactlyOnceWith(!darkwood);
     expect(uploads).toHaveBeenCalledTimes(darkwood ? 1 : 4);
     for (const upload of uploads.mock.results) expect(upload.value.destroy).toHaveBeenCalledExactlyOnceWith(true);
+    expect(bank.decodedBytes).toBe(0);
+  });
+  it("publishes the base atlas when a regional atlas fails and releases the failed reservation", async () => {
+    const { images } = browserMocks();
+    const base: ArtAsset = { ...fixture(true), id: "enemies/hound", file: "art/refined-pixel/enemies/hound-v1.png", pixelsPerUnit: 2 };
+    const variant: ArtAsset = { ...base, id: "enemies/wisp_fen/hound", file: "art/refined-pixel/enemies/wisp_fen-hound.png" };
+    const changed = vi.fn();
+    const bank = new TextureBank(changed, id => id === variant.id ? variant : id === base.id ? base : undefined, undefined, "wisp_fen");
+    bank.optional(base.id);
+    expect(images[0]!.src).toContain(variant.file);
+    images[0]!.onerror!();
+    await Promise.resolve();
+    expect(images[1]!.src).toContain(base.file);
+    images[1]!.onload!();
+    await Promise.resolve();
+    expect(bank.optional(base.id)?.asset).toBe(base);
+    expect(changed).toHaveBeenCalledOnce();
+    expect(bank.decodedBytes).toBe(32 * 16 * 4);
+    bank.dispose();
     expect(bank.decodedBytes).toBe(0);
   });
   it("never publishes textures after its scene has been disposed", async () => {

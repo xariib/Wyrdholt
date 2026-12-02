@@ -19,7 +19,11 @@ export class ArtScope {
         clearTimeout(timer);
         this.pending.delete(cancel);
         image.onload = image.onerror = null;
-        if (error) { image.src = ""; reject(new Error(error)); }
+        if (error) {
+          if (!this.disposed) this.bytes -= size;
+          image.src = "";
+          reject(new Error(error));
+        }
         else resolve(image);
       };
       const cancel = () => finish("Art scope disposed");

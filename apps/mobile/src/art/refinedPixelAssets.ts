@@ -2,6 +2,7 @@ import type { HeroClass } from "./gearSkins";
 import { Pixels } from "./pixels";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
 import { namedGearDesign } from "./gearDesigns";
+import { COCOON_MITTS_ART, COCOON_MITTS_SIZE, drawCocoonMitts } from "./cocoonMitts";
 import { DARKWOOD_WARRIOR_ATLAS, DARKWOOD_WARRIOR_GEAR } from "./darkwoodBenchmark";
 import { applySpritePalette } from "./spritePalette";
 export interface PixelRaster {
@@ -262,5 +263,11 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
             for (const [key, cell] of cells) refinedItems.set(key, cell);
         }).catch(() => {}) : Promise.resolve(),
     ]);
+    const mitts = `${cls}/${COCOON_MITTS_ART}`;
+    if (!refinedItems.has(mitts)) {
+        const piece = raster(COCOON_MITTS_SIZE.width, COCOON_MITTS_SIZE.height);
+        drawCocoonMitts(piece.canvas.getContext("2d")!, cls);
+        refinedItems.set(mitts, pixelsOf(piece.canvas));
+    }
     readyClasses.add(cls);
 }

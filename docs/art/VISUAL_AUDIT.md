@@ -31,6 +31,12 @@ Baseline `origin/main` at `b051758`. Scores describe the baseline, on a 0–10 s
 | Procedural art and empty-slot icons | 5 | 9 | 5 | 6 | 5 | 6 | 4 | 4 | 5 | 7 | 8 | **Preserve as fallback.** The simpler forms remain readable. Their shape and value language show visibly during source failure and can use a separate later pass. |
 | Archived painted, archived Darkwood frames, inactive proposed lineups | — | — | — | — | — | — | — | — | — | — | — | **Obsolete or unused** for current play, **experimental** for the lineup. Retain the source provenance and checksum manifest. |
 
+## Whole-game follow-up
+
+The next pass sampled each playable region with regular packs, a boss and its unique encounter at 320 and 390 CSS pixels. It retained the strong underlying class silhouettes, regional landmarks, and unique enemies. Native plates now carry the original landmark compositions with quieter actor lanes at the integer combat grid. Fen's adapted hound, imp and warden use reeds, ribbed wing material and a lantern. The Spire adapts its hound, golem and warlord with forge plates and stepped collars. Creature definitions and the original Ashen appearances remain available in their appropriate scenes.
+
+The 32 base skills now have distinct contours, including bare palms for Monk strikes, shield and metal silhouettes for Warrior, split light for the Mage mirror path and teeth for the Ranger venom path. All 56 skill nodes retain their own labels and rank icons inherit the base glyph. Cocoon Mitts use four class-specific cuffs with related silk wraps. Remaining high-tier reward aliases, the other class cuts of the original Darkwood kit, and additional boss collapse motion remain viable refinements.
+
 ## Artwork families and coverage
 
 - **Active.** `refined-pixel/poses-v1.png` is sampled into two illustration poses per class. Class gear sheets and wardrobes feed slot-specific fits and UI. Current enemy atlases feed Pixi, including the five zone-exclusive creatures. Scenery and interiors are distinct active families. Packaged bare idle portraits appear on first paint. Dynamic skill and effect art is in code. Darkwood metadata supplies anchors and clip structure, and selected Darkwood effect strips are still active.

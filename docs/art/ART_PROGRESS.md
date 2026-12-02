@@ -42,4 +42,21 @@ Once an account token is available, use local secret configuration or the provid
 
 The baseline QA build is at `artifacts/art-baseline/dist` in the worktree. Build current QA mode with `npm run build:web:qa` or `node node_modules/vite/bin/vite.js build apps/mobile --mode qa` in the current Windows environment. Run `node --import tsx tools/visual/art-benchmark.mjs <output> [build-directory]` against each build. It seeds the same synthetic six-slot profile, captures four handset sizes, cycles the eight sword keys and verifies immediate health updates under one normal and one high-haste case. It does not import any player save. The full browser mobile matrix is in `tools/smoke/out/art-mobile-baseline` and `tools/smoke/out/art-mobile-after`, and the bulk visual gallery is under `tools/smoke/out/art-audit-gallery-after`. Matched combat, gear and inventory stills plus the swing GIF and contact sheet are in the local `tools/smoke/out/art-benchmark/review` directory. Review captures and the local baseline build are Git-ignored.
 
-**Next gate:** Art owner review of the before/after scene, six-slot fit and ordinary/high-haste motion. Next batch is the remaining Darkwood reward looks and its boss tells. Preserve independently verified compositions and scale the accepted style to other regions only after approval. Physical Android, emulator and human playtime remain open.
+**Review state:** The benchmark informed the subsequent whole-game pass. Physical Android, emulator and human playtime remain open.
+
+
+## Whole-game visual pass
+
+Baseline art branch commit `b784b34`. The user delegated the visual review and targeted improvements across the game.
+
+- Compared all five playable zones in matched Pixi renders with equipped heroes, regular packs, bosses and zone uniques. Preserved the recognizable creation portraits, class bodies, regional card artwork and strong existing creature silhouettes.
+- Added native combat plates to Greenfields, Ashen Mountains, Wisp Fen and Cinder Spire. All zones now use a stable integer terrain grid. The walkable row and landmark placement are measured for each plate. Extended top and bottom art covers tall encounters, while muting the actor lane behind silhouettes and health bars.
+- Authored six regional enemy atlas cuts for Wisp Fen and Cinder Spire. Fen hounds have reed collars, imps have torn leaf-like wings, and the Warden carries fen glass. The Spire hound has a forge flange, the golem a recessed vent, and the warlord a riveted collar. The runtime selects only their presentation frames by scenery and falls back to the original atlas when a regional file fails to load.
+- Replaced generic or misleading skill symbols with 32 hand-drawn ten-pixel glyphs across the four class branches. Focus upgrades keep their parent glyph. Added four cuts for the Cocoon Mitts with readable thumb silhouettes and linked silk wraps. Inventory and the equipped mitts use the same source.
+- The plates and regional atlases are reproducible from existing project art with `tools/art/draw-regional-art.py --check`. The glyph and mitten drawings live in their TypeScript art files. The inventory records all 267 packaged images and their provenance.
+
+Use `node --import tsx tools/visual/world-art-review.mjs <output> [build-directory]` against a QA build to reproduce the 30 representative phone scenes. The prior QA build is under `artifacts/whole-game-before/dist`. The expanded asset gallery renders all 759 item definitions, 56 skill nodes, base and regional enemy atlases, and all 32 representative hero outfits. The ignored `tools/smoke/out/world-art` directory holds the gallery, matched renders and actual Character skill tree captures.
+
+The review produced 30 matched combat scenes per build, 16 live skill paths per build and a 78-screen mobile matrix. The 480 layout checks and 756 enemy composition checks passed. The sprite check covered 27 atlases and 405 frames, including regional silhouette, flash, ground anchor and shared texture ownership. Peak decoded texture-bank art in the representative review was 19,868,344 bytes. TypeScript, 1,859 unit tests, Node/V8 parity, production and QA builds, Chrome/WebView 97 compatibility, art inventory freshness and reproducible pixel exports passed.
+
+Further visual opportunities include high-tier reward aliases, other class cuts of the original Darkwood kit, and additional boss collapse motion. Physical Android, emulator and human playtesting remain open.

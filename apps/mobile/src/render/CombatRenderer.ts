@@ -250,7 +250,7 @@ export class CombatRenderer {
     this.heroSprite = appearance.classId;
     this.clearScene();
     this.sprites.dispose();
-    this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, appearance);
+    this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, appearance, this.backgroundId);
     this.artScene = "";
     this.fightKey = "";
   }
@@ -354,10 +354,10 @@ export class CombatRenderer {
     const previousHero = this.actors.get("hero");
     const heroHp = previousHero ? previousHero.shownHp100 : null;
     this.clearScene();
-    const artScene = sceneAssets(this.heroSprite, fight.setup.enemies.map(e => e.sprite));
+    const artScene = sceneAssets(this.backgroundId, this.heroSprite, fight.setup.enemies.map(e => e.sprite));
     if (artScene !== this.artScene) {
       this.sprites.dispose();
-      this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, this.heroAppearance);
+      this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, this.heroAppearance, this.backgroundId);
       this.artScene = artScene;
     }
     this.fightKey = fight.key;
@@ -1031,10 +1031,10 @@ export class CombatRenderer {
     this.heroSprite = scene.hero;
     this.enemyCount = scene.enemies.length;
     this.clearScene();
-    const signature = sceneAssets(scene.hero, scene.enemies);
+    const signature = sceneAssets(this.backgroundId, scene.hero, scene.enemies);
     if (signature !== this.artScene) {
       this.sprites.dispose();
-      this.sprites = new TextureBank(() => { if (this.preview) this.renderPreview(this.preview); }, undefined, this.heroAppearance);
+      this.sprites = new TextureBank(() => { if (this.preview) this.renderPreview(this.preview); }, undefined, this.heroAppearance, this.backgroundId);
       this.artScene = signature;
     }
     const now = 10000 + scene.timeMs;
@@ -1345,6 +1345,6 @@ export interface ArtPreviewScene {
 }
 
 /** Formation order/count changes reuse the same scene-owned atlas sources. */
-function sceneAssets(hero: string, enemies: string[]): string {
-  return [...new Set([hero, ...enemies])].sort().join("|");
+function sceneAssets(region: string, hero: string, enemies: string[]): string {
+  return [region, ...[...new Set([hero, ...enemies])].sort()].join("|");
 }

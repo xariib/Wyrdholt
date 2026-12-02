@@ -20,7 +20,7 @@ try{
    await page.waitForFunction(() => window.__emberRenderer.environment?.back.children[0]?.children.length === 1);
    const covered = await page.evaluate(() => {
     const r = window.__emberRenderer, plate = r.environment.back.children[0].children[0];
-    return plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;
+    return plate.scale.x === 1 && plate.scale.y === 1 && plate.texture.source.scaleMode === 'nearest' && plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;
    });
    assert(covered, `${width}×${height}: exposed scenery edge in ${background}`);
    for(const hero of ['warrior','monk','mage','ranger']){

@@ -1,175 +1,59 @@
 import { spriteCanvas } from "../render/pixelArt";
 
-// Skill symbols use the same pixel palette as the rest of the game.
-const symbols = {
-  ember: [
-    ".....q....",
-    "....qe....",
-    "..e.ye....",
-    "..eqyq.e..",
-    ".eqqqyqe..",
-    ".eqyQyqe..",
-    ".eyQQyqe..",
-    "..eQQqe...",
-    "...eee....",
-    "..........",
-  ],
-  wind: [
-    "..........",
-    "....OOO...",
-    "...O...o..",
-    ".OOOOOO...",
-    "........o.",
-    ".OooooooO.",
-    "...O......",
-    "..O..OOo..",
-    "...OO.....",
-    "..........",
-  ],
-  blade: [
-    "........I.",
-    ".......II.",
-    "......Ii..",
-    ".....Ii...",
-    "....Ii....",
-    "...Ii.....",
-    ".Y.I......",
-    "..Y.......",
-    ".TY.Y.....",
-    "..T.......",
-  ],
-  guard: [
-    "..........",
-    ".IIIIIi...",
-    "WIYYYYii..",
-    "WIYWWYii..",
-    "WIYWWYii..",
-    ".IYYYYi...",
-    ".IIYYii...",
-    "..IIii....",
-    "...Ii.....",
-    "..........",
-  ],
-  impact: [
-    ".....Q....",
-    "..q..Q.q..",
-    "...q.Qq...",
-    "....W.....",
-    ".QQWWWQQ..",
-    "...WWW....",
-    "..q.Q.q...",
-    "..q.Q..q..",
-    "....Q.....",
-    "..........",
-  ],
-  heart: [
-    "..........",
-    "..NN.NN...",
-    ".NVNNNVN..",
-    ".NVNNVVN..",
-    ".NNNNNVN..",
-    "..NNNVN...",
-    "...NVN....",
-    "....N.....",
-    "..........",
-    "..........",
-  ],
-  ward: [
-    "....o.....",
-    "...Joj....",
-    "..Joooj...",
-    ".JooOoOj..",
-    "JoOoOoOOj.",
-    ".JoOoOOJ..",
-    "..JoOOJ...",
-    "...JOJ....",
-    "....J.....",
-    "..........",
-  ],
-  ring: [
-    "....Q.....",
-    "..qqQqq...",
-    "..qQ.Qq...",
-    ".qQ...Qq..",
-    ".qQ...Qqe.",
-    ".eqQ.Qqe..",
-    "..eqQqe...",
-    "...eee....",
-    "..........",
-    "..........",
-  ],
-  arrow: [
-    "......OOO.",
-    "......OO..",
-    "......OOO.",
-    ".....O....",
-    "....O.....",
-    "...O......",
-    ".YO..Y....",
-    "..Y.Y.....",
-    ".Y.Y......",
-    "..Y.......",
-  ],
-  venom: [
-    "....X.....",
-    "...FX.....",
-    "...FXh....",
-    "..FXXh....",
-    ".FXXXXh...",
-    ".FDXXXh...",
-    ".FDXXhF...",
-    "..FDXF....",
-    "...FF.....",
-    "..........",
-  ],
+// Native ten-pixel glyphs. Rank upgrades retain the same shape as their parent skill.
+const skillGlyphs: Readonly<Record<string, string>> = {
+  // Warrior steel edges, leather grips and the single crimson accent.
+  warrior_notch: "........I. .......II. ......Ii.. .....Ii... ...VIi.... ...III.... ..YI...... ..Y....... .TY....... .T........",
+  warrior_sword_grip: "....Ii.... ....Ii.... ....Ii.... ..YYYYY... ...HcH.... ..SiScc... .SiiScc... .ssiShc... ..sssH.... ...HH.....",
+  warrior_open_wound: ".......V.. ......VV.. .....VR... ....VV.... ...VR..N.. ...V..NV.. ..R...VV.. ......VR.. .....RR... ..........",
+  warrior_sever: ".....I.... ....III... ...IIii... ..IiIi.... .IiIi..... .YIi...... TY........ .......... .....V.... ......V...",
+  warrior_riposte: ".......I.. ......Ii.. .IIIIii... .IYYIi.... .IYWIi.... .IIWIi.... ..III..... ...Io..... ....o..... ..........",
+  warrior_brace: ".......... ...KKKK... ..KIIIIK.. ..KIGGiK.. ..KIWWiK.. ..KIWWiK.. ..KIGGiK.. ...KiiK... ....KK.... ..........",
+  warrior_shield_sweep: "......ii.. ....IYYYi. ...IYWWYi. ..IYWWYi.. ..IYYYii.. ...Iiii... .I...i.... III....... .I.i...... ..i.......",
+  warrior_blood_price: "....V..... ...NVV.... ...NVV.... ..NVVVR... .NVVVVR... .NVVVVR... ..VVVR.... ...RR..... ....Q..... ...QQQ....",
+
+  // Monk hand poses share linen wraps and jade motion, with stance and
+  // strike glyphs distinguished by their contours.
+  monk_gale_step: "....OO.... ...OJ..... ..GG...... ..Gg..OO.. ...GGO.... ...Gg..... ..GGGw.... ...gg..... .......J.. ......O...",
+  monk_light_hands: ".....J.... ......O... ...W...... ..WWi..J.. .WWwi..... WWWii..... WWgg...... .Wg....O.. ...J..J... ..........",
+  monk_cross_palm: "......W... .....WW... ...W.WW... ...WWGW... ..WWGGW... .WWGGGg... .WGGGg.... ..GGg..O.. ....JOO... .....J....",
+  monk_wheel_kick: "....OOO... ...O...O.. ..O....J.. ..O..GG... .J..GgWG.. ...GgGg... ..GG...... .gG....J.. .....OO... ...JJ.....",
+  monk_mending_palm: ".......... ..NN.NN... .NNVNVVN.. .NNNNVVN.. ..NVVVN... ...VVN.... .....G.... ...WGGG... ..WGGgg... ...Gg.....",
+  monk_rooted_feet: ".......... ..GG.GG... ..Gg.Gg... ..Gg.Gg... .GGg.GGg.. .ggg.ggg.. .F.F.F.F.. ..F.F.F... .D.D.D.D.. ..........",
+  monk_turning_palm: ".....J.... ....JJJ... ......J... ..WGGG.... .WGGGg.... .WGGg..... ..Gg....O. ...J...O.. ....OOO... ..........",
+  monk_stone_breaker: "....GG.... ...WGGg... ..WGgGg... ..WGGgg... ...Ggg.... ....G..... ..aaKaa... .aaaKaAa.. .aaKAAAA.. ..aaAAA...",
+
+  // Mage facet shapes keep fire and mirror paths readable in grayscale.
+  mage_cinder_spark: "......q... .....qe... ..q..qe... ..e.qqe... ..eqQqe... .eqQQqe... .eqQQe.... ..qee..... ...e...... ..........",
+  mage_bellows: ".......... .....eee.. ...qQQQ... .YqQQ..... .Yqqee.... .YYYee.... ..YYYY.... ...Tgg.... ....gg.... ..........",
+  mage_fire_ring: ".......... .....e.... ..qQeQq... .qQ...Qq.. .Q.....qe. .qQ...Qqe. ..qqQqe... ...eee.... .......... ..........",
+  mage_flashover: "......Q... ..e..QQ... ..q.QQe... ..qQQe..e. .qQQe..e.. QQq..eee.. e....qQ... ...qQQ.... .eQQe..... ..........",
+  mage_mirror_veil: "....J..... ...JjJ.... ..JjoOj... .Jjo.OjJ.. Jjo.P.OjJ. .Jo.P.oj.. ..JooOj... ...JoJ.... ....J..... ..........",
+  mage_silver_glass: ".......... ...III.... ..IjjIi... ..IjOiIi.. ..IjoIi... ..IJIi.... ..Iii..... ...i...... .......... ..........",
+  mage_refraction: ".......O.. ......O... ..j..O.... ..jJj..... .joJJO.... OOOJo.O... .JoJ...O.. ..J.....J. .......... ..........",
+  mage_mirror_bolt: ".......j.. ......jOj. .....jOOJ. ....jOOJ.. ..O.OOJ... .O.OOJ.... .OOOJ..... ..JJ...j.. ....JJJ... ..........",
+
+  // Ranger silhouettes separate nocked arrows, thorn, venom and fangs.
+  ranger_forked_shot: ".....j..j. .....J.OJ. .....jOJ.. ...jjO.... ..jO.JO... ..JO..O... .YJ....J.. .Y......J. .T........ ..........",
+  ranger_swift_draw: ".....YY... ....Y.YY.. ...T...YY. ..T...YY.. .YYYYYY... ..TYY..... ...TY..... ..OO...... .OO....... ..........",
+  ranger_briar_arrow: ".......X.. ......hXf. .....hXF.. ....XXF... .F.XXF.f.. ..FXF.F... ..XFfF.... .D.F...... DD........ ..........",
+  ranger_ricochet: "......j... .....JO... ..I.JJ.... ..Ii.....J ...Ii...O. ....i..O.. .....OO... ...JJ..... .JJ....... ..........",
+  ranger_adder_bite: ".......... .Fh.hF.... .FX.XF.... ..X.X..... ..F.F..... .......X.. ......FX.. ......FF.. .......F.. ..........",
+  ranger_barbed_heads: ".....I.... .....II... ....IiI... ..I.II.ii. .Ii.Ii.ii. ..I.II.i.. ...IIi.... ....T..... ....T..... ...TTT....",
+  ranger_deep_fangs: ".......... ...GGGG... ..GWWWG... .GWW..WWG. .GWi..iWG. ..Gi..iG.. ..Gi..iG.. ...i..i... ...f..f... ..........",
+  ranger_adder_spasm: "....f..... ...FXF.... ...FhF..X. .F.FhF.F.. ..XFXFX... ...FhF.... ..F.F.F... .F..F..F.. ....f..... ..........",
 };
 
-type Symbol = keyof typeof symbols;
-
-const skillSymbols: Record<string, Symbol> = {
-  warrior_notch: "blade",
-  warrior_sword_grip: "impact",
-  warrior_open_wound: "ember",
-  warrior_sever: "blade",
-  warrior_riposte: "guard",
-  warrior_brace: "guard",
-  warrior_shield_sweep: "ring",
-  warrior_blood_price: "impact",
-  monk_gale_step: "wind",
-  monk_light_hands: "impact",
-  monk_cross_palm: "blade",
-  monk_wheel_kick: "ring",
-  monk_mending_palm: "heart",
-  monk_rooted_feet: "guard",
-  monk_turning_palm: "wind",
-  monk_stone_breaker: "impact",
-  mage_cinder_spark: "ember",
-  mage_bellows: "wind",
-  mage_fire_ring: "ring",
-  mage_flashover: "impact",
-  mage_mirror_veil: "ward",
-  mage_silver_glass: "guard",
-  mage_refraction: "impact",
-  mage_mirror_bolt: "arrow",
-  ranger_forked_shot: "arrow",
-  ranger_swift_draw: "wind",
-  ranger_briar_arrow: "venom",
-  ranger_ricochet: "impact",
-  ranger_adder_bite: "venom",
-  ranger_barbed_heads: "arrow",
-  ranger_deep_fangs: "blade",
-  ranger_adder_spasm: "impact",
-};
-
-const cache = new Map<Symbol, string>();
+const fallback = ".......... ....II.... ...Ii.i... ..Ii...i.. ..I...ii.. ..ii.ii... ...iii.... ....i..... .......... ..........";
+const cache = new Map<string, string>();
 
 export function skillArt(id: string): string {
-  const baseId = id.split("_focus_")[0]!;
-  const symbol = skillSymbols[baseId] ?? "impact";
-  let url = cache.get(symbol);
+  const skill = id.split("_focus_")[0]!;
+  const rows = skillGlyphs[skill] ?? fallback;
+  let url = cache.get(rows);
   if (!url) {
-    url = spriteCanvas({ anchorX: 0, rows: symbols[symbol] }).toDataURL();
-    cache.set(symbol, url);
+    url = spriteCanvas({ anchorX: 0, rows: rows.split(" ") }).toDataURL();
+    cache.set(rows, url);
   }
   return url;
 }
