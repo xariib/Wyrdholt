@@ -1,12 +1,12 @@
 import { createInstance } from "../items/inventory";
 import { awardTarget, firstZoneSignature, grantSignature, milestoneGear, selectedTarget, zoneMilestoneGold } from "../loot/targets";
-import type { CombatEvent, FightRecord } from "@emberbound/shared-types";
+import type { CombatEvent, FightRecord, ZoneDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { masteryRank } from "../character/progression";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
 import type { FightSummary } from "../combat/engine";
 import type { EncounterSetup } from "../encounter/budget";
-import { buildKey, canUseItem, currentBuild, equippedInstances, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
+import { bindLegacyEncounterGear, buildKey, canUseItem, currentBuild, equippedInstances, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
 import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
@@ -174,9 +174,12 @@ export function startRun(
   restMs: number,
 ): RunState {
   const zone = content.zone(zoneId);
-  // Public run entry points also retire an interrupted occurrence when a
-  // caller directly replaces the run (normal transitions have none active).
   leaveUniqueEncounter(profile);
+  return beginRun(profile, zone, mode, restMs);
+}
+
+function beginRun(profile: Profile, zone: ZoneDef, mode: RunMode, restMs: number): RunState {
+  const zoneId = zone.id;
   const zp = zoneProgress(profile, zoneId);
   const adv = profile.adventure;
   let run: RunState;
@@ -243,6 +246,7 @@ export function isFightActive(profile: Profile): boolean {
 }
 
 export function upgradeClassGearIfSafe(profile: Profile, content: ContentIndex): void {
+  bindLegacyEncounterGear(profile, content);
   if (!isFightActive(profile)) upgradeClassGear(profile, content);
 }
 
@@ -250,7 +254,8 @@ export function upgradeClassGearIfSafe(profile: Profile, content: ContentIndex):
 export function applyPendingBuild(profile: Profile, content: ContentIndex): boolean {
   const upgraded = upgradeClassGear(profile, content);
   const pending = profile.pending;
-  if (!pending) return upgraded;
+  if (!pending || (profile.uniqueEncounters?.preparation && pending.activeClassId
+    && content.snapshot.previousSharedUniqueCatalog)) return upgraded;
   const character = profile.character;
   const previousClassId = character.activeClassId;
   if (pending.activeClassId !== undefined && pending.activeClassId !== character.activeClassId) {
@@ -264,7 +269,8 @@ export function applyPendingBuild(profile: Profile, content: ContentIndex): bool
     if (id === null || id === undefined) delete profile.equipment[key];
     else {
       const instance = findInstance(profile, id);
-      if (instance && canUseItem(content.item(instance.baseId), character.activeClassId)) profile.equipment[key] = id;
+      const item = instance && content.items.get(instance.baseId);
+      if (item?.slot === key && canUseItem(item, character.activeClassId, instance)) profile.equipment[key] = id;
     }
   }
   if (character.activeClassId !== previousClassId) reconcileEquipment(profile, content);
@@ -337,6 +343,7 @@ export function advanceAdventure(
   options: AdvanceOptions,
 ): void {
   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error(`Invalid delta ${deltaMs}`);
+  bindLegacyEncounterGear(profile, content);
   let remaining = deltaMs;
   let guard = 0;
   while (remaining > 0) {
@@ -395,8 +402,14 @@ export function advanceAdventure(
     // fallback, but the stage predates unique encounter eligibility.
     const earnsUniqueTime = fight.record.contentVersion === profile.contentVersion
       && fight.summary.outcome === "victory" && fight.setup.stage.role !== "boss" && fight.setup.zone.uniqueEncounter;
-    settleFight(profile, content, run, fight, options);
-    if (earnsUniqueTime) {
+    const classPools = earnsUniqueTime && content.zone(fight.setup.zone.id).uniqueEncounter?.classLootPools;
+    let warning: AdventureEvent | undefined;
+    settleFight(profile, content, run, fight, options, classPools ? () => {
+      creditUniqueEncounterTime(profile, content, fight.setup.zone.id, fight.summary.durationMs,
+        { ...options, onEvent: event => { warning = event; } }, fight.record.build.classId);
+    } : undefined);
+    if (warning) options.onEvent?.(warning);
+    if (earnsUniqueTime && !classPools) {
       creditUniqueEncounterTime(profile, content, fight.setup.zone.id, fight.summary.durationMs, options);
     }
   }
@@ -416,6 +429,7 @@ function settleFight(
   run: RunState,
   fight: PreparedFight,
   options: AdvanceOptions,
+  reserveEncounter?: () => void,
 ): void {
   const fightContent = content.forFightVersion(fight.record.contentVersion);
   const cfg = fightContent.snapshot.config;
@@ -491,6 +505,8 @@ function settleFight(
       }
       if (credit === 15) zp.bestStage = 20;
     }
+    // Reserve after awarding stage loot and before applying a queued class switch.
+    reserveEncounter?.();
     const buildChanged = applyPendingBuild(profile, content);
     const maxHp100 = heroStatsFor(profile, content, options.cache).maxHp100;
     const endHp = Math.min(summary.hero.hp100, maxHp100);
@@ -591,7 +607,7 @@ function settleFight(
     if (isTrail) {
       // The pre-clear trail repeats one encounter; every repeat is a fresh run.
       zp.bestStage = Math.max(zp.bestStage, 1);
-      const next = startRun(profile, content, zone.id, "trail", cfg.restMs);
+      const next = beginRun(profile, content.zone(zone.id), "trail", cfg.restMs);
       options.onEvent?.({ type: "runStarted", zoneId: zone.id, mode: "trail", runIndex: next.runIndex, stageIndex: next.stageIndex });
       return;
     }

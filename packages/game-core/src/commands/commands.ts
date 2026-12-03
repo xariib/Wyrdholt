@@ -16,7 +16,7 @@ import { attuneRiftArt } from "../character/riftArts";
 import type { ContentIndex } from "../content";
 import { advanceGame, type AdvanceGameOptions } from "../game";
 import { fuse, forgeState } from "../items/forge";
-import { canUseItem, createInstance, discardIncompatiblePendingGear, findInstance, reconcileEquipment, reservedInstanceIds, upgradeClassGear } from "../items/inventory";
+import { bindLegacyEncounterGear, canUseItem, createInstance, discardIncompatiblePendingGear, findInstance, reconcileEquipment, reservedInstanceIds, upgradeClassGear } from "../items/inventory";
 import { isItemLocked, setItemLock } from "../items/locks";
 import { salvageItems, type BulkSalvageInput, type BulkSalvageReceipt } from "../items/bulkSalvage";
 import { salvageItem, type SalvageInput, type SalvageReceipt } from "../items/salvage";
@@ -62,6 +62,7 @@ export function applyCommand(
   command: Command,
   options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
 ): CommandResult {
+  bindLegacyEncounterGear(profile, content);
   switch (command.type) {
     case "leaveUniqueEncounter": {
       const state = profile.uniqueEncounters;
@@ -82,13 +83,13 @@ export function applyCommand(
     }
     case "loadout": {
       const cls = profile.character.activeClassId;
-      if (profile.pending?.activeClassId) return { ok:false, error:"Wait for the class switch to finish." };
+      if (profile.pending?.activeClassId && !profile.uniqueEncounters?.preparation) return { ok:false, error:"Wait for the class switch to finish." };
       if (command.action === "save") { (profile.savedLoadouts ??= {})[cls] = { ...profile.equipment }; return OK; }
       const outfit = profile.savedLoadouts?.[cls];
       if (!outfit) return { ok:false, error:"Save a loadout first." };
       if (command.action === "forget") { delete profile.savedLoadouts![cls]; return OK; }
       if (command.action !== "equip") return { ok:false, error:"Choose a loadout action." };
-      if (!Object.entries(outfit).every(([slot,id]) => { const instance = findInstance(profile,id); if (!instance) return false; const item = content.item(instance.baseId); return item.slot === slot && canUseItem(item,cls); })) return {ok:false,error:"The saved equipment is unavailable."};
+      if (!Object.entries(outfit).every(([slot,id]) => { const instance = findInstance(profile,id); if (!instance) return false; const item = content.item(instance.baseId); return item.slot === slot && canUseItem(item,cls,instance); })) return {ok:false,error:"The saved equipment is unavailable."};
       if (isFightActive(profile)) {
         const slots = new Set([...Object.keys(profile.equipment), ...Object.keys(profile.pending?.equipment ?? {}), ...Object.keys(outfit)] as SlotId[]);
         (profile.pending ??= {}).equipment = Object.fromEntries([...slots].map(slot => [slot, outfit[slot] ?? null]));
@@ -172,8 +173,8 @@ export function applyCommand(
       }
       return OK;
     case "devGrant":
+      if (command.baseIds.some(id => content.item(id).uniqueEncounterId)) return { ok: false, error: "Encounter equipment is awarded only by its encounter." };
       for (const baseId of command.baseIds) {
-        content.item(baseId);
         createInstance(profile, baseId, { isNew: true, provenance: { source: "dev-grant" } });
       }
       return OK;
@@ -218,9 +219,12 @@ function equip(profile: Profile, content: ContentIndex, slot: SlotId, instanceId
   const item = content.item(instance.baseId);
   if (item.slot !== slot) return { ok: false, error: `${item.name} does not fit the ${slot} slot.` };
   const fighting = isFightActive(profile);
-  const classId = (fighting ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
+  const encounter = profile.uniqueEncounters;
+  const locked = content.snapshot.previousSharedUniqueCatalog && (encounter?.preparation || encounter?.active);
+  const classId = (fighting && !locked ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   if (item.classVariants) return { ok: false, error: "This legacy item adapts to your class after the current fight." };
-  if (!canUseItem(item, classId)) return { ok: false, error: `${item.name} requires ${content.classDef(item.classId!).name}.` };
+  if (!canUseItem(item, classId, instance)) return { ok: false, error: `${item.name} requires ${content.classDef(item.classId ?? instance.boundClassId!).name}.` };
+  if (fighting && locked && profile.pending?.activeClassId) return { ok: false, error: "The encounter build is set. Edit gear after battle." };
   instance.isNew = false;
   if (fighting) {
     // Build snapshot rule: the running fight keeps its build.
@@ -233,12 +237,15 @@ function equip(profile: Profile, content: ContentIndex, slot: SlotId, instanceId
     return QUEUED;
   }
   profile.equipment[slot] = instanceId;
-  if (profile.pending?.equipment) delete profile.pending.equipment[slot];
+  if (profile.pending?.equipment && !profile.pending.activeClassId) delete profile.pending.equipment[slot];
   return OK;
 }
 
 function setActiveClass(profile: Profile, content: ContentIndex, classId: string): CommandResult {
   const c = profile.character;
+  if (content.snapshot.previousSharedUniqueCatalog && (profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active)) {
+    return classId === c.activeClassId ? OK : { ok: false, error: "Your class is locked until the unique encounter ends." };
+  }
   if (classId !== c.activeClassId && classId !== c.alternateClassId) {
     return { ok: false, error: "That class is not learned." };
   }

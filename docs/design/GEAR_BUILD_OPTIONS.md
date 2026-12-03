@@ -1,5 +1,7 @@
 # Gear build options
 
+Adventure unique encounters offer additional individual pieces for each class. Their traits reward specialized builds and can be mixed with wardrobe and ordinary gear. [Class-specific encounter catalog](../reports/CLASS_UNIQUE_ITEM_CATALOG.md)
+
 Browser verified; balance and human playtesting remain open.
 Introduced in `emberbound-content/0.11.0-level-skills`. The later `emberbound-content/0.13.0-build-progression` catalog staggers discovery of the Legendary armor and rings for all three styles. Gear shows the next slot and level. Players can try changes against a repeatable encounter in Sparring. [Current discovery levels and Sparring rules](GAMEPLAY_SYSTEMS.md#implemented--gear-and-loot)
 

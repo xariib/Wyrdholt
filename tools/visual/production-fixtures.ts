@@ -7,7 +7,7 @@ for(const [label,zone,level,stage] of [["greenfields","greenfields",7,0],["darkw
  const p=createProfile(content,{name:"Wyrdholt",activeClassId:"monk",alternateClassId:"mage",masterSeed:1042,nowWallMs:now});
  p.character.level=level;p.character.xp=content.levelTotals[level-1]??0;
  p.character.masteryXp.monk=content.masteryTotals(content.classDef("monk").masteryTrackId)[6]??0;
- applyCommand(p,content,{type:"devGrant",baseIds:CONTENT.items.map(i=>i.id)},{contentTimeMs:now});
+ applyCommand(p,content,{type:"devGrant",baseIds:CONTENT.items.filter(i=>!i.uniqueEncounterId).map(i=>i.id)},{contentTimeMs:now});
  applyCommand(p,content,{type:"devUnlockZones"},{contentTimeMs:now});
  const zoneId=content.snapshot.zones.find(z=>z.id===zone||z.id.includes("ashen")&&label==="failure")!.id;
  applyCommand(p,content,{type:"startPush",zoneId},{contentTimeMs:now});

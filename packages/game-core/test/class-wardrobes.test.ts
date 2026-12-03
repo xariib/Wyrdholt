@@ -6,7 +6,7 @@ import { ArraySink, ContentIndex, buildEncounter, combineRuleEffects, createInst
 import { content, newProfile, run, setLevel } from "./helpers";
 
 const archive = CONTENT.previousEquipmentCatalog!;
-const additions = CONTENT.items.slice(archive.itemCount);
+const additions = CONTENT.previousSharedUniqueCatalog!.items.slice(archive.itemCount);
 const classes = ["monk", "warrior", "mage", "ranger"];
 const rules = combineRuleEffects(content, []);
 

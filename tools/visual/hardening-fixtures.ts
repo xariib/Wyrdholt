@@ -6,7 +6,7 @@ for(const cls of ["warrior","monk","mage","ranger"]){
  for(const rank of [1,5,10,15,20]){
  const p=createProfile(content,{name:"Wyrdholt",activeClassId:cls,alternateClassId:cls==="monk"?"mage":"monk",masterSeed:1042,nowWallMs:now});
  p.character.level=14;p.character.xp=content.levelTotals[13]!;p.character.masteryXp[cls]=content.masteryTotals(content.classDef(cls).masteryTrackId)[rank-1]!;
- applyCommand(p,content,{type:"devGrant",baseIds:CONTENT.items.map(i=>i.id)},{contentTimeMs:now});
+ applyCommand(p,content,{type:"devGrant",baseIds:CONTENT.items.filter(i=>!i.uniqueEncounterId).map(i=>i.id)},{contentTimeMs:now});
  applyCommand(p,content,{type:"startPush",zoneId:"greenfields"},{contentTimeMs:now});
  out[`${cls}-m${rank}`]=serializeSave(p,now);
  }

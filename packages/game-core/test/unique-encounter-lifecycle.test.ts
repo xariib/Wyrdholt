@@ -12,7 +12,7 @@ import { content, newProfile, setLevel, setMastery } from "./helpers";
 const live = { contentTimeMs: 0, offline: false };
 const zone = "greenfields";
 const tuning = content.snapshot.config.uniqueEncounters!;
-const pool = content.zone(zone).uniqueEncounter!.lootPool;
+const pool = content.uniqueRewardPool(zone, "monk");
 const copies = (p: Profile) => p.inventory.instances.filter(copy => pool.includes(copy.baseId));
 
 function player(developed = true) {
@@ -76,9 +76,8 @@ describe("unique encounters during Adventure", () => {
     expect(events).not.toContain("uniqueStarted");
     const warning = p.uniqueEncounters!.preparation!;
     const parked = cloneProfile(p).adventure.run;
-    expect(applyCommand(p, content, { type: "setActiveClass", classId: "mage" }, live)).toEqual({ ok: true, queued: false });
-    const mageGear = content.snapshot.items.find(i => i.slot === "weapon" && i.classId === "mage" && i.rarity === "epic")!;
-    const weapon = createInstance(p, mageGear.id, { isNew: false });
+    expect(applyCommand(p, content, { type: "setActiveClass", classId: "mage" }, live)).toMatchObject({ ok: false });
+    const weapon = createInstance(p, "iron_palm_wraps", { isNew: false });
     expect(applyCommand(p, content, { type: "equip", slot: "weapon", instanceId: weapon.id }, live)).toEqual({ ok: true, queued: false });
     advanceAdventure(p, content, 299_999, live);
     const saved = reload(p);
@@ -90,7 +89,7 @@ describe("unique encounters during Adventure", () => {
     expect(saved.uniqueEncounters!.preparation).toBeUndefined();
     expect(saved.uniqueEncounters!.active).toMatchObject({
       occurrenceId: warning.occurrenceId, elapsedMs: 0, rewardBaseId: warning.rewardBaseId, reservedInstanceId: warning.reservedInstanceId,
-      record: { build: { classId: "mage", equipment: { weapon: weapon.id } } },
+      record: { build: { classId: "monk", equipment: { weapon: weapon.id } } },
     });
     expect(saved.adventure.run).toEqual(parked);
     expect(copies(saved)).toHaveLength(0);
@@ -232,7 +231,7 @@ describe("unique encounters during Adventure", () => {
     const held = cloneProfile(p).adventure.run!;
     const extra = createInstance(p, "wayfarer_wraps", { isNew: true });
     expect(extra.id).toBeGreaterThan(active.reservedInstanceId);
-    expect(applyCommand(p, content, { type: "setActiveClass", classId: "mage" }, live)).toMatchObject({ ok: true, queued: true });
+    expect(applyCommand(p, content, { type: "setActiveClass", classId: "mage" }, live)).toMatchObject({ ok: false });
     advanceAdventure(p, content, fight.summary.durationMs - 1, live);
     const restored = reload(p), offline = reload(p);
     expect(copies(restored)).toHaveLength(0);
@@ -253,7 +252,7 @@ describe("unique encounters during Adventure", () => {
     expect(eligibleForgeIds(loadedAgain, content, drop.slot, drop.rarity)).not.toContain(active.reservedInstanceId);
     expect(previewBulkSalvage(loadedAgain, content, [active.reservedInstanceId]).ok).toBe(false);
     expect(restored.adventure.run).toMatchObject({ mode: held.mode, stageIndex: held.stageIndex, restMs: held.restMs, elapsedMs: held.elapsedMs });
-    expect(restored.character.activeClassId).toBe("mage");
+    expect(restored.character.activeClassId).toBe("monk");
   });
 
   it("reserves the final allocatable instance ID and can deliver while the ID counter is full", () => {
@@ -323,14 +322,14 @@ describe("unique encounters during Adventure", () => {
       expect(result).toMatchObject({ outcome: "victory", zoneId: region.id, uniqueId: source.id });
       const exclusive = p.inventory.instances.filter(copy => !!content.item(copy.baseId).uniqueEncounterId);
       expect(exclusive).toHaveLength(i + 1);
-      expect(exclusive.every(copy => source.lootPool.includes(copy.baseId))).toBe(true);
+      expect(exclusive.every(copy => content.uniqueRewardPool(region.id, "monk").includes(copy.baseId))).toBe(true);
       expect(exclusive.at(-1)).toMatchObject({ baseId: result.reward!.baseId, id: result.reward!.instanceId });
       seen.add(result.reward!.baseId);
       if (previous === result.reward!.baseId) hadConsecutiveDuplicate = true;
       previous = result.reward!.baseId;
     }
-    expect([...seen].sort()).toEqual([...source.lootPool].sort());
-    expect(seen.size).toBeGreaterThanOrEqual(4);
+    // Coverage of every item is tested over many independent draws, not demanded of a small hunt sample.
+    expect(seen.size).toBeGreaterThanOrEqual(6);
     expect(hadConsecutiveDuplicate).toBe(true);
   });
 });

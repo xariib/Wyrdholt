@@ -14,20 +14,20 @@ export interface ForgeBatch {
 }
 function ingredients(profile: Profile, content: ContentIndex, ids: number[], count: number) {
   if (!ids.length) return [];
-  const byId = new Map(profile.inventory.instances.map(copy => [copy.id, content.item(copy.baseId)]));
+  const byId = new Map(profile.inventory.instances.map(copy => [copy.id, { item: content.item(copy.baseId), boundClassId: copy.boundClassId }]));
   const effects = new Map<string, number>();
-  for (const item of byId.values()) {
-    const key = forgeEffectKey(item);
+  for (const { item, boundClassId } of byId.values()) {
+    const key = forgeEffectKey(item, boundClassId);
     if (key) effects.set(key, (effects.get(key) ?? 0) + 1);
   }
   const materials: number[] = [];
   let anchorEffect: string | undefined;
   // Choose a signature first so its effect is inherited when mixing ordinary materials.
-  const items = ids.map(id => ({ id, item: byId.get(id)! }));
+  const items = ids.map(id => ({ id, ...byId.get(id)! }));
   items.sort((a, b) => Number(!!(b.item.huntId || b.item.signature)) - Number(!!(a.item.huntId || a.item.signature)) || a.id - b.id);
-  for (const { id, item } of items) {
-    const effect = forgeEffectKey(item);
-    if (!materials.length && (item.huntId || item.signature || item.rarity === "legendary")) anchorEffect = effect;
+  for (const { id, item, boundClassId } of items) {
+    const effect = forgeEffectKey(item, boundClassId);
+    if (!materials.length && !item.uniqueEncounterId && (item.huntId || item.signature || item.rarity === "legendary")) anchorEffect = effect;
     if (effect && effect !== anchorEffect && effects.get(effect) === 1) continue;
     if (effect) effects.set(effect, effects.get(effect)! - 1);
     materials.push(id);
@@ -77,7 +77,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
   const leftovers: Record<string, number> = {};
   for (const copy of profile.inventory.instances) {
     const item = content.item(copy.baseId);
-    if (!canUseItem(item, profile.character.activeClassId) || config.rarities.indexOf(item.rarity) >= target) continue;
+    if (!canUseItem(item, profile.character.activeClassId, copy) || config.rarities.indexOf(item.rarity) >= target) continue;
     const label = item.rarity + " " + item.slot;
     leftovers[label] = (leftovers[label] ?? 0) + 1;
   }

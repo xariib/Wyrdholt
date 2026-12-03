@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTENT, FORGE_V1 } from "@emberbound/game-content";
-import { activeBossAttempt, advanceAdventure, ContentIndex, createInstance, deriveSeed, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
+import { activeBossAttempt, advanceAdventure, ContentIndex, createBossFightRecord, createInstance, createProfile, deriveSeed, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import { executeAuthorityCommand, parseCommandEnvelope, verifyAuthorityReplay } from "../src/authority/commands";
 import { ProfileAuthority } from "../src/authority/profiles";
@@ -198,7 +198,7 @@ describe("party and live authority over HTTP", () => {
         const cls = content.classDef(profile.character.activeClassId);
         profile.character.masteryXp[cls.id] = content.masteryTotals(cls.masteryTrackId)[19]!;
         for (const zone of Object.values(profile.adventure.zones)) Object.assign(zone, { unlocked: true, cleared: true, completions: 1, bestStage: 10 });
-        for (const item of CONTENT.items.filter(item => item.rarity === "legendary")) {
+        for (const item of CONTENT.previousSharedUniqueCatalog!.items.filter(item => item.rarity === "legendary")) {
           profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
         }
         expect(await store.commit(0, { ...record, revision: 1 })).toBe(true);
@@ -299,6 +299,10 @@ describe("party and live authority over HTTP", () => {
     expect(update.content.seasonHashes.get(first!.boss.id)).toBe(base.content.seasonHashes.get(first!.boss.id));
     expect(update.content.socialHash).toBe(base.content.socialHash);
     expect(liveEvents(update, last!.endMs).active).toBe("season_red_moon");
+    const archived = new ContentIndex({ ...CONTENT.previousSharedUniqueCatalog!, longTerm: update.content.snapshot.longTerm });
+    const profile = createProfile(archived, { name: "Returning player", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: 0 });
+    const record = createBossFightRecord(profile, archived, { bossId: "season_red_moon", tier: 1, attemptIndex: 1 });
+    expect(replayFight(update.content, record)).toEqual(replayFight(archived, record));
     expect(() => loadLiveConfig({ ...manifest, rotations: [{ ...manifest.rotations[0], startMs: last!.startMs }] })).toThrow("Invalid season");
   });
 });

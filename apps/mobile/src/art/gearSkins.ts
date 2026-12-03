@@ -15,6 +15,7 @@ export interface GearSkin {
   family: string;
   illustration: string;
   dyed?: true;
+  quarryMark?: readonly string[];
   base: string;
   shade: string;
   light: string;
@@ -32,14 +33,24 @@ export function heroAttackName(appearance?: HeroAppearance): HeroClass | "unarme
   return appearance?.slots.weapon?.classId ?? "unarmed";
 }
 const tiers: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+const quarryMaterials: Record<string, { colors: [string, string, string, string]; mark: readonly string[] }> = {
+  greenfields: { colors: ["#78864c", "#394634", "#c5cd90", "#f0c470"], mark: [".#.", "#.#", ".#.", ".#."] },
+  darkwood: { colors: ["#685575", "#322e48", "#b2a1bf", "#b8dc8f"], mark: ["#.#", ".#.", "#.#"] },
+  ashen_mountains: { colors: ["#9a5843", "#453337", "#db9871", "#ffcb68"], mark: [".#.", "##.", ".##", ".#."] },
+  wisp_fen: { colors: ["#4c8383", "#2c4b5c", "#9acbcc", "#d9ffd5"], mark: [".#.", "###", "#.#", "###"] },
+  cinder_spire: { colors: ["#987557", "#523c40", "#dabb87", "#f08d5f"], mark: [".#.", "###", "###", ".#."] },
+};
 /** Every named item has an authored class cut; rarity never selects its artwork. */
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
-  const dye = WARDROBE_DYES[item.id.split("_", 1)[0]!];
+  const quarry = item.uniqueZoneId ? quarryMaterials[item.uniqueZoneId] : undefined;
+  const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
-  return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, ...(dye ? { dyed: true } : {}), design, base: design.base, shade: design.shade, light: design.light, trim: design.trim };
+  return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family,
+    ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
+    base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }
 
 export function bareAppearance(classId: HeroClass): HeroAppearance { return { classId, key: `${classId}:bare`, slots: {} }; }
@@ -65,7 +76,7 @@ export function equippedAppearance(profile: Profile, content: ContentIndex,
     if (id === undefined) continue;
     const instance = snapshotItems ? snapshotItems.find(copy => copy.id === id) : findInstance(profile, id);
     const item = instance && content.items.get(instance.baseId);
-    if (!item || item.slot !== slot || !canUseItem(item, classId)) continue;
+    if (!item || item.slot !== slot || !canUseItem(item, classId, instance)) continue;
     slots[slot] = gearSkin(item, hero);
   }
   return { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };

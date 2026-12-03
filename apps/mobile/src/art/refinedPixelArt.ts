@@ -97,9 +97,33 @@ function item(s: GearSkin): PixelRaster {
     let tinted = refinedItems.get(s.id);
     if (!tinted) {
         tinted = dyedIllustration(result, ["#171820", s.shade, s.base, s.light, s.trim]);
+        if (s.quarryMark) tinted = inlayQuarryMark(tinted, s.quarryMark, s.trim);
         refinedItems.set(s.id, tinted);
     }
     return tinted;
+}
+
+/** Place the regional inlay on opaque equipment pixels so the fitted cut stays intact. */
+function inlayQuarryMark(source: PixelRaster, mark: readonly string[], color: string): PixelRaster {
+    const height = mark.length, width = mark[0]!.length;
+    let best: Point | undefined, bestDistance = Infinity;
+    for (let y = 1; y < source.height - height; y++) {
+        for (let x = 1; x < source.width - width; x++) {
+            const distance = Math.abs(x + width / 2 - source.width / 2) + Math.abs(y + height / 2 - source.height * .38);
+            if (distance >= bestDistance) continue;
+            if (!mark.every((row, dy) => [...row].every((pixel, dx) =>
+                pixel !== "#" || source.rgba[((y + dy) * source.width + x + dx) * 4 + 3]))) continue;
+            best = [x, y];
+            bestDistance = distance;
+        }
+    }
+    if (!best) return source;
+    const ctx = ctxOf(source);
+    ctx.fillStyle = color;
+    mark.forEach((row, dy) => [...row].forEach((pixel, dx) => {
+        if (pixel === "#") ctx.fillRect(best[0] + dx, best[1] + dy, 1, 1);
+    }));
+    return { ...source, rgba: ctx.getImageData(0, 0, source.width, source.height).data };
 }
 
 function fit(source: PixelRaster, maxWidth: number, maxHeight: number): readonly [

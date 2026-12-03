@@ -70,6 +70,10 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <span className="small muted">{className}</span>
         </div>
         {!inventory && !forgeOpen && !openSlot && retryAction}
+        {profile.inventory.instances.some(copy => copy.boundClassId) && <details className="menu-disclosure small">
+          <summary>Older encounter gear</summary>
+          <p>Shared encounter pieces keep their original stats, traits and locks. Each copy now belongs to the class that earned it when known, or to your active class when the save upgraded.</p>
+        </details>}
         <div className="gear-shortcuts">
           <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {inventoryCount}</button>
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
@@ -380,7 +384,9 @@ function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; gr
 function Compare({ profile, slot, current, candidate, onDone }: { profile: Profile; slot: SlotId; current: ItemDef | null; candidate: ItemGroup; onDone: () => void }) {
   const inFight = isFightActive(profile);
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
-  const canEquip = canUseItem(candidate.item, classId);
+  const instance = findInstance(profile, pickInstance(profile, candidate, slot));
+  const requiresClass = candidate.item.classId ?? instance?.boundClassId;
+  const canEquip = canUseItem(candidate.item, classId, instance);
   const hero = profile.character.activeClassId;
   let previewProfile = profile;
   if (canEquip && (profile.pending?.activeClassId || profile.pending?.equipment)) {
@@ -405,7 +411,7 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
           if (result.ok) onDone();
         }}
       >
-        {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : candidate.item.classVariants ? "Adapts after this fight" : `Requires ${session.content.classDef(candidate.item.classId!).name}`}
+        {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : requiresClass ? `Requires ${session.content.classDef(requiresClass).name}` : "Adapts after this fight"}
       </button>
       {inFight && <div className="small faint">Equipment changes take effect after this fight.</div>}
     </div>

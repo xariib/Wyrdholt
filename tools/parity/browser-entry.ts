@@ -3,6 +3,7 @@
  * browser engine and publishes the results on window.__PARITY__.
  */
 import { CONTENT } from "@emberbound/game-content";
+import { classUniqueDigest } from "./class-unique";
 import { ContentIndex, GOLDEN, RULES_VERSION, goldenMatches, runSelfTest, type GoldenFile } from "@emberbound/game-core";
 
 declare global {
@@ -18,7 +19,8 @@ try {
   const results = runSelfTest(content, golden, () => performance.now());
   window.__PARITY__ = {
     userAgent: navigator.userAgent,
-    contentHash: content.hash,
+    contentHash: content.forFightVersion(golden.contentVersion).hash,
+    classUniqueHash: classUniqueDigest(content),
     goldenProblem: problem,
     pass: problem === null && results.every((r) => r.pass),
     results,

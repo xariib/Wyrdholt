@@ -68,10 +68,12 @@ describe("unique encounter save recovery", () => {
     content.snapshot.previousPreparedUniquePools!.contentVersion,
     content.snapshot.previousOfflineUniquePools!.contentVersion,
     content.snapshot.previousEquipmentCatalog!.contentVersion,
+    content.snapshot.previousSharedUniqueCatalog!.contentVersion,
   ])("honors a warning from %s when newly available gear is worn at entry", version => {
     const p = warningSave(), warning = p.uniqueEncounters!.preparation!;
     const pool = content.forFightVersion(version).zone(warning.zoneId).uniqueEncounter!.lootPool;
     warning.contentVersion = version;
+    delete warning.classReward;
     warning.rewardBaseId = selectedUniqueGear(pool, p.masterSeed, warning.occurrenceId);
     expect(uniqueEncounterContentValid(p, content)).toBe(true);
     p.equipment.weapon = createInstance(p, "stillbell_wraps", { isNew: false }).id;
@@ -119,7 +121,7 @@ describe("unique encounter save recovery", () => {
     if (!saved.ok) throw new Error(saved.reason);
     expect(uniqueEncounterContentValid(saved.profile, content)).toBe(true);
     const edits: ((a: UniqueEncounterAttempt) => void)[] = [
-      a => { a.rewardBaseId = content.zone("greenfields").uniqueEncounter!.lootPool.find(id => id !== a.rewardBaseId)!; },
+      a => { a.rewardBaseId = content.uniqueRewardPool("greenfields", "monk").find(id => id !== a.rewardBaseId)!; },
       a => { a.record.encounter.uniqueId = "shuttlewidow"; },
       a => { a.record.contentHash = "0".repeat(64); },
       a => { a.record.encounter.stageIndex = 0; },

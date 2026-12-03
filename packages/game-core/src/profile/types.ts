@@ -77,6 +77,8 @@ interface UniqueRewardReservation {
   rewardBaseId: string;
   /** Reserved at entry. Inventory grows dynamically and this ID survives an intervening Forge. */
   reservedInstanceId: number;
+  /** Present on class-pool occurrences. Older occurrences retain their shared draw. */
+  classReward?: { classId: string; contentVersion: string; algorithm: 1 };
 }
 
 export interface UniqueEncounterAttempt extends UniqueRewardReservation {
