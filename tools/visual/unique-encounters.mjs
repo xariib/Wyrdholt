@@ -199,6 +199,14 @@ try {
   const before = await hud.getByRole("timer").innerText();
   await page.waitForFunction(text => document.querySelector("[role=timer]")?.textContent !== text, before);
   await page.locator(".toast").waitFor({state:"hidden"});
+  await page.waitForFunction(() => window.__emberRenderer?.environment?.back.children[0]?.children.length === 1);
+  const plate = await page.evaluate(() => {
+    const renderer = window.__emberRenderer;
+    const scene = renderer.environment.back.children[0].children[0];
+    return { scale: scene.scale.x, nearest: scene.texture.source.scaleMode === "nearest",
+      covers: scene.x <= 0 && scene.y <= 0 && scene.x + scene.width >= renderer.W && scene.y + scene.height >= renderer.H };
+  });
+  assert.deepEqual(plate, { scale: 1, nearest: true, covers: true }, "Tall Darkwood encounter keeps the trail's native pixel density");
   await page.screenshot({path: resolve(out, "darkwood-active.png")});
   await page.getByText("Possible exclusive gear", { exact: true }).click();
   const guide = page.locator(".unique-guide:visible");

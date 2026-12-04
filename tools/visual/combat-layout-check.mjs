@@ -20,15 +20,18 @@ try{
    await page.waitForFunction(() => window.__emberRenderer.environment?.back.children[0]?.children.length === 1);
    const covered = await page.evaluate(() => {
     const r = window.__emberRenderer, plate = r.environment.back.children[0].children[0];
-    return plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;
+    return plate.scale.x === 1 && plate.scale.y === 1 && plate.texture.source.scaleMode === 'nearest' && plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;
    });
    assert(covered, `${width}×${height}: exposed scenery edge in ${background}`);
    for(const hero of ['warrior','monk','mage','ranger']){
     const scene={hero,enemies:['wolf','spider','wolf'],pose:'idle',effect:hero==='mage'?'ward':'none',timeMs:200};
     await page.evaluate(s=>window.__emberRenderer.renderPreview(s),scene);
     await page.waitForFunction(() => {
-      const { actors } = window.__emberRenderer.presentationSnapshot();
-      return actors.length === 4 && actors.every(actor => actor.production);
+      const r = window.__emberRenderer;
+      const { actors } = r.presentationSnapshot();
+      return actors.length === 4 && actors.every(actor => actor.production) &&
+        [...r.actors.values()].every(actor => ['attack','hit','death','flash'].every(pose =>
+        r.sprites.optional((actor.isHero ? 'characters/' : 'enemies/') + actor.spriteName + '/' + pose)?.asset));
     });
     if (width === 390 && hero === 'mage' && background === 'greenfields') {
       await page.waitForFunction(() => window.__emberRenderer.actors.get('hero')?.vfx.get('arcane_ward_front')?.visible);

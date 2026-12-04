@@ -26,3 +26,20 @@ export const sceneryAssets: ArtAsset[] = sceneryIds.map(id => ({
   frames: [{ x: 0, y: 0, durationMs: 1 }],
   clips: { idle: still, attack: still, hit: still, death: still },
 }));
+
+// X selects the landmark crop. Y is the walkable row in the authored combat plate.
+const combatGrounds: Record<SceneryId, ArtAsset["anchor"]> = {
+  greenfields: { x: 112, y: 330 },
+  darkwood: { x: 192, y: 342 },
+  ashen: { x: 102, y: 330 },
+  wisp_fen: { x: 119, y: 330 },
+  cinder_spire: { x: 296, y: 330 },
+};
+export const combatSceneryAssets: ArtAsset[] = sceneryAssets.map((trail, i) => {
+  const scenery = sceneryIds[i]!;
+  const ground = combatGrounds[scenery];
+  return { ...trail, id: `backgrounds/${scenery}_combat_plate`, file: `art/scenery/${scenery}-combat.png`,
+    height: 416, atlasHeight: 416, anchor: ground,
+    attachments: { head: ground, chest: ground, feet: ground },
+  };
+});

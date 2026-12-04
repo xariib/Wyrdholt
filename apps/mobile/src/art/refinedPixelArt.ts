@@ -91,6 +91,11 @@ function opaque(p: PixelRaster, removeIsolated = false): PixelRaster {
     ctx.putImageData(d, 0, 0);
     return { ...p, rgba: d.data };
 }
+function nativeSkin(s: GearSkin): GearSkin {
+    return s.nativeOverride && refinedItems.has(`${s.classId}/${s.nativeOverride}`)
+        ? { ...s, illustration: s.nativeOverride } : s;
+}
+
 function item(s: GearSkin): PixelRaster {
     const result = refinedItems.get(`${s.classId}/${s.illustration}`);
     if (!result)
@@ -195,7 +200,7 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
     }
 }
 function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, draw }: ReturnType<typeof frameRig>): PixelRaster {
-    const s = look.slots[slot === "cape" || slot === "lining" ? "chest" : slot]!;
+    const s = nativeSkin(look.slots[slot === "cape" || slot === "lining" ? "chest" : slot]!);
     const moving = slot === "gloves" && arm;
     const underWraps = slot === "gloves" && look.classId === "monk" && !!look.slots.weapon;
     const drawHand = draw && (slot === "ring" || slot === "gloves");
@@ -280,7 +285,7 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     const dressed = !layer && look.slots.chest
         ? clothingLayer(look, "lining", posture)
         : (strike ? refinedStrikes : refinedBodies).get(cls)!;
-    const body = !layer && look.slots.head && enclosesHair(look.slots.head) ? tuckHair(dressed, cls, strike, r) : dressed;
+    const body = !layer && look.slots.head && enclosesHair(nativeSkin(look.slots.head)) ? tuckHair(dressed, cls, strike, r) : dressed;
     const sleeve = arm && !layer && look.slots.chest
         ? clothingLayer(look, "lining", { ...posture, strike: true }).canvas
         : refinedStrikes.get(cls)!.canvas;
@@ -439,6 +444,7 @@ function bowLimbs(skin: GearSkin, bow: BowMount): PixelRaster {
     staticLayers.set(key, ready);
     return ready;
 }
+const IRON_VOW_ANGLES = [-.78, -.30, 1.06, 1.57, 2.00, 2.18, 1.60, 1.02] as const;
 const grips = new WeakMap<PixelRaster, Point>();
 // Centers of the leather handles between the guard and pommel on each
 // illustrated blade. A fixed depth lands on the pommel of shorter hilts.
@@ -473,8 +479,8 @@ function weaponScale(source: PixelRaster, cls: HeroClass, illustration: string):
     return Math.min(height / source.height, cls === "mage" ? (broadFocus ? 14 : 20) / source.width : Infinity);
 }
 function weaponTransform(look: HeroAppearance, pose: Pose | "flash", frame: number) {
-    const s = look.slots.weapon;
-    if (!s || look.classId === "monk" || !refinedItems.has(`${s.classId}/${s.illustration}`)) return;
+    if (!look.slots.weapon || look.classId === "monk") return;
+    const s = nativeSkin(look.slots.weapon);
     const cls = look.classId;
     const key = pose === "attack" ? HERO_ATTACK_KEYS[cls][frame] : undefined;
     const { rig: r } = frameRig(look, pose, frame);
@@ -487,7 +493,10 @@ function weaponTransform(look: HeroAppearance, pose: Pose | "flash", frame: numb
     // draw its limbs turn side-on and the string lies in the arrow's plane.
     const bowWidth = pose === "attack" ? [.88, 1, 1, 1, .96, .91, .84, .78][frame]! : .78;
     const facing = bow ? (bow.flipped ? -bowWidth : bowWidth) : 1;
-    const angle = key?.angle ?? (cls === "warrior" ? 1.02 : cls === "mage" ? .36 : .16);
+    // Iron Vow holds the load for one extra key and drops through contact.
+    const bladeArc = s.illustration === "darkwood_iron_vow" && pose === "attack"
+        ? IRON_VOW_ANGLES[frame] : undefined;
+    const angle = bladeArc ?? key?.angle ?? (cls === "warrior" ? 1.02 : cls === "mage" ? .36 : .16);
     const point = (x: number, y: number): Point => {
         const dx = (x - anchor[0]) * scale * facing, dy = (y - anchor[1]) * scale;
         return [position[0] + dx * Math.cos(angle) - dy * Math.sin(angle), position[1] + dx * Math.sin(angle) + dy * Math.cos(angle)];
@@ -590,7 +599,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
     return opaque(c, pose === "attack" && !!look.slots.weapon && (!layer || layer === "weapon")).canvas;
 }
 export function refinedIcon(s: GearSkin): HTMLCanvasElement {
-    const source = item(s), c = raster(64, 64), ctx = ctxOf(c), [w, h] = fit(source, 56, 56);
+    const source = item(nativeSkin(s)), c = raster(64, 64), ctx = ctxOf(c), [w, h] = fit(source, 56, 56);
     ctx.drawImage(source.canvas, Math.round((64 - w) / 2), Math.round((64 - h) / 2), Math.round(w), Math.round(h));
     return opaque(c).canvas;
 }

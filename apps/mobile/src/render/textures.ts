@@ -1,6 +1,7 @@
 import { Rectangle, Texture } from "pixi.js";
 import { SPRITES, spriteCanvas } from "./pixelArt";
 import { asset, actorId } from "../art/manifest";
+import { regionalEnemyId } from "../art/regionalArt";
 import { ArtScope, frameCanvas } from "../art/load";
 import { ART_BUDGET, type ArtAsset, type ArtId } from "../art/types";
 import { gearAtlas } from "../art/gearArt";
@@ -27,7 +28,7 @@ export class TextureBank {
   private disposed = false;
   private frameBytes = 0;
   constructor(private readonly changed: () => void, private readonly resolveAsset: (id: ArtId) => ArtAsset | undefined = asset,
-    private readonly appearance?: HeroAppearance) {}
+    private readonly appearance?: HeroAppearance, private readonly region = "") {}
   get decodedBytes(): number { return this.scope.decodedBytes + this.frameBytes + (this.disposed ? 0 : refinedDecodedBytes() + refinedLayerBytes()); }
   private texture(canvas: HTMLCanvasElement, resolution = 1): Texture {
     const t = Texture.from({ resource: canvas, scaleMode: "nearest", resolution });
@@ -50,8 +51,10 @@ export class TextureBank {
   }
   optional(id: ArtId): SpriteTextures | undefined { this.request(id); return this.textures.get(id); }
   private request(id: ArtId): void {
-    const a = this.resolveAsset(id);
-    if (!a || this.pending.has(id) || this.disposed) return;
+    const base = this.resolveAsset(id);
+    if (!base || this.pending.has(id) || this.disposed) return;
+    const regionalId = regionalEnemyId(id, this.region);
+    const a = regionalId === id ? base : this.resolveAsset(regionalId) ?? base;
     this.pending.add(id);
     const name = id.split("/")[1]!;
     if (id.startsWith("characters/") && isHeroClass(name) && this.resolveAsset === asset) {
@@ -79,10 +82,10 @@ export class TextureBank {
     // Darkwood supplies its own flash poses. Read frames directly from the atlas:
     // no per-frame canvas copies, duplicate flash pixels, or per-frame GPU uploads.
     const nativeEnemy = a.file.startsWith("art/refined-pixel/enemies/");
-    const separateFlash = !a.file.startsWith("art/darkwood/") && !nativeEnemy;
+    const separateFlash = !a.id.startsWith("vfx/") && !a.file.startsWith("art/darkwood/") && !nativeEnemy;
     const bytes = separateFlash ? a.frames.length * a.width * a.height * 8 : 0;
     if (this.decodedBytes + bytes + a.atlasWidth * a.atlasHeight * 4 > ART_BUDGET.maxDecodedBytes) return;
-    void this.scope.load(a).then(image => {
+    const publishAtlas = (source: ArtAsset, image: HTMLImageElement) => {
       if (this.disposed) return;
       if (this.decodedBytes + bytes > ART_BUDGET.maxDecodedBytes) return;
       let frames: SpriteTextures["frames"];
@@ -90,11 +93,11 @@ export class TextureBank {
         frames = a.frames.map((_, i) => ({ normal: this.texture(frameCanvas(a, image, i)), flash: this.texture(frameCanvas(a, image, i, true)) }));
       } else {
         const resolution = nativeEnemy ? a.pixelsPerUnit : 1;
-        let atlas = nativeEnemy ? this.atlases.get(a.file) : undefined;
+        let atlas = nativeEnemy ? this.atlases.get(source.file) : undefined;
         if (!atlas) {
           atlas = Texture.from({ resource: image, scaleMode: "nearest", resolution });
           this.owned.add(atlas); // The image bytes are already counted by ArtScope.
-          if (nativeEnemy) this.atlases.set(a.file, atlas);
+          if (nativeEnemy) this.atlases.set(source.file, atlas);
         }
         frames = a.frames.map(f => {
           const normal = new Texture({ source: atlas.source, frame: new Rectangle(f.x / resolution, f.y / resolution, a.width / resolution, a.height / resolution) });
@@ -104,9 +107,13 @@ export class TextureBank {
       }
       const first = frames[a.clips.idle.frames[0]!]!;
       const unit = nativeEnemy ? a.pixelsPerUnit : 1;
-      this.textures.set(id, { ...first, width: a.width / unit, height: a.height / unit, anchorX: a.anchor.x / unit, anchorY: a.anchor.y / unit, scale: nativeEnemy ? 1 : 1 / a.pixelsPerUnit, facing: a.facing, frames, asset: a });
+      this.textures.set(id, { ...first, width: a.width / unit, height: a.height / unit, anchorX: a.anchor.x / unit, anchorY: a.anchor.y / unit, scale: nativeEnemy ? 1 : 1 / a.pixelsPerUnit, facing: a.facing, frames, asset: source });
       this.changed();
-    }).catch(() => { /* Keep the existing silhouette if an approved file is unavailable. */ });
+    };
+    void this.scope.load(a).then(image => publishAtlas(a, image), () => {
+      if (a === base || this.disposed) return;
+      return this.scope.load(base).then(image => publishAtlas(base, image));
+    }).catch(() => { /* Keep the available silhouette if both packaged atlases fail. */ });
   }
   dispose(): void {
     this.disposed = true;

@@ -13,6 +13,7 @@ const cuts: Record<string, Partial<Record<HeroClass, Cut>>> = {
     cinder_crown:          { monk:[23,.72,.65], warrior:[24,.73,.65], mage:[24,.73,.68], ranger:[24,.73,.65] },
     scribe_hood:           { mage:[28,.78,.22] },
     watch_helm:            { warrior:[27,.78,.39] },
+    darkwood_silkshroud_hood: { warrior: [31,.76,.30] },
     precision_seers_circlet:   { monk:[28,.78,.27], warrior:[24,.71,.44], mage:[23,.73,.42], ranger:[27,.78,.23] },
     tempo_seers_circlet:       { monk:[28,.80,.35], warrior:[26,.74,.36], mage:[27,.80,.19], ranger:[26,.73,.25] },
     bulwark_seers_circlet:     { monk:[25,.70,.38], warrior:[26,.73,.43], mage:[23,.72,.44], ranger:[27,.73,.43] },
@@ -34,6 +35,7 @@ const openings: Record<string, Partial<Record<HeroClass, Opening>>> = {
     linen_hood: { mage:sideHood, monk:highHood, warrior:roundHood },
     scout_hood: { mage:sideHood, warrior:sideHood, monk:highHood },
     scribe_hood: { mage:sideHood },
+    darkwood_silkshroud_hood: { warrior: [[.43,.68],[.53,.47],[.66,.35],[.83,.29],[.86,.50],[.96,.79],[.76,.87],[.53,.83]] },
 };
 
 const rangerHoods = new Set(["linen_hood", "scout_hood", "precision_seers_circlet", "tempo_seers_circlet", "bulwark_cinder_crown"]);

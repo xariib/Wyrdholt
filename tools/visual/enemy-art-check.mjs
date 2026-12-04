@@ -14,21 +14,30 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);
   const pixels = await page.evaluate(async () => {
-    const { ENEMY_DESIGNS, refinedEnemyAssets } = await import('/src/art/refinedEnemies.ts');
+    const { ENEMY_DESIGNS } = await import('/src/art/refinedEnemies.ts');
+    const { REGIONAL_ENEMY_CUTS } = await import('/src/art/regionalArt.ts');
+    const { productionAssets } = await import('/src/art/manifest.ts');
     const { TextureBank } = await import('/src/render/textures.ts');
     const { ART_BUDGET } = await import('/src/art/types.ts');
-    const seen = new Set(), cases = [];
-    for (const design of ENEMY_DESIGNS) {
-      const assets = refinedEnemyAssets.filter(a => a.id === `enemies/${design.name}` || a.id.startsWith(`enemies/${design.name}/`));
+    const seen = new Set(), cases = [], masks = new Map();
+    const names = [
+      ...ENEMY_DESIGNS.map(design => design.name),
+      ...Object.entries(REGIONAL_ENEMY_CUTS).flatMap(([region, names]) => names.map(name => region + '/' + name)),
+    ];
+    for (const name of names) {
+      const id = 'enemies/' + name;
+      const assets = productionAssets.filter(a => a.id === id || a.id.startsWith(id + '/'));
+      if (assets.length !== 5) throw Error('Incomplete atlas ' + id);
       const image = new Image(); image.src = `/${assets[0].file}`; await image.decode();
       const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
       const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(image, 0, 0);
       const hashes = {}, silhouettes = {};
       for (const a of assets) for (const [i, f] of a.frames.entries()) {
         const d = ctx.getImageData(f.x, f.y, a.width, a.height).data;
-        let count = 0, hash = 2166136261, top = a.height, foot = 0;
+        let count = 0, hash = 2166136261, mask = 2166136261, top = a.height, foot = 0;
         for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) {
           const at = (y * a.width + x) * 4, alpha = d[at + 3];
+          mask = Math.imul(mask ^ alpha, 16777619);
           if (alpha !== 0 && alpha !== 255) throw Error(`Nonpixel alpha: ${a.id}/${i}`);
           if (alpha) {
             count++;
@@ -39,20 +48,23 @@ try {
         }
         if (count < 100) throw Error(`Empty art: ${a.id}/${i}`);
         hashes[`${a.id}/${i}`] = hash >>> 0; cases.push(`${a.id}/${i}`);
+        if (a.id === id && i === 0) masks.set(name, mask >>> 0);
+        if (a.id === id + '/flash' && name.includes('/') && masks.get(name) !== mask >>> 0)
+          throw Error('Hit flash silhouette differs: ' + id);
         silhouettes[`${a.id}/${i}`] = { height: foot - top + 1, ground: foot - a.anchor.y };
       }
-      const idle = hashes[`enemies/${design.name}/0`], strike = hashes[`enemies/${design.name}/attack/1`];
-      const id = 'enemies/' + design.name;
+      const idle = hashes[id + '/0'], strike = hashes[id + '/attack/1'];
+      if (name.includes('/') && masks.get(name) === masks.get(name.split('/')[1])) throw Error('Palette-only regional cut: ' + id);
       const stand = silhouettes[id + '/0'], fallen = silhouettes[id + '/death/3'];
       assertPose(new Set([0, 1, 2, 3].map(i => hashes[id + '/' + i])).size >= 3, 'Static idle');
       assertPose(fallen.height < stand.height && Math.abs(fallen.ground - stand.ground) <= 2, 'Ungrounded defeat');
-      function assertPose(ok, message) { if (!ok) throw Error(message + ': ' + design.name); }
-      if (idle === strike || seen.has(idle)) throw Error(`Duplicate art: ${design.name}`); seen.add(idle);
+      function assertPose(ok, message) { if (!ok) throw Error(message + ': ' + name); }
+      if (idle === strike || seen.has(idle)) throw Error(`Duplicate art: ${name}`); seen.add(idle);
       const bank = new TextureBank(() => {});
       for (const a of assets) bank.optional(a.id);
       const deadline = performance.now() + 10000;
       while (!assets.every(a => bank.optional(a.id)?.asset)) {
-        if (performance.now() > deadline) throw Error(`Texture timeout: ${design.name}`);
+        if (performance.now() > deadline) throw Error(`Texture timeout: ${name}`);
         await new Promise(r => setTimeout(r, 10));
       }
       const loaded = assets.map(a => bank.optional(a.id));

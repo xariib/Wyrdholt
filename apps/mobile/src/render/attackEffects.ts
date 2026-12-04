@@ -11,7 +11,7 @@ export function attackStyle(sprite: string): AttackStyle {
     case "monk": return "palm";
     case "mage": case "wisp": return "arcane";
     case "ranger": return "arrow";
-    case "wolf": case "hound": return "fang";
+    case "wolf": case "hound": case "shuttlewidow": return "fang";
     case "spider": case "matron": case "slime": return "venom";
     case "imp": case "drake": return "fire";
     default: return "earth";

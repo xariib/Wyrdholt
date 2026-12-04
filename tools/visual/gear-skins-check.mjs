@@ -7,6 +7,7 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { CONTENT } from '@emberbound/game-content';
 import { ContentIndex, createProfile, createInstance, canUseItem } from '@emberbound/game-core';
+import { DARKWOOD_WARRIOR_GEAR } from '../../apps/mobile/src/art/darkwoodBenchmark.ts';
 import { equippedAppearance, bareAppearance, gearSkin, HERO_CLASSES, GEAR_SLOTS } from '../../apps/mobile/src/art/gearSkins.ts';
 
 const out = resolve('tools/smoke/out/gear-skins'); mkdirSync(out, { recursive: true });
@@ -43,6 +44,12 @@ for (const cls of HERO_CLASSES) {
     looks.push({ label: `${cls} · ${rarity} ${style}`, look, style });
   }
 }
+const darkwood = bareAppearance('warrior');
+for (const id of DARKWOOD_WARRIOR_GEAR) {
+  const piece = content.item(id);
+  darkwood.slots[piece.slot] = gearSkin(piece, 'warrior');
+}
+looks.push({ label: 'warrior · Darkwood benchmark', look: darkwood });
 const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr:false },
   plugins: [{ name: 'gear-review-fixture', configureServer(s) { s.middlewares.use('/gear-review', (_req, res) => {
     res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><title>Gear skin review</title><body></body>');
@@ -107,7 +114,7 @@ try {
     // Each named item must change actual pixels, not only a data attribute or rarity border.
     const classIcons = new Map(), bodyAtlases = new Map();
     for (const cls of ['monk', 'mage', 'warrior', 'ranger']) for (const slot of slots) {
-      const seen = new Map(), icons = new Map(), neutralIcons = new Map(), outlines = new Set();
+      const seen = new Map(), icons = new Map(), neutralIcons = new Map(), outlines = new Set(), illustrations = new Set();
       const starter = looks.find(l => l.label === `${cls} · common`).look;
       for (const item of items[cls].filter(i => i.slot === slot)) {
         classItemFits++;
@@ -115,9 +122,11 @@ try {
         const look = { ...starter, slots: { ...starter.slots, [slot]: skin } };
         const h = hash(gearAtlas(asset(`characters/${cls}`), look));
         const ih = hash(gearIcon(skin));
-        // Promoted copies and effect variants share the original illustration.
-        // Check attachment for every variant; compare silhouettes between distinct illustrations.
-        if (!item.artworkBase && !item.promotionBase) {
+        // Check every attachment and compare one representative of each loaded
+        // illustration. An alias can keep a base cell in use after an override.
+        const illustration = skin.nativeOverride ?? skin.illustration;
+        if (!illustrations.has(illustration)) {
+          illustrations.add(illustration);
           if (seen.has(h)) duplicates.push([item.id, seen.get(h)]); seen.set(h, item.id);
           if (icons.has(ih)) iconDuplicates.push([item.id, icons.get(ih)]); icons.set(ih, item.id);
           // Remove hue differences: named items must retain distinctive contours and shading details.

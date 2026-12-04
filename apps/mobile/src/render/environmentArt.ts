@@ -35,7 +35,8 @@ export class EnvironmentArt {
         this.textures.push(tex);
         const s = new Sprite(tex);
         // Cover both sides of the trail without distorting the landmark or moving the actors.
-        const scale = Math.max(width / a.width, ground / a.anchor.y, (height - ground) / (a.height - a.anchor.y));
+        const cover = Math.max(width / a.width, ground / a.anchor.y, (height - ground) / (a.height - a.anchor.y));
+        const scale = Math.ceil(cover);
         s.scale.set(scale);
         s.position.set(Math.round((width - a.width * scale) * a.anchor.x / a.width), Math.round(ground - a.anchor.y * scale));
         s.alpha = layer.opacity;

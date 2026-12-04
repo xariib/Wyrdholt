@@ -1,4 +1,5 @@
 import meta from "../../public/art/darkwood/animation_meta.json";
+import { DARKWOOD_IMPACT_ART } from "./darkwoodBenchmark";
 import type { ArtAsset, ArtId, Pose } from "./types";
 
 export interface ProductionClip {
@@ -63,6 +64,7 @@ for (const [name, fx] of Object.entries(fxPack)) {
   const ms = Array.isArray(fx.ms) ? fx.ms : fx.frames.map(() => 70);
   const a = fx.anchor ?? [Math.floor(fx.frame[0]! / 2), Math.floor(fx.frame[1]! / 2)];
   const e = entry(`vfx/${name}`, fx.sprite_strip, fx.frame, a, ms, false);
+  e.file = DARKWOOD_IMPACT_ART[name] ?? e.file;
   // Tiny projectile frames have no head attachment; all attachments stay within the frame.
   e.attachments.head.y = 0;
   darkwoodAssets.push(e);
