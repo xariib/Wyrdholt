@@ -70,7 +70,8 @@ const enemies = CONTENT.enemies.map(enemy => [enemy.id, enemy.name, enemy.sprite
   productionAssets.some(a => a.id === 'enemies/' + enemy.sprite) ? 'atlas' : 'procedural fallback']);
 const encounterRows = [
   ...CONTENT.zones.filter(zone => zone.uniqueEncounter).map(zone => ['zone unique', zone.uniqueEncounter.id,
-    zone.uniqueEncounter.sprite, zone.id, zone.uniqueEncounter.lootPool]),
+    zone.uniqueEncounter.sprite, zone.id, zone.uniqueEncounter.classLootPools
+      ? Object.values(zone.uniqueEncounter.classLootPools).flat() : zone.uniqueEncounter.lootPool]),
   ...(CONTENT.soloBosses ?? []).map(boss => ['solo boss', boss.id, boss.sprite, boss.unlockZoneId, null]),
   ...(CONTENT.hunts ?? []).map(hunt => ['hunt', hunt.boss.id, hunt.boss.sprite, hunt.boss.unlockZoneId,
     Object.values(hunt.rewards).flat()]),
