@@ -43,7 +43,7 @@ const rangerHoods = new Set(["linen_hood", "scout_hood", "precision_seers_circle
 // profile when drawing the bow, moving the cheek back under the rim.
 const rangerFace: readonly [Opening, Opening] = [
     [[70,32],[67,34],[65,36],[63,39],[65,42],[68,44],[75,46]],
-    [[69,33],[66,35],[64,37],[62,40],[62,42],[64,44],[69,46],[76,47]],
+    [[69,33],[66,35],[64,37],[62,40],[62,42],[63,44],[66,46],[76,47]],
 ];
 
 // The visor's horizontal opening. Remove its recessed lining when worn so the
