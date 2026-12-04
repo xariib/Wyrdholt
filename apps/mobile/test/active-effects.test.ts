@@ -39,6 +39,24 @@ describe("active effect build descriptions", () => {
   });
 
   it.each([
+    ["monk", "Gale Fist", "Cross Palm", "45% attack", "75% attack"],
+    ["mage", "Mirrorcraft", "Refraction", "30% attack", "60% attack"],
+  ])("shows the purchased potency of %s path skills", (classId, path, skill, base, upgraded) => {
+    const profile = fixture(classId, 1);
+    profile.character.level = 40;
+    profile.character.xp = content.levelTotals[39]!;
+    profile.character.huntTalentClasses = [classId];
+    const branch = content.talentTrees.get(classId)!.branches.find(branch => branch.name === path)!;
+    const check = (count: number, potency: string) => {
+      const talentIds = branch.nodes.slice(0, count).map(node => node.id);
+      expect(applyCommand(profile, content, { type: "setTalents", classId, talentIds }, { contentTimeMs: 0 }).ok).toBe(true);
+      expect(buildSummary(profile, content).classEffects.find(effect => effect.name === skill)?.description).toContain(potency);
+    };
+    check(4, base);
+    check(7, upgraded);
+  });
+
+  it.each([
     ["warrior", "Bleeding Strikes", "14% attack per stack every 1s for 6s"],
     ["monk", "Restoring Rhythm", "heal for 35% attack. 7.5s cooldown"],
     ["mage", "Arcane Ward", "ward equal to 10% attack"],

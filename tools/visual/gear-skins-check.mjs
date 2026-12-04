@@ -70,7 +70,7 @@ try {
       return h >>> 0;
     };
     const clipping = [], unchangedSlots = [], duplicates = [], iconDuplicates = [];
-    const exposedFeet = [], coveredEyes = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
+    const exposedFeet = [], coveredEyes = [], coveredFaces = [], detached = [], missedMounts = [], neutralDuplicates = [], classDuplicates = [], nonPixelAlpha = [];
     const silhouettes = {};
     let classItemFits = 0;
     let frames = 0, attachmentFrames = 0;
@@ -148,7 +148,10 @@ try {
             const visited = new Set(), alpha = (data, x, y) => data[((f.y*R + y) * gear.width + f.x*R + x) * 4 + 3];
             const left = cls === 'ranger' || cls === 'mage';
             const hands = cls === 'monk' ? ['near', 'far'] : [left ? 'far' : 'near'];
-            const mounts = { head: ['head'], chest: ['chest'], weapon: hands, gloves: ['near', 'far'],
+            // Monk gloves sit behind their weapon wraps, so they attach at
+            // the wrists while the wraps themselves cover the palms.
+            const gloves = cls === 'monk' && look.slots.weapon ? ['nearWrist', 'farWrist'] : ['near', 'far'];
+            const mounts = { head: ['head'], chest: ['chest'], weapon: hands, gloves,
               ring: [left ? 'near' : 'far'], boots: [] };
             for (const socket of mounts[slot]) {
               const [sx, sy] = refinedBodySocket(look, pose, frameIndex, socket);
@@ -166,6 +169,18 @@ try {
                   if (alpha(bd, x, y) && !alpha(gd, x, y)) visible++;
                 }
                 if (visible < 8) coveredEyes.push(`${item.id}/${pose}/${frameIndex}: ${visible}/12`);
+                if (cls === 'ranger') {
+                  // The eye can stay visible while the hood covers most of the
+                  // cheek and chin in profile. Measure the painted skin below it.
+                  let cheek = 0, uncovered = 0;
+                  for (let y = cy + 8; y <= cy + 13; y++) for (let x = cx - 11; x <= cx - 3; x++) {
+                    const i = ((f.y * R + y) * body.width + f.x * R + x) * 4;
+                    if (!bd[i + 3] || bd[i] < 195 || bd[i + 1] < 115 || bd[i] - bd[i + 1] < 38 || bd[i + 1] - bd[i + 2] < 24) continue;
+                    cheek++;
+                    if (!alpha(gd, x, y)) uncovered++;
+                  }
+                  if (uncovered < cheek * .92) coveredFaces.push(`${item.id}/${pose}/${frameIndex}: ${uncovered}/${cheek}`);
+                }
               }
             }
             if (slot === 'boots' && pose !== 'death') {
@@ -208,31 +223,36 @@ try {
       }
       silhouettes[cls + '/' + slot] = { items: seen.size, silhouettes: outlines.size };
     }
-    // The reported Monk outfit has a short vest front and a rear panel. At the
-    // thigh the panel must be visible outside the silhouette and hidden by the leg.
+    // At the thigh the rear panel must be visible outside the silhouette and
+    // hidden by the leg. Change only the cape pigments to isolate its pixels.
     const monk = looks.find(entry => entry.label === 'monk · epic tempo').look;
     const bulwark = looks.find(entry => entry.label === 'monk · epic bulwark').look;
     const equipped = { ...monk, slots: { ...monk.slots, weapon: bulwark.slots.weapon } };
-    const without = { ...equipped, slots: { ...equipped.slots } };
-    delete without.slots.chest;
+    const chest = equipped.slots.chest;
+    const recolored = { ...equipped, slots: { ...equipped.slots, chest: {
+      ...chest, id: chest.id + '/cape-test', base: '#ff00ff', shade: '#930093', trim: '#ffafff',
+    } } };
+    const without = { ...equipped, slots: { ...equipped.slots, chest: undefined } };
     for (const pose of ['idle', 'attack', 'hit']) {
       const a = asset(pose === 'idle' ? 'characters/monk' : 'characters/monk/' + pose);
       const read = look => gearAtlas(a, look).getContext('2d').getImageData(0, 0, a.atlasWidth * R, a.atlasHeight * R).data;
-      const dressed = read(equipped), bare = read(without);
+      const dressed = read(equipped), altered = read(recolored), bare = read(without);
       for (const [index, f] of a.frames.entries()) {
         let trailing = 0, leg = 0;
         for (let y = -38; y <= -29; y++) for (let x = -34; x <= 8; x++) {
           const i = ((f.y * R + a.anchor.y * R + y) * a.atlasWidth * R + f.x * R + a.anchor.x * R + x) * 4;
-          if (!bare[i + 3]) { if (dressed[i + 3] && x < -12) trailing++; continue; }
-          leg++;
+          if (bare[i + 3]) leg++;
           for (let channel = 0; channel < 4; channel++) {
-            if (bare[i+channel] !== dressed[i+channel]) throw new Error('Cape covered Monk leg: ' + pose + '/' + index);
+            if (altered[i+channel] === dressed[i+channel]) continue;
+            if (bare[i + 3]) throw new Error('Cape covered Monk leg: ' + pose + '/' + index);
+            if (x < -12) trailing++;
+            break;
           }
         }
         if (trailing < 10 || leg < 30) throw new Error('Missing trailing cape or leg: ' + pose + '/' + index);
       }
     }
-    return { frames, attachmentFrames, classItemFits, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, coveredEyes, nonPixelAlpha, silhouettes, looks: looks.length };
+    return { frames, attachmentFrames, classItemFits, clipping, unchangedSlots, duplicates, iconDuplicates, neutralDuplicates, classDuplicates, detached, missedMounts, exposedFeet, coveredEyes, coveredFaces, nonPixelAlpha, silhouettes, looks: looks.length };
   }, { looks, items: Object.fromEntries(HERO_CLASSES.map(cls => [cls, CONTENT.items.filter(i => canUseItem(i, cls))])), slots: GEAR_SLOTS });
   await page.screenshot({ path: resolve(out, 'equipment-progression.png'), fullPage: true });
   await page.evaluate(looks => {
@@ -300,7 +320,7 @@ try {
   assert.equal(identity.find(i => i.classId === 'mage').height, Math.max(...identity.map(i => i.height)), 'Mage should remain the tallest base body');
   report.bodies = identity.map(({ signature, ...body }) => body);
   writeFileSync(resolve(out, 'report.json'), JSON.stringify({ ...report, errors }, null, 2));
-  assert.deepEqual(errors, []); assert.deepEqual(report.clipping, []); assert.deepEqual(report.coveredEyes, []);
+  assert.deepEqual(errors, []); assert.deepEqual(report.clipping, []); assert.deepEqual(report.coveredEyes, []); assert.deepEqual(report.coveredFaces, []);
   assert.deepEqual(report.unchangedSlots, []); assert.deepEqual(report.duplicates, []); assert.deepEqual(report.iconDuplicates, []);
   assert.deepEqual(report.neutralDuplicates, []); assert.deepEqual(report.classDuplicates, []);
   assert.deepEqual(report.exposedFeet, []); assert.deepEqual(report.detached, []); assert.deepEqual(report.nonPixelAlpha, []);

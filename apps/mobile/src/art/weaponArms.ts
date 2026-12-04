@@ -22,7 +22,7 @@ const arms = {
     warrior: {
         ready: swordReady,
         attack: [
-            swordArm([44, 60], [44, 49]), swordArm([49, 52], [57, 42]),
+            swordArm([44, 60], [44, 49]), swordArm([48, 52], [54, 42]),
             swordArm([65, 50], [79, 48]), swordArm([68, 53], [82, 56]),
             swordArm([67, 60], [79, 66]), swordArm([61, 65], [73, 71]),
             swordArm([54, 65], [67, 70]), swordReady,
@@ -104,4 +104,23 @@ export function drawWeaponArm(ctx: CanvasRenderingContext2D, cls: Exclude<HeroCl
     } else {
         segment(ctx, source, art.sleeve, src.shoulder, src.palm, pose.shoulder, pose.palm);
     }
+}
+
+// The draw hand moves from in front of the shoulder to the cheek for the
+// nock, with its elbow planted. The release key returns to the painted arm.
+export const bowDrawHand: Point = [62, 42];
+const drawElbow: Point = [46, 47];
+const restingDrawHand: Point = [55, 45];
+const drawForearm: readonly Point[] = [[44,45],[48,44],[51,39],[57,39],[60,43],[57,47],[51,49],[46,51],[44,50]];
+
+export function eraseBowDrawHand(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    outline(ctx, drawForearm);
+    ctx.fill();
+    ctx.restore();
+}
+
+export function drawBowDrawHand(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement) {
+    segment(ctx, source, drawForearm, drawElbow, restingDrawHand, drawElbow, bowDrawHand);
 }

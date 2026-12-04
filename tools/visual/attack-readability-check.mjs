@@ -110,6 +110,20 @@ try {
               }
               if (fingers < 2 || leather < 2) throw new Error(`${item.id}/${pose}/${key}: grip covers fingers (${fingers}) or glove (${leather})`);
               result.grips++;
+              if (look.classId === 'ranger' && pose === 'attack' && key <= 1) {
+                const nock = refinedBodySocket(bare, pose, key, 'near');
+                const brow = refinedBodySocket(bare, pose, key, 'head');
+                const nx = Math.round((f.x + meta.anchor.x + nock[0]) * 2);
+                const ny = Math.round((f.y + meta.anchor.y + nock[1]) * 2);
+                let stringInHand = false;
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                  const at = (ny + dy) * meta.atlasWidth * 2 + nx + dx;
+                  if (steel[at] && skin[at] && held[at] === skin[at]) stringInHand = true;
+                }
+                if (key === 0 && stringInHand) throw new Error(`${item.id}: string drawn during the gather`);
+                if (key === 1 && (!stringInHand || brow[0] - nock[0] > 8 || nock[1] - brow[1] > 6))
+                  throw new Error(`${item.id}: nock missed the draw hand at the cheek`);
+              }
               if (look.classId === 'warrior') {
                 // The open left hand hangs at the belt even through contact.
                 const free = refinedBodySocket(bare, pose, key, 'far');

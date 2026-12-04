@@ -10,6 +10,7 @@ import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
 import { totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
+import { readySkillCount, readySkillsLabel } from "./ui/skillTreeModel";
 import { OfflineOverlay, RunResultOverlay } from "./ui/overlays/Overlays";
 import { AdventureScreen } from "./ui/screens/Adventure";
 import { ChallengesScreen, sectionForBoss, type ChallengeSection } from "./ui/screens/Challenges";
@@ -162,6 +163,7 @@ export function App() {
 
   const { profile, runResult } = ui;
   const newCount = totalNew(profile, session.content);
+  const readySkills = readySkillCount(profile, session.content);
   const retry = activeBossAttempt(profile) ? null : retryTarget(profile, session.content);
   const openGear = (focus: GearFocus | "new" | null) => {
     setGearFocus(focus);
@@ -245,12 +247,18 @@ export function App() {
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
           const current = tab === id || (id === "menu" && tab === "encyclopedia");
+          const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
-              aria-current={current ? "page" : undefined} onClick={() => id === "menu" && tab === "encyclopedia" ? goBack() : setTab(id)}>
+              aria-current={current ? "page" : undefined} aria-describedby={showSkillBadge ? "nav-skills-ready" : undefined}
+              onClick={() => id === "menu" && tab === "encyclopedia" ? goBack() : setTab(id)}>
               <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
               <span className="nav-label">{label}</span>
               {id === "gear" && newCount > 0 && <span className="nav-badge" aria-hidden="true">{newCount > 99 ? "99+" : newCount}</span>}
+              {showSkillBadge && <>
+                <span className="nav-badge" aria-hidden="true">{readySkills}</span>
+                <span id="nav-skills-ready" hidden>{readySkillsLabel(readySkills)} to learn</span>
+              </>}
             </button>
           );
         })}

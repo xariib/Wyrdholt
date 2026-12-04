@@ -55,9 +55,13 @@ export function classEffectDetails(content: ContentIndex, stats: HeroStats): Cla
     return { id: technique.id, name: technique.name, description };
   });
   for (const talent of content.talentTrees.get(cls.id)?.branches.flatMap(branch => branch.nodes) ?? []) {
-    if (talent.mechanic && mechanics.some(mechanic => mechanic.id === talent.mechanic?.id)) {
-      effects.push({ id: talent.id, name: talent.name, description: talent.description });
-    }
+    const base = talent.mechanic;
+    if (!base) continue;
+    const current = mechanics.find(mechanic => mechanic.id === base.id);
+    if (!current) continue;
+    const upgraded = "potencyBp" in base && "potencyBp" in current && base.potencyBp !== current.potencyBp;
+    const description = (upgraded ? upgradedMechanicDescription(current) : null) ?? talent.description;
+    effects.push({ id: talent.id, name: talent.name, description });
   }
   const promotion = content.promotions.get(cls.id);
   for (const art of content.riftArts.values()) {

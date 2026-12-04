@@ -4,8 +4,8 @@ import { refinedBodies, refinedStrikes, refinedItems, dyedIllustration, pixelsOf
 import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
 import { enclosesHair, fitHeadgear } from "./headgear";
-import { drawBackPanel, fitChest, hasBackPanel } from "./chestFit";
-import { drawWeaponArm, eraseWeaponArm, weaponArm } from "./weaponArms";
+import { dressFoundation, drawBackPanel, fitChest, hasBackPanel } from "./chestFit";
+import { bowDrawHand, drawBowDrawHand, drawWeaponArm, eraseBowDrawHand, eraseWeaponArm, weaponArm } from "./weaponArms";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
 export { REFINED_PIXEL_SCALE } from "./refinedPixelSources";
 type Layer = keyof HeroAppearance["slots"] | "body";
@@ -59,13 +59,15 @@ function frameRig(look: HeroAppearance, pose: Pose | "flash", frame: number) {
     const cls = look.classId;
     const strike = useStrikeRig(look, pose, frame);
     const arm = weaponArm(cls, !!look.slots.weapon, pose === "attack" ? frame : undefined);
+    const draw = cls === "ranger" && !!look.slots.weapon && pose === "attack" && frame === 1;
     const base = strike ? STRIKE_RIG[cls] : RIG[cls];
     let rig = base;
     if (arm) {
         const palm = logical(arm.palm), elbow = logical(arm.elbow);
         rig = usesLeftHand(cls) ? { ...base, far: palm, farElbow: elbow } : { ...base, near: palm, elbow };
     }
-    return { rig, arm, strike };
+    if (draw) rig = { ...base, near: logical(bowDrawHand) };
+    return { rig, arm, draw, strike };
 }
 const staticLayers = new Map<string, PixelRaster>();
 // 48 full-size clothing layers occupy at most 6 MiB. Leave room for the
@@ -109,21 +111,25 @@ function fit(source: PixelRaster, maxWidth: number, maxHeight: number): readonly
     const ratio = Math.min(maxWidth / source.width, maxHeight / source.height);
     return [source.width * ratio, source.height * ratio];
 }
-function cuff(target: PixelRaster, s: GearSkin, hand: Point, elbow: Point, mount: "glove" | "wrap" | "wrist") {
-    const fist = mount === "wrap";
-    const source = item(s), [w, h] = fit(source, fist ? 5.5 : 5, fist ? 5 : 7);
+function cuff(target: PixelRaster, s: GearSkin, hand: Point, elbow: Point, mount: "glove" | "wrap" | "wrist", far: boolean) {
+    const source = item(s);
     const palmY = Math.round(source.height * .72), wristY = Math.round(source.height * .18);
     const palmX = opaqueRowCenter(source, palmY), wristX = opaqueRowCenter(source, wristY);
-    const angle = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) - Math.atan2(palmY - wristY, palmX - wristX);
-    const ctx = ctxOf(target), scale = w * 2 / source.width;
+    const angle = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) - Math.PI / 2;
+    const ctx = ctxOf(target);
+    const scaleX = Math.min((far ? 8 : 10) / source.width, .23);
+    const scaleY = (mount === "wrap" ? 11 : 14) / source.height;
+    const shear = (palmX - wristX) / (palmY - wristY);
     ctx.save();
-    // When the Monk wears both, the glove cuff seats at the wrist and the
-    // weapon wraps cover the knuckles. Follow the forearm as the punch turns.
-    const dx = elbow[0] - hand[0], dy = elbow[1] - hand[1];
-    const inset = mount === "wrist" ? 3 / (Math.hypot(dx, dy) || 1) : 0;
-    ctx.translate(Math.round(64 + hand[0] * 2 + dx * inset), Math.round(120 + hand[1] * 2 + dy * inset));
+    ctx.translate(Math.round(64 + hand[0] * 2), Math.round(120 + hand[1] * 2));
     ctx.rotate(angle);
-    ctx.drawImage(source.canvas, -palmX * scale, -palmY * scale, w * 2, h * 2);
+    ctx.scale(far ? -scaleX : scaleX, scaleY);
+    // Straighten the illustrated cuff around the forearm. Keep the knuckle
+    // plate above the palm. With wraps equipped only the glove cuff shows.
+    ctx.transform(1, 0, -shear, 1, 0, 0);
+    ctx.translate(shear * palmY - palmX, -palmY);
+    const rows = mount === "wrist" ? Math.round(source.height * .56) : source.height;
+    ctx.drawImage(source.canvas, 0, 0, source.width, rows, 0, 0, source.width, rows);
     ctx.restore();
 }
 /** Inclusive occupied span on a native row. The cut may be a bare foot or a shoe. */
@@ -139,7 +145,7 @@ const robeHems: readonly (readonly Point[])[] = [
     [[43,111],[47,112],[50,110],[55,113],[62,116],[69,112],[75,112],[80,110],[85,108]],
     [[33,108],[38,113],[42,112],[47,115],[54,117],[60,114],[68,118],[74,116],[79,113],[85,113],[92,110]],
 ];
-function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster, cls: HeroClass, strike: boolean, short: boolean) {
+function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster, cls: HeroClass, strike: boolean, shaft: number) {
     const ctx = ctxOf(target);
     const hem = cls === "mage" ? robeHems[strike ? 1 : 0]! : undefined;
     // Register each illustrated row to its own ankle, instep and toes. The
@@ -149,7 +155,7 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
     while (lastRow > firstRow && !rowSpan(source, lastRow)) lastRow--;
     for (const rear of [true, false]) {
         const sole = rear ? 119 : 118;
-        const top = sole - (short ? 11 : 16);
+        const top = sole - shaft;
         const left = rear ? 25 : 65, right = rear ? 61 : 100;
         const ankle = strike ? (rear ? 42 : 81) : (rear ? 51 : 73);
         for (let y = top; y <= sole; y++) {
@@ -167,13 +173,13 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
             // Let the upper project past the ankle. At the ground the sole
             // spans the heel and ball, even if only the bare toe touches down.
             const ball = y >= sole - 1 ? rowSpan(body, sole - 2, hem ? Math.max(left, ankle - 6) : left, right) : undefined;
-            const rim = y === top || y === sole ? 0 : 1;
+            const rim = y === sole ? 0 : shaft >= 16 && y <= top + 2 ? 2 : 1;
             const x0 = Math.min(foot[0], ball?.[0] ?? foot[0]) - rim;
             const x1 = Math.max(foot[1], ball?.[1] ?? foot[1]) + rim + (rear ? 0 : 1);
             const width = x1 - x0 + 1;
-            if (y >= sole - 2) {
-                // The icon shows the arch in profile. Seen from the rear, its
-                // dark outsole must sit between that opening and the bare heel.
+            if (y >= sole - 3) {
+                // Fill the profile cutaway where the bare foot would show
+                // through the toe or heel in this view.
                 ctx.drawImage(source.canvas, leather[0], sy, 1, 1, x0, y, width, 1);
             }
             ctx.drawImage(source.canvas, leather[0], sy, leather[1] - leather[0] + 1, 1, x0, y, width, 1);
@@ -188,31 +194,32 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
         ctx.restore();
     }
 }
-function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape", { rig: r, strike, arm }: ReturnType<typeof frameRig>): PixelRaster {
-    const s = look.slots[slot === "cape" ? "chest" : slot]!;
+function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, draw }: ReturnType<typeof frameRig>): PixelRaster {
+    const s = look.slots[slot === "cape" || slot === "lining" ? "chest" : slot]!;
     const moving = slot === "gloves" && arm;
     const underWraps = slot === "gloves" && look.classId === "monk" && !!look.slots.weapon;
-    const key = moving ? `${s.id}:${strike}:${moving.elbow}:${moving.palm}` : `${s.id}:${slot}:${strike}:${underWraps}`;
+    const drawHand = draw && (slot === "ring" || slot === "gloves");
+    const key = moving ? `${s.id}:${strike}:${moving.elbow}:${moving.palm}` : `${s.id}:${slot}:${strike}:${drawHand}:${underWraps}`;
     const existing = staticLayers.get(key);
     if (existing)
         return existing;
-    const p = raster(128, 128), source = item(s);
+    const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
+    const source = item(s);
+    const p = slot === "lining" ? dressFoundation(body, source, s, strike) : raster(128, 128);
     if (slot === "cape")
         drawBackPanel(ctxOf(p), s, strike);
     if (slot === "chest")
         fitChest(ctxOf(p), source, s, strike);
-    if (slot === "head") {
-        const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
-        fitHeadgear(p, source, body, s, r.head);
-    }
+    if (slot === "head")
+        fitHeadgear(p, source, body, s, r.head, strike);
     if (slot === "boots") {
-        const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
-        fittedBoots(p, source, body, look.classId, strike, s.family === "road_boots" || s.family === "courtyard_sandals");
+        const shaft = s.family === "courtyard_sandals" ? 11 : s.family === "road_boots" ? 14 : 16;
+        fittedBoots(p, source, body, look.classId, strike, shaft);
     }
     if (slot === "gloves") {
         const mount = underWraps ? "wrist" : "glove";
-        cuff(p, s, r.near, r.elbow, mount);
-        cuff(p, s, r.far, r.farElbow, mount);
+        cuff(p, s, r.near, r.elbow, mount, false);
+        cuff(p, s, r.far, r.farElbow, mount, true);
     }
     if (slot === "ring") {
         const hand = usesLeftHand(look.classId) ? r.near : r.far;
@@ -224,7 +231,7 @@ function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weap
         const bandY = Math.floor(source.height * .86), band = rowSpan(source, bandY);
         if (band) ctx.drawImage(source.canvas, band[0], bandY, band[1] - band[0] + 1, 1, x - 2, y + 1, 4, 1);
     }
-    const ready = opaque(p);
+    const ready = slot === "lining" ? p : opaque(p);
     if (staticLayers.size >= MAX_LAYERS)
         staticLayers.delete(staticLayers.keys().next().value!);
     staticLayers.set(key, ready);
@@ -242,42 +249,66 @@ function restore(body: PixelRaster, target: PixelRaster, shapes: readonly (reado
     ctx.drawImage(body.canvas, 0, 0);
     ctx.restore();
 }
+
+function tuckHair(body: PixelRaster, cls: HeroClass, strike: boolean, r: Rig): PixelRaster {
+    const tucked = raster(body.width, body.height), ctx = ctxOf(tucked);
+    ctx.drawImage(body.canvas, 0, 0);
+    const x = 64 + r.head[0] * 2, y = 120 + r.head[1] * 2;
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(128, 0); ctx.lineTo(128, y);
+    ctx.lineTo(x - 6, y); ctx.lineTo(x - 13, y + 9);
+    if (cls === "ranger" && strike) {
+        // The bent elbow divides the visible ponytail into two sections.
+        ctx.lineTo(54, 41); ctx.lineTo(47, 45); ctx.lineTo(39, 47); ctx.lineTo(0, 47);
+        ctx.closePath();
+        ctx.moveTo(0, 54); ctx.lineTo(51, 54); ctx.lineTo(54, 63); ctx.lineTo(53, 66); ctx.lineTo(0, 66);
+    } else if (cls === "ranger") {
+        ctx.lineTo(57, 46); ctx.lineTo(53, 49); ctx.lineTo(49, 55); ctx.lineTo(0, 56);
+    } else if (cls === "mage") {
+        ctx.lineTo(55, 42); ctx.lineTo(48, strike ? 45 : 44); ctx.lineTo(0, 45);
+    } else {
+        ctx.lineTo(x - 19, y + 13); ctx.lineTo(0, y + 13);
+    }
+    ctx.closePath(); ctx.clip(); ctx.clearRect(0, 0, body.width, body.height); ctx.restore();
+    restore(body, tucked, [r.face]);
+    return tucked;
+}
+
 function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnType<typeof frameRig>): PixelRaster {
-    const { strike, rig: r, arm } = posture, cls = look.classId;
-    const result = raster(128, 128), ctx = ctxOf(result), body = (strike ? refinedStrikes : refinedBodies).get(cls)!;
+    const { strike, rig: r, arm, draw } = posture, cls = look.classId;
+    const result = raster(128, 128), ctx = ctxOf(result);
+    const dressed = !layer && look.slots.chest
+        ? clothingLayer(look, "lining", posture)
+        : (strike ? refinedStrikes : refinedBodies).get(cls)!;
+    const body = !layer && look.slots.head && enclosesHair(look.slots.head) ? tuckHair(dressed, cls, strike, r) : dressed;
+    const sleeve = arm && !layer && look.slots.chest
+        ? clothingLayer(look, "lining", { ...posture, strike: true }).canvas
+        : refinedStrikes.get(cls)!.canvas;
     const drawBody = !layer || layer === "body";
     if (drawBody) {
         ctx.drawImage(body.canvas, 0, 0);
-        if (!layer && look.slots.head && enclosesHair(look.slots.head)) {
-            const x = 64 + r.head[0] * 2, y = 120 + r.head[1] * 2;
-            // Tuck the crown and the high ponytail under a closed hood. Keep
-            // hair below the nape, the jaw and beard behind the opening.
-            ctx.save(); ctx.beginPath();
-            ctx.moveTo(0, 0); ctx.lineTo(128, 0); ctx.lineTo(128, y);
-            ctx.lineTo(x - 6, y); ctx.lineTo(x - 13, y + 9);
-            ctx.lineTo(x - 19, y + 13); ctx.lineTo(0, y + 13);
-            ctx.closePath(); ctx.clip(); ctx.clearRect(0, 0, 128, 128); ctx.restore();
-            restore(body, result, [r.face]);
-        }
         if (arm && cls !== "monk") {
             eraseWeaponArm(ctx, cls);
-            if (usesLeftHand(cls)) drawWeaponArm(ctx, cls, arm, refinedStrikes.get(cls)!.canvas);
+            if (usesLeftHand(cls)) drawWeaponArm(ctx, cls, arm, sleeve);
         }
+        if (draw) eraseBowDrawHand(ctx);
     }
     for (const slot of ["boots", "chest"] as const)
         if (look.slots[slot] && (!layer || layer === slot))
             ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
     if (!layer) {
-        const arms = arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : r.arms;
+        const arms = arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : draw ? [r.arms[1]!] : r.arms;
         restore(body, result, look.slots.chest ? [...arms, r.face] : arms);
     }
-    if (drawBody && arm && cls === "warrior") drawWeaponArm(ctx, cls, arm, refinedStrikes.get(cls)!.canvas);
-    for (const slot of ["head", "gloves"] as const)
-        if (look.slots[slot] && (!layer || layer === slot))
-            ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
+    if (drawBody && arm && cls === "warrior") drawWeaponArm(ctx, cls, arm, sleeve);
+    if (look.slots.head && (!layer || layer === "head"))
+        ctx.drawImage(clothingLayer(look, "head", posture).canvas, 0, 0);
+    if (drawBody && draw) drawBowDrawHand(ctx, dressed.canvas);
+    if (look.slots.gloves && (!layer || layer === "gloves"))
+        ctx.drawImage(clothingLayer(look, "gloves", posture).canvas, 0, 0);
     if (look.classId === "monk" && look.slots.weapon && (!layer || layer === "weapon")) {
-        cuff(result, look.slots.weapon, r.near, r.elbow, "wrap");
-        cuff(result, look.slots.weapon, r.far, r.farElbow, "wrap");
+        cuff(result, look.slots.weapon, r.near, r.elbow, "wrap", false);
+        cuff(result, look.slots.weapon, r.far, r.farElbow, "wrap", true);
     }
     if (look.slots.ring && (!layer || layer === "ring"))
         ctx.drawImage(clothingLayer(look, "ring", posture).canvas, 0, 0);
@@ -310,11 +341,20 @@ function useStrikeRig(look: HeroAppearance, pose: Pose | "flash", frame: number)
     return pose === "attack" && !!HERO_ATTACK_KEYS[look.classId][frame]?.strike
         && (look.classId !== "ranger" || frame >= (look.slots.weapon ? 1 : 2));
 }
-/** Combat text and impact FX share the visible illustration's pose and ground anchor. */
-export function refinedBodySocket(look: HeroAppearance, pose: Pose, frame: number, socket: "head" | "chest" | "near" | "far"): Point {
+/** Attachment landmarks share the visible illustration's pose and ground anchor. */
+export function refinedBodySocket(look: HeroAppearance, pose: Pose, frame: number,
+    socket: "head" | "chest" | "near" | "far" | "nearWrist" | "farWrist"): Point {
     const { rig: r } = frameRig(look, pose, frame);
     const [x, y, width, height] = r.chest;
-    const local = socket === "chest" ? [x + width / 2, y + height / 3] as const : r[socket];
+    let local: Point;
+    if (socket === "nearWrist" || socket === "farWrist") {
+        const [px, py] = socket === "nearWrist" ? r.near : r.far;
+        const [ex, ey] = socket === "nearWrist" ? r.elbow : r.farElbow;
+        const ratio = 2.5 / Math.hypot(ex - px, ey - py);
+        local = [px + (ex - px) * ratio, py + (ey - py) * ratio];
+    } else {
+        local = socket === "chest" ? [x + width / 2, y + height / 3] : r[socket];
+    }
     const [px, py] = posePoint(...local, look, pose, frame);
     if (pose !== "death") return [px, py];
     // Same grounding transform as the atlas's fall.
@@ -400,6 +440,14 @@ function bowLimbs(skin: GearSkin, bow: BowMount): PixelRaster {
     return ready;
 }
 const grips = new WeakMap<PixelRaster, Point>();
+// Centers of the leather handles between the guard and pommel on each
+// illustrated blade. A fixed depth lands on the pommel of shorter hilts.
+const bladeHandles: Record<string, number> = {
+    wayfarer_blade: 50, briar_edge: 49, bloodletter: 51, iron_vow: 50, kingsfall: 48,
+    precision_bloodletter: 50, tempo_bloodletter: 49, bulwark_bloodletter: 48,
+    precision_iron_vow: 49, tempo_iron_vow: 51, bulwark_iron_vow: 49,
+    precision_kingsfall: 50, tempo_kingsfall: 50, bulwark_kingsfall: 50,
+};
 function opaqueRowCenter(source: PixelRaster, y: number): number {
     let total = 0, count = 0;
     for (let x = 0; x < source.width; x++) {
@@ -409,11 +457,14 @@ function opaqueRowCenter(source: PixelRaster, y: number): number {
     }
     return count ? total / count : source.width / 2;
 }
-function grip(source: PixelRaster, cls: HeroClass): Point {
+function grip(source: PixelRaster, cls: HeroClass, illustration: string): Point {
     const cached = grips.get(source);
     if (cached) return cached;
-    const y = Math.round(source.height * (cls === "warrior" ? .86 : .59));
-    const result: Point = [opaqueRowCenter(source, y), y]; grips.set(source, result); return result;
+    const y = cls === "warrior" ? (bladeHandles[illustration] ?? Math.round(source.height * .83)) : Math.round(source.height * .59);
+    const midpoint = cls === "warrior" ? .5 : 0;
+    const result: Point = [opaqueRowCenter(source, y) + midpoint, y + midpoint];
+    grips.set(source, result);
+    return result;
 }
 function weaponScale(source: PixelRaster, cls: HeroClass, illustration: string): number {
     const height = cls === "warrior" ? 25 : cls === "mage" ? 38 : 29;
@@ -431,7 +482,7 @@ function weaponTransform(look: HeroAppearance, pose: Pose | "flash", frame: numb
     const position = posePoint(...hand, look, pose, frame);
     const bow = cls === "ranger" ? bows[s.illustration] : undefined;
     const source = bow ? bowLimbs(s, bow) : item(s);
-    const anchor = bow?.handle ?? grip(source, cls), scale = weaponScale(source, cls, s.illustration);
+    const anchor = bow?.handle ?? grip(source, cls, s.illustration), scale = weaponScale(source, cls, s.illustration);
     // In the relaxed carry the bow turns slightly toward the viewer. At full
     // draw its limbs turn side-on and the string lies in the arrow's plane.
     const bowWidth = pose === "attack" ? [.88, 1, 1, 1, .96, .91, .84, .78][frame]! : .78;
@@ -452,7 +503,7 @@ function arrowTip(palm: Point, nock: Point): Point {
 export function refinedReleasePoint(look: HeroAppearance, frame = 2): Point | undefined {
     const mount = weaponTransform(look, "attack", frame);
     if (!mount) return;
-    if (look.classId === "ranger") return arrowTip(mount.position, posePoint(...mount.r.near, look, "attack", frame));
+    if (look.classId === "ranger") return arrowTip(mount.position, posePoint(...logical(bowDrawHand), look, "attack", frame));
     const y = Math.min(2, mount.source.height - 1);
     return mount.point(opaqueRowCenter(mount.source, y), y);
 }
@@ -467,7 +518,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
     ctx.drawImage(source.canvas, -anchor[0] * scale * 2, -anchor[1] * scale * 2, source.width * scale * 2, source.height * scale * 2);
     ctx.restore();
     if (bow) {
-        const drawn = pose === "attack" && frame < 2;
+        const drawn = pose === "attack" && frame === 1;
         const limbTop = point(...bow.upper), limbBottom = point(...bow.lower);
         const spring = pose === "attack" ? [0, 0, 1.25, -.5, .25][frame] ?? 0 : 0;
         const draw: Point = drawn ? posePoint(...r.near, look, pose, frame)
@@ -487,7 +538,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
         // Repaint the curled fingers over the grip, including the draw hand
         // over a nocked string. Leave the handle visible above and below them.
         const hands = [usesLeftHand(look.classId) ? r.far : r.near];
-        if (bow && pose === "attack" && frame < 2) hands.push(r.near);
+        if (bow && pose === "attack" && frame === 1) hands.push(r.near);
         for (const hand of hands) {
             const cx = Math.round(64 + hand[0] * 2), cy = Math.round(120 + hand[1] * 2);
             for (let dy = -3; dy <= 3; dy++) {
@@ -503,7 +554,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
 export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Layer): HTMLCanvasElement {
     const c = raster(asset.atlasWidth * 2, asset.atlasHeight * 2), ctx = ctxOf(c);
     const pose = (asset.id.split("/")[2] ?? "idle") as Pose | "flash";
-    const outfits = new Map<object | boolean, PixelRaster>();
+    const outfits = new Map<object | boolean | "draw", PixelRaster>();
     for (const [i, f] of asset.frames.entries()) {
         const visualFrame = pose === "attack" && asset.frames.length === 4 ? i * 2 : i;
         ctx.save();
@@ -520,7 +571,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
                 ctx.translate(-i * 4, i * 3);
         }
         const posture = frameRig(look, pose, visualFrame);
-        const key = posture.arm ?? posture.strike;
+        const key = posture.arm ?? (posture.draw ? "draw" : posture.strike);
         let body = outfits.get(key);
         if (!body) {
             body = outfit(look, layer, posture);

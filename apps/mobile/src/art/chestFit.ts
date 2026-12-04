@@ -1,5 +1,5 @@
 import type { GearSkin, HeroClass } from "./gearSkins";
-import type { PixelRaster } from "./refinedPixelAssets";
+import { raster, type PixelRaster } from "./refinedPixelAssets";
 import { Pixels } from "./pixels";
 import { CLASS_CUT } from "./gearDesigns";
 
@@ -12,6 +12,50 @@ const torsos: Record<HeroClass, [Torso, Torso]> = {
     mage:    [{ left: 47, top: 40, width: 34, belt: 67 }, { left: 47, top: 41, width: 35, belt: 69 }],
     ranger:  [{ left: 49, top: 46, width: 30, belt: 71 }, { left: 50, top: 45, width: 32, belt: 71 }],
 };
+
+// The starting clothes are painted into the anatomy. Their visible seams,
+// sleeves and skirt lining take their color from the fitted piece's material.
+// Trousers, faces and the hands at the ends of sleeves keep their own colors.
+const skinColors = new Set([0x794342, 0xa45b4e, 0xc47a59, 0xe39c75, 0xf3c49e]);
+const lightness = (r: number, g: number, b: number) => (3 * r + 6 * g + b) / 10;
+
+export function dressFoundation(body: PixelRaster, source: PixelRaster, skin: GearSkin, strike: boolean): PixelRaster {
+    const cls = skin.classId, mount = torsos[cls][strike ? 1 : 0];
+    const foundation = raster(body.width, body.height);
+    const ctx = foundation.canvas.getContext("2d", { willReadFrequently: true })!;
+    const image = new ImageData(body.rgba.slice(), body.width, body.height);
+    const material = new Map<number, [number, number, number]>();
+    for (let y = Math.floor(source.height * .18); y < source.height * .68; y++) {
+        for (let x = 0; x < source.width; x++) {
+            const i = (y * source.width + x) * 4;
+            if (!source.rgba[i + 3]) continue;
+            const r = source.rgba[i]!, g = source.rgba[i + 1]!, b = source.rgba[i + 2]!;
+            if (lightness(r, g, b) < 38) continue;
+            material.set((r << 16) | (g << 8) | b, [r, g, b]);
+        }
+    }
+    const ramp = [...material.values()].sort((a, b) => lightness(...a) - lightness(...b));
+    const lastRow = cls === "mage" ? (strike ? 116 : 114) : cls === "monk" ? 97 : cls === "ranger" ? 96 : 86;
+    for (let y = mount.top; y < lastRow; y++) {
+        for (let x = 30; x < 106; x++) {
+            const i = (y * body.width + x) * 4;
+            if (!image.data[i + 3]) continue;
+            const r = image.data[i]!, g = image.data[i + 1]!, b = image.data[i + 2]!;
+            const value = lightness(r, g, b);
+            const color = (r << 16) | (g << 8) | b;
+            if (value < 38 || skinColors.has(color)) continue;
+            // Cloth highlights on the rolled sleeves, and underlayers around
+            // the vest. The Mage's entire robe shares one material.
+            if (cls !== "mage" && b > r && y >= mount.belt) continue;
+            if (cls === "ranger" && r > g * 1.24 && y < 62) continue; // hair behind the shoulder
+            if (cls === "mage" && (x > 87 || x < 51) && y < 49 && value > 135) continue; // hand and hair
+            const swatch = ramp[Math.round(Math.min(.78, (value - 29) / 245) * (ramp.length - 1))];
+            if (swatch) image.data.set(swatch, i);
+        }
+    }
+    ctx.putImageData(image, 0, 0);
+    return { ...foundation, rgba: image.data };
+}
 
 // Source row at the bottom of the illustrated belt. Each row follows the cuts
 // in monk, warrior, mage, ranger order. Short jackets and long robes can share
@@ -68,17 +112,27 @@ export function fitChest(ctx: CanvasRenderingContext2D, source: PixelRaster, ski
     const hem = robe ? 114 : hasBackPanel(skin) ? mount.belt + 3
         : mount.belt + Math.round((1 - waist) * 44);
     const { left, top, width, belt } = mount;
-    // Mount the bodice at the shoulders and belt. Keep the lower front panels
-    // of robes wide enough to follow the stance without stretching the bodice.
-    ctx.drawImage(source.canvas, 0, 0, source.width, split, left, top, width, belt - top);
+    // Keep room for the shoulders and taper the cut into the waist. Each
+    // hem closer to the knees follows the stance without widening the bodice.
+    for (let y = top; y < belt; y++) {
+        const t = (y - top) / (belt - top);
+        const row = Math.floor(t * split);
+        const taper = Math.round(t * t * (cls === "mage" ? 2 : 3));
+        ctx.drawImage(source.canvas, 0, row, source.width, 1, left + taper, y, width - 2 * taper, 1);
+    }
     if (!robe) {
-        ctx.drawImage(source.canvas, 0, split, source.width, source.height - split, left, belt, width, hem - belt);
+        for (let y = belt; y < hem; y++) {
+            const t = (y - belt) / (hem - belt);
+            const row = split + Math.floor(t * (source.height - split));
+            const taper = Math.round((1 - t) * 3);
+            ctx.drawImage(source.canvas, 0, row, source.width, 1, left + taper, y, width - 2 * taper, 1);
+        }
         return;
     }
     for (let y = belt; y < hem; y++) {
         const t = (y - belt) / (hem - belt);
         const row = split + Math.floor(t * (source.height - split));
-        const flare = Math.round(t * (strike ? 12 : 5));
+        const flare = Math.round(t * (strike ? 12 : 5) - 2 * (1 - t));
         ctx.drawImage(source.canvas, 0, row, source.width, 1, left - flare, y, width + 2 * flare, 1);
     }
 }

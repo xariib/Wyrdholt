@@ -31,13 +31,18 @@ const sideHood: Opening = [[.43,.59],[.52,.40],[.68,.26],[.84,.19],[.90,.20],[.8
 const highHood: Opening = [[.54,.62],[.55,.47],[.64,.35],[.78,.27],[.88,.27],[.91,.37],[.87,.54],[.89,.68],[.79,.78],[.66,.72]];
 const roundHood: Opening = [[.49,.62],[.49,.45],[.57,.32],[.73,.23],[.87,.22],[.90,.30],[.91,.49],[.89,.64],[.76,.77],[.65,.78]];
 const openings: Record<string, Partial<Record<HeroClass, Opening>>> = {
-    linen_hood: { mage:sideHood, ranger:sideHood, monk:highHood, warrior:roundHood },
-    scout_hood: { mage:sideHood, warrior:sideHood, monk:highHood, ranger:highHood },
+    linen_hood: { mage:sideHood, monk:highHood, warrior:roundHood },
+    scout_hood: { mage:sideHood, warrior:sideHood, monk:highHood },
     scribe_hood: { mage:sideHood },
-    precision_seers_circlet: { ranger:sideHood },
-    tempo_seers_circlet: { ranger:[[.30,.66],[.40,.48],[.54,.32],[.66,.25],[.76,.24],[.79,.33],[.80,.49],[.87,.60],[.74,.69],[.48,.65]] },
-    bulwark_cinder_crown: { ranger:[[.32,.56],[.46,.44],[.60,.32],[.69,.29],[.78,.34],[.86,.48],[.89,.55],[.75,.65],[.63,.76],[.46,.64]] },
 };
+
+const rangerHoods = new Set(["linen_hood", "scout_hood", "precision_seers_circlet", "tempo_seers_circlet", "bulwark_cinder_crown"]);
+// Native brow, cheek and jaw contours. The Ranger turns farther into
+// profile when drawing the bow, moving the cheek back under the rim.
+const rangerFace: readonly [Opening, Opening] = [
+    [[70,32],[67,34],[65,36],[63,39],[65,42],[68,44],[75,46]],
+    [[69,33],[66,35],[64,37],[62,40],[62,42],[64,44],[69,46],[76,47]],
+];
 
 // The visor's horizontal opening. Remove its recessed lining when worn so the
 // face shows through between the nose bridge and cheek guards.
@@ -55,7 +60,8 @@ const visors: Record<string, Partial<Record<HeroClass, PixelPoint>>> = {
 };
 
 export function enclosesHair(skin: GearSkin): boolean {
-    return !!openings[skin.illustration]?.[skin.classId] || skin.illustration === "watch_helm";
+    return !!openings[skin.illustration]?.[skin.classId] || skin.illustration === "watch_helm"
+        || (skin.classId === "ranger" && rangerHoods.has(skin.illustration));
 }
 
 // Foreshortening and opening a visor can separate a single highlight or thorn
@@ -87,12 +93,14 @@ function trimLoosePixels(ctx: CanvasRenderingContext2D, body: PixelRaster, x: nu
     ctx.putImageData(image, x, y);
 }
 
-export function fitHeadgear(target: PixelRaster, source: PixelRaster, body: PixelRaster, skin: GearSkin, brow: PixelPoint) {
+export function fitHeadgear(target: PixelRaster, source: PixelRaster, body: PixelRaster, skin: GearSkin, brow: PixelPoint, strike: boolean) {
     const cut = cuts[skin.illustration]?.[skin.classId] ?? cuts[skin.family]?.[skin.classId];
     if (!cut) throw new Error(`Missing headgear fit for ${skin.id}`);
     const [width, bx, by] = cut;
     const height = Math.round(width * source.height / source.width);
-    const near = Math.round(bx * width), far = Math.min(4, width - near);
+    const opening = openings[skin.illustration]?.[skin.classId];
+    const rangerHood = skin.classId === "ranger" && rangerHoods.has(skin.illustration);
+    const near = Math.round(bx * width), far = Math.min(opening === sideHood || rangerHood ? 2 : 4, width - near);
     const seam = Math.round(bx * source.width);
     const x = Math.round(64 + brow[0] * 2) - near, y = Math.round(120 + brow[1] * 2 - by * height);
     const atX = (u: number) => x + (u <= bx ? u * near / bx : near + (u - bx) * far / (1 - bx));
@@ -102,8 +110,19 @@ export function fitHeadgear(target: PixelRaster, source: PixelRaster, body: Pixe
     // the full illustrated width for the tie or plume.
     ctx.drawImage(source.canvas, 0, 0, seam, source.height, x, y, near, height);
     ctx.drawImage(source.canvas, seam, 0, source.width - seam, source.height, x + near, y, far, height);
-    const opening = openings[skin.illustration]?.[skin.classId];
-    if (opening) {
+    if (skin.classId === "ranger") {
+        const face = rangerFace[strike ? 1 : 0];
+        const [startX, startY] = face[0]!, [endX, endY] = face.at(-1)!;
+        // The illustration's recessed lining belongs behind the profile.
+        // Cut to the far edge while leaving the brim and collar in place.
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath(); ctx.moveTo(startX, startY);
+        for (const point of face.slice(1)) ctx.lineTo(...point);
+        ctx.lineTo(Math.max(endX, x + near + far), endY);
+        ctx.lineTo(x + near + far, startY);
+        ctx.closePath(); ctx.fill(); ctx.restore();
+    } else if (opening) {
         ctx.save();
         ctx.globalCompositeOperation = "destination-out";
         ctx.beginPath();
