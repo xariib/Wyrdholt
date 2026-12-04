@@ -1,5 +1,9 @@
 # Items, class tree and content schema
 
+## Class-specific Adventure encounter equipment
+
+The current catalog has ten exclusive pieces per implemented class and playable zone. Encounter selection uses the effective class from the qualifying fight. The occurrence reserves one item and inventory ID, then delivers the locked copy after a timely victory. Effects use the existing item mechanics. See the [encounter rules and compatibility contract](../design/UNIQUE_ZONE_ENCOUNTERS.md).
+
 ## Item instances
 
 Catalog definitions and owned copies are separate types.

@@ -53,6 +53,7 @@ function visibleUniqueEncounter(profile: Profile, content: ContentIndex) {
   const pending = state?.preparation;
   if (pending) return {
     preparation: { occurrenceId: pending.occurrenceId, zoneId: pending.zoneId, uniqueId: pending.uniqueId, contentVersion: pending.contentVersion,
+      classId: pending.classReward?.classId ?? profile.character.activeClassId,
       name: content.forFightVersion(pending.contentVersion).zone(pending.zoneId).uniqueEncounter!.name, remainingMs: pending.remainingMs },
     ...(state.lastResult ? { lastResult: state.lastResult } : {}),
   };
@@ -69,6 +70,7 @@ function visibleUniqueEncounter(profile: Profile, content: ContentIndex) {
   // Only expose the settled cursor. The replay, future events and selected drop stay on the authority.
   return {
     active: { occurrenceId: attempt.occurrenceId, contentVersion: attempt.record.contentVersion, zoneId: fight.setup.zone.id, uniqueId: enemy.archetypeId, name: enemy.name,
+      classId: attempt.record.build.classId,
       elapsedMs: attempt.elapsedMs, durationMs: catalog.snapshot.config.uniqueEncounters!.durationMs,
       hp100, maxHp100: enemy.maxHp100 },
     ...(state.lastResult ? { lastResult: state.lastResult } : {}),
@@ -114,7 +116,8 @@ export class ProfileAuthority {
       character: profile.character, gold: profile.gold, adventure: profile.adventure, ladders,
       ...(uniqueEncounter ? { uniqueEncounter } : {}),
       equipment: profile.equipment, pendingClassId: profile.pending?.activeClassId ?? null,
-      inventory: profile.inventory.instances.map(item => ({ id: item.id, baseId: item.baseId, isNew: item.isNew })),
+      inventory: profile.inventory.instances.map(item => ({ id: item.id, baseId: item.baseId, isNew: item.isNew, boundClassId: item.boundClassId })),
+      discoveries: Object.fromEntries(Object.entries(profile.discoveries ?? {}).filter(([id]) => this.content.items.get(id)?.uniqueZoneId)),
       lockedItems: profile.itemLocks?.lockedInstanceIds ?? [], forgeTransactionId: profile.forge?.nextTransactionId ?? 1,
     };
   }

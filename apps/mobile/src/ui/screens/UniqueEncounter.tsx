@@ -59,7 +59,7 @@ export function UniqueEncounterScreen({ profile, onGear, onReturn }: { profile: 
   const version = attempt?.record.contentVersion ?? prep?.contentVersion;
   const content = version ? session.content.forFightVersion(version) : session.content;
   const zone = content.zone(attempt?.record.encounter.zoneId ?? prep?.zoneId ?? result!.zoneId);
-  const cls = session.content.classDef(profile.character.activeClassId);
+  const cls = session.content.classDef(attempt?.record.build.classId ?? prep?.classReward?.classId ?? profile.character.activeClassId);
   const tree = session.content.talentTrees.get(cls.id);
   const id = prep?.occurrenceId ?? attempt?.occurrenceId;
   const [saving, setSaving] = useState(false);
@@ -74,11 +74,12 @@ export function UniqueEncounterScreen({ profile, onGear, onReturn }: { profile: 
     {prep && <section className="prep-card stack" aria-label="Encounter preparation">
       <div className="row spread"><h2>Battle begins in</h2><strong><PreparationTimer preparation={prep} /></strong></div>
       <p>Your {zone.name} run is paused. Equip gear or adjust your skills before the battle starts. It will go ahead while you are away.</p>
+      <p className="small">Your class is locked to {cls.name} until this encounter ends.</p>
       <div className="row"><button className="btn primary" onClick={onGear}>Change gear</button>
         {tree && <button className="btn" onClick={() => setSkills(true)}>Edit skills</button>}</div>
       {skills && tree && <SkillTree profile={profile} tree={tree} onClose={() => setSkills(false)} />}
     </section>}
-    {(prep || attempt) && <UniqueHuntGuide zone={zone} active content={content} />}
+    {(prep || attempt) && <UniqueHuntGuide zone={zone} classId={cls.id} discoveries={profile.discoveries} active content={content} />}
     {error && <p role="alert">{error}</p>}
     {id !== undefined && <button className="btn small ghost" disabled={saving} onClick={async () => {
       setSaving(true);

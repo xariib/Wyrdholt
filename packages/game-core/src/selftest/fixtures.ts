@@ -583,6 +583,7 @@ export function runSelfTest(
   now: () => number,
   only?: readonly string[],
 ): SelfTestResult[] {
+  if (golden) content = content.forFightVersion(golden.contentVersion);
   const results: SelfTestResult[] = [];
   for (const c of SELF_TEST_CASES) {
     if (only && !only.includes(c.id)) continue;
@@ -617,6 +618,7 @@ export function runSelfTest(
 
 /** Golden file must match the loaded rules and content, or every case is meaningless. */
 export function goldenMatches(golden: GoldenFile, content: ContentIndex, rulesVersion: string): string | null {
+  content = content.forFightVersion(golden.contentVersion);
   if (golden.rulesVersion !== rulesVersion) return `golden rules ${golden.rulesVersion} != core ${rulesVersion}`;
   if (golden.contentHash !== content.hash) return `golden content hash differs from loaded content`;
   return null;

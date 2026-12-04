@@ -115,8 +115,8 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
           </span>
         </button>}
         {role === "Alternate" && (
-          <button className="btn block" disabled={queued} onClick={() => session.dispatch({ type: "setActiveClass", classId })}>
-            {queued ? "Switch queued" : `Make ${cls.name} active`}
+          <button className="btn block" disabled={queued || !!(profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active)} onClick={() => session.dispatch({ type: "setActiveClass", classId })}>
+            {profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active ? "Class locked until encounter ends" : queued ? "Switch queued" : `Make ${cls.name} active`}
           </button>
         )}
       </div>

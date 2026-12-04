@@ -52,7 +52,9 @@ const rows = ids.map((id) => {
   const identical = hashes.every((h) => h === golden.cases[id]);
   return { id, golden: golden.cases[id], hashes, identical };
 });
-const allPass = reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical);
+const classUniqueHash = reports[0]?.classUniqueHash;
+const classUniqueParity = Boolean(classUniqueHash) && reports.every(report => report.classUniqueHash === classUniqueHash);
+const allPass = reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical) && classUniqueParity;
 
 const lines = [
   `# Determinism parity report`,
@@ -61,6 +63,7 @@ const lines = [
   `Rules: \`${golden.rulesVersion}\` · Content: \`${golden.contentVersion}\` · Content hash: \`${golden.contentHash.slice(0, 16)}…\``,
   ``,
   `**Gate A result: ${allPass ? "PASS — identical complete results in every engine" : "FAIL"}**`,
+  `Current class-unique replay and offline digest: ${classUniqueParity ? classUniqueHash : "MISMATCH"}`,
   ``,
   `## Engines`,
   ``,
@@ -76,6 +79,6 @@ const lines = [
   ``,
 ];
 writeFileSync(`${outDir}parity-report.md`, lines.join("\n"));
-writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, reports, rows }, null, 2));
+writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, classUniqueParity, reports, rows }, null, 2));
 console.log(`\n${lines.slice(0, 20).join("\n")}`);
 process.exit(allPass ? 0 : 1);

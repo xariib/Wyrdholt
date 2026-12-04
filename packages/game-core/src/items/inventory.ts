@@ -44,8 +44,33 @@ export function createInstance(
   return instance;
 }
 
-export function canUseItem(item: ItemDef, classId: string): boolean {
-  return !item.classVariants && (item.classId === undefined || item.classId === classId);
+export function canUseItem(item: ItemDef, classId: string, instance?: Pick<ItemInstance, "boundClassId">): boolean {
+  return !item.classVariants && (item.classId === undefined || item.classId === classId)
+    && (instance?.boundClassId === undefined || instance.boundClassId === classId);
+}
+
+/** Bind shared ownership once, keeping the archived item and recorded fights intact. */
+export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex): void {
+  if (!content.snapshot.previousSharedUniqueCatalog || profile.contentVersion === content.snapshot.contentVersion) return;
+  const classId = profile.character.activeClassId;
+  for (const copy of profile.inventory.instances) {
+    const item = content.items.get(copy.baseId);
+    // Historical ownership records omit acquisition class.
+    if (item?.uniqueEncounterId && !item.classId && !copy.boundClassId) copy.boundClassId = classId;
+  }
+  for (const [owner, outfit] of Object.entries(profile.savedLoadouts ?? {})) {
+    for (const slot of SLOT_ORDER) {
+      const copy = findInstance(profile, outfit[slot] ?? 0);
+      if (copy?.boundClassId && copy.boundClassId !== owner) delete outfit[slot];
+    }
+  }
+  const pending = profile.pending?.equipment;
+  for (const slot of SLOT_ORDER) {
+    const worn = findInstance(profile, profile.equipment[slot] ?? 0);
+    if (worn?.boundClassId && worn.boundClassId !== classId) delete profile.equipment[slot];
+    const copy = findInstance(profile, pending?.[slot] ?? 0);
+    if (pending && copy?.boundClassId && copy.boundClassId !== (profile.pending?.activeClassId ?? classId)) delete pending[slot];
+  }
 }
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
@@ -58,7 +83,7 @@ export function discardIncompatiblePendingGear(profile: Profile, content: Conten
   if (!equipment) return;
   for (const slot of SLOT_ORDER) {
     const instance = findInstance(profile, equipment[slot] ?? 0);
-    if (instance && !canUseItem(content.item(instance.baseId), classId)) delete equipment[slot];
+    if (instance && !canUseItem(content.item(instance.baseId), classId, instance)) delete equipment[slot];
   }
 }
 
@@ -70,12 +95,12 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
     const instance = findInstance(profile, profile.equipment[slot] ?? 0);
     if (!instance) continue;
     const item = content.item(instance.baseId);
-    if (canUseItem(item, classId)) continue;
+    if (canUseItem(item, classId, instance)) continue;
     delete profile.equipment[slot];
     changed = true;
-    if (slot === "weapon" && upgrade) {
+    if (slot === "weapon" && upgrade && !item.uniqueEncounterId) {
       // Preserve the tier of an old equipped weapon and keep the original copy intact.
-      const replacement = content.snapshot.items.find(i => i.slot === slot && i.rarity === item.rarity && i.classId === classId);
+      const replacement = content.snapshot.items.find(i => !i.uniqueEncounterId && i.slot === slot && i.rarity === item.rarity && i.classId === classId);
       if (!replacement) continue;
       const owned = profile.inventory.instances.find(i => i.baseId === replacement.id);
       if (owned) profile.equipment.weapon = owned.id;
@@ -90,7 +115,7 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
     if (profile.equipment[slot] !== undefined || !content.snapshot.starterWeapons) continue;
     const replacement = profile.inventory.instances.find(i => {
       const item = content.item(i.baseId);
-      return item.slot === slot && canUseItem(item, classId);
+      return item.slot === slot && canUseItem(item, classId, i);
     });
     if (replacement) {
       profile.equipment[slot] = replacement.id;
@@ -103,6 +128,7 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
+  bindLegacyEncounterGear(profile, content);
   const refunded = !!content.snapshot.masteryTalentCatalog && refundRetiredTalents(profile, content);
   let migrated = false;
   const legacyHuntCopies = new Map<string, number>();
@@ -124,7 +150,7 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
   // legacy shared-item/class conversion needs equipment reconciliation.
   const incompatible = SLOT_ORDER.some(slot => {
     const instance = findInstance(profile, profile.equipment[slot] ?? 0);
-    return instance && !canUseItem(content.item(instance.baseId), profile.character.activeClassId);
+    return instance && !canUseItem(content.item(instance.baseId), profile.character.activeClassId, instance);
   });
   const changed = (migrated || incompatible ? reconcileEquipment(profile, content, true) : false) || migrated;
   discardIncompatiblePendingGear(profile, content, profile.pending?.activeClassId ?? profile.character.activeClassId);

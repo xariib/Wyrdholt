@@ -2,6 +2,7 @@ import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberb
 import { extendProgression } from "./overhaul";
 import { withClassWardrobes } from "./classWardrobes";
 import { withUniqueEncounters } from "./uniqueEncounters";
+import { withClassUniqueRewards } from "./uniqueClassGear";
 import { PREVIOUS_SOLO_BOSSES, SOLO_BOSSES } from "./bosses";
 import { CLASSES, mageTrack, monkTrack, rangerTrack, warriorTrack } from "./classes";
 import { ENEMIES } from "./enemies";
@@ -32,7 +33,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.21.0-encounters-and-wardrobes";
+export const CONTENT_VERSION = "emberbound-content/0.22.0-class-unique-encounters";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -113,8 +114,8 @@ const prior: ContentSnapshot = {
 };
 
 const encounters = withUniqueEncounters(extendProgression(prior, "emberbound-content/0.16.0-progression"), "emberbound-content/0.20.0-zone-encounter-rarity");
-const wardrobes = withClassWardrobes(encounters, CONTENT_VERSION);
-export const CONTENT: ContentSnapshot = {
+const wardrobes = withClassWardrobes(encounters, "emberbound-content/0.21.0-encounters-and-wardrobes");
+const sharedUniques: ContentSnapshot = {
   ...wardrobes,
   previousEquipmentCatalog: {
     ...wardrobes.previousEquipmentCatalog!,
@@ -124,5 +125,6 @@ export const CONTENT: ContentSnapshot = {
     ],
   },
 };
+export const CONTENT = withClassUniqueRewards(sharedUniques, CONTENT_VERSION);
 
 export { FORGE_V1 } from "./forge";

@@ -8,14 +8,14 @@ import { isItemLocked, ITEM_LOCK_SAVE_SCHEMA_VERSION } from "./locks";
 import { activeBossAttempt } from "../boss/progress";
 
 const effectKeys = new WeakMap<ItemDef, string>();
-export function forgeEffectKey(item: ItemDef): string | undefined {
+export function forgeEffectKey(item: ItemDef, boundClassId?: string): string | undefined {
   if (!item.effect) return undefined;
   let key = effectKeys.get(item);
   if (!key) {
     key = canonicalJson([item.classId ?? "", item.effect.mechanics]);
     effectKeys.set(item, key);
   }
-  return key;
+  return boundClassId ? key + "/" + boundClassId : key;
 }
 
 export const FORGE_RULES_VERSION = "wyrdholt-forge-rules/1";
@@ -30,7 +30,7 @@ export function forgeState(profile: Profile): ForgeState {
 export function eligibleForgeIds(profile: Profile, content: ContentIndex, slot: string, rarity: string): number[] {
   const reserved = reservedInstanceIds(profile);
   const locked = new Set(profile.itemLocks?.lockedInstanceIds ?? []);
-  return profile.inventory.instances.filter(i => !reserved.has(i.id) && !locked.has(i.id) && canUseItem(content.item(i.baseId), profile.character.activeClassId) && content.item(i.baseId).slot === slot && content.item(i.baseId).rarity === rarity).map(i => i.id);
+  return profile.inventory.instances.filter(i => !reserved.has(i.id) && !locked.has(i.id) && canUseItem(content.item(i.baseId), profile.character.activeClassId, i) && content.item(i.baseId).slot === slot && content.item(i.baseId).rarity === rarity).map(i => i.id);
 }
 /** Signature gear takes precedence, then the oldest Legendary sets the Mythic identity. */
 export function promotedResult(profile: Profile, content: ContentIndex, ids: number[], outputRarity: string): ItemDef | undefined {
@@ -38,10 +38,11 @@ export function promotedResult(profile: Profile, content: ContentIndex, ids: num
     const copy = findInstance(profile, id);
     if (!copy) return [];
     const definition = content.item(copy.baseId);
-    return [definition];
+    return definition.uniqueEncounterId ? [] : [definition];
   });
   const anchor = materials.find(i => i.huntId || i.signature) ?? materials.find(i => i.rarity === "legendary");
-  return anchor && content.items.get((anchor.promotionBase ?? anchor.id) + "_" + outputRarity);
+  const result = anchor && content.items.get((anchor.promotionBase ?? anchor.id) + "_" + outputRarity);
+  return result?.uniqueEncounterId ? undefined : result;
 }
 
 export type ForgeResult = { ok: true; queued: false; forge: ForgeReceipt; repeated: boolean } | { ok: false; error: string };
@@ -72,6 +73,7 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
     if (isItemLocked(profile, id)) return fail("A selected item copy is locked. Unlock it in Gear before using it in Forge.");
     if (reserved.has(id)) return fail("Equipped, queued and saved-loadout items cannot be consumed.");
     const item = content.item(instance.baseId);
+    if (item.uniqueEncounterId && !canUseItem(item, profile.character.activeClassId, instance)) return fail("Encounter materials must belong to your active class.");
     if (item.slot !== input.slot || item.rarity !== input.rarity) return fail("All materials must share the selected slot and rarity.");
   }
   if (!Number.isSafeInteger(recipe.gold) || recipe.gold < 0 || profile.gold < recipe.gold) return fail("Not enough Gold.");
@@ -89,7 +91,8 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
   const selectedIds = new Set(ids);
   const consumedEffects = new Map<string, string>();
   for (const id of ids) {
-    const item = content.item(findInstance(profile,id)!.baseId), key = forgeEffectKey(item);
+    const copy = findInstance(profile, id)!;
+    const item = content.item(copy.baseId), key = forgeEffectKey(item, copy.boundClassId);
     if (key) consumedEffects.set(key, item.effect!.name);
   }
   consumedEffects.delete(forgeEffectKey(output) ?? "");
@@ -97,7 +100,7 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
     for (const copy of profile.inventory.instances) {
       if (selectedIds.has(copy.id)) continue;
       const item = content.item(copy.baseId);
-      consumedEffects.delete(forgeEffectKey(item) ?? "");
+      consumedEffects.delete(forgeEffectKey(item, copy.boundClassId) ?? "");
     }
     if (consumedEffects.size) return fail("Keep one copy of " + [...consumedEffects.values()].join(", ") + ".");
   }

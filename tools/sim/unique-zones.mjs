@@ -1,8 +1,9 @@
 // Run with node --import tsx tools/sim/unique-zones.mjs from the repository root.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import { CONTENT } from "@emberbound/game-content";
 import {
-  ContentIndex, advanceAdventure, applyCommand, createInstance, createProfile, executeRecord, prepareFight, startRun,
+  ContentIndex, advanceAdventure, applyCommand, cloneProfile, createInstance, createProfile, executeRecord, prepareFight, startRun,
 } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
@@ -54,10 +55,11 @@ function median(values) {
 
 const rows = [];
 const farming = [];
-function pairedFights(profile, zone) {
+const equipment = [];
+function pairedFights(profile, zone, count = samples) {
   const stageIndex = zone.stages.findIndex(stage => stage.role === "boss");
   const normal = [], unique = [];
-  for (let runIndex = 1; runIndex <= samples; runIndex++) {
+  for (let runIndex = 1; runIndex <= count; runIndex++) {
     const boss = prepareFight(profile, catalog, { zoneId: zone.id, stageIndex, runIndex, hp100: null },
       { contentTimeMs: 0, recordEvents: false });
     normal.push(boss.summary);
@@ -68,9 +70,102 @@ function pairedFights(profile, zone) {
 }
 const wins = fights => fights.filter(f => f.outcome === "victory");
 
+function measureFarm(profile, zone) {
+  let eligibleMs = 0, arrivals = 0, victories = 0, defeats = 0;
+  const sessions = 12, hours = 2;
+  for (let session = 0; session < sessions; session++) {
+    const farmer = cloneProfile(profile);
+    farmer.masterSeed = session * 1_009 + 41;
+    Object.assign(farmer.adventure.zones[zone.id], { unlocked: true, cleared: true, bestStage: 20, milestone: 15, completions: 1 });
+    startRun(farmer, catalog, zone.id, "farm", 0);
+    advanceAdventure(farmer, catalog, hourMs * hours, {
+      offline: false, contentTimeMs: 0, onEvent(event) {
+        if (event.type === "uniqueWarning") arrivals++;
+        if (event.type === "uniqueSettled") {
+          if (event.result.outcome === "victory") victories++;
+          else defeats++;
+        }
+      },
+    });
+    eligibleMs += (farmer.uniqueEncounters?.rollIndex ?? 0) * CONTENT.config.uniqueEncounters.intervalMs + (farmer.uniqueEncounters?.eligibleMs ?? 0);
+  }
+  const exposureHours = sessions * hours;
+  const { intervalMs, chanceBp } = CONTENT.config.uniqueEncounters;
+  const creditRate = eligibleMs / intervalMs * chanceBp / 10_000 / exposureHours;
+  const winRate = victories + defeats ? victories / (victories + defeats) : 0;
+  const mean = Array.from({ length: 10 }, (_, index) => 10 / (index + 1)).reduce((a, b) => a + b, 0);
+  return { exposureHours, appearances: arrivals, victories, defeats,
+    observedRate: +(arrivals / exposureHours).toFixed(3),
+    expectedRateFromCredit: +creditRate.toFixed(3), winRate: +winRate.toFixed(3),
+    expectedHours: winRate ? +(mean / (creditRate * winRate)).toFixed(1) : null };
+}
+
+function assertBounded(fight) {
+  assert.ok(fight.durationMs <= CONTENT.config.maxFightMs);
+  assert.ok(fight.hero.hp100 >= 0 && fight.hero.hp100 <= fight.hero.maxHp100);
+  assert.ok(fight.counters.heroAttacks <= 1 + fight.durationMs / CONTENT.config.minAttackIntervalMs);
+  for (const value of Object.values(fight.counters.procs)) assert.ok(Number.isSafeInteger(value) && value >= 0);
+}
+
+function combinationBounds() {
+  const bound = [];
+  for (const cls of classes) {
+    const available = CONTENT.items.filter(item => item.classId === cls.id || (!item.classId && !item.classVariants));
+    const exclusive = available.filter(item => item.uniqueZoneId);
+    const alternatives = SLOT_ORDER.map(slot => available.filter(item => item.slot === slot));
+    const combinations = SLOT_ORDER.reduce((count, slot) => count * exclusive.filter(item => item.slot === slot).length, 1);
+    // Taking the maximum contribution possible in each slot bounds every
+    // legal combination, including archived encounter, wardrobe and ordinary gear.
+    const maxAddedDelayRate = alternatives.reduce((total, items) => total + Math.max(0, ...items.map(item =>
+      (item.effect?.mechanics ?? []).reduce((delay, mechanic) =>
+        delay + (mechanic.kind === "nth_hit_delay" || mechanic.kind === "critical_delay" ? mechanic.delayMs / mechanic.cooldownMs : 0), 0))), 0);
+    assert.ok(maxAddedDelayRate < 0.6, "Equipment delays must leave an attack window");
+    bound.push({ class: cls.name, classUniqueOutfits: combinations, maxAddedDelayRate: +maxAddedDelayRate.toFixed(3) });
+  }
+  return bound;
+}
+
+function equippedWith(profile, ids) {
+  const candidate = cloneProfile(profile);
+  for (const id of ids) {
+    const item = catalog.item(id);
+    candidate.equipment[item.slot] = createInstance(candidate, item.id, { isNew: false }).id;
+  }
+  return candidate;
+}
+
+function assessGear(profile, zone, classId) {
+  const pool = catalog.uniqueRewardPool(zone.id, classId);
+  const options = SLOT_ORDER.map(slot => pool.filter(id => catalog.item(id).slot === slot));
+  const combinations = options.reduce((outfits, choices) => outfits.flatMap(outfit => choices.map(id => [...outfit, id])), [[]]);
+  // Single upgrades keep the remaining ordinary loadout. Same-zone outfits
+  // exercise all sixteen alternatives. The last two builds mix zones and wardrobes.
+  const wardrobe = CONTENT.previousSharedUniqueCatalog.items
+    .slice(CONTENT.previousEquipmentCatalog.itemCount).filter(item => item.classId === classId);
+  const earlier = catalog.uniqueRewardPool("greenfields", classId);
+  const cases = [
+    { strategy: "ordinary", ids: [] },
+    ...pool.map(id => ({ strategy: "one piece", ids: [id] })),
+    ...combinations.map(ids => ({ strategy: "unique outfit", ids })),
+    { strategy: "mixed wardrobe", ids: [...wardrobe.map(item => item.id), ...[pool[0], pool[4], pool[9]]] },
+    { strategy: "mixed early/late", ids: [earlier[1], pool[2], earlier[3], pool[5], pool[7], pool[9]] },
+  ];
+  return cases.map(({ strategy, ids }) => {
+    const equipped = equippedWith(profile, ids);
+    const { unique, normal } = pairedFights(equipped, zone, 8);
+    const pack = prepareFight(equipped, catalog, { zoneId: zone.id, stageIndex: zone.stages.findIndex(stage => stage.enemies.length >= 2),
+      runIndex: 1, hp100: null }, { contentTimeMs: 0, recordEvents: true });
+    for (const fight of [...unique, ...normal, pack.summary]) assertBounded(fight);
+    for (const event of pack.events) if (event.type === "ward") assert.ok(event.ward >= 0 && event.ward <= event.cap);
+    const time = fights => wins(fights).length ? +(median(wins(fights).map(fight => fight.durationMs)) / 1_000).toFixed(2) : null;
+    const surviving = wins(unique);
+    return { strategy, ids, bossWins: wins(normal).length, uniqueWins: surviving.length, bossSeconds: time(normal),
+      uniqueSeconds: time(unique), survival: surviving.length ? +median(surviving.map(fight => fight.hero.hp100 / fight.hero.maxHp100)).toFixed(3) : null };
+  });
+}
+
 for (const [zoneId, level, mastery, rarity] of builds) {
   const zone = catalog.zone(zoneId);
-  const { intervalMs, chanceBp } = CONTENT.config.uniqueEncounters;
   for (const cls of classes) {
     const p = buildPlayer(cls.id, level, mastery, rarity);
     const { normal, unique } = pairedFights(p, zone);
@@ -81,14 +176,8 @@ for (const [zoneId, level, mastery, rarity] of builds) {
         ? [pressure(f) / pressure(normal[index])] : []);
     rows.push({ zone: zone.name, class: cls.name, bossWins: wins(normal).length, uniqueWins: wins(unique).length,
       bossSeconds: time(normal), uniqueSeconds: time(unique), incomingRatio: +median(pressureRatios).toFixed(2) });
-    if (cls.id === "monk") {
-      Object.assign(p.adventure.zones[zoneId], { unlocked: true, cleared: true, bestStage: 20, milestone: 15, completions: 1 });
-      startRun(p, catalog, zoneId, "farm", 0);
-      advanceAdventure(p, catalog, hourMs, { offline: false, contentTimeMs: 0 });
-      const eligibleMs = p.uniqueEncounters.rollIndex * intervalMs + p.uniqueEncounters.eligibleMs;
-      farming.push({ zone: zone.name, eligibleMinutes: +(eligibleMs / 60_000).toFixed(1),
-        expectedPerHour: +(eligibleMs / intervalMs * chanceBp / 10_000).toFixed(3) });
-    }
+    farming.push({ zone: zone.name, class: cls.name, ...measureFarm(p, zone) });
+    equipment.push({ zone: zone.name, class: cls.name, cases: assessGear(p, zone, cls.id) });
   }
 }
 console.log("Paired seeds per build", samples);
@@ -115,3 +204,8 @@ for (const [zoneId, level, mastery, rarity] of [
 }
 console.log("Monk with unspent skill and stat points, paired seeds per build", samples);
 console.table(earlyHunts);
+const combatAudit = equipment.flatMap(row => row.cases);
+const bounds = combinationBounds();
+console.table(bounds);
+console.log(`Combat audit: ${combatAudit.length} build evaluations, ${combatAudit.length * 17} fights.`);
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ rows, farming, equipment, earlyHunts, bounds }, null, 2));

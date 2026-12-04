@@ -1,124 +1,33 @@
 # Unique Zone Encounters
 
-Each of the five Adventure zones has a permanent quarry. Its Bestiary entry shows its behavior, six exclusive gear pieces and a Farm action for an unlocked zone. A sighting gives the player five minutes to review gear and skills. When time is up, the game opens a dedicated automatic fight from wherever the player is. The fight has its own health bar and 90-second escape timer. Each timely victory awards exactly one locked piece. Each of the six pieces has a one-in-six chance on every victory, including the piece the player earned last time. Defeat, departure or escape gives no gear.
+Every playable Adventure zone has one unique enemy and a separate ten-item reward pool for every implemented class. A timely victory independently awards one locked copy. Each item has a 10% chance within the locked class and source zone. Duplicates can repeat indefinitely, and discovery, inventory, failures and farming time never affect selection.
 
-## Appearances
+| Zone | Enemy | Rarity | Behavior |
+|---|---|---|---|
+| Greenfields | Harvest Hart | Rare | Pauses before every fourth blow to charge for double damage. |
+| Darkwood | Shuttlewidow | Epic | Every third bite webs the hero and delays the hero’s next basic by 0.45 seconds. |
+| Ashen Mountains | Kilnback | Legendary | Its shell reduces direct strikes by 30% for the first two seconds of each six-second cycle. |
+| Wisp Fen | Marsh Lantern | Legendary | Rekindles once for 8% maximum health on its first attack at half health or below. |
+| Cinder Spire | The Bell Keeper | Mythic | Every third blow applies a burning knell that ticks twice. |
 
-A successful normal or elite Adventure fight credits its actual simulated combat duration. Push, Farm and the pre-clear trail all qualify. Every cumulative 60 seconds of credit rolls a 1% chance in the zone where that interval finishes. Remaining credit and the monotonically increasing roll index carry across runs, zones, saves and offline catch-up. Abandoning a partial fight gives no credit. Rest, idle time, zone bosses, special challenges and the unique fight itself add none.
+Each pool contains two weapons, one headpiece, two chests, two gloves, one pair of boots and two rings. The rarity matches the highest ordinary obtainable rarity of the source zone, including its cache. Each piece stands on its own and can be combined with wardrobe and ordinary gear. [Complete 200-item catalog](../reports/CLASS_UNIQUE_ITEM_CATALOG.md)
 
-The warning appears after the ordinary stage pays its rewards. The current Push, Farm or Trail pauses at its existing position. A long stage crossing several intervals can produce at most one sighting. An hour consisting entirely of eligible time would average 0.60 sightings. Seeded one-hour foreground farms with ordinary gear, rest and stage bosses yielded **0.36–0.44 expected sightings per hour**, or roughly one per 2¼–2¾ hours. There is no pity timer. Fast kills spend proportionally less time earning spawn credit.
+## Appearances and preparation
 
-## Five-minute preparation
+Each completed, victorious normal or elite Adventure fight credits its actual simulated combat duration in Push, Farm and Trail. Every cumulative 60 seconds rolls a 1% chance in the zone where that interval finishes. Combat credit and the monotonically increasing roll index carry through zone changes, saves and offline catch-up. Rest, bosses, other activities, the unique fight itself and abandoned or lost fights give no credit. A stage boundary can produce at most one sighting.
 
-The in-game notice names the enemy and opens Gear and the skill tree. Changes made during preparation apply immediately. The five minutes start when combat first earns a sighting, even during offline catch-up. If the player returns early, the scene shows the time that remains. At zero, the current build goes into a separate automatic fight. A player can leave deliberately or return to Adventure after combat.
+Ordinary stage rewards settle before the warning. The effective class of that fight remains active for the occurrence. A class switch already queued when the sighting occurs waits until settlement. Other class switch requests during preparation or combat are refused. During the five-minute preparation window, players can change equipment and skills for the active class. Combat starts automatically when the window ends, and the enemy escapes at 90 seconds. The scheduler processes escape before any attack or tick at the exact deadline. Leaving, losing and running out of time award zero unique items.
 
-During offline catch-up, the same clock advances through the sighting, the preparation window, combat and the resumed zone run within the usual 24-hour cap. A completed fight appears in the offline summary. Wins deliver a locked gear copy immediately. Defeats and escapes award none. On first launch the app clears the retired device alerts left by Android 0.14.0.
+## Saves, ownership and offline play
 
-## Roster and gear
+The occurrence reserves its reward catalog, class, algorithm version, selected base item and inventory ID before combat. The appearance, combat and gear draw use separate seeded streams. An active fight retains an immutable starting record and a simulated cursor. Foreground play and the 24-hour offline simulation share the same scheduler, reward reservation and settlement. A timely victory writes the reserved copy, its lock, discovery credit and receipt together.
 
-Every class can equip all 30 drops. Each encounter draws one of its six pieces with equal odds. Every piece in a pool matches the highest rarity in the zone's ordinary drop tables, including its repeat-clear cache. Damage and healing percentages below use the wearer's current Attack unless another stat is named.
+Previous shared definitions remain in their original catalogs for saved fights and historical replay. Owned copies keep their IDs, stats, rarity, traits and locks. Shared copies with no recorded acquisition class permanently bind to the active class at migration. A legacy fight completed after migration supplies its recorded combat class for the copy it awards. Archived active and prepared encounters retain their selected reward, timer and reservation and still use their original pool. Incompatible references lose access to the item while ownership survives.
 
-### Greenfields · Harvest Hart · Rare
+The Bestiary defaults to the active class and can show other classes’ pools. Discovery persists after a copy is consumed. Exclusive pieces stay outside ordinary drops, caches, milestone choices and Forge outputs. After explicit unlocking, existing salvage and Forge rules apply, including Forge’s last-effect protection.
 
-The bronze stag pauses for 1.6 seconds before every fourth strike, then charges for double damage.
+## Difficulty and verification
 
-| Gear | Slot | Trait and effect |
-|---|---|---|
-| Fallowstep Boots | Boots | **Second Harvest.** At half health or less, every third basic hit heals 30%. Cooldown 5 s. |
-| Tine Band | Ring | **Forked Tines.** Every fourth basic attack strikes up to two other enemies for 45% physical damage each. The forks do not apply on-hit statuses. |
-| Sheafguard Vest | Chest | **Bound Sheaf.** Reduce one incoming enemy basic strike by 30% before ward. Start with one binding, which regrows 8 s after use. |
-| Gleaner's Gloves | Gloves | **Fresh Furrow.** Changing primary basic-attack targets grants 16% attack speed for 2.4 s. The first target gives no haste. Subsequent switches refresh the duration. |
-| Reaper's Mask | Head | **Field Rations.** Basic killing blows heal 45%. Cooldown 4 s. |
-| Dawnseed Signet | Ring | **First Light.** Above 85% health, every fifth basic hit adds 50% magic damage. |
+The enemy inherits the actual zone boss formation’s cadence and damage type. The original HP and damage factors, weighted formation armor, underlevel scaling and behaviors preserve the approximate 2× incoming-pressure target. Ward absorption counts toward pressure. The fixed escape timer puts additional pressure on slow single-target builds.
 
-### Darkwood · Shuttlewidow · Epic
-
-Every third bite from the silver spider webs the hero, delaying the hero's next basic attack by 0.45 seconds.
-
-| Gear | Slot | Trait and effect |
-|---|---|---|
-| Shuttlegrips | Gloves | **Snap Thread.** Each basic hit ties a 3 s thread dealing 7% per second. A third thread consumes the wearer's three threads for an immediate burst worth twice their combined tick. |
-| Silkshroud Hood | Head | **Silk Barb.** An enemy basic strike that damages HP triggers a 40% physical retaliation. The barb can apply the class's on-hit damaging statuses at their usual chances and stack limits. Cooldown 5 s. |
-| Spindlewalk Boots | Boots | **Draw Silk.** Every fourth basic hit can consume one stack of the wearer's oldest damaging status on the surviving target to heal 35%. Other stacks keep ticking. Cooldown 4 s. |
-| Broodveil Coat | Chest | **Silken Ambush.** The first basic attack against each primary target adds a 60% magic strike if the target survives. The extra strike cannot trigger on-hit effects. |
-| Loomstone Ring | Ring | **Threaded Hex.** Every fourth basic hit adds 75% magic damage against a target carrying three or more stacks of the wearer’s damaging statuses. |
-| Cocoon Mitts | Gloves | **Shed Silk.** Every fourth basic hit removes one hostile damage-over-time effect and its stacks. Cooldown 6 s. |
-
-### Ashen Mountains · Kilnback · Legendary
-
-The mountain tortoise closes its kiln shell for the first 2 seconds of each 6-second cycle, reducing direct strikes by 30%. Damaging status ticks pass through the shell.
-
-| Gear | Slot | Trait and effect |
-|---|---|---|
-| Kilnplate | Chest | **Fired Glaze.** Start with ward worth 3% of max HP. Every fourth basic attack refills an empty ward by 32% of Attack. The piece supplies a ward cap of 5% of max HP and shares the highest equipped cap. |
-| Coalwalk Treads | Boots | **Hot Coals.** Every fifth basic hit grants 12% attack speed for 2 s. Every third basic hit while that window is active adds 50% magic damage. |
-| Bellows Grips | Gloves | **Bellows Brand.** A critical basic hit brands a target for 18% per second for 4 s. Reapplying refreshes a single brand per wearer per target. Cooldown 3 s. |
-| Cinderlid Helm | Head | **Cooling Vent.** An enemy basic strike that damages HP and leaves the wearer at half health or less grants 20% attack speed for 2.5 s. Cooldown 6 s. |
-| Crucible Band | Ring | **Banked Heat.** Every fourth basic hit adds 75% magic damage while the wearer has ward. The effect leaves ward available for defense. |
-| Tempered Carapace | Chest | **Quenched Shell.** The first surviving basic strike that crosses 60% HP from above grants 6% maximum HP as ward up to the shared cap. |
-
-### Wisp Fen · Marsh Lantern · Legendary
-
-On its first attack at half health or less, the floating lantern rekindles for 8% of its max HP. It can rekindle once per fight.
-
-| Gear | Slot | Trait and effect |
-|---|---|---|
-| Wickglass Loop | Ring | **Ghostlight.** Every third basic hit adds 52% magic damage against a target carrying any damaging status. |
-| Reedlight Crown | Head | **Marsh Balm.** A critical basic hit heals 38%. Cooldown 4 s. |
-| Bogglass Mantle | Chest | **Bottled Light.** Convert 60% of healing above max HP into ward. This effect can fill the shared ward up to 4% of max HP. Stored ward ends with the fight. |
-| Fenferry Sandals | Boots | **Ferry Lights.** Every fifth basic hit heals 18% per surviving enemy, counting up to three enemies. Cooldown 4 s. |
-| Lamplighter's Mitts | Gloves | **Pass the Flame.** A basic killing blow grants 22% attack speed for 3 s. Cooldown 5 s. |
-| Ferryglass Signet | Ring | **Second Wick.** The first surviving basic strike that crosses 35% HP from above heals 9% of maximum HP. |
-
-### Cinder Spire · The Bell Keeper · Mythic
-
-This knight strikes with its bell helm's clapper. Every third blow applies a burning knell that ticks after 1 and 2 seconds for 18% of the Keeper's base strike power each time.
-
-| Gear | Slot | Trait and effect |
-|---|---|---|
-| Tollkeeper's Gauntlets | Gloves | **Last Toll.** Every fourth basic hit adds 110% magic damage against a target at or below 35% health. |
-| Clapper Band | Ring | **Stolen Beat.** Every sixth basic hit delays the target's next basic attack by 0.5 s. Damaging statuses keep their tick schedules. Cooldown 6 s. |
-| Belfry Greaves | Boots | **Iron Peal.** Every fifth basic hit adds a physical strike for 40% of Attack plus 35% of Armor. Armor can contribute up to another 30% of Attack. |
-| Vesper Helm | Head | **Last Vesper.** Once per fight, survive a lethal enemy basic strike at 1 HP if pre-hit health exceeds 20% of max HP. Ward absorbs first. Damaging status ticks bypass this protection. |
-| Belltower Cuirass | Chest | **Shattered Bronze.** Every fifth basic hit spends up to 60% of Attack in available ward. It adds 50% of Attack plus spent ward as magic damage if it spent any. |
-| Dissonant Crown | Head | **Broken Cadence.** A critical basic hit delays the struck enemy’s next basic by 0.8 s. Cooldown 7 s. Status ticks keep their timing. |
-
-Each basic attack advances the hit counters once. Extra strikes and status ticks cannot advance them or trigger another round of gear effects. Cooldowns use the combat clock and persist across target changes within a fight. Reapplying the same haste refreshes its duration. Ward absorbs incoming damage before HP, and healing restores HP up to the wearer's maximum.
-
-The Legendary Kilnback and Mythic Bell Keeper drops have 20% higher base stats than their earlier counterparts, rounded up per stat. Their traits keep the same triggers and limits. Copies already earned keep their original rarity, stats and locks.
-
-## Boss-relative tuning
-
-The reference is the zone's actual stage-20 boss formation, after active rules and underlevel pressure. The unique inherits the lead enemy's attack cadence and damage type. Its armor is the HP-weighted mean of the formation's armor. For the damage budget, each member contributes its DPS multiplied by the fraction of total formation HP the hero normally clears through that member's death. This accounts for a dead boss ceasing to attack while the hero finishes its adds.
-
-The target is twice the **incoming damage over the fight**, including damage absorbed by wards. The HP and damage factors below apply before encounter behavior. The Bell Keeper can use less base DPS than its reference because its burns add pressure. The deadline especially affects builds with slow single-target damage.
-
-| Zone | HP factor | Base DPS factor | Measured pressure ratio¹ | Median unique win time across class fixtures² | Expected appearances per farming hour³ |
-|---|---:|---:|---:|---:|---:|
-| Greenfields | 1.50 | 1.41 | 1.96× | 14–17 s | 0.36 |
-| Darkwood | 1.40 | 1.16 | 1.99× | 27–33 s | 0.41 |
-| Ashen Mountains | 1.40 | 1.33 | 1.98× | 33–41 s | 0.41 |
-| Wisp Fen | 1.40 | 1.20 | 2.00× | 44–58 s | 0.44 |
-| Cinder Spire | 1.50 | 0.92 | 2.00× | 69–87 s | 0.44 |
-
-1. Median of the four class median ratios for paired victories. Individual class medians ranged from 1.84× to 2.82×. Builds that dispatch ordinary boss adds quickly lose that advantage against a single enemy.
-2. The simulation compared 32 seeds per class and zone, with the same build and seed for each paired normal and unique fight. In zone order the fixtures used character level/mastery/gear of 10/7/Rare, 20/15/Epic, 30/20/Legendary, 35/23/Legendary and 40/25/Legendary. Each had level-earned skill and stat points, ordinary gear and no Rift Art. The builds won 640 of 640 normal fights and 639 of 640 uniques. One Cinder Spire Warrior timed out.
-3. Eligible combat time in one hour of Monk farming at those same build anchors, multiplied by the configured roll rate. Individual sessions can have several appearances or none.
-
-The same seeds also test the gap between a first clear and a repeatable hunt. A level-9, mastery-4 Monk with unspent points defeated the ordinary Greenfields boss 32/32 times in both Common and Uncommon gear. Against the Harvest Hart the same builds won 0/32 and 15/32 respectively. A level-36, mastery-22 Monk with unspent points and Legendary gear won 32/32 against the ordinary Cinder Spire formation and 0/32 against the Bell Keeper.
-
-## Saves and delivery
-
-An arrival holds the next ordinary stage at its existing HP, rest and run settings. Schema 10 persists the occurrence, remaining preparation time, source catalog, preselected gear and reserved inventory ID. Combat then stores its immutable starting record and elapsed milliseconds. Replaying that record through its saved cursor reconstructs both combatants' HP and statuses exactly. The same scheduler drives attacks, ticks and escape. At the deadline the enemy leaves before any simultaneous attack or damage tick.
-
-Active play and offline catch-up use the same settlement and the existing 24-hour offline cap. Only simulated milliseconds advance combat or the deadline. On a win, one ownership record, its lock and its receipt are written together. The inventory grows dynamically. Reserving its ID at entry allows delivery even if another operation allocates a later copy before the fight ends. Pending build changes apply at a safe boundary. Ordinary run rewards, HP and settings survive the interruption. A manual departure closes the occurrence and starts the chosen activity.
-
-The new copy arrives locked and marked new. Forge, single salvage and bulk salvage respect that lock. An owner may explicitly unlock a copy for consumption under the ordinary rules, including Forge's last-effect protection. Exclusive pieces are absent from ordinary loot, caches, milestone choices and Forge outputs. Existing saves acquire the preparation schema at their first new warning. A saved preparation or battle from an earlier catalog keeps its original pool and selected gear. Legacy sightings that were waiting on a device alert now advance from their saved preparation time.
-
-The roster covers every playable Adventure zone. The hidden test zone and endless Solo Boss tiers are separate activities. Adding a playable zone requires its own encounter and disjoint multi-piece pool, checked when the catalog loads. [Encounter definitions and tuning](../../packages/game-content/src/uniqueEncounters.ts)
-
-## Verification
-
-The automated suite covers exact preparation boundaries, offline wins and losses, ten-minute absences, archived saves and reward retention. Per-zone loot tests check equal odds, consecutive duplicates and one locked gear copy per victory. The combat suite exercises ward expenditure, kill triggers, health thresholds and cleansing. All 37 replay hashes matched on Node, Bun, Chromium and WebKit. [Browser verification](../../tools/visual/unique-encounters.mjs)
-
-Run `node --import tsx tools/sim/unique-zones.mjs` to reproduce the balance and farming measurements. [Balance simulation](../../tools/sim/unique-zones.mjs)
+The exact ten-item collector mean is 29.28968254 victories, with a median of 27 and a 99th percentile of 66. The tail has no finite completion bound. [Implementation and verification report](../reports/CLASS_UNIQUE_ENCOUNTERS.md)

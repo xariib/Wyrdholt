@@ -155,7 +155,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       )}
 
       {nextAttempt}
-      <UniqueHuntGuide zone={zone} active={false} />
+      <UniqueHuntGuide zone={zone} classId={profile.character.activeClassId} discoveries={profile.discoveries} active={false} />
     </>
   );
 }

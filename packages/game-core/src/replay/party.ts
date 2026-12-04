@@ -27,7 +27,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   // Party records predate the contentVersion field and pin the catalog by hash.
   if (record.contentHash !== content.socialHash) {
     const catalog = content.snapshot;
-    for (const version of [catalog.previousEquipmentCatalog?.contentVersion,
+    for (const version of [catalog.previousSharedUniqueCatalog?.contentVersion, catalog.previousEquipmentCatalog?.contentVersion,
       ...(catalog.previousEquipmentCatalog?.encounterVariants?.map(variant => variant.contentVersion) ?? []),
       catalog.previousUniquePools?.contentVersion, catalog.previousPreparedUniquePools?.contentVersion,
       catalog.previousOfflineUniquePools?.contentVersion, catalog.previousEncounterVersion, catalog.previousCatalog?.contentVersion,

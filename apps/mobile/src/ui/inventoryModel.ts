@@ -23,7 +23,7 @@ export function inventoryGroups(profile: Profile, content: ContentIndex): Invent
   const equipped = new Map(SLOT_ORDER.map(slot => [slot, findInstance(profile, profile.equipment[slot] ?? 0)]));
   for (const instance of profile.inventory.instances) {
     const item = content.item(instance.baseId);
-    if (!canUseItem(item, profile.character.activeClassId)) continue;
+    if (!canUseItem(item, profile.character.activeClassId, instance)) continue;
     let group = groups.get(item.id);
     if (!group) {
       const worn = equipped.get(item.slot);

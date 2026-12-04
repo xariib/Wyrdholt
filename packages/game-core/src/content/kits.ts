@@ -51,6 +51,10 @@ export function validateKits(content: ContentIndex): void {
       }
       checkKitReferences(kit, label);
     }
+    const classKit = resolveClassMechanics(content, cls.id, track.maxRank);
+    for (const item of content.items.values()) {
+      if (item.uniqueZoneId && item.classId === cls.id) checkKitReferences([...classKit, ...item.effect!.mechanics], item.id);
+    }
   }
 }
 

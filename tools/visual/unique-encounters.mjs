@@ -16,6 +16,7 @@ import {
 
 const catalog = new ContentIndex(CONTENT);
 const zone = catalog.zone("darkwood"), def = zone.uniqueEncounter;
+const pool = catalog.uniqueRewardPool(zone.id, "monk");
 const out = resolve("tools/smoke/out/unique-encounters");
 mkdirSync(out, { recursive: true });
 
@@ -107,7 +108,7 @@ async function checkAuthorityScene(browser, appOrigin) {
     await scene.getByLabel("Unique encounter result").getByText(/earned/).waitFor();
     await scene.getByRole("button",{name:"Return to online Adventure"}).click();
     await page.getByLabel("Online Adventure zones").waitFor();
-    assert.equal((await store.read(id)).profile.inventory.instances.filter(copy=>def.lootPool.includes(copy.baseId)).length,1);
+    assert.equal((await store.read(id)).profile.inventory.instances.filter(copy=>pool.includes(copy.baseId)).length,1);
     console.log("PASS: real authority encounter warning, build edit, battle-only screen, automatic reward and return.");
   } finally {
     await page.close();
@@ -210,9 +211,9 @@ try {
   await page.screenshot({path: resolve(out, "darkwood-active.png")});
   await page.getByText("Possible exclusive gear", { exact: true }).click();
   const guide = page.locator(".unique-guide:visible");
-  assert.equal(def.lootPool.length, 6);
-  await guide.getByText(/one of these 6 pieces with equal odds.*already own/).waitFor();
-  for (const id of def.lootPool) {
+  assert.equal(pool.length, 10);
+  await guide.getByText(/independently awards one of these ten pieces/).waitFor();
+  for (const id of pool) {
     const item = catalog.item(id);
     await guide.getByText(item.name, { exact: true }).waitFor();
     await guide.getByText(item.effect.description, { exact: false }).waitFor();
@@ -232,19 +233,54 @@ try {
   const left = await profile();
   assert.equal(left.adventure.zoneId, zone.id);
   assert.equal(left.uniqueEncounters.active, null);
-  assert.equal(left.inventory.instances.filter(item => def.lootPool.includes(item.baseId)).length, 0);
+  assert.equal(left.inventory.instances.filter(item => pool.includes(item.baseId)).length, 0);
   const regionGuide = page.getByText("Unique encounter · " + def.name, {exact:true});
   await regionGuide.click();
-  await page.locator(".adventure-screen .unique-guide").getByText(catalog.item(def.lootPool[0]).name, {exact:true}).waitFor();
+  await page.locator(".adventure-screen .unique-guide").getByText(catalog.item(pool[0]).name, {exact:true}).waitFor();
   await page.getByRole("navigation").getByRole("button", {name: "Menu", exact: true}).click();
   await page.getByRole("button", {name: /Encyclopedia/}).click();
   await page.getByRole("button", {name: "Bestiary", exact: true}).click();
   const bestiary = page.getByLabel("Bestiary entries");
+  await page.evaluate(async () => {
+    const { loadRefinedHero } = await import("/src/art/refinedPixelArt.ts");
+    await Promise.all(["monk", "mage", "warrior", "ranger"].map(loadRefinedHero));
+  });
+  const illustrations = new Set();
   for (const zone of CONTENT.zones.filter(z => z.uniqueEncounter)) {
     await bestiary.getByText(zone.uniqueEncounter.name, {exact: true}).waitFor();
   }
-  await bestiary.getByText("The Bell Keeper", {exact: true}).click();
-  await bestiary.getByText(/one of these 6 pieces with equal odds\. All are Mythic\./).waitFor();
+  for (const region of CONTENT.zones.filter(z => z.uniqueEncounter)) {
+    const name = region.uniqueEncounter.name;
+    await bestiary.getByText(name, {exact:true}).click();
+    const select = bestiary.getByLabel("Reward class for " + name);
+    assert.equal(await select.inputValue(), "monk");
+    const guide = select.locator("xpath=../..");
+    const list = guide.locator(".unique-drops");
+    for (const cls of CONTENT.classes.filter(cls => cls.implemented)) {
+      await select.selectOption(cls.id);
+      const currentPool = catalog.uniqueRewardPool(region.id, cls.id);
+      assert.equal(await list.locator("li").count(), 10);
+      for (const id of currentPool) {
+        const item = catalog.item(id);
+        const row = list.locator("li").filter({hasText:item.name});
+        await row.getByText(item.effect.description, {exact:false}).waitFor();
+        await row.getByText(new RegExp(cls.name + " only · 10%")).waitFor();
+        const icon = row.locator(`[data-gear-skin="${id}"] img`);
+        const art = await icon.evaluate(async img => {
+          await img.decode();
+          if (!img.naturalWidth) throw new Error("Missing gear artwork");
+          return img.src;
+        });
+        illustrations.add(art);
+      }
+      if (cls.id !== "monk") await guide.getByText(/Monk encounters award gear from the Monk pool/).waitFor();
+    }
+    await select.selectOption("monk");
+    await bestiary.getByText(name, {exact:true}).click();
+  }
+  assert.equal(illustrations.size, 200, "each item renders its own regional illustration");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  console.log("PASS: 20 Bestiary class/zone pools, all 200 names, traits, class labels, probabilities and decoded item icons.");
   await bestiary.getByText("Harvest Hart", {exact: true}).click();
   await bestiary.getByRole("button", {name: "Farm Greenfields", exact: true}).click();
   await page.locator(".zone-name").filter({hasText:"Greenfields"}).waitFor();
@@ -270,7 +306,7 @@ try {
   await page.getByLabel("Unique encounter result").getByText(new RegExp(reward.name)).waitFor();
   const won = await profile();
   assert.equal(won.adventure.zoneId, zone.id);
-  assert.deepEqual(won.inventory.instances.filter(item => def.lootPool.includes(item.baseId)).map(copy => copy.id), [attempt.reservedInstanceId]);
+  assert.deepEqual(won.inventory.instances.filter(item => pool.includes(item.baseId)).map(copy => copy.id), [attempt.reservedInstanceId]);
   assert.ok(won.itemLocks.lockedInstanceIds.includes(attempt.reservedInstanceId));
   const farming = fixture("before-warning");
   await restore(farming);
@@ -293,11 +329,46 @@ try {
   assert.equal(afterAbsence.uniqueEncounters.lastResult.occurrenceId, nextRoll);
   assert.equal(afterAbsence.uniqueEncounters.lastResult.outcome, "victory");
   assert.ok(!afterAbsence.uniqueEncounters.active && !afterAbsence.uniqueEncounters.preparation);
-  assert.equal(afterAbsence.inventory.instances.filter(copy => def.lootPool.includes(copy.baseId)).length, 1);
+  assert.equal(afterAbsence.inventory.instances.filter(copy => pool.includes(copy.baseId)).length, 1);
   assert.ok(afterAbsence.itemLocks.lockedInstanceIds.includes(afterAbsence.uniqueEncounters.lastResult.reward.instanceId));
   assert.equal(await prep.count(), 0);
   console.log("PASS: after a ten-minute absence, a newly discovered encounter finished and delivered its loot without restarting a warning.");
-  for (const [data, count] of [[CONTENT.previousUniquePools, 2], [CONTENT.previousPreparedUniquePools, 4]]) {
+
+  const earned = afterAbsence.uniqueEncounters.lastResult.reward;
+  const earnedItem = catalog.item(earned.baseId);
+  afterAbsence.adventure.activity = "idle";
+  afterAbsence.adventure.run = null;
+  afterAbsence.uniqueEncounters.lastResult = null;
+  await restore(afterAbsence);
+  const nav = page.getByRole("navigation", {name:"Game navigation"});
+  const switchTo = async (className, classId) => {
+    await nav.getByRole("button", {name:"Character"}).click();
+    await page.getByRole("button", {name:`Make ${className} active`}).click();
+    assert.equal((await profile()).character.activeClassId, classId);
+  };
+  const openInventory = async () => {
+    await nav.getByRole("button", {name:/^Gear/}).click();
+    await page.getByRole("button", {name:/^Inventory ·/}).click();
+    return page.getByRole("dialog", {name:"Gear inventory"});
+  };
+  await switchTo("Mage", "mage");
+  const foreignInventory = await openInventory();
+  await foreignInventory.getByRole("heading", {name:"Gear inventory"}).waitFor();
+  assert.equal(await foreignInventory.getByText(earnedItem.name, {exact:true}).count(), 0);
+  assert.ok((await profile()).inventory.instances.some(copy => copy.id === earned.instanceId));
+  await foreignInventory.getByRole("button", {name:"Close inventory"}).click();
+  await switchTo("Monk", "monk");
+  const compatible = await openInventory();
+  await compatible.getByText(earnedItem.name, {exact:true}).waitFor();
+  await compatible.getByRole("button", {name:"Close inventory"}).click();
+  await nav.getByRole("button", {name:"Menu"}).click();
+  await page.getByRole("button", {name:/Encyclopedia/}).click();
+  await page.getByRole("button", {name:"Bestiary",exact:true}).click();
+  await bestiary.getByText("Shuttlewidow", {exact:true}).click();
+  await bestiary.getByText(/Collection 1\/10 discovered/).waitFor();
+  await page.screenshot({path:resolve(out, "darkwood-bestiary-collection.png")});
+  console.log("PASS: class switching hides incompatible copies, restores access on return, and keeps Bestiary discovery.");
+  for (const [data, count] of [[CONTENT.previousUniquePools, 2], [CONTENT.previousPreparedUniquePools, 4], [CONTENT.previousSharedUniqueCatalog, 6]]) {
     const archive = catalog.forFightVersion(data.contentVersion);
     await restore(fixture("archived-battle", archive));
     const toggle = scene.getByText("Possible exclusive gear", {exact:true});
@@ -310,9 +381,9 @@ try {
     assert.equal(await olderGuide.locator("li").count(), count);
     for (const id of originalPool) await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
   }
-  console.log("PASS: restored active fights show their original two- and four-piece reward pools.");
+  console.log("PASS: restored active fights show their original two-, four- and six-piece reward pools.");
   assert.deepEqual(errors, []);
-  console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear to a dedicated fight, HP and clocks, six exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
+  console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear, HP and clocks, ten exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
   await page.close();
   await checkAuthorityScene(browser, `http://127.0.0.1:${server.httpServer.address().port}`);
 } finally {

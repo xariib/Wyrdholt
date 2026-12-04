@@ -23,6 +23,7 @@ import { checkMechanic, validateKits } from "./kits";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { geometricCurveTotals, stepTotals } from "../math/fixed";
+import { SLOT_ORDER } from "@emberbound/shared-types";
 
 /**
  * Indexed, validated view of a content snapshot. Built once per content version.
@@ -61,6 +62,7 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousCatalog?: ContentIndex;
+  private previousSharedUniques?: ContentIndex;
   private previousEquipmentContent?: ContentIndex;
   private readonly equipmentEncounterVariants = new Map<string, ContentIndex>();
   private preEncounterContent?: ContentIndex;
@@ -83,10 +85,24 @@ export class ContentIndex {
   isUniqueEncounterReward(zoneId: string, baseId: string): boolean {
     const encounter = this.zones.get(zoneId)?.uniqueEncounter;
     return !!encounter && this.items.get(baseId)?.uniqueEncounterId === encounter.id
-      && (encounter.lootPool.includes(baseId) || this.uniquePoolArchives().some(archive => archive?.pools[zoneId]?.includes(baseId)));
+      && (Object.values(encounter.classLootPools ?? {}).some(pool => pool.includes(baseId))
+        || encounter.lootPool.includes(baseId)
+        || this.snapshot.previousSharedUniqueCatalog?.zones.find(zone => zone.id === zoneId)?.uniqueEncounter?.lootPool.includes(baseId)
+        || this.uniquePoolArchives().some(archive => archive?.pools[zoneId]?.includes(baseId)));
+  }
+
+  uniqueRewardPool(zoneId: string, classId: string): readonly string[] {
+    const encounter = this.zone(zoneId).uniqueEncounter!;
+    if (!encounter.classLootPools) return encounter.lootPool;
+    return must(encounter.classLootPools[classId], `unique reward pool ${zoneId}/${classId}`);
   }
 
   forUniquePreparation(version: string): ContentIndex {
+    if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousSharedUniqueCatalog) {
+      const previous = this.forFightVersion(this.snapshot.previousSharedUniqueCatalog.contentVersion);
+      return previous.forUniquePreparation(version);
+    }
     const equipment = this.snapshot.previousEquipmentCatalog;
     if (version === equipment?.contentVersion) return this;
     const variant = equipment?.encounterVariants?.find(entry => entry.encounterContentVersion === version);
@@ -95,6 +111,11 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousSharedUniqueCatalog) {
+      this.previousSharedUniques ??= new ContentIndex(this.snapshot.previousSharedUniqueCatalog);
+      const prior = this.previousSharedUniques.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const equipment = this.snapshot.previousEquipmentCatalog;
     if (equipment) {
       const { previousEquipmentCatalog: _equipment, items, ...shared } = this.snapshot;
@@ -204,7 +225,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -388,10 +409,32 @@ export class ContentIndex {
         }
         if (!tuning || !z.implemented || z.hidden || uniqueIds.has(hunt.id) || !hunt.id || !hunt.name || !hunt.sprite ||
           z.stages.filter(stage => stage.role === "boss").length !== 1 || hunt.hpBp <= 0 || hunt.damageBp <= 0 ||
-          hunt.lootPool.length < 2 || new Set(hunt.lootPool).size !== hunt.lootPool.length ||
-          hunt.lootPool.some(id => this.item(id).uniqueEncounterId !== hunt.id || !this.item(id).effect?.mechanics.length)
-          || new Set(hunt.lootPool.map(id => this.item(id).rarity)).size !== 1) {
+          (hunt.classLootPools ? hunt.lootPool.length !== 0 : (hunt.lootPool.length < 2 || new Set(hunt.lootPool).size !== hunt.lootPool.length ||
+            hunt.lootPool.some(id => this.item(id).uniqueEncounterId !== hunt.id || !this.item(id).effect?.mechanics.length)
+            || new Set(hunt.lootPool.map(id => this.item(id).rarity)).size !== 1))) {
           throw new Error("Invalid unique encounter in " + z.id);
+        }
+        if (hunt.classLootPools) {
+          const classes = this.snapshot.classes.filter(cls => cls.implemented);
+          const slots = [2, 1, 2, 2, 1, 2];
+          const ordinaryTables = [z.lootTableId, z.bossLootTableId, z.cacheLootTableId ?? z.bossLootTableId, z.id + "_elite"]
+            .flatMap(id => this.lootTables.get(id) ?? []);
+          const rarity = [...this.raritiesByOrder].reverse().find(tier => ordinaryTables.some(table =>
+            table.dropChanceBp > 0 && (table.weights[tier.id] ?? 0) > 0 && tier.order <= this.rarity(table.maxRarity).order));
+          if (Object.keys(hunt.classLootPools).length !== classes.length) throw new Error(`Invalid class pool keys in ${z.id}`);
+          for (const cls of classes) {
+            const pool = this.uniqueRewardPool(z.id, cls.id).map(id => this.item(id));
+            if (pool.length !== 10 || new Set(pool.map(item => item.id)).size !== 10
+              || SLOT_ORDER.some((slot, i) => pool.filter(item => item.slot === slot).length !== slots[i])
+              || pool.some(item => item.classId !== cls.id || item.uniqueZoneId !== z.id || item.uniqueEncounterId !== hunt.id
+                || item.rarity !== rarity?.id || !item.name || !item.icon || !item.artworkBase || !item.buildRole
+                || !item.effect?.name || !item.effect.description || !item.effect.mechanics.length
+                || !Object.keys(item.stats).length || Object.values(item.stats).some(value => !Number.isSafeInteger(value) || value <= 0))) {
+              throw new Error(`Invalid unique rewards for ${z.id}/${cls.id}`);
+            }
+          }
+        } else if (this.snapshot.previousSharedUniqueCatalog && z.implemented && !z.hidden) {
+          throw new Error(`Missing class reward pools in ${z.id}`);
         }
         uniqueIds.add(hunt.id);
       }
@@ -412,9 +455,19 @@ export class ContentIndex {
         for (const r of s.ruleIds ?? []) must(this.rules.get(r), `rule ${r}`);
       });
     }
+    const activeUniqueNames = new Set<string>();
+    const activeUniqueTraits = new Set<string>();
     for (const i of this.snapshot.items) {
       if (i.uniqueEncounterId && !this.snapshot.zones.some(z => this.isUniqueEncounterReward(z.id, i.id))) {
         throw new Error("Unknown exclusive gear source for " + i.id);
+      }
+      if (i.uniqueZoneId && !this.zones.get(i.uniqueZoneId)?.uniqueEncounter?.classLootPools?.[i.classId ?? ""]?.includes(i.id)) {
+        throw new Error(`Unlisted class unique reward ${i.id}`);
+      }
+      if (i.uniqueZoneId && i.effect) {
+        if (activeUniqueNames.has(i.name) || activeUniqueTraits.has(i.effect.name)) throw new Error(`Duplicate class unique identity ${i.id}`);
+        activeUniqueNames.add(i.name);
+        activeUniqueTraits.add(i.effect.name);
       }
       this.rarity(i.rarity);
       if (i.minFindLevel !== undefined && (i.minFindLevel < 1 || i.minFindLevel > this.levelTotals.length)) throw new Error(`Invalid discovery level for ${i.id}`);

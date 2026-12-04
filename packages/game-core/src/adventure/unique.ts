@@ -1,6 +1,6 @@
 import type { ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
-import { currentBuild, equippedInstances } from "../items/inventory";
+import { currentBuild, equippedInstances, findInstance } from "../items/inventory";
 import { setItemLock } from "../items/locks";
 import { Prng, deriveSeed } from "../math/prng";
 import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterPreparation, UniqueEncounterResult } from "../profile/types";
@@ -22,8 +22,9 @@ export function selectedUniqueGear(pool: readonly string[], masterSeed: number, 
  * persist in the normal run checkpoint and cannot be cashed in by leaving. */
 export function creditUniqueEncounterTime(
   profile: Profile, content: ContentIndex, zoneId: string, durationMs: number, options: AdvanceOptions,
+  classId?: string,
 ): void {
-  content = content.forFightVersion(profile.contentVersion);
+  if (!classId) content = content.forFightVersion(profile.contentVersion);
   const cfg = content.snapshot.config.uniqueEncounters;
   const zone = content.zone(zoneId);
   const def = zone.uniqueEncounter;
@@ -41,11 +42,13 @@ export function creditUniqueEncounterTime(
     // At most one arrival at a stage boundary. Even at the numeric limit a
     // fight can only start once a deliverable instance ID has been reserved.
     if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return;
+    const lockedClassId = def.classLootPools ? classId ?? profile.character.activeClassId : undefined;
     const preparation: UniqueEncounterPreparation = {
       occurrenceId: n, zoneId, uniqueId: def.id, contentVersion: content.snapshot.contentVersion,
       remainingMs: cfg.preparationMs ?? 0, announced: true,
-      rewardBaseId: selectedUniqueGear(def.lootPool, profile.masterSeed, n),
+      rewardBaseId: selectedUniqueGear(lockedClassId ? content.uniqueRewardPool(zoneId, lockedClassId) : def.lootPool, profile.masterSeed, n),
       reservedInstanceId: profile.inventory.nextInstanceId++,
+      ...(lockedClassId ? { classReward: { classId: lockedClassId, contentVersion: content.snapshot.contentVersion, algorithm: 1 } } : {}),
     };
     if (preparation.remainingMs > 0) {
       profile.schema = Math.max(profile.schema, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION);
@@ -66,8 +69,12 @@ function enterUniqueEncounter(profile: Profile, content: ContentIndex, warning: 
     { zoneId, stageIndex: boss.index, uniqueId }, null,
     resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
     uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"), true);
+  if (warning.classReward && record.build.classId !== warning.classReward.classId) {
+    throw new Error("Unique encounter class changed before entry");
+  }
   const state = profile.uniqueEncounters!;
-  state.active = { record, occurrenceId, elapsedMs: 0, rewardBaseId, reservedInstanceId };
+  state.active = { record, occurrenceId, elapsedMs: 0, rewardBaseId, reservedInstanceId,
+    ...(warning.classReward ? { classReward: warning.classReward } : {}) };
   delete state.preparation;
   options.onEvent?.({ type: "uniqueStarted", zoneId, occurrenceId });
 }
@@ -104,29 +111,31 @@ export function prepareUniqueEncounter(
 
 /** Deliver exactly the copy reserved for this occurrence, including when a
  * later Forge/loot copy has already been inserted into the sorted inventory. */
-function deliverGear(profile: Profile, attempt: UniqueEncounterAttempt): ItemInstance {
+function deliverGear(profile: Profile, attempt: UniqueEncounterAttempt, bindLegacy: boolean): ItemInstance {
   const id = attempt.reservedInstanceId;
+  if (findInstance(profile, id)) throw new Error("Unique reward reservation has already been consumed");
   const item: ItemInstance = {
     id, acquiredSeq: id, baseId: attempt.rewardBaseId, isNew: true,
     provenance: { source: attempt.record.encounter.uniqueId!, zoneId: attempt.record.encounter.zoneId },
+    ...(bindLegacy && !attempt.classReward ? { boundClassId: attempt.record.build.classId } : {}),
   };
   const instances = profile.inventory.instances;
   if ((instances.at(-1)?.id ?? 0) < id) instances.push(item);
   else instances.splice(instances.findIndex(i => i.id > id), 0, item);
   setItemLock(profile, id, true);
   const discovery = (profile.discoveries ??= {})[item.baseId] ??= { misses: 0, copies: 0 };
-  discovery.copies += 1;
+  discovery.copies = Math.min(Number.MAX_SAFE_INTEGER, discovery.copies + 1);
   return item;
 }
 
-function finish(profile: Profile, attempt: UniqueEncounterAttempt, outcome: UniqueEncounterResult["outcome"]): UniqueEncounterResult {
+function finish(profile: Profile, attempt: UniqueEncounterAttempt, outcome: UniqueEncounterResult["outcome"], bindLegacy = false): UniqueEncounterResult {
   const state = profile.uniqueEncounters!;
   const result: UniqueEncounterResult = {
     occurrenceId: attempt.occurrenceId, zoneId: attempt.record.encounter.zoneId,
     uniqueId: attempt.record.encounter.uniqueId!, outcome,
   };
   if (outcome === "victory") {
-    const item = deliverGear(profile, attempt);
+    const item = deliverGear(profile, attempt, bindLegacy);
     result.reward = { baseId: item.baseId, instanceId: item.id };
     profile.stats.itemsFound += 1;
     profile.adventure.run!.totals.items += 1;
@@ -166,7 +175,7 @@ export function advanceUniqueEncounter(
   profile.clock.simulatedMs += step;
   options.onTime?.(run.mode, run.zoneId, step);
   if (attempt.elapsedMs >= end) {
-    const result = finish(profile, attempt, fight.summary.outcome);
+    const result = finish(profile, attempt, fight.summary.outcome, !!content.snapshot.previousSharedUniqueCatalog);
     options.onEvent?.({ type: "uniqueSettled", result });
   }
   return step;

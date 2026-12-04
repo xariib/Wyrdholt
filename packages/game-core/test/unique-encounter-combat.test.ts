@@ -8,6 +8,7 @@ import { canDiscoverItem } from "../src/items/inventory";
 import { content, newProfile, setLevel } from "./helpers";
 
 const zones = content.snapshot.zones.filter(z => z.implemented && !z.hidden);
+const shared = content.forFightVersion(content.snapshot.previousSharedUniqueCatalog!.contentVersion);
 const rules = combineRuleEffects(content, []);
 const classes = ["mage", "monk", "warrior", "ranger"];
 
@@ -41,7 +42,7 @@ function spacing(times: number[], minimum: number) {
 describe("exclusive gear in automatic combat", () => {
   it("uses a disjoint, wearable pool for every zone and keeps it out of ordinary loot and Forge outputs", () => {
     const all = zones.flatMap(zone => {
-      const { id, lootPool } = zone.uniqueEncounter!;
+      const { id, lootPool } = shared.zone(zone.id).uniqueEncounter!;
       expect(lootPool).toHaveLength(6);
       expect(new Set(lootPool.map(id => content.item(id).rarity))).toEqual(new Set([
         ({ greenfields: "rare", darkwood: "epic", ashen_mountains: "legendary", wisp_fen: "legendary", cinder_spire: "mythic" } as Record<string, string>)[zone.id],
@@ -72,7 +73,7 @@ describe("exclusive gear in automatic combat", () => {
     expect(new Set(zones.map(z => z.uniqueEncounter!.behavior.kind)).size).toBe(zones.length);
   });
 
-  it.each(zones.flatMap(z => z.uniqueEncounter!.lootPool.slice(0, 4)))("triggers every equipped mechanic on %s", itemId => {
+  it.each(zones.flatMap(z => shared.zone(z.id).uniqueEncounter!.lootPool.slice(0, 4)))("triggers every equipped mechanic on %s", itemId => {
     const input = controlledFight(itemId, itemId === "bogglass_mantle" ? "monk" : "warrior");
     if (itemId === "bogglass_mantle") {
       input.startHp100 = null;
@@ -307,7 +308,7 @@ describe("zone enemy budgets, behaviors and replay", () => {
     const p = newProfile(93);
     p.contentVersion = old.snapshot.contentVersion;
     setLevel(p, 40);
-    const zone = "greenfields", oldPool = old.zone(zone).uniqueEncounter!.lootPool, newPool = content.zone(zone).uniqueEncounter!.lootPool;
+    const zone = "greenfields", oldPool = old.zone(zone).uniqueEncounter!.lootPool, newPool = content.uniqueRewardPool(zone, "monk");
     const oldTiming = old.snapshot.config.uniqueEncounters!;
     let occurrence = 1;
     while (!new Prng(uniqueEncounterSeed(p.masterSeed, occurrence, "appearance")).rollBp(oldTiming.chanceBp) ||

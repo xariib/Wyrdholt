@@ -44,6 +44,7 @@ type EncodedProfile = Omit<Profile, "inventory"> & { inventory: CompactInventory
 function isPlain(instance: ItemInstance): boolean {
   return (
     instance.acquiredSeq === instance.id &&
+    instance.boundClassId === undefined &&
     instance.rolls === undefined &&
     instance.modifiers === undefined &&
     instance.upgrade === undefined &&
@@ -547,6 +548,10 @@ function uniqueEncounterProblem(profile: Profile): string | null {
       || profile.adventure.activity === "idle" || run.zoneId !== profile.adventure.zoneId
       || (occurrence.reservedInstanceId as number) >= profile.inventory.nextInstanceId
       || findInstance(profile, occurrence.reservedInstanceId as number)) return "unique-encounter-attempt";
+    const lock = occurrence.classReward;
+    if (lock !== undefined && (!isRecord(lock) || lock.algorithm !== 1 || typeof lock.classId !== "string"
+      || ![profile.character.activeClassId, profile.character.alternateClassId].includes(lock.classId)
+      || typeof lock.contentVersion !== "string")) return "unique-encounter-class";
   }
   if (active !== null) {
     if (!isRecord(active) || !run || stateFieldsProblem(active, "unique", [["elapsedMs", "counter"]])) return "unique-encounter-attempt";
@@ -597,6 +602,7 @@ export function validateProfile(profile: Profile): string | null {
   for (const i of profile.inventory.instances) {
     if (!Number.isSafeInteger(i.id) || i.id <= last) return "instance-order";
     if (i.id >= profile.inventory.nextInstanceId) return "instance-counter";
+    if (i.boundClassId !== undefined && (typeof i.boundClassId !== "string" || !/^[a-z0-9_]+$/.test(i.boundClassId))) return "instance-class-binding";
     last = i.id;
   }
   if (profile.itemLocks !== undefined) {

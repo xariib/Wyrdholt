@@ -34,7 +34,9 @@ export function loadLiveConfig(input: unknown = { format, version: "bundled", ro
       titles: ["Challenger", "Veteran", "Champion"].map(title => `${rotation.name} ${title}`),
     };
   });
-  const content = new ContentIndex({ ...CONTENT, longTerm: { ...base, seasons: [...base.seasons, ...rotations] } });
+  const longTerm = { ...base, seasons: [...base.seasons, ...rotations] };
+  const previous = CONTENT.previousSharedUniqueCatalog!;
+  const content = new ContentIndex({ ...CONTENT, longTerm, previousSharedUniqueCatalog: { ...previous, longTerm } });
   const hash = sha256Hex(canonicalJson({ version: input.version, content: content.longTermHash }));
   return { version: input.version, hash, content };
 }

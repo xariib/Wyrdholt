@@ -16,7 +16,7 @@ describe("Legendary discoveries", () => {
     setLevel(player, level);
     const seen = new Set<string>();
     for (let seed = 0; seed < 800; seed++) seen.add(rollLoot(player, pool, "legendary_test", 20, seed, { source: "stage" })!.baseId);
-    const expected = CONTENT.items.filter(item => item.classId === "monk" && !item.huntId && !item.signature && !item.promotionBase && item.rarity === "legendary" && (item.minFindLevel ?? 1) <= level);
+    const expected = CONTENT.items.filter(item => item.classId === "monk" && !item.huntId && !item.signature && !item.promotionBase && !item.uniqueEncounterId && item.rarity === "legendary" && (item.minFindLevel ?? 1) <= level);
     expect([...seen].sort()).toEqual(expected.map(item => item.id).sort());
     expect(expected.filter(item => item.minFindLevel).length).toBe([21, 22, 24, 26, 28, 30].indexOf(level) * 3);
   });

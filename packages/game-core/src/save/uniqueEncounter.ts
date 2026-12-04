@@ -1,10 +1,15 @@
 import { selectedUniqueGear } from "../adventure/unique";
 import type { ContentIndex } from "../content";
-import type { Profile } from "../profile/types";
+import type { Profile, UniqueEncounterAttempt, UniqueEncounterPreparation } from "../profile/types";
 import { checkRecordCompatibility, executeRecord } from "../replay/replay";
 
 /** Content-dependent recovery gate, after the save codec's structural checks. */
 export function uniqueEncounterContentValid(profile: Profile, content: ContentIndex): boolean {
+  for (const copy of profile.inventory.instances) {
+    if (!copy.boundClassId) continue;
+    const item = content.items.get(copy.baseId);
+    if (!item?.uniqueEncounterId || item.classId || !content.classes.get(copy.boundClassId)?.implemented) return false;
+  }
   const state = profile.uniqueEncounters;
   if (!state) return true;
   const current = content.forFightVersion(profile.contentVersion);
@@ -23,7 +28,7 @@ export function uniqueEncounterContentValid(profile: Profile, content: ContentIn
     const source = pinned.zones.get(pending.zoneId)?.uniqueEncounter;
     return pinned.snapshot.contentVersion === pending.contentVersion && !!limit && pending.remainingMs <= limit
       && (pending.announced || pending.remainingMs === limit) && !!source && pending.uniqueId === source.id
-      && selectedUniqueGear(source.lootPool, profile.masterSeed, pending.occurrenceId) === pending.rewardBaseId;
+      && rewardValid(profile, pinned, pending, pending.zoneId, profile.character.activeClassId);
   }
   if (!active) return true;
   const record = active.record;
@@ -31,7 +36,9 @@ export function uniqueEncounterContentValid(profile: Profile, content: ContentIn
   const zone = catalog.zones.get(record.encounter.zoneId);
   const source = zone?.uniqueEncounter;
   if (!source || record.encounter.uniqueId !== source.id || zone.stages[record.encounter.stageIndex]?.role !== "boss"
-    || selectedUniqueGear(source.lootPool, profile.masterSeed, active.occurrenceId) !== active.rewardBaseId) return false;
+    || catalog.snapshot.contentVersion !== record.contentVersion
+    || !rewardValid(profile, catalog, active, zone.id, record.build.classId)
+    || (active.classReward && record.build.classId !== profile.character.activeClassId)) return false;
   try {
     checkRecordCompatibility(catalog, record);
     // The timer and both health bars are reconstructed from this immutable fight.
@@ -41,4 +48,15 @@ export function uniqueEncounterContentValid(profile: Profile, content: ContentIn
   } catch {
     return false;
   }
+}
+
+function rewardValid(profile: Profile, catalog: ContentIndex, occurrence: UniqueEncounterAttempt | UniqueEncounterPreparation,
+  zoneId: string, classId: string): boolean {
+  const encounter = catalog.zone(zoneId).uniqueEncounter!;
+  const lock = occurrence.classReward;
+  if (encounter.classLootPools) {
+    if (!lock || lock.algorithm !== 1 || lock.classId !== classId || lock.contentVersion !== catalog.snapshot.contentVersion
+      || !encounter.classLootPools[classId]) return false;
+  } else if (lock) return false;
+  return selectedUniqueGear(catalog.uniqueRewardPool(zoneId, classId), profile.masterSeed, occurrence.occurrenceId) === occurrence.rewardBaseId;
 }

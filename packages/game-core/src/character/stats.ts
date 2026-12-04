@@ -3,6 +3,7 @@ import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
+import { canUseItem } from "../items/inventory";
 
 export interface HeroStats {
   classId: string;
@@ -84,6 +85,7 @@ export function resolveHeroStats(
     if (!instance) throw new Error(`Equipped instance ${instanceId} missing from snapshot`);
     const item = content.item(instance.baseId);
     if (item.slot !== slot) throw new Error(`Item ${item.id} cannot be equipped in ${slot}`);
+    if ((item.uniqueZoneId || instance.boundClassId) && !canUseItem(item, cls.id, instance)) continue;
     hp += item.stats.hp ?? 0;
     attack += item.stats.attack ?? 0;
     armor += item.stats.armor ?? 0;

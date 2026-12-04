@@ -324,6 +324,9 @@ export interface ItemDef {
   /** Awarded only by the named Hunt. */
   huntId?: Id;
   uniqueEncounterId?: Id;
+  /** Source and design role of a class-exclusive Adventure encounter reward. */
+  uniqueZoneId?: Id;
+  buildRole?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -490,6 +493,8 @@ export interface UniqueZoneEncounterDef {
   hpBp: Bp;
   damageBp: Bp;
   lootPool: Id[];
+  /** Class-exclusive pools. Historical snapshots use the original shared lootPool. */
+  classLootPools?: Record<Id, Id[]>;
 }
 
 export interface ZoneDef {
@@ -614,6 +619,8 @@ export interface ContentSnapshot {
   previousPreparedUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
   /** Six-piece pools from before encounter rarity followed the zone's loot ceiling. */
   previousOfflineUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
+  /** Entire previous catalog, including its shared encounter rewards and replay hashes. */
+  previousSharedUniqueCatalog?: ContentSnapshot;
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;
@@ -663,6 +670,8 @@ export interface ItemInstance {
   /** Monotonic acquisition order (equals the id in the spike). */
   acquiredSeq: number;
   isNew: boolean;
+  /** Permanent ownership-level restriction for formerly shared encounter equipment. */
+  boundClassId?: Id;
   rolls?: Record<string, number>;
   modifiers?: Id[];
   provenance?: { source: string; zoneId?: Id; stageIndex?: number; runIndex?: number };

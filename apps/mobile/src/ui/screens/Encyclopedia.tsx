@@ -49,6 +49,7 @@ export function EncyclopediaScreen({ classId, onBack, onFarm }: { classId: strin
       break;
     case "Gear":
       entries = content.snapshot.items.flatMap(item => {
+        if (item.uniqueEncounterId && !item.uniqueZoneId) return [];
         if (!canUseItem(item, classId)) return [];
         const rarity = content.rarity(item.rarity);
         const slot = SLOT_LABELS[item.slot] ?? item.slot;
@@ -67,9 +68,10 @@ export function EncyclopediaScreen({ classId, onBack, onFarm }: { classId: strin
     case "Bestiary":
       entries = zones.flatMap(zone => {
         const def = zone.uniqueEncounter;
-        if (!def || !matches(def.name, "unique encounter", zone.name, def.description, ...def.lootPool.map(id => content.item(id).name))) return [];
+        if (!def || !matches(def.name, "unique encounter", zone.name, def.description,
+          ...content.uniqueRewardPool(zone.id, classId).map(id => content.item(id).name))) return [];
         return <Entry key={def.id} name={def.name} detail={`Unique encounter · ${zone.name}`} art={<SpriteImage name={def.sprite} portrait />}>
-          <UniqueLootGuide zone={zone} />
+          <UniqueLootGuide zone={zone} classId={classId} discoveries={session.profile?.discoveries} browse />
           {session.profile?.adventure.zones[zone.id]?.unlocked &&
             <button type="button" className="btn small" onClick={() => onFarm(zone.id)}>Farm {zone.name}</button>}
         </Entry>;

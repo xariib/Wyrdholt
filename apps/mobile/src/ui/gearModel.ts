@@ -42,7 +42,7 @@ export function slotViews(profile: Profile, content: ContentIndex): SlotView[] {
   for (const inst of profile.inventory.instances) {
     if (!inst.isNew) continue;
     const item = content.item(inst.baseId);
-    if (!canUseItem(item, profile.character.activeClassId)) continue;
+    if (!canUseItem(item, profile.character.activeClassId, inst)) continue;
     const slot = item.slot;
     newBySlot.set(slot, (newBySlot.get(slot) ?? 0) + 1);
   }
@@ -53,8 +53,8 @@ export function slotViews(profile: Profile, content: ContentIndex): SlotView[] {
     const queuedInstance = qid !== undefined && qid !== null ? findInstance(profile, qid) : undefined;
     return {
       slot,
-      equipped: instance && canUseItem(content.item(instance.baseId), profile.character.activeClassId) ? { instance, item: content.item(instance.baseId) } : null,
-      queued: queuedInstance && canUseItem(content.item(queuedInstance.baseId), profile.character.activeClassId) ? { instance: queuedInstance, item: content.item(queuedInstance.baseId) } : null,
+      equipped: instance && canUseItem(content.item(instance.baseId), profile.character.activeClassId, instance) ? { instance, item: content.item(instance.baseId) } : null,
+      queued: queuedInstance && canUseItem(content.item(queuedInstance.baseId), profile.character.activeClassId, queuedInstance) ? { instance: queuedInstance, item: content.item(queuedInstance.baseId) } : null,
       newCount: newBySlot.get(slot) ?? 0,
     };
   });
@@ -72,13 +72,13 @@ export function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstanc
 
 /** Keep other classes' copies and NEW state in the save, outside the active view. */
 export function classInventory(profile: Profile, content: ContentIndex): ItemInstance[] {
-  return profile.inventory.instances.filter(i => canUseItem(content.item(i.baseId), profile.character.activeClassId));
+  return profile.inventory.instances.filter(i => canUseItem(content.item(i.baseId), profile.character.activeClassId, i));
 }
 
 export function totalNew(profile: Profile, content: ContentIndex): number {
   let count = 0;
   for (const item of profile.inventory.instances) {
-    if (item.isNew && canUseItem(content.item(item.baseId), profile.character.activeClassId)) count++;
+    if (item.isNew && canUseItem(content.item(item.baseId), profile.character.activeClassId, item)) count++;
   }
   return count;
 }
@@ -90,7 +90,7 @@ export function groupsForSlot(profile: Profile, content: ContentIndex, slot: Slo
   const queuedId = profile.pending?.equipment?.[slot];
   for (const inst of profile.inventory.instances) {
     const item = content.item(inst.baseId);
-    if (item.slot !== slot || !canUseItem(item, profile.character.activeClassId)) continue;
+    if (item.slot !== slot || !canUseItem(item, profile.character.activeClassId, inst)) continue;
     let g = groups.get(inst.baseId);
     if (!g) {
       g = { baseId: inst.baseId, item, ids: [], newCount: 0, equippedHere: false, queuedHere: false };
