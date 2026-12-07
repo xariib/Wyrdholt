@@ -880,6 +880,7 @@ export class GameSession {
     apply: (candidate: Profile) => CommandResult;
     onSaved?: (candidate: Profile) => void;
   }): Promise<CommandResult> {
+    if (this.updateRequired) return Promise.resolve({ ok: false, error: "Update Wyrdholt to continue." });
     if (this.savedActionTask || !this.canPlay() || this.catchingUp || !this.foreground || !this.profile) {
       return Promise.resolve({ ok: false, error: "Wait for the current activity or save recovery to finish." });
     }
@@ -920,6 +921,7 @@ export class GameSession {
   }
 
   dispatch(command: Command): CommandResult {
+    if (this.updateRequired) return { ok: false, error: "Update Wyrdholt to continue." };
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
@@ -930,6 +932,7 @@ export class GameSession {
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };
+    if (command.type === "exchangeScrap" || command.type === "loadout" || command.type === "selectTarget") return { ok: false, error: "Use the saved confirmation for this action." };
     if (!this.canPlay() || this.catchingUp) return { ok: false, error: "Save access or settlement is paused; no command was applied." };
     const profile = this.profile;
     if (!profile) return { ok: false, error: "No character." };

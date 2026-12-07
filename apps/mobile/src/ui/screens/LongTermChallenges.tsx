@@ -1,6 +1,7 @@
 import { EncounterHeading } from "../components/MenuArt";
 import { RewardTarget } from "../components/RewardTarget";
 import { LockedChallenge } from "../components/LockedChallenge";
+import { DetailPage } from "../components/Common";
 import { useEffect, useState } from "react";
 import { activeBossAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -83,14 +84,14 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
             <p className="small">{season.rule.name}</p>
             <p className="small">{season.relicName} · Rank {rank} · +{pct(season.relicAttackBp[rank - 1] ?? 0)} Attack in this ladder</p>
             <p className="small muted">The Relic expires at season end. Earned titles remain in your season history.</p>
-            <details className="menu-disclosure"><summary>Season rewards</summary><div className="list" aria-label="Season rewards">
+            <DetailPage title="Season rewards"><div className="list" aria-label="Season rewards">
               {season.titles.map((title, index) => (
                 <div className="list-item row spread small" key={title}>
                   <span>Tier {index + 1} · {title}</span>
                   <span>{index < rank ? "Earned" : `+${pct(season.relicAttackBp[index]!)} Relic Attack`}</span>
                 </div>
               ))}
-            </div></details>
+            </div></DetailPage>
             <RewardTarget profile={profile} source={season.boss.id} />
             <Result result={seasonProgress?.lastResult} />
             {nextTier <= season.boss.tiers.length && (

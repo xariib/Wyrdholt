@@ -33,10 +33,7 @@ export function CopyControls({ profile, slot, group, selectedInstance, onSelect,
   return <details className="gear-copies" open={expanded} onToggle={e => setExpanded(e.currentTarget.open)}>
     <summary>Manage copies · {group.ids.length.toLocaleString()} {group.item.name}</summary>
     {expanded && <section className="stack" aria-label="Item copies" aria-busy={saving !== null}>
-      <details className="menu-disclosure"><summary>About locks & salvage</summary>
-        <p className="small muted">A lock protects this copy from Forge and salvage. It can still be equipped. Unlocking does not remove equipped or queued protection.</p>
-        <p className="small muted">Select exact copies below for bulk salvage. Selection stays across filters and pages. After your first lock, use this build or a newer one to reopen your adventure.</p>
-      </details>
+      <p className="small muted">Lock a copy to keep it. Select spare copies for bulk salvage.</p>
       <MenuPages page={currentPage} pages={Math.ceil(group.ids.length / pageSize)} onChange={next => { if (!working.current) setPage(next); }} noun="copies" />
       {copies.map(id => {
         const instance = findInstance(profile, id)!;

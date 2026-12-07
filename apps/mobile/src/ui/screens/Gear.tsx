@@ -32,6 +32,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Saved loadout">("Stats");
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
@@ -77,7 +78,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         <div className="gear-shortcuts">
           <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {inventoryCount}</button>
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
-          <button className="btn" onClick={() => setSummaryOpen(true)}>Build summary</button>
+          <button className="btn" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}>Build summary</button>
         </div>
         <div className="loadout-overview">
           <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
@@ -129,13 +130,17 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         <div className="build-summary-heading">
           <span className="small muted">{content.classDef(profile.character.activeClassId).name} · Current loadout</span>
         </div>
-        <details className="menu-disclosure"><summary>Saved loadout</summary>
+        <div className="gear-shortcuts" role="group" aria-label="Build sections">
+          {(["Stats", "Effects", "Saved loadout"] as const).map(name => <button key={name} className="btn"
+            aria-pressed={summaryPage === name} onClick={() => setSummaryPage(name)}>{name}</button>)}
+        </div>
+        {summaryPage === "Saved loadout" && <div className="stack">
           <p className="small">{loadout ? Object.values(loadout).map(id => content.item(findInstance(profile,id)!.baseId).name).join(" · ") || "Empty loadout" : "Save the current equipment to protect these copies for this class."}</p>
           <button className="btn" onClick={() => void changeLoadout("save")}>{loadout ? "Replace saved loadout" : "Save current loadout"}</button>
           {loadout && <><button className="btn" onClick={() => void changeLoadout("equip")}>Equip saved loadout</button><button className="btn" onClick={() => void changeLoadout("forget")}>Forget saved loadout</button></>}
           {loadoutNotice && <p role="status">{loadoutNotice}</p>}
-        </details>
-        <div className="stat-grid">
+        </div>}
+        {summaryPage === "Stats" && <><div className="stat-grid">
           <Stat label="Health" value={number(summary.stats.display.hp)} />
           <Stat label="Attack" value={number(summary.stats.display.attack)} />
           <Stat label="Armor" value={number(summary.stats.display.armor)} />
@@ -152,8 +157,9 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
             </div>
           </div>
         )}
-        <section className="active-effects" aria-label="Active effects">
-          <details className="menu-disclosure"><summary>Class effects · {summary.classEffects.length}</summary>
+        <p className="small muted">Precision improves critical hits, Tempo improves attack speed and Bulwark adds health and armor.</p></>}
+        {summaryPage === "Effects" && <section className="active-effects" aria-label="Active effects">
+          <h3>Class effects</h3>
           <ul className="active-effect-list class-effect-list" aria-label="Class effects">
             {summary.classEffects.map(effect => (
               <li key={effect.id} className="active-effect class-effect" data-source="class">
@@ -162,8 +168,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
               </li>
             ))}
           </ul>
-          </details>
-          <details className="menu-disclosure"><summary>Gear effects · {summary.activeEffects.length} active</summary>
+          <h3>Gear effects</h3>
           {summary.activeEffects.length === 0 && <p className="small muted effects-empty">No gear effects equipped yet. Inspect gear in Inventory to find effects for your build.</p>}
           <ul className="active-effect-list" aria-label="Gear effects">
             {summary.activeEffects.map(effect => {
@@ -188,9 +193,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
               );
             })}
           </ul>
-          </details>
-        </section>
-        <details className="menu-disclosure"><summary>About build traits</summary><p className="small muted">Mix Precision for critical hits, Tempo for faster attacks, and Bulwark for health and armor. Compare each piece's tradeoffs.</p></details>
+        </section>}
       </section>
       </Sheet>}
 

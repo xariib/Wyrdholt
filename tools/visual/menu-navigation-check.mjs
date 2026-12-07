@@ -474,7 +474,7 @@ try {
       const summary = page.getByRole('dialog', { name: 'Build summary', exact: true });
       await expect(summary.locator('.stat')).toHaveCount(6);
       await expect(summary.locator('details[open]')).toHaveCount(0);
-      await summary.getByText(/^Gear effects ·/).click();
+      await summary.getByRole('button', { name: 'Effects', exact: true }).click();
       await expect(summary.getByRole('list', { name: 'Gear effects' }).locator('li')).toHaveCount(6);
       await summary.getByRole('button', { name: /^Inspect / }).first().click();
       await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -542,7 +542,14 @@ try {
       await page.screenshot({ path: resolve(out, `character-${width}.png`) });
       if (height >= 568) await expect(page.getByRole('button', { name: 'Switch to Mage', exact: true })).toBeInViewport();
       await checkSkillTree(page, nav, width);
-      await expect(page.getByRole('region', { name: 'Techniques and combat effects' }).locator('.technique').first()).toBeVisible();
+      const characterScreen = page.locator('.character-screen');
+      assert(await characterScreen.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `Character overflows at ${width} × ${height}`);
+      assert(await characterScreen.getByRole('button', { name: /^Switch to / }).evaluate(el =>
+        el.getBoundingClientRect().bottom <= document.querySelector('.nav').getBoundingClientRect().top + 1), 'Switch class is behind navigation');
+      await characterScreen.getByRole('button', { name: /^Techniques & effects/ }).click();
+      const techniques = page.getByRole('dialog', { name: 'Techniques and combat effects' });
+      await expect(techniques.locator('.technique').first()).toBeVisible();
+      await techniques.getByRole('button', { name: 'Back', exact: true }).click();
       await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toBeVisible();
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Hunts', exact: true }).click();
@@ -567,14 +574,25 @@ try {
       await expect(page.getByRole('button', { name: /save management|back up save|restore backup|restart save/i })).toHaveCount(0);
       await page.locator('.menu-encyclopedia').click();
       const guide = page.getByRole('group', { name: 'Encyclopedia categories' });
+      await guide.getByRole('button', { name: 'Guide', exact: true }).click();
+      await page.getByRole('searchbox').fill('fusion recipes');
+      await page.getByRole('button', { name: /Fusion recipes/ }).click();
+      const recipes = page.getByRole('dialog', { name: 'Fusion recipes' });
+      await expect(recipes).toContainText('Mythic');
+      await recipes.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('searchbox')).toHaveValue('fusion recipes');
       for (const name of ['Bestiary', 'Challenges']) {
         await guide.getByRole('button', { name, exact: true }).click();
+        if (name === 'Challenges') {
+          await expect(page.locator('.encyclopedia-screen .challenge-lock').first()).toBeVisible();
+          continue;
+        }
         const portraits = page.locator('.entry-art .enemy-portrait img');
         await expect(portraits.first()).toBeVisible();
         assert(await portraits.evaluateAll(images => images.every(img => img.getAnimations().length === 0)));
       }
       await page.getByRole('group', { name: 'Encyclopedia categories' }).getByRole('button', { name: 'Gear', exact: true }).click();
-      await expect(page.locator('.encyclopedia-entry')).toHaveCount(8);
+      await expect(page.locator('.encyclopedia-entry')).toHaveCount(4);
       await page.getByRole('button', { name: 'Next entries', exact: true }).click();
       await page.getByRole('searchbox').fill(duplicate.name);
       await expect(page.locator('.encyclopedia-entry')).toHaveCount(1);

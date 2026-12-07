@@ -4,6 +4,8 @@ import type { ContentIndex, Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { hp, rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
+import { DetailPage, MenuPages } from "./Common";
+import { inventoryPage } from "../inventoryModel";
 
 type EncounterState = NonNullable<Profile["uniqueEncounters"]>;
 const rewardRule = "Defeat this enemy before time runs out to receive one random piece of its exclusive gear.";
@@ -23,33 +25,38 @@ interface LootGuideProps {
 
 export function UniqueLootGuide({ zone, classId, discoveries, showRule = true, browse = false, content = session.content }: LootGuideProps) {
   const [selectedClassId, selectClass] = useState<string>();
+  const [page, setPage] = useState(0);
   const encounter = zone.uniqueEncounter;
   if (!encounter) return null;
   const inspecting = browse && selectedClassId ? selectedClassId : classId;
   const pool = content.uniqueRewardPool(zone.id, inspecting);
+  const drops = inventoryPage(pool, page, 4);
+  const tuning = content.snapshot.config.uniqueEncounters!;
   const rarity = content.rarity(content.item(pool[0]!).rarity).name;
   const activeName = content.classDef(classId).name;
   const inspectingName = content.classDef(inspecting).name;
   const discovered = pool.filter(id => (discoveries?.[id]?.copies ?? 0) > 0).length;
   return <div className="unique-guide stack">
     {showRule && <><p>{encounter.description}</p>
-      <p className="small">Rarely appears after combat victories while pushing or farming {zone.name}. {rewardRule}</p></>}
+      <p className="small">Can strike immediately after a victory in {zone.name}. Your class stays locked for the fight. Win within {tuning.durationMs / 1000}s for one locked item.</p>
+      {tuning.strengthBp && <p className="small">Each encounter rolls {tuning.strengthBp.min / 100 - 100}–{tuning.strengthBp.max / 100 - 100}% more health and damage per second than the zone boss formation.</p>}</>}
     {encounter.classLootPools ? <>
-      {browse && <label className="small">Reward class <select aria-label={`Reward class for ${encounter.name}`} value={inspecting} onChange={event => selectClass(event.target.value)}>
+      {browse && <label className="small">Reward class <select aria-label={`Reward class for ${encounter.name}`} value={inspecting} onChange={event => { selectClass(event.target.value); setPage(0); }}>
         {content.snapshot.classes.filter(cls => cls.id in encounter.classLootPools!).map(cls =>
           <option value={cls.id} key={cls.id}>{cls.name}{cls.id === classId ? " (active)" : ""}</option>)}
       </select></label>}
       <strong>{encounter.name} · {inspectingName}</strong>
       <p className="small">{rarity} · Collection {discovered}/{pool.length} discovered</p>
       {inspecting !== classId && <p className="small">{activeName} encounters award gear from the {activeName} pool. These pieces drop for {inspectingName}.</p>}
-      <p className="small">Each {inspectingName} victory independently awards one of these ten pieces. Each has a 10% chance and duplicates are possible.</p>
+      <p className="small">Each victory awards one of {pool.length} equally likely pieces. Duplicates are possible.</p>
     </> : <p className="small">Each victory awards one of these {pool.length} pieces with equal odds. All are {rarity}. You can receive a piece you already own.</p>}
+    <MenuPages page={drops.page} pages={drops.pages} onChange={setPage} noun="drops" />
     <ul className="unique-drops">
-      {pool.map(id => {
+      {drops.rows.map(id => {
         const item = content.item(id);
         return <li key={id}>
           <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
-          <div><b>{item.name}</b> <span className="small muted">· {SLOT_LABELS[item.slot]}{item.classId ? ` · ${inspectingName} only · 10%` : ""}</span>
+          <div><b>{item.name}</b> <span className="small muted">· {SLOT_LABELS[item.slot]}{item.classId ? ` · ${inspectingName} only · ${100 / pool.length}%` : ""}</span>
             <p className="small">{item.effect?.name} · {item.effect?.description}</p>
             {item.classId && <span className="small muted">{(discoveries?.[id]?.copies ?? 0) > 0 ? "Discovered" : "Undiscovered"}</span>}
           </div>
@@ -116,11 +123,11 @@ export function UniqueResult({ result, copies, compact = false }: { result: NonN
 export function UniqueHuntGuide({ active, ...guide }: LootGuideProps & { active: boolean }) {
   const { zone } = guide;
   if (!zone.uniqueEncounter) return null;
-  return <>
-    {active && <><p className="small">{zone.uniqueEncounter.description}</p><p className="small">{rewardRule}</p></>}
-    <details className="menu-disclosure unique-hunt">
-      <summary>{active ? "Possible exclusive gear" : `Unique encounter · ${zone.uniqueEncounter.name}`}</summary>
-      <UniqueLootGuide {...guide} showRule={!active} />
+  if (active) return <>
+    <p className="small">{zone.uniqueEncounter.description}</p><p className="small">{rewardRule}</p>
+    <details className="menu-disclosure unique-hunt"><summary>Possible exclusive gear</summary>
+      <UniqueLootGuide {...guide} showRule={false} />
     </details>
   </>;
+  return <DetailPage title={`Unique encounter · ${zone.uniqueEncounter.name}`}><UniqueLootGuide {...guide} /></DetailPage>;
 }

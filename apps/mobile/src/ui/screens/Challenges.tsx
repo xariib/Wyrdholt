@@ -5,7 +5,7 @@ import { ASHEN_CROWN, ASHEN_KING_ID, activeBossAttempt, ashenCrownAt, bossLevelD
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { registerBackAction } from "../../platform/backNavigation";
-import { Bar } from "../components/Common";
+import { Bar, DetailPage } from "../components/Common";
 import { CombatView } from "../components/CombatView";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { bossResultLabel, hp, pct } from "../format";
@@ -161,13 +161,13 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Artifact</span></div>
         <div className="small">{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : "Unlocks at Tier 1"}</div>
         <div className="small muted">A permanent Attack bonus for both classes. Its rank increases as you clear the ladder.</div>
-        <details className="menu-disclosure"><summary>Artifact milestones</summary><div className="list">
+        <DetailPage title="Artifact milestones"><div className="list">
           {ASHEN_CROWN.milestones.map(m => (
             <div key={m.tier} className="list-item row spread small">
               <span>Tier {m.tier} · Rank {m.rank}</span><span className={cleared >= m.tier ? "" : "muted"}>+{pct(m.attackBp)} Attack</span>
             </div>
           ))}
-        </div></details>
+        </div></DetailPage>
       </section>
       </>}
       {section === "hunts" && fightingSection !== "hunts" && <Hunts profile={profile} />}

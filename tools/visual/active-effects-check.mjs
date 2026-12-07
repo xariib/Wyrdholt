@@ -71,8 +71,7 @@ try {
         await page.screenshot({ path: resolve(out, `${classId}-m${rank}-summary.png`) });
         const region = page.getByRole('region', { name: 'Active effects', exact: true });
         const openEffects = async () => {
-          await region.getByText(/^Class effects ·/).click();
-          await region.getByText(/^Gear effects ·/).click();
+          await buildRegion.getByRole('button', { name: 'Effects', exact: true }).click();
         };
         await openEffects();
         const classRows = region.getByRole('list', { name: 'Class effects', exact: true }).locator('li');
@@ -135,7 +134,8 @@ try {
         await page.getByRole('button', { name: 'Close build summary', exact: true }).click();
         await page.getByRole('navigation').getByRole('button', { name: 'Character', exact: true }).click();
         await expect(page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`)).toBeVisible();
-        const masteryCard = page.getByRole('region', { name: 'Techniques and combat effects' });
+        await page.getByRole('button', { name: /^Techniques & effects/ }).click();
+        const masteryCard = page.getByRole('dialog', { name: 'Techniques and combat effects' });
         const techniques = content.track(content.classDef(classId).masteryTrackId).techniques;
         await expect(masteryCard.locator('.technique')).toHaveCount(techniques.length);
         await expect(masteryCard.locator('.technique.unlocked')).toHaveCount(techniques.filter(t => t.unlockRank <= rank).length);

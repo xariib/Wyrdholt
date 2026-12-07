@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { dispatchBack, registerBackAction } from "../../platform/backNavigation";
 import { session, type Toast } from "../../game/session";
 import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core";
@@ -146,6 +146,19 @@ export function Sheet({ children, onClose, onBack = onClose, label = "Dialog", s
       </div>
     </div>
   );
+}
+
+export function DetailPage({ title, trigger, children, className = "btn block" }: {
+  title: string; trigger?: ReactNode; children: ReactNode; className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>{trigger ?? title}</button>
+    {open && <Sheet label={title} onClose={() => setOpen(false)}>
+      <div className="row spread"><h2>{title}</h2><button className="btn small" onClick={() => setOpen(false)}>Back</button></div>
+      <div className="stack">{children}</div>
+    </Sheet>}
+  </>;
 }
 
 /** Put paging before long lists so the next page never requires a scroll to the end. */

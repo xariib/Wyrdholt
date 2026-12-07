@@ -77,7 +77,8 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
     if (item.slot !== input.slot || item.rarity !== input.rarity) return fail("All materials must share the selected slot and rarity.");
   }
   if (!Number.isSafeInteger(recipe.gold) || recipe.gold < 0 || profile.gold < recipe.gold) return fail("Not enough Gold.");
-  const seed = authoritySeed ?? deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${config.version}|${input.transactionId}|${input.slot}|${input.rarity}|${ids.join(",")}`);
+  // A preview reserves no items. Keep its random draw fixed until a fusion actually commits.
+  const seed = authoritySeed ?? deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${config.version}|draw|${input.transactionId}`);
   const rng = new Prng(seed);
   const rolled = rng.rollBp(recipe.criticalBp);
   const critical = index < 3 && (mode === "critical" || (mode === "configured" && rolled)) && index + 2 <= Math.min(cap, config.rarities.length - 1);

@@ -8,9 +8,9 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 Open the downloaded APK on your Android device and follow the installation prompts. Starting with 0.16.0, Wyrdholt checks for updates before play. If a newer release is available, choose **Download update**, open the finished download, and confirm the update in Android. You can also check from **Menu → App updates**.
 
-Progress saves automatically on this device. Open **Menu** for the encyclopedia and app updates.
+Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
 
-Open **Character → Skill tree** for either learned class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
+**Character** shows the active class. Open **Skill tree** to train it, **Techniques & effects** to read its mastery abilities, or **Switch** to use your other class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
@@ -69,7 +69,7 @@ between them on short landscape screens.
 Inventory shows the character wearing their current
 equipment. Build summary shows stats and effects. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia
-shows eight entries. Paging controls sit above each list. In Inventory, hover
+shows four entries with a dedicated detail view. Paging controls sit above each list. In Inventory, hover
 over an item's name or focus it with the keyboard to see its stats, traits, and
 full effect. Tap the name to keep the card
 open. Choose **Compare**, then **Equip** to wear the item. Android Back closes a

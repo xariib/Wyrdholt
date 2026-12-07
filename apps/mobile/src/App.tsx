@@ -208,10 +208,6 @@ export function App() {
       {tab === "character" && (
         <main className="screen character-screen">
           <CharacterScreen profile={profile} />
-          {ONLINE_PLAY_ENABLED && <section className="panel stack" aria-label="Online play">
-            <div className="panel-title">Online play</div>
-            <button className="btn block" onClick={() => setOnlineOpen(true)}>Open online adventure</button>
-          </section>}
         </main>
       )}
       {tab === "gear" && (
@@ -232,11 +228,17 @@ export function App() {
           <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
-            <span><b>Encyclopedia</b><small>Classes, gear, creatures, and regions</small></span>
+            <span><b>Encyclopedia</b><small>Game rules, classes, gear and enemies</small></span>
           </button>
-          <AppUpdates menuOpen={tab === "menu"} />
         </section>
-        {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
+        <section className="panel stack" aria-label="Save settings">
+          <h3>Save &amp; updates</h3>
+          <AppUpdates menuOpen={tab === "menu"} />
+          <p className="small">Your adventure saves automatically on this device.{ui.save.lastSavedWallMs != null &&
+            <> Last saved <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time>.</>}</p>
+          {ONLINE_PLAY_ENABLED ? <button className="btn block" onClick={() => setOnlineOpen(true)}>Open online adventure</button>
+            : <p className="small muted">Cloud saves are unavailable.</p>}
+        </section>
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
           scrollPositions.current.clear();
           setGearFocus(null);
@@ -244,7 +246,7 @@ export function App() {
           returnToAdventure();
         }} />}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack}
+      {tab === "encyclopedia" && <EncyclopediaScreen profile={profile} onBack={goBack}
         onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}
 
       <nav className="nav" aria-label="Game navigation">

@@ -53,12 +53,17 @@ await page.getByRole("button", { name: /Character/ }).last().tap();
 const character = page.locator(".character-screen");
 await character.waitFor();
 const card = (cls) => character.locator(`.class-card[data-class="${cls}"]`);
-const techniqueList = character.getByRole("region", { name: "Techniques and combat effects" });
-const cardInfo = async (cls) => ({
+const techniqueList = character.getByRole("dialog", { name: "Techniques and combat effects" });
+const cardInfo = async (cls) => {
+  await character.getByRole("button", { name: /^Techniques & effects/ }).tap();
+  const info = {
   role: await card(cls).getAttribute("data-role"),
   text: (`${await card(cls).innerText()} ${await techniqueList.innerText()}`).replace(/\s+/g, " "),
   techniques: await techniqueList.locator(".technique").evaluateAll((els) => els.map((e) => `${e.dataset.technique}:${e.dataset.state}`)),
-});
+  };
+  await techniqueList.getByRole("button", {name: "Back", exact:true}).tap();
+  return info;
+};
 const warrior = await cardInfo("warrior");
 await shot("03-character");
 const shownClasses = await character.locator("[data-class]").evaluateAll((els) => els.map((e) => e.dataset.class));

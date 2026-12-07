@@ -90,6 +90,11 @@
 }
 .immersive .boss-combat { scroll-margin-top:58px; }
 .immersive .encyclopedia-filters { position:sticky; top:0; z-index:1; }
+.immersive .encyclopedia-filters { grid-template-columns:repeat(6,minmax(0,1fr)); }
+@media (max-width:380px) {
+  .immersive .encyclopedia-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.gear-shortcuts .btn[aria-pressed=true] { color:var(--gold); border-color:var(--gold); }
 .encyclopedia-screen { scroll-padding-top:54px; }
 .immersive .hunt-row { padding-block:8px 14px; }
 .locked-challenge { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
@@ -104,7 +109,7 @@
   border:1px solid #6c745f; border-radius:3px; background:#202e30; color:var(--text);
 }
 .immersive .menu-encyclopedia {
-  display:flex; align-items:end; justify-content:start; text-align:left; gap:10px; min-height:157px;
+  display:flex; align-items:end; justify-content:start; text-align:left; gap:10px; min-height:88px;
   padding:14px; border-color:#8c7655; background:#1c2526;
 }
 .menu-encyclopedia .menu-backdrop { object-position:center 57%; }
@@ -168,6 +173,17 @@
 .compact-loadout .slot-effect { margin:0; white-space:normal; font-size:12px; line-height:1.2; }
 .compact-loadout .tag.locked { align-self:flex-start; }
 .character-screen .class-card { padding:9px 10px 12px!important; }
+.immersive .character-screen { overflow:hidden; }
+.character-techniques { display:grid; gap:3px; text-align:left; justify-content:stretch; }
+.character-techniques small { color:var(--text-dim); }
+@media (orientation:landscape) and (max-height:560px) {
+  .immersive .character-screen { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-content:start; align-items:start; padding-top:5px; }
+  .character-screen .class-card { padding:5px 8px!important; gap:3px; }
+  .character-screen .class-skill-path { margin:2px 0; }
+  .character-screen .class-head { gap:6px; }
+  .immersive .character-screen .compact-class-art { width:48px; height:56px; }
+  .character-screen .class-skill-status { gap:0 6px; }
+}
 .character-screen .compact-class-art, .class-option .class-art {
   display:grid; place-items:center; width:76px; height:77px; border:1px solid #6f6a52; border-radius:2px;
   background:#24312e; --portrait-unit:1.18px;

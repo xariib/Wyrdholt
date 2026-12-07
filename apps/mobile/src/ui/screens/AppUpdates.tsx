@@ -147,13 +147,14 @@ export function AppUpdates({ menuOpen }: { menuOpen: boolean }) {
   useEffect(() => { if (!menuOpen) setOpen(false); }, [menuOpen]);
   if (!controls || !menuOpen) return null;
   return <>
-    <button className="btn block menu-link" onClick={() => setOpen(true)}><NavIcon name="update" />App updates</button>
+    <button className="btn block menu-link" onClick={() => setOpen(true)}><NavIcon name="update" />App updates{controls.state && <small>{controls.state.currentVersion}</small>}</button>
     {open && <Sheet label="App updates" onClose={() => setOpen(false)}>
       <div className="row spread">
         <h2>App updates</h2>
         <button className="btn small ghost sheet-close" aria-label="Close app updates" onClick={() => setOpen(false)}>×</button>
       </div>
       <UpdateActions {...controls} />
+      {controls.state?.supported && <p className="small muted">Wyrdholt checks at startup. When an update is available, download it and confirm the installation in Android to continue your adventure.</p>}
     </Sheet>}
   </>;
 }

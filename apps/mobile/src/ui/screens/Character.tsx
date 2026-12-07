@@ -2,7 +2,7 @@ import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
-import { Bar } from "../components/Common";
+import { Bar, DetailPage } from "../components/Common";
 import { SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
 import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
@@ -30,24 +30,26 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
   return (
     <>
       <ClassCard key={classId} profile={profile} classId={classId} progress={progress} />
-      <button className="btn block" disabled={queued || classLocked}
-        onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
-        {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
-      </button>
-      <section className="panel stack" aria-label="Techniques and combat effects">
-        <h3>Techniques &amp; combat effects</h3>
-        <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
-        <p className="small muted">{cls.tagline}</p>
-        {next && <p className="small">Next at Mastery {next.unlockRank} · <b className="gold">{next.name}</b></p>}
-        <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} />
-        <p className="small muted">{COMBAT_CUES[classId]}</p>
-      </section>
-      {crown && (
-        <section className="panel stack" aria-label="Artifact">
-          <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Rank {crown.rank}</span></div>
-          <div className="small muted">+{pct(crown.attackBp)} Attack for both classes.</div>
-        </section>
-      )}
+      <div className="character-actions stack">
+        <DetailPage key={classId} title="Techniques and combat effects" className="btn block character-techniques" trigger={<>
+          <strong>Techniques &amp; effects ›</strong>
+          <small>{next ? `Next at Mastery ${next.unlockRank} · ${next.name}` : "All techniques learned"}</small>
+        </>}>
+          <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
+          <p className="small muted">{cls.tagline}</p>
+          {next && <p className="small">Next at Mastery {next.unlockRank} · <b className="gold">{next.name}</b></p>}
+          <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} />
+          <p className="small muted">{COMBAT_CUES[classId]}</p>
+          {crown && <section className="panel stack" aria-label="Artifact">
+            <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Rank {crown.rank}</span></div>
+            <div className="small muted">+{pct(crown.attackBp)} Attack for both classes.</div>
+          </section>}
+        </DetailPage>
+        <button className="btn block" disabled={queued || classLocked}
+          onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
+          {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
+        </button>
+      </div>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { FORGE_V1 } from "@emberbound/game-content";
-import { applyCommand, canonicalJson, cloneProfile, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
@@ -19,7 +19,11 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
     case "leaveUniqueEncounter": return positive(value.occurrenceId);
     case "startPush":
     case "startFarm": return id(value.zoneId);
-    case "startBoss": return positive(value.tier) && typeof value.autoPush === "boolean" && (value.bossId === undefined || id(value.bossId));
+    case "startBoss": return positive(value.tier) && typeof value.autoPush === "boolean" && (value.bossId === undefined || id(value.bossId))
+      && (value.targetFarm === undefined || id(value.targetFarm));
+    case "exchangeScrap": return positive(value.amount);
+    case "loadout": return value.action === "save" || value.action === "equip" || value.action === "forget";
+    case "selectTarget": return id(value.source) && id(value.itemId);
     case "equip": return slot(value.slot) && positive(value.instanceId);
     case "setActiveClass": return id(value.classId);
     case "attuneRiftArt": return id(value.artId) && positive(value.rank) && value.rank <= 3;
@@ -71,8 +75,15 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile, 
   const profile = cloneProfile(before);
   if (atMs > profile.clock.lastSettledWallMs) settleOffline(profile, content, atMs);
   else upgradeClassGearIfSafe(profile, content);
+  let draw = forgeSeed;
+  if (request.command?.type === "forge" && draw === undefined) {
+    // Historical authority journals predate recorded server entropy.
+    const input = request.command.input;
+    const ids = [...input.instanceIds].sort((a, b) => a - b);
+    draw = deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${FORGE_V1.version}|${input.transactionId}|${input.slot}|${input.rarity}|${ids.join(",")}`);
+  }
   const result: CommandResult = request.command === null ? { ok: true, queued: false }
-    : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: forgeSeed });
+    : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: draw });
   if (!result.ok) return result;
   const entry: CommandJournalEntry = {
     request, atMs, contentHash: content.longTermHash,

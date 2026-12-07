@@ -464,9 +464,12 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
   const cleared = value.highestClearedTier as number;
   const attempts = value.attemptCount as number;
   const { active, lastResult } = value;
-  const farm = isRecord(active) && typeof active.targetFarm === "string";
-  if (farm && (!Number.isSafeInteger(active.closesAtMs) || Number(active.closesAtMs) <= 0 || !Number.isSafeInteger(active.startedAtMs) || !String(active.targetFarm).startsWith(bossId + "_"))) return "target-farm";
   const hunt = bossId.startsWith("hunt_");
+  const farm = isRecord(active) && active.targetFarm !== undefined;
+  if (farm && (typeof active.targetFarm !== "string" || !active.targetFarm.startsWith(bossId + "_")
+    || !Number.isSafeInteger(active.startedAtMs) || Number(active.startedAtMs) < 0
+    || !Number.isSafeInteger(active.closesAtMs) || Number(active.closesAtMs) <= Number(active.startedAtMs)
+    || (hunt ? value.huntCompletedWeek === undefined : cleared < 1))) return "target-farm";
   if (value.riftBests !== undefined && (!bossId.startsWith("hunt_rift_") || !profile.rift || !isRecord(value.riftBests)
     || !Object.entries(value.riftBests).every(([cls, best]) => [profile.character.activeClassId, profile.character.alternateClassId].includes(cls)
       && isRecord(best) && !stateFieldsProblem(best, "rift-best", [["level", "positive"], ["durationMs", "positive"]])

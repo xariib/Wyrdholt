@@ -97,6 +97,19 @@ afterEach(async () => {
   vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals();
 });
 
+it("keeps the save writable while a required update pauses both command paths", async () => {
+  const fs = new ProbeFs();
+  fs.files.set(paths.main, text());
+  const s = session(fs);
+  await s.init();
+  s.setUpdateRequired(true);
+  const before = cloneProfile(s.profile!);
+  expect(s.dispatch({ type: "startPush", zoneId: "greenfields" }).ok).toBe(false);
+  expect((await s.saveLoadout("save")).ok).toBe(false);
+  expect((await s.saveNow()).status).toBe("saved");
+  expect(s.profile).toEqual(before);
+});
+
 it("disables developer progression commands and benchmark rewards in a player build", async () => {
   device.DEV_TOOLS = false;
   try {

@@ -39,12 +39,25 @@ describe("Forge V1 authoritative transaction", () => {
   });
   it("rejects four Common copies and duplicate input IDs", () => { const s = setup(); s.input.instanceIds.pop(); rejected(s); const t = setup(); t.input.instanceIds[1] = t.input.instanceIds[0]!; rejected(t); });
   it("rejects mixed slots", () => { const s = setup(); s.input.instanceIds[0] = createInstance(s.p, "linen_hood", { isNew: true }).id; rejected(s); });
+  it("keeps the preview draw fixed when equivalent materials change", () => {
+    const s = setup();
+    s.p.adventure.zones.greenfields!.cleared = true;
+    const spare = createInstance(s.p, "wayfarer_wraps", { isNew: false });
+    const input = { ...s.input, mode: "configured" as const };
+    const first = fuse(cloneProfile(s.p), content, FORGE_V1, input);
+    const second = fuse(s.p, content, FORGE_V1, { ...input, instanceIds: [spare.id, ...input.instanceIds.slice(1)] });
+    expect(first.ok && second.ok).toBe(true);
+    if (first.ok && second.ok) expect(second.forge).toMatchObject({seed:first.forge.seed, critical:first.forge.critical, outputBaseId:first.forge.outputBaseId});
+  });
   it("rejects mixed rarities", () => { const s = setup(); s.input.instanceIds[0] = createInstance(s.p, "briar_edge", { isNew: true }).id; rejected(s); });
   it("accepts different names within slot/rarity without relying on input order", () => {
     const s = setup(); const snapshot = JSON.parse(JSON.stringify(CONTENT)) as typeof CONTENT;
-    snapshot.items.push({ ...snapshot.items.find(i => i.id === "wayfarer_blade")!, id: "test_second_common", name: "Another Common Weapon" });
+    snapshot.items.push({ ...snapshot.items.find(i => i.id === "wayfarer_wraps")!, id: "test_second_common", name: "Another Common Weapon" });
     const c = new ContentIndex(snapshot); s.p.inventory.instances.find(i => i.id === s.input.instanceIds[0])!.baseId = "test_second_common";
-    const other = cloneProfile(s.p); expect(fuse(s.p, c, FORGE_V1, s.input, true)).toEqual(fuse(other, c, FORGE_V1, { ...s.input, instanceIds: [...s.input.instanceIds].reverse() }, true));
+    const other = cloneProfile(s.p);
+    const result = fuse(s.p, c, FORGE_V1, s.input, true);
+    expect(result.ok).toBe(true);
+    expect(result).toEqual(fuse(other, c, FORGE_V1, { ...s.input, instanceIds: [...s.input.instanceIds].reverse() }, true));
   });
   it.each(["equipped", "queued"])("protects %s copies", kind => { const s = setup(); if (kind === "equipped") s.p.equipment.weapon = s.input.instanceIds[0]!; else s.p.pending = { equipment: { weapon: s.input.instanceIds[0]! } }; expect(eligibleForgeIds(s.p, content, "weapon", "common")).not.toContain(s.input.instanceIds[0]); rejected(s); });
   it("rejects insufficient Gold", () => { const s = setup(); s.p.gold = 99; rejected(s); });

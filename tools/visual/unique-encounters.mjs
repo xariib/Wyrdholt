@@ -159,8 +159,9 @@ try {
   await page.getByText("Possible exclusive gear", { exact: true }).click();
   const guide = page.locator(".unique-guide:visible");
   assert.equal(pool.length, 10);
-  await guide.getByText(/independently awards one of these ten pieces/).waitFor();
-  for (const id of pool) {
+  await guide.getByText(/10 equally likely pieces/).waitFor();
+  for (const [index, id] of pool.entries()) {
+    if (index && index % 4 === 0) await guide.getByRole("button", {name:"Next drops"}).click();
     const item = catalog.item(id);
     await guide.getByText(item.name, { exact: true }).waitFor();
     await guide.getByText(item.effect.description, { exact: false }).waitFor();
@@ -184,6 +185,7 @@ try {
   const regionGuide = page.getByText("Unique encounter · " + def.name, {exact:true});
   await regionGuide.click();
   await page.locator(".adventure-screen .unique-guide").getByText(catalog.item(pool[0]).name, {exact:true}).waitFor();
+  await page.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
   await page.getByRole("navigation").getByRole("button", {name: "Menu", exact: true}).click();
   await page.getByRole("button", {name: /Encyclopedia/}).click();
   await page.getByRole("button", {name: "Bestiary", exact: true}).click();
@@ -193,21 +195,20 @@ try {
     await Promise.all(["monk", "mage", "warrior", "ranger"].map(loadRefinedHero));
   });
   const illustrations = new Set();
-  for (const zone of CONTENT.zones.filter(z => z.uniqueEncounter)) {
-    await bestiary.getByText(zone.uniqueEncounter.name, {exact: true}).waitFor();
-  }
   for (const region of CONTENT.zones.filter(z => z.uniqueEncounter)) {
     const name = region.uniqueEncounter.name;
+    await page.getByRole("searchbox").fill(name);
     await bestiary.getByText(name, {exact:true}).click();
     const select = bestiary.getByLabel("Reward class for " + name);
     assert.equal(await select.inputValue(), "monk");
-    const guide = select.locator("xpath=../..");
+    const guide = bestiary.locator(".unique-guide");
     const list = guide.locator(".unique-drops");
     for (const cls of CONTENT.classes.filter(cls => cls.implemented)) {
       await select.selectOption(cls.id);
       const currentPool = catalog.uniqueRewardPool(region.id, cls.id);
-      assert.equal(await list.locator("li").count(), 10);
-      for (const id of currentPool) {
+      assert.equal(await list.locator("li").count(), 4);
+      for (const [index, id] of currentPool.entries()) {
+        if (index && index % 4 === 0) await guide.getByRole("button", {name:"Next drops"}).click();
         const item = catalog.item(id);
         const row = list.locator("li").filter({hasText:item.name});
         await row.getByText(item.effect.description, {exact:false}).waitFor();
@@ -223,11 +224,12 @@ try {
       if (cls.id !== "monk") await guide.getByText(/Monk encounters award gear from the Monk pool/).waitFor();
     }
     await select.selectOption("monk");
-    await bestiary.getByText(name, {exact:true}).click();
+    await bestiary.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
   }
   assert.equal(illustrations.size, 200, "each item renders its own regional illustration");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   console.log("PASS: 20 Bestiary class/zone pools, all 200 names, traits, class labels, probabilities and decoded item icons.");
+  await page.getByRole("searchbox").fill("Harvest Hart");
   await bestiary.getByText("Harvest Hart", {exact: true}).click();
   await bestiary.getByRole("button", {name: "Farm Greenfields", exact: true}).click();
   await page.locator(".zone-name").filter({hasText:"Greenfields"}).waitFor();
@@ -314,6 +316,7 @@ try {
   await bestiary.getByText("Shuttlewidow", {exact:true}).click();
   await bestiary.getByText(/Collection 1\/10 discovered/).waitFor();
   await page.screenshot({path:resolve(out, "darkwood-bestiary-collection.png")});
+  await bestiary.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
   console.log("PASS: class switching hides incompatible copies, restores access on return, and keeps Bestiary discovery.");
   for (const [data, count] of [[CONTENT.previousUniquePools, 2], [CONTENT.previousPreparedUniquePools, 4], [CONTENT.previousSharedUniqueCatalog, 6]]) {
     const archive = catalog.forFightVersion(data.contentVersion);
@@ -325,8 +328,11 @@ try {
     const originalPool = archive.zone(zone.id).uniqueEncounter.lootPool;
     assert.equal(originalPool.length, count);
     await olderGuide.getByText(new RegExp(`one of these ${count} pieces with equal odds`)).waitFor();
-    assert.equal(await olderGuide.locator("li").count(), count);
-    for (const id of originalPool) await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
+    assert.equal(await olderGuide.locator("li").count(), Math.min(4, count));
+    for (const [index, id] of originalPool.entries()) {
+      if (index && index % 4 === 0) await olderGuide.getByRole("button", {name:"Next drops"}).click();
+      await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
+    }
   }
   console.log("PASS: restored active fights show their original two-, four- and six-piece reward pools.");
   assert.deepEqual(errors, []);
