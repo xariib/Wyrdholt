@@ -14,7 +14,7 @@ type UpdateControls = {
   status: string;
   error: string;
   check: (automatic: boolean) => void;
-  openDownload: () => void;
+  startUpdate: () => void;
 };
 
 const Updates = createContext<UpdateControls | null>(null);
@@ -23,7 +23,8 @@ export function AppUpdateGate({ children, startGame }: { children: ReactNode; st
   const enabled = hasAppUpdater();
   const [starting, setStarting] = useState(enabled);
   const [state, setState] = useState<UpdateState | null>(null);
-  const [phase, setPhase] = useState<"check" | "download" | null>(null);
+  const [phase, setPhase] = useState<"check" | "download" | "install" | null>(null);
+  const [percent, setPercent] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const working = useRef(false);
@@ -67,12 +68,16 @@ export function AppUpdateGate({ children, startGame }: { children: ReactNode; st
     const refresh = () => check(true);
     refresh();
     const resume = App.addListener("resume", refresh).catch(() => null);
+    const progress = AppUpdater.addListener("progress", ({ received, total }) => {
+      if (total > 0) setPercent(Math.min(100, Math.floor(received * 100 / total)));
+    }).catch(() => null);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") refresh();
     }, UPDATE_CHECK_INTERVAL);
     return () => {
       window.clearInterval(timer);
       void resume.then(handle => handle?.remove()).catch(() => {});
+      void progress.then(handle => handle?.remove()).catch(() => {});
     };
   }, [check, enabled]);
 
@@ -83,22 +88,30 @@ export function AppUpdateGate({ children, startGame }: { children: ReactNode; st
     startGame();
   }, [starting, required, startGame]);
 
-  const openDownload = () => {
-    if (working.current) return;
+  const startUpdate = () => {
+    if (working.current || !state?.available) return;
     working.current = true;
     setError("");
     setNotice("");
-    setPhase("download");
+    setPercent(0);
+    setPhase(state.ready ? "install" : "download");
     void (async () => {
       try {
         if (session.profile && session.getSnapshot().save.gate.mode === "writable") {
           const saved = await session.saveNow();
           if (saved.status !== "saved") throw new Error("Your adventure could not be saved. Try again before installing.");
         }
-        await AppUpdater.openDownload();
-        setNotice("Open the finished download and confirm the update in Android. Then reopen Wyrdholt.");
+        if (!state.ready) {
+          const downloaded = await AppUpdater.download();
+          updateState(downloaded);
+          if (!downloaded.ready) throw new Error("The download did not finish. Try again.");
+        }
+        setPhase("install");
+        await AppUpdater.install();
+        setNotice("Tap Install update when you’re ready to confirm in Android.");
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : "The download could not be opened. Try again.");
+        setError(failure instanceof Error ? failure.message : "The update could not be completed. Try again.");
+        try { updateState(await AppUpdater.getState()); } catch { /* Keep the known update available for retry. */ }
       } finally {
         working.current = false;
         setPhase(null);
@@ -107,12 +120,13 @@ export function AppUpdateGate({ children, startGame }: { children: ReactNode; st
   };
 
   const status = phase === "check" ? "Checking for updates…"
-    : phase === "download" ? "Opening the official download…"
+    : phase === "download" ? (percent === 100 ? "Verifying update…" : `Downloading update… ${percent}%`)
+    : phase === "install" ? "Confirm the update in Android."
     : notice || (required ? `Install version ${state?.version} to continue playing.`
       : state && !state.supported ? "Updates are available in the release-signed Android build."
       : state && !error ? (state.published ? "Wyrdholt is up to date." : "No Android release has been published yet.") : "");
 
-  const controls = { state, busy: phase !== null, status, error, check, openDownload };
+  const controls = { state, busy: phase !== null, status, error, check, startUpdate };
   if (required) return <div className="app immersive">
     <main className="center-screen" aria-labelledby="required-update-title">
       <section className="panel stack">
@@ -131,12 +145,12 @@ export function AppUpdateGate({ children, startGame }: { children: ReactNode; st
   return <Updates.Provider value={enabled ? controls : null}>{children}</Updates.Provider>;
 }
 
-function UpdateActions({ state, busy, status, error, check, openDownload, required = false }: UpdateControls & { required?: boolean }) {
+function UpdateActions({ state, busy, status, error, check, startUpdate, required = false }: UpdateControls & { required?: boolean }) {
   return <>
     {state && <p className="small muted">Installed version {state.currentVersion}</p>}
     {status && <p role="status">{status}</p>}
     {error && <p role="alert">{error}</p>}
-    {required && <button className="btn primary block" disabled={busy} onClick={openDownload}>Download update</button>}
+    {required && <button className="btn primary block" disabled={busy} onClick={startUpdate}>{state?.ready ? "Install update" : "Download update"}</button>}
     {state?.supported !== false && <button className="btn block" disabled={busy} onClick={() => check(false)}>Check for updates</button>}
   </>;
 }

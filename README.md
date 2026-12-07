@@ -6,7 +6,7 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 [**Download Wyrdholt for Android**](https://github.com/xariib/Wyrdholt/releases/latest/download/Wyrdholt-Idle.apk) · [Latest release notes](https://github.com/xariib/Wyrdholt/releases/latest)
 
-Open the downloaded APK on your Android device and follow the installation prompts. Starting with 0.16.0, Wyrdholt checks for updates before play. If a newer release is available, choose **Download update**, open the finished download, and confirm the update in Android. You can also check from **Menu → App updates**.
+Open the downloaded APK on your Android device and follow the installation prompts. Wyrdholt checks for updates before play. Starting with 0.17.1, tap **Download update** to download inside the game and open Android’s installation prompt. Confirm **Update** to keep your adventure. When updating from 0.16.0 or 0.17.0, open the finished browser download for this upgrade. You can also check from **Menu → App updates**.
 
 Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
 

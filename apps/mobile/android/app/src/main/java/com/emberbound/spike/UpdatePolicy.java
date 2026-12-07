@@ -71,4 +71,8 @@ final class UpdatePolicy {
         return fields[0].toLowerCase(Locale.ROOT);
     }
 
+    static void archive(String name, long code, String version, long installed, long expected, String expectedVersion, int sdk, int deviceSdk, String cert) {
+        if (!PACKAGE.equals(name) || code != expected || code <= installed || !expectedVersion.equals(version) || sdk > deviceSdk || !CERT.equals(cert))
+            throw new IllegalArgumentException("APK identity, version, compatibility or signing verification failed.");
+    }
 }

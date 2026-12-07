@@ -37,4 +37,17 @@ public class UpdatePolicyTest {
             "https://github.com/xariib/Other/releases/download/" + TAG + "/" + APK));
     }
 
+    @Test public void acceptsOnlyCompatibleNewerApkWithPinnedIdentity() {
+        UpdatePolicy.archive(UpdatePolicy.PACKAGE, 100008, "0.2.0", 100007, 100008, "0.2.0", 24, 36, UpdatePolicy.CERT);
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.archive(
+            UpdatePolicy.PACKAGE, 100008, "0.2.0", 100008, 100008, "0.2.0", 24, 36, UpdatePolicy.CERT));
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.archive(
+            UpdatePolicy.PACKAGE, 100008, "0.2.0", 100007, 100008, "0.2.1", 24, 36, UpdatePolicy.CERT));
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.archive(
+            UpdatePolicy.PACKAGE, 100008, "0.2.0", 100007, 100008, "0.2.0", 36, 35, UpdatePolicy.CERT));
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.archive(
+            UpdatePolicy.PACKAGE, 100008, "0.2.0", 100007, 100008, "0.2.0", 24, 36, "wrong"));
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.archive(
+            "com.other.app", 100008, "0.2.0", 100007, 100008, "0.2.0", 24, 36, UpdatePolicy.CERT));
+    }
 }
