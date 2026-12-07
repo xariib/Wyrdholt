@@ -63,6 +63,7 @@ export class ContentIndex {
 
   private previousCatalog?: ContentIndex;
   private previousSharedUniques?: ContentIndex;
+  private previousPreparedClassUniques?: ContentIndex;
   private previousEquipmentContent?: ContentIndex;
   private readonly equipmentEncounterVariants = new Map<string, ContentIndex>();
   private preEncounterContent?: ContentIndex;
@@ -99,6 +100,7 @@ export class ContentIndex {
 
   forUniquePreparation(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (version === this.snapshot.previousPreparedClassUniques?.contentVersion) return this.forFightVersion(version);
     if (this.snapshot.previousSharedUniqueCatalog) {
       const previous = this.forFightVersion(this.snapshot.previousSharedUniqueCatalog.contentVersion);
       return previous.forUniquePreparation(version);
@@ -111,6 +113,15 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    const prepared = this.snapshot.previousPreparedClassUniques;
+    if (prepared?.contentVersion === version) {
+      if (this.previousPreparedClassUniques) return this.previousPreparedClassUniques;
+      const { previousPreparedClassUniques: _prepared, ...catalog } = this.snapshot;
+      return this.previousPreparedClassUniques = new ContentIndex({
+        ...catalog, contentVersion: version,
+        config: { ...catalog.config, uniqueEncounters: prepared.tuning },
+      });
+    }
     if (this.snapshot.previousSharedUniqueCatalog) {
       this.previousSharedUniques ??= new ContentIndex(this.snapshot.previousSharedUniqueCatalog);
       const prior = this.previousSharedUniques.forFightVersion(version);
@@ -225,7 +236,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -310,6 +321,9 @@ export class ContentIndex {
 
   private validate(): void {
     const tuning = this.snapshot.config.uniqueEncounters;
+    const strength = tuning?.strengthBp;
+    if (strength && (!Number.isSafeInteger(strength.min) || !Number.isSafeInteger(strength.max)
+      || strength.min < 1 || strength.max < strength.min || strength.max > 100_000)) throw new Error("Invalid unique encounter strength range");
     if (tuning && (!Number.isSafeInteger(tuning.intervalMs) || tuning.intervalMs < 1 ||
       (tuning.preparationMs !== undefined && (!Number.isSafeInteger(tuning.preparationMs) || tuning.preparationMs < 1)) ||
       !Number.isSafeInteger(tuning.durationMs) || tuning.durationMs < 1 ||

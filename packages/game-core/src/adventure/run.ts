@@ -254,7 +254,7 @@ export function upgradeClassGearIfSafe(profile: Profile, content: ContentIndex):
 export function applyPendingBuild(profile: Profile, content: ContentIndex): boolean {
   const upgraded = upgradeClassGear(profile, content);
   const pending = profile.pending;
-  if (!pending || (profile.uniqueEncounters?.preparation && pending.activeClassId
+  if (!pending || profile.uniqueEncounters?.active || (profile.uniqueEncounters?.preparation && pending.activeClassId
     && content.snapshot.previousSharedUniqueCatalog)) return upgraded;
   const character = profile.character;
   const previousClassId = character.activeClassId;
@@ -403,12 +403,12 @@ export function advanceAdventure(
     const earnsUniqueTime = fight.record.contentVersion === profile.contentVersion
       && fight.summary.outcome === "victory" && fight.setup.stage.role !== "boss" && fight.setup.zone.uniqueEncounter;
     const classPools = earnsUniqueTime && content.zone(fight.setup.zone.id).uniqueEncounter?.classLootPools;
-    let warning: AdventureEvent | undefined;
+    let arrival: AdventureEvent | undefined;
     settleFight(profile, content, run, fight, options, classPools ? () => {
       creditUniqueEncounterTime(profile, content, fight.setup.zone.id, fight.summary.durationMs,
-        { ...options, onEvent: event => { warning = event; } }, fight.record.build.classId);
+        { ...options, onEvent: event => { arrival = event; } }, fight.record.build.classId);
     } : undefined);
-    if (warning) options.onEvent?.(warning);
+    if (arrival) options.onEvent?.(arrival);
     if (earnsUniqueTime && !classPools) {
       creditUniqueEncounterTime(profile, content, fight.setup.zone.id, fight.summary.durationMs, options);
     }

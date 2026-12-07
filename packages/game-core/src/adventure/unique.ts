@@ -10,6 +10,8 @@ import { UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VE
 import { adventureFightRecord } from "./record";
 import type { AdvanceOptions, FightCache, PreparedFight } from "./run";
 
+type UniqueRewardReservation = Omit<UniqueEncounterPreparation, "remainingMs" | "announced">;
+
 export function uniqueEncounterSeed(masterSeed: number, occurrenceId: number, stream: "appearance" | "combat" | "gear"): number {
   return deriveSeed(masterSeed, `unique/${occurrenceId}/${stream}`);
 }
@@ -43,51 +45,51 @@ export function creditUniqueEncounterTime(
     // fight can only start once a deliverable instance ID has been reserved.
     if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return;
     const lockedClassId = def.classLootPools ? classId ?? profile.character.activeClassId : undefined;
-    const preparation: UniqueEncounterPreparation = {
+    const reservation: UniqueRewardReservation = {
       occurrenceId: n, zoneId, uniqueId: def.id, contentVersion: content.snapshot.contentVersion,
-      remainingMs: cfg.preparationMs ?? 0, announced: true,
       rewardBaseId: selectedUniqueGear(lockedClassId ? content.uniqueRewardPool(zoneId, lockedClassId) : def.lootPool, profile.masterSeed, n),
       reservedInstanceId: profile.inventory.nextInstanceId++,
       ...(lockedClassId ? { classReward: { classId: lockedClassId, contentVersion: content.snapshot.contentVersion, algorithm: 1 } } : {}),
     };
-    if (preparation.remainingMs > 0) {
+    if (cfg.preparationMs !== undefined) {
       profile.schema = Math.max(profile.schema, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION);
-      state.preparation = preparation;
+      state.preparation = { ...reservation, remainingMs: cfg.preparationMs, announced: true };
       options.onEvent?.({ type: "uniqueWarning", zoneId, occurrenceId: n });
     } else {
-      enterUniqueEncounter(profile, content, preparation, options);
+      enterUniqueEncounter(profile, content, reservation, options);
     }
     return;
   }
 }
 
-function enterUniqueEncounter(profile: Profile, content: ContentIndex, warning: UniqueEncounterPreparation, options: AdvanceOptions): void {
-  const { zoneId, uniqueId, occurrenceId, reservedInstanceId, rewardBaseId } = warning;
+function enterUniqueEncounter(profile: Profile, content: ContentIndex, reservation: UniqueRewardReservation, options: AdvanceOptions): void {
+  const { zoneId, uniqueId, occurrenceId, reservedInstanceId, rewardBaseId, classReward } = reservation;
   const zone = content.zone(zoneId);
   const boss = zone.stages.find(stage => stage.role === "boss")!;
   const record = adventureFightRecord(profile, content, currentBuild(profile),
     { zoneId, stageIndex: boss.index, uniqueId }, null,
     resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
     uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"), true);
-  if (warning.classReward && record.build.classId !== warning.classReward.classId) {
+  if (classReward && record.build.classId !== classReward.classId) {
     throw new Error("Unique encounter class changed before entry");
   }
   const state = profile.uniqueEncounters!;
   state.active = { record, occurrenceId, elapsedMs: 0, rewardBaseId, reservedInstanceId,
-    ...(warning.classReward ? { classReward: warning.classReward } : {}) };
+    ...(classReward ? { classReward } : {}) };
   delete state.preparation;
   options.onEvent?.({ type: "uniqueStarted", zoneId, occurrenceId });
 }
 
 export function advanceUniquePreparation(profile: Profile, content: ContentIndex, run: RunState, deltaMs: number, options: AdvanceOptions): number {
   const warning = profile.uniqueEncounters!.preparation!;
-  // Older saves can still carry an unannounced sighting. Charge its saved remaining time.
+  // Carry old reservations into battle immediately on builds with no preparation phase.
   warning.announced = true;
-  const step = Math.min(deltaMs, warning.remainingMs);
+  const waiting = content.snapshot.config.uniqueEncounters?.preparationMs !== undefined;
+  const step = waiting ? Math.min(deltaMs, warning.remainingMs) : 0;
   warning.remainingMs -= step;
   profile.clock.simulatedMs += step;
-  options.onTime?.(run.mode, run.zoneId, step);
-  if (warning.remainingMs === 0) {
+  if (step > 0) options.onTime?.(run.mode, run.zoneId, step);
+  if (!waiting || warning.remainingMs === 0) {
     const pinned = content.forFightVersion(warning.contentVersion);
     const equipped = equippedInstances(profile, currentBuild(profile));
     // Keep the reserved reward pool when a newer catalog is needed for equipped gear.

@@ -3,8 +3,8 @@
  * C2 preparation: Warrior and Ranger in the built app (Chromium, 390x844 touch).
  * - both are selectable at character creation (Warrior Active, Ranger Alternate)
  * - combat renders with the Warrior; the in-app self-test passes every current golden case
- * - Character screen: both class cards show identity, Mastery, next milestone and 5 techniques
- *   with lock states; only the two learned classes appear and trials are in Challenges
+ * - Character screen: the active class shows Mastery and techniques with lock states
+ * - The alternate class is available through its switch button
  * - switching to Ranger works
  *
  *   npm run build:web:qa && (cd apps/mobile && npx vite preview --port 4173)
@@ -52,23 +52,22 @@ await page.getByRole("button", { name: "Close" }).first().tap();
 await page.getByRole("button", { name: /Character/ }).last().tap();
 const character = page.locator(".character-screen");
 await character.waitFor();
-for (const disclosure of await character.getByText('Techniques & combat effects', { exact: true }).all()) await disclosure.tap();
 const card = (cls) => character.locator(`.class-card[data-class="${cls}"]`);
+const techniqueList = character.getByRole("region", { name: "Techniques and combat effects" });
 const cardInfo = async (cls) => ({
   role: await card(cls).getAttribute("data-role"),
-  text: (await card(cls).innerText()).replace(/\s+/g, " "),
-  techniques: await card(cls).locator(".technique").evaluateAll((els) => els.map((e) => `${e.dataset.technique}:${e.dataset.state}`)),
+  text: (`${await card(cls).innerText()} ${await techniqueList.innerText()}`).replace(/\s+/g, " "),
+  techniques: await techniqueList.locator(".technique").evaluateAll((els) => els.map((e) => `${e.dataset.technique}:${e.dataset.state}`)),
 });
 const warrior = await cardInfo("warrior");
-const ranger = await cardInfo("ranger");
 await shot("03-character");
 const shownClasses = await character.locator("[data-class]").evaluateAll((els) => els.map((e) => e.dataset.class));
 const hasTrialShortcut = (await character.getByText(/promotion trials/i).count()) > 0;
 
-await card("ranger").getByRole("button", { name: /Make Ranger active/ }).tap();
+await character.getByRole("button", { name: "Switch to Ranger", exact: true }).tap();
 // During a fight the switch is queued until the fight ends (build snapshot rule).
-const queuedText = (await card("ranger").innerText().catch(() => "")).replace(/\s+/g, " ");
-await page.locator(".header").filter({ hasText: "Ranger" }).waitFor({ timeout: 90_000 }).catch(() => undefined);
+await card("ranger").waitFor({ timeout: 90_000 });
+const ranger = await cardInfo("ranger");
 const afterSwitch = await page.locator(".header").innerText();
 await page.getByRole("button", { name: "Challenges", exact: true }).tap();
 const trials = page.getByRole("region", { name: "Promotion trials", exact: true });
@@ -84,17 +83,17 @@ const checks = {
   warriorActiveRangerAlternate: roles.some((t) => /Warrior.*Active/.test(t)) && roles.some((t) => /Ranger.*Alternate/.test(t)),
   headerShowsWarrior: /Warrior/.test(header),
   selftestAllPass: allPass && selftestRows === Object.keys(golden.cases).length,
-  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 20/.test(warrior.text) && /Next technique at M5: Retaliation/.test(warrior.text) && warrior.techniques.length === 5,
+  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 25/.test(warrior.text) && /Next at Mastery 5 · Retaliation/.test(warrior.text) && warrior.techniques.length === 6,
   warriorLockStates:
-    warrior.techniques.join(",") ===
+    warrior.techniques.slice(0, 5).join(",") ===
     "warrior_bleeding_strikes:unlocked,warrior_retaliation:next,warrior_execute:locked,warrior_deep_wounds:locked,warrior_relentless_finish:locked",
-  rangerCard: ranger.role === "Alternate" && /Poisoned Shots/.test(ranger.text) && /Venom Burst/.test(ranger.text) && ranger.techniques.length === 5,
-  onlyLearnedClassesShown: shownClasses.join(",") === "warrior,ranger",
+  rangerCard: ranger.role === "Active" && /Poisoned Shots/.test(ranger.text) && /Venom Burst/.test(ranger.text) && ranger.techniques.length === 6,
+  onlyActiveClassShown: shownClasses.join(",") === "warrior",
   promotionTrialsOnlyInChallenges: !hasTrialShortcut,
-  switchToRanger: /Ranger/.test(afterSwitch) && (/Switch queued/.test(queuedText) || /Active/.test(queuedText)),
+  switchToRanger: /Ranger/.test(afterSwitch),
   noConsoleErrors: errors.length === 0,
 };
-const report = { base, enabled, roles, header, selftestRows, warrior, ranger, shownClasses, queuedText, afterSwitch, checks, errors };
+const report = { base, enabled, roles, header, selftestRows, warrior, ranger, shownClasses, afterSwitch, checks, errors };
 writeFileSync(join(out, "classes-report.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify({ checks, errors }, null, 2));
 process.exit(Object.values(checks).every(Boolean) ? 0 : 1);

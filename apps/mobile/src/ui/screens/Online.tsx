@@ -12,7 +12,6 @@ interface OnlineProfile extends Pick<Profile, "character" | "gold" | "adventure"
   revision: number;
   pendingClassId?: string | null;
   uniqueEncounter?: {
-    preparation?: { occurrenceId: number; zoneId: string; uniqueId: string; name: string; remainingMs: number; contentVersion?: string; classId?: string };
     active?: { occurrenceId: number; zoneId: string; name: string; elapsedMs: number; durationMs: number; hp100: number; maxHp100: number; contentVersion?: string; classId?: string };
     lastResult?: NonNullable<Profile["uniqueEncounters"]>["lastResult"];
   };
@@ -147,7 +146,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
 
   const [returned, setReturned] = useState<number | null>(null);
   const encounter = online?.profile.uniqueEncounter;
-  const watchUnique = Boolean(encounter?.preparation || encounter?.active);
+  const watchUnique = Boolean(encounter?.active);
   const encounterScene = watchUnique || Boolean(encounter?.lastResult && returned !== encounter.lastResult.occurrenceId);
   useEffect(() => {
     if (!account) return;
@@ -220,7 +219,6 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
   const season = activeSeason ?? events.events.find(candidate => candidate.startMs > events.atMs);
   const ashen = profile.adventure.zones.ashen_mountains?.cleared;
   const unique = profile.uniqueEncounter?.active;
-  const prep = profile.uniqueEncounter?.preparation;
   const last = profile.uniqueEncounter?.lastResult;
   const zone = content.zone(profile.adventure.zoneId);
   const fighting = profile.ladders.some(value => value.active !== null);
@@ -234,7 +232,7 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
   });
   const current = available.find(item => item.id === copy);
   const selectedItem = current ? content.item(current.baseId) : undefined;
-  const canEquip = selectedItem && canUseItem(selectedItem, (prep ? prep.classId : profile.pendingClassId) ?? char.activeClassId, current);
+  const canEquip = selectedItem && canUseItem(selectedItem, profile.pendingClassId ?? char.activeClassId, current);
   const equipped = Object.entries(profile.equipment).find(([key]) => key === slot)?.[1];
 
   const start = (bossId: string, tier: number) => command({ type: "startBoss", tier, autoPush: false, bossId });
@@ -253,23 +251,20 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
     {selectedItem && <ItemCard item={selectedItem} />}
     <button className="btn block" disabled={busy || !canEquip || copy === equipped} onClick={() => void command({ type: "equip", slot, instanceId: copy })}>Equip selected copy</button>
   </section>;
-  if (encounterScene && (prep || unique || last)) {
-    const version = (prep ?? unique)?.contentVersion;
+  if (encounterScene && (unique || last)) {
+    const version = unique?.contentVersion;
     const encounterContent = version ? content.forFightVersion(version) : content;
-    const region = encounterContent.zone((prep ?? unique ?? last)!.zoneId);
-    const occurrenceId = (unique ?? prep)?.occurrenceId;
-    const encounterClass = (unique ?? prep)?.classId ?? char.activeClassId;
+    const region = encounterContent.zone((unique ?? last)!.zoneId);
+    const occurrenceId = unique?.occurrenceId;
+    const encounterClass = unique?.classId ?? char.activeClassId;
     return <>
-      {!unique && <QuarryHeading zone={region} detail={prep ? "Battle approaching" : "Encounter ended"} />}
-      {prep && <section className="prep-card stack"><div className="row spread"><h2>Battle begins in</h2><strong role="timer">{countdown(prep.remainingMs)}</strong></div>
-        <p>Equip gear before battle. Your class is locked to {content.classDef(encounterClass).name} until the encounter ends.</p>
-        {gear}</section>}
+      {!unique && <QuarryHeading zone={region} detail="Encounter ended" />}
       {unique && <div className="online-battle-hud"><QuarryHeading zone={region} detail="Battle in progress" />
         <div className="unique-fight" aria-label="Active unique encounter"><strong>Flees in <span role="timer">{countdown(unique.durationMs - unique.elapsedMs)}</span></strong>
           <span>{hp(unique.hp100)} / {hp(unique.maxHp100)} HP</span><progress aria-label="Unique enemy health" value={unique.hp100} max={unique.maxHp100}/></div></div>}
       {occurrenceId !== undefined && <><UniqueHuntGuide zone={region} active classId={encounterClass} discoveries={profile.discoveries} content={encounterContent} />
         <button className="btn small ghost" disabled={busy} onClick={() => void command({type:"leaveUniqueEncounter", occurrenceId})}>Leave encounter without gear</button></>}
-      {!prep && !unique && last && <><UniqueResult result={last} copies={profile.inventory.filter(copy => copy.baseId === last.reward?.baseId).length} />
+      {!unique && last && <><UniqueResult result={last} copies={profile.inventory.filter(copy => copy.baseId === last.reward?.baseId).length} />
         <button className="btn primary" onClick={() => onReturn(last.occurrenceId)}>Return to online Adventure</button></>}
     </>;
   }

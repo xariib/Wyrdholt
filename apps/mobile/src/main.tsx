@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { AppUpdateGate } from "./ui/screens/AppUpdates";
 import { session } from "./game/session";
 import { prewarmOfflineWorker } from "./game/offlineRunner";
 import { DEV_TOOLS } from "./platform/device";
@@ -42,11 +43,12 @@ watchLifecycle({
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <AppUpdateGate startGame={() => void session.init()}>
+      <App />
+    </AppUpdateGate>
   </StrictMode>,
 );
 
-void session.init();
 void clearRetiredEncounterAlerts();
 
 if (DEV_TOOLS) {

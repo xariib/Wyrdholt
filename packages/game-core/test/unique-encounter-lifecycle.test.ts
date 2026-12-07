@@ -7,7 +7,7 @@ import {
   serializeSave, settleOffline, simulateOffline, startRun, uniqueEncounterContentValid, uniqueEncounterSeed,
   type Profile, type RunMode,
 } from "../src";
-import { content, newProfile, setLevel, setMastery } from "./helpers";
+import { content, newProfile, setLevel, setMastery, withMythicTempoGear } from "./helpers";
 
 const live = { contentTimeMs: 0, offline: false };
 const zone = "greenfields";
@@ -58,40 +58,30 @@ function armStage(p: Profile, mode: RunMode = "trail", catalog = content, zoneId
 function start(p: Profile, mode: RunMode = "trail", catalog = content, zoneId = zone) {
   const stageMs = armStage(p, mode, catalog, zoneId);
   advanceAdventure(p, catalog, stageMs, live);
-  const pending = p.uniqueEncounters!.preparation!;
-  expect(pending.remainingMs).toBe(tuning.preparationMs);
-  advanceAdventure(p, catalog, pending.remainingMs, live);
   const active = p.uniqueEncounters!.active!;
   expect(active).toBeTruthy();
   return prepareUniqueEncounter(catalog, active, true);
 }
 
 describe("unique encounters during Adventure", () => {
-  it("parks the run for exactly five minutes, applies preparation edits immediately, and pins the build only at battle entry", () => {
+  it("starts at the winning stage boundary and pins the build before any further changes", () => {
     const p = player();
     const stage = armStage(p, "push");
     const events: string[] = [];
     advanceAdventure(p, content, stage, { ...live, onEvent: e => events.push(e.type) });
-    expect(events).toContain("uniqueWarning");
-    expect(events).not.toContain("uniqueStarted");
-    const warning = p.uniqueEncounters!.preparation!;
+    expect(events).not.toContain("uniqueWarning");
+    expect(events.at(-1)).toBe("uniqueStarted");
+    const attempt = p.uniqueEncounters!.active!;
+    expect(attempt.elapsedMs).toBe(0);
     const parked = cloneProfile(p).adventure.run;
     expect(applyCommand(p, content, { type: "setActiveClass", classId: "mage" }, live)).toMatchObject({ ok: false });
     const weapon = createInstance(p, "iron_palm_wraps", { isNew: false });
-    expect(applyCommand(p, content, { type: "equip", slot: "weapon", instanceId: weapon.id }, live)).toEqual({ ok: true, queued: false });
-    advanceAdventure(p, content, 299_999, live);
+    expect(applyCommand(p, content, { type: "equip", slot: "weapon", instanceId: weapon.id }, live)).toEqual({ ok: true, queued: true });
     const saved = reload(p);
     expect(saved.adventure.run).toEqual(parked);
-    expect(saved.uniqueEncounters!.preparation?.remainingMs).toBe(1);
-    expect(saved.uniqueEncounters!.active).toBeNull();
-    advanceAdventure(saved, content, 1, { ...live, onEvent: e => events.push(e.type) });
-    expect(events.at(-1)).toBe("uniqueStarted");
     expect(saved.uniqueEncounters!.preparation).toBeUndefined();
-    expect(saved.uniqueEncounters!.active).toMatchObject({
-      occurrenceId: warning.occurrenceId, elapsedMs: 0, rewardBaseId: warning.rewardBaseId, reservedInstanceId: warning.reservedInstanceId,
-      record: { build: { classId: "monk", equipment: { weapon: weapon.id } } },
-    });
-    expect(saved.adventure.run).toEqual(parked);
+    expect(saved.uniqueEncounters!.active).toEqual(attempt);
+    expect(saved.uniqueEncounters!.active!.record.build.equipment.weapon).not.toBe(weapon.id);
     expect(copies(saved)).toHaveLength(0);
   });
 
@@ -100,10 +90,10 @@ describe("unique encounters during Adventure", () => {
     const stage = armStage(p, "push");
     const id = p.uniqueEncounters!.rollIndex + 1;
     const early = cloneProfile(p);
-    settleOffline(early, content, stage + 120_000);
-    const warning = early.uniqueEncounters!.preparation!;
-    expect(warning).toMatchObject({ occurrenceId: id, remainingMs: 180_000 });
-    expect(reload(early).uniqueEncounters?.preparation).toEqual(warning);
+    settleOffline(early, content, stage + 1);
+    const attempt = early.uniqueEncounters!.active!;
+    expect(attempt).toMatchObject({ occurrenceId: id, elapsedMs: 1 });
+    expect(reload(early).uniqueEncounters?.active).toEqual(attempt);
     const summary = settleOffline(p, content, stage + 600_000);
     expect(summary.simulatedMs).toBe(stage + 600_000);
     expect(summary.uniqueResults).toEqual([expect.objectContaining({ occurrenceId: id, outcome: "victory" })]);
@@ -112,7 +102,7 @@ describe("unique encounters during Adventure", () => {
     expect(p.adventure.run?.mode).toBe("farm");
     expect(summary.push.status).toBe("cleared");
     expect(copies(reload(p))).toHaveLength(1);
-    expect(isItemLocked(p, warning.reservedInstanceId)).toBe(true);
+    expect(isItemLocked(p, attempt.reservedInstanceId)).toBe(true);
     expect(settleOffline(p, content, stage + 600_000).uniqueResults).toBeUndefined();
   });
 
@@ -127,7 +117,7 @@ describe("unique encounters during Adventure", () => {
     expect(copies(reload(p))).toHaveLength(0);
   });
 
-  it("uses the time remaining on an older unannounced save and keeps the original reward", () => {
+  it("starts an older unannounced sighting immediately and keeps the original reward", () => {
     const archived = content.forFightVersion(CONTENT.previousPreparedUniquePools!.contentVersion);
     const p = player();
     p.contentVersion = archived.snapshot.contentVersion;
@@ -136,20 +126,22 @@ describe("unique encounters during Adventure", () => {
     const warning = p.uniqueEncounters!.preparation!;
     warning.announced = false;
     const restored = reload(p);
-    settleOffline(restored, content, 300_000);
+    settleOffline(restored, content, 1);
     expect(restored.uniqueEncounters?.active).toMatchObject({
-      elapsedMs: 0, rewardBaseId: warning.rewardBaseId, record: { contentVersion: archived.snapshot.contentVersion },
+      elapsedMs: 1, rewardBaseId: warning.rewardBaseId, record: { contentVersion: archived.snapshot.contentVersion },
     });
     const finish = prepareUniqueEncounter(content, restored.uniqueEncounters!.active!, false).summary.durationMs;
-    const summary = settleOffline(restored, content, 300_000 + finish);
+    const summary = settleOffline(restored, content, finish);
     expect(summary.uniqueResults?.[0]?.reward?.baseId).toBe(warning.rewardBaseId);
   });
 
   it("flees only the requested warning or battle, keeps prior rewards and resumes the parked activity", () => {
     for (const inBattle of [false, true]) {
       const p = player();
-      const stage = armStage(p, "push");
-      advanceAdventure(p, content, stage + (inBattle ? 300_000 : 1000), live);
+      const catalog = inBattle ? content : content.forFightVersion(CONTENT.previousPreparedClassUniques!.contentVersion);
+      p.contentVersion = catalog.snapshot.contentVersion;
+      const stage = armStage(p, "push", catalog);
+      advanceAdventure(p, catalog, stage, live);
       const state = p.uniqueEncounters!;
       const id = (state.preparation ?? state.active)!.occurrenceId;
       const parked = cloneProfile(p).adventure.run;
@@ -176,12 +168,12 @@ describe("unique encounters during Adventure", () => {
     const restored = reload(p);
     expect(applyCommand(restored, content, { type: "startPush", zoneId: zone }, live).ok).toBe(true);
     advanceAdventure(restored, content, 1, live);
-    expect(restored.uniqueEncounters).toMatchObject({ rollIndex: roll, eligibleMs: total - 1, active: null,
-      preparation: { occurrenceId: roll, remainingMs: 300_000, announced: true } });
+    expect(restored.uniqueEncounters).toMatchObject({ rollIndex: roll, eligibleMs: total - 1,
+      active: { occurrenceId: roll, elapsedMs: 0 } });
     const held = cloneProfile(restored).adventure.run;
     advanceAdventure(restored, content, 1, live);
     expect(restored.adventure.run).toEqual(held);
-    expect(restored.uniqueEncounters!.preparation!.remainingMs).toBe(299_999);
+    expect(restored.uniqueEncounters!.active!.elapsedMs).toBe(1);
     const boss = player();
     const final = startRun(boss, content, zone, "push", 0);
     final.stageIndex = content.zone(zone).stages.find(s => s.role === "boss")!.index;
@@ -199,7 +191,7 @@ describe("unique encounters during Adventure", () => {
     const arrivals: number[] = [];
     simulateOffline(p, content, 3_600_000, 0, { onEvent(e) {
       if (e.type === "fightSettled") { ms += e.durationMs; stages++; }
-      if (e.type === "uniqueWarning") arrivals.push(e.occurrenceId);
+      if (e.type === "uniqueStarted") arrivals.push(e.occurrenceId);
     } });
     const intervals = Math.floor(ms / tuning.intervalMs);
     expect(stages).toBeGreaterThan(intervals * 10);
@@ -305,6 +297,7 @@ describe("unique encounters during Adventure", () => {
   const playable = CONTENT.zones.filter(z => z.implemented && !z.hidden);
   it.each(playable)("awards exactly one piece from $name on each of 32 repeat kills", region => {
     const p = player();
+    if (region.id === "cinder_spire") withMythicTempoGear(p);
     const tree = content.talentTrees.get("monk")!;
     const tracks = tree.statTracks!.filter(t => t.group === "basic");
     const stats = tracks[0]!.ranks.flatMap((_, rank) => tracks.map(track => track.ranks[rank]!.id)).slice(0, 40);

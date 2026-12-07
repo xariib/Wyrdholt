@@ -25,7 +25,7 @@ export function classUniqueDigest(content: ContentIndex): string {
       let roll = 1;
       while (!new Prng(uniqueEncounterSeed(profile.masterSeed, roll, "appearance")).rollBp(chanceBp)) roll++;
       profile.uniqueEncounters = { rollIndex: roll - 1, eligibleMs: intervalMs - 1, lastResult: null, active: null };
-      advanceAdventure(profile, content, stage.summary.durationMs + preparationMs!, live);
+      advanceAdventure(profile, content, stage.summary.durationMs + (preparationMs ?? 0), live);
       const active = profile.uniqueEncounters.active;
       if (!active) throw new Error("Parity fixture must enter the encounter");
       const replay = replayFight(content, active.record);

@@ -1,6 +1,7 @@
 import type { BossFightRecord, DamageType, EnemyArchetypeDef, PartyWaveDef, SoloBossDef, SoloBossTierDef, StageDef, UniqueEnemyBehavior, ZoneDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
+import { deriveSeed, Prng } from "../math/prng";
 import type { RuleEffects } from "../rules/modifiers";
 
 export interface EnemyInit {
@@ -63,6 +64,7 @@ export function buildEncounter(
   effects: RuleEffects,
   characterLevel?: number,
   uniqueId?: string,
+  seed = 0,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const stage = zone.stages[stageIndex];
@@ -91,9 +93,12 @@ export function buildEncounter(
     averageDps100 += mulDivRound(dps100, clearedHp, totalHp);
   }
   const lead = normal[0]!;
+  const range = content.snapshot.config.uniqueEncounters?.strengthBp;
+  // Use a separate stream so a strength roll does not change hit or loot randomness.
+  const strength = range && range.min + new Prng(deriveSeed(seed, "unique/strength")).nextInt(range.max - range.min + 1);
   const unique = enemyInit({ ...lead, id: hunt.id, name: hunt.name, sprite: hunt.sprite,
     armor: mulDivRound(armorHp, 1, totalHp) }, 0,
-    mulDivRound(totalHp, hunt.hpBp, BP), mulDivRound(averageDps100, hunt.damageBp, BP));
+    mulDivRound(totalHp, strength ?? hunt.hpBp, BP), mulDivRound(averageDps100, strength ?? hunt.damageBp, BP));
   return { zone, stage, enemies: [{ ...unique, behavior: hunt.behavior }] };
 }
 

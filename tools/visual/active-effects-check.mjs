@@ -134,8 +134,8 @@ try {
         await expect(classRows.locator('p')).toHaveText(classEffects.map(e => e.description));
         await page.getByRole('button', { name: 'Close build summary', exact: true }).click();
         await page.getByRole('navigation').getByRole('button', { name: 'Character', exact: true }).click();
-        const masteryCard = page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`);
-        await masteryCard.getByText('Techniques & combat effects', { exact: true }).click();
+        await expect(page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`)).toBeVisible();
+        const masteryCard = page.getByRole('region', { name: 'Techniques and combat effects' });
         const techniques = content.track(content.classDef(classId).masteryTrackId).techniques;
         await expect(masteryCard.locator('.technique')).toHaveCount(techniques.length);
         await expect(masteryCard.locator('.technique.unlocked')).toHaveCount(techniques.filter(t => t.unlockRank <= rank).length);

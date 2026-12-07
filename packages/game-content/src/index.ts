@@ -33,7 +33,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.22.0-class-unique-encounters";
+export const CONTENT_VERSION = "emberbound-content/0.23.0-sudden-encounters";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -125,6 +125,16 @@ const sharedUniques: ContentSnapshot = {
     ],
   },
 };
-export const CONTENT = withClassUniqueRewards(sharedUniques, CONTENT_VERSION);
+const preparedClassUniques = withClassUniqueRewards(sharedUniques, "emberbound-content/0.22.0-class-unique-encounters");
+const { preparationMs: _preparation, ...uniqueTuning } = preparedClassUniques.config.uniqueEncounters!;
+export const CONTENT: ContentSnapshot = {
+  ...preparedClassUniques,
+  contentVersion: CONTENT_VERSION,
+  config: { ...preparedClassUniques.config, uniqueEncounters: { ...uniqueTuning, strengthBp: { min: 15_000, max: 17_500 } } },
+  previousPreparedClassUniques: {
+    contentVersion: preparedClassUniques.contentVersion,
+    tuning: preparedClassUniques.config.uniqueEncounters!,
+  },
+};
 
 export { FORGE_V1 } from "./forge";

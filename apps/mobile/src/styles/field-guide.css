@@ -92,6 +92,12 @@
 .immersive .encyclopedia-filters { position:sticky; top:0; z-index:1; }
 .encyclopedia-screen { scroll-padding-top:54px; }
 .immersive .hunt-row { padding-block:8px 14px; }
+.locked-challenge { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+.challenge-lock { display:grid; place-items:center; width:36px; height:36px; flex:none; border:1px solid var(--line); border-radius:5px; color:var(--gold); }
+.challenge-lock svg { width:20px; height:20px; }
+.locked-challenge h3, .locked-challenge p { margin:0; }
+.locked-challenge p { margin-top:3px; }
+.btn.delete-save { color:#ffb1a8; border-color:#a75c53; }
 .reward-target label { display:grid; gap:4px; color:var(--text-dim); font-size:13px; }
 .reward-target select {
   width:100%; min-width:0; min-height:44px; padding:6px 9px; font:inherit; font-size:15px;
@@ -263,11 +269,6 @@
 .unique-scene .quarry-heading { min-height:130px; }
 .quarry-heading .encounter-figure { display:grid; flex:none; width:104px; height:96px; place-items:center; }
 .unique-scene .quarry-heading .enemy-portrait { max-width:104px; }
-.prep-card { padding:12px; background:#1e2b2b; border:1px solid #70654a; }
-.prep-card h2 { margin:0; font:700 19px/1.15 var(--font-display); }
-.prep-card strong { color:var(--gold); font-variant-numeric:tabular-nums; font-size:24px; }
-.prep-banner { display:flex; flex:none; justify-content:space-between; align-items:center; gap:8px; padding:8px 14px; background:#342f22; color:var(--gold); border:0; border-bottom:1px solid #756744; font:inherit; }
-.prep-banner [role=timer] { font-variant-numeric:tabular-nums; }
 @media (prefers-reduced-motion:reduce) {
   .app.immersive *, .app.immersive *::before, .app.immersive *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:0s!important; scroll-behavior:auto!important; }
 }

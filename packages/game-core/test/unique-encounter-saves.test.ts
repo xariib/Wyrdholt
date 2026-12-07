@@ -6,19 +6,22 @@ import {
 import { creditUniqueEncounterTime, selectedUniqueGear } from "../src/adventure/unique";
 import { content, newProfile, setLevel } from "./helpers";
 
+const prepared = content.forFightVersion(content.snapshot.previousPreparedClassUniques!.contentVersion);
+
 function warningSave() {
   const p = newProfile(93);
+  p.contentVersion = prepared.snapshot.contentVersion;
   setLevel(p, 20);
   p.equipment.weapon = createInstance(p, "wayfarer_wraps", { isNew: false }).id;
-  startRun(p, content, "greenfields", "push", 1200);
+  startRun(p, prepared, "greenfields", "push", 1200);
   for (let i = 0; i < 2048 && !p.uniqueEncounters?.preparation; i++)
-    creditUniqueEncounterTime(p, content, "greenfields", 60_000, { offline: false, contentTimeMs: 0 });
+    creditUniqueEncounterTime(p, prepared, "greenfields", 60_000, { offline: false, contentTimeMs: 0 });
   return p;
 }
 
 function activeSave() {
   const p = warningSave();
-  advanceAdventure(p, content, p.uniqueEncounters!.preparation!.remainingMs, { offline: false, contentTimeMs: 0 });
+  advanceAdventure(p, content, 1, { offline: false, contentTimeMs: 0 });
   if (!p.uniqueEncounters?.active) throw new Error("Expected seeded Hart encounter");
   p.uniqueEncounters.active.elapsedMs = 1520;
   return p;
@@ -42,7 +45,7 @@ describe("unique encounter save recovery", () => {
   });
   it("preserves the reserved warning and rejects incompatible, conflicting or impossible warning cursors", () => {
     const original = warningSave();
-    advanceAdventure(original, content, 45_000, { offline: false, contentTimeMs: 0 });
+    advanceAdventure(original, prepared, 45_000, { offline: false, contentTimeMs: 0 });
     const pending = original.uniqueEncounters!.preparation!;
     const parsed = parseSave(serializeSave(original, 100));
     if (!parsed.ok) throw new Error(parsed.reason);
@@ -77,8 +80,9 @@ describe("unique encounter save recovery", () => {
     warning.rewardBaseId = selectedUniqueGear(pool, p.masterSeed, warning.occurrenceId);
     expect(uniqueEncounterContentValid(p, content)).toBe(true);
     p.equipment.weapon = createInstance(p, "stillbell_wraps", { isNew: false }).id;
-    advanceAdventure(p, content, warning.remainingMs, { offline: false, contentTimeMs: 0 });
+    advanceAdventure(p, content, 1, { offline: false, contentTimeMs: 0 });
     const fight = p.uniqueEncounters!.active!;
+    expect(fight.elapsedMs).toBe(1);
     expect(fight.rewardBaseId).toBe(warning.rewardBaseId);
     expect(fight.reservedInstanceId).toBe(warning.reservedInstanceId);
     expect(fight.record.itemInstances.map(copy => copy.baseId)).toContain("stillbell_wraps");

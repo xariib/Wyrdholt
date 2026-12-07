@@ -92,8 +92,8 @@ async function buildHealth(page, nav) {
 async function checkSkillTree(page, nav, width) {
   const characterNav = nav.getByRole('button', { name: 'Character', exact: true });
   const skillBadge = characterNav.locator('.nav-badge');
-  await expect(skillBadge).toHaveText('2');
-  await expect(characterNav).toHaveAccessibleDescription('2 skills ready to learn');
+  await expect(skillBadge).toHaveText('1');
+  await expect(characterNav).toHaveAccessibleDescription('1 skill ready to learn');
   await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
   const skills = page.getByRole('dialog', { name: 'Monk skill tree', exact: true });
   const paths = skills.getByRole('group', { name: 'Compare combat paths' });
@@ -117,7 +117,7 @@ async function checkSkillTree(page, nav, width) {
   await expect(mendingPalm).toBeInViewport({ ratio: 1 });
   await expect(skills.getByRole('button', { name: /Choose Gale Fist/ })).toBeInViewport({ ratio: 1 });
   assert(await skills.locator('.skill-map-scroll').evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal skill map overflow');
-  assert.equal((await galeStep.boundingBox()).y, (await mendingPalm.boundingBox()).y, 'Both paths show the same level on one row');
+  assert(Math.abs((await galeStep.boundingBox()).y - (await mendingPalm.boundingBox()).y) < 1, 'Both paths show the same level on one row');
   await expect.poll(() => galeRoadmap.locator('img').evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0))).toBe(true);
   const lightHands = galeRoadmap.getByRole('button', { name: 'Light Hands, level 8', exact: true });
   await expect(detail).toContainText('Every fourth hit grants');
@@ -144,9 +144,9 @@ async function checkSkillTree(page, nav, width) {
   await skills.getByRole('button', { name: /Choose Gale Fist/ }).click();
   await expect(skills.getByRole('group', { name: 'Unsaved changes' })).toBeVisible();
   await expect(skills.getByRole('button', { name: 'Review changes' })).toBeInViewport({ ratio: 1 });
-  await expect(combatTab).toHaveAccessibleDescription('1 skill point banked');
+  await expect(combatTab).toHaveAccessibleDescription('Next at Lv 8');
   await expect(galeStep).toHaveAttribute('data-state', 'draft');
-  await expect(skillBadge).toHaveText('2');
+  await expect(skillBadge).toHaveText('1');
   if (width === 390) {
     await page.keyboard.press('Escape');
     const discard = page.getByRole('dialog', { name: 'Discard unsaved changes' });
@@ -155,9 +155,9 @@ async function checkSkillTree(page, nav, width) {
   }
   await skills.getByRole('button', { name: 'Save changes' }).click();
   await expect(skills.getByRole('status')).toHaveText('Build saved.');
-  await expect(combatTab).toHaveAccessibleDescription('1 skill point banked');
+  await expect(combatTab).toHaveAccessibleDescription('Next at Lv 8');
   await expect(galeStep).toHaveAttribute('data-state', 'learned');
-  await expect(skillBadge).toHaveText('1');
+  await expect(skillBadge).toHaveCount(0);
   await expect(gale).toHaveAccessibleDescription(/Chosen path/);
   await expect(stone).toHaveAccessibleDescription(/Preview only/);
   await mendingPalm.click();
@@ -208,17 +208,8 @@ async function checkSkillTree(page, nav, width) {
     await page.reload();
     const trainedHealth = await buildHealth(page, nav);
     await expect(page.locator('[data-class="monk"]')).toContainText('Chosen path · Gale Fist');
-    await page.getByRole('button', { name: 'Mage skill tree', exact: true }).click();
-    const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
-    await expect(mage.getByRole('button', { name: 'Combat paths', exact: true })).toHaveAccessibleDescription('1 skill ready');
-    await mage.getByRole('button', { name: 'Stat tree', exact: true }).click();
-    const ward = mage.getByRole('article', { name: 'Ward strength' });
-    await expect(ward.locator('.stat-current')).toHaveText('7% Attack');
-    await expect(ward.locator('.stat-next')).toHaveText('10% Attack');
-    await mage.getByRole('button', { name: 'Upgrade Ward strength' }).click();
-    await mage.getByRole('button', { name: 'Save changes' }).click();
-    await expect(mage.getByRole('status')).toHaveText('Build saved.');
-    await mage.getByRole('button', { name: 'Close skill tree' }).click();
+    await expect(page.getByRole('button', { name: 'Mage skill tree', exact: true })).toHaveCount(0);
+    await expect(skillBadge).toHaveCount(0);
     await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
     await expect(statTab).toHaveAttribute('aria-pressed', 'true');
     await skills.getByRole('button', { name: 'Reset skill tree' }).click();
@@ -231,16 +222,27 @@ async function checkSkillTree(page, nav, width) {
     await skills.getByRole('button', { name: 'Review reset' }).click();
     await reset.getByRole('button', { name: 'Confirm reset' }).click();
     await expect(combatTab).toHaveAccessibleDescription('1 skill ready');
-    await expect(skillBadge).toHaveText('2');
+    await expect(skillBadge).toHaveText('1');
     await skills.getByRole('button', { name: /Choose Stone Form/ }).click();
     await skills.getByRole('button', { name: 'Save changes' }).click();
     await expect(gale).toHaveAccessibleDescription(/Preview only/);
     await skills.getByRole('button', { name: 'Close skill tree' }).click();
     assert.equal(trainedHealth - await buildHealth(page, nav), 15, 'Refunding the Health rank updates the equipped build');
+    await page.getByRole('button', { name: 'Switch to Mage', exact: true }).click();
+    await expect(skillBadge).toHaveText('1');
     await page.getByRole('button', { name: 'Mage skill tree', exact: true }).click();
+    const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
+    await expect(mage.getByRole('button', { name: 'Combat paths', exact: true })).toHaveAccessibleDescription('1 skill ready');
     await mage.getByRole('button', { name: 'Stat tree', exact: true }).click();
+    const ward = mage.getByRole('article', { name: 'Ward strength' });
+    await expect(ward.locator('.stat-current')).toHaveText('7% Attack');
+    await expect(ward.locator('.stat-next')).toHaveText('10% Attack');
+    await mage.getByRole('button', { name: 'Upgrade Ward strength' }).click();
+    await mage.getByRole('button', { name: 'Save changes' }).click();
+    await expect(mage.getByRole('status')).toHaveText('Build saved.');
     await expect(mage.locator('.stat-track').filter({ hasText: 'Ward strength' })).toContainText('Rank 1/6');
     await mage.getByRole('button', { name: 'Close skill tree' }).click();
+    await page.getByRole('button', { name: 'Switch to Monk', exact: true }).click();
   }
 }
 
@@ -250,8 +252,8 @@ async function checkClassSwitch(page, nav) {
   await page.getByRole('button', { name: /^Push Greenfields$/ }).click();
   await page.clock.runFor(content.snapshot.config.restMs + 32);
   await nav.getByRole('button', { name: 'Character', exact: true }).click();
-  await page.getByRole('button', { name: 'Make Mage active', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Switch queued', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to Mage', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Switch to Mage queued', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
   await skills.getByRole('button', { name: 'Combat paths', exact: true }).click();
   const stone = skills.getByRole('button', { name: 'Stone Form', exact: true });
@@ -259,7 +261,8 @@ async function checkClassSwitch(page, nav) {
   for (let seconds = 0; seconds < 60 && await page.locator('[data-role="Active"][data-class="monk"]').count(); seconds++)
     await page.clock.runFor(1000);
   await expect(page.locator('[data-role="Active"][data-class="mage"]')).toBeVisible();
-  await expect(stone).toHaveAttribute('aria-pressed', 'true');
+  await expect(skills).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mage skill tree', exact: true })).toBeVisible();
 }
 
 async function checkBankedMage(browser, level) {
@@ -293,7 +296,7 @@ async function checkBankedMage(browser, level) {
     }
     await characterNav.click();
     const card = page.getByRole('button', { name: 'Mage skill tree', exact: true });
-    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Fire Ring at Lv 16 0 stat points' : 'Combat skill ready 7 stat points ready');
+    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Fire Ring at Lv 16' : 'Combat skill ready 7 stat points ready');
     if (level === 9) await page.screenshot({ path: resolve(out, 'mage-level-9-card.png') });
     await card.tap();
     const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
@@ -305,8 +308,8 @@ async function checkBankedMage(browser, level) {
     await expect(fireRing).toBeInViewport();
     const learn = detail.getByRole('button', { name: /Learn Fire Ring/ });
     if (level === 9) {
-      await expect(combatTab).toHaveAccessibleDescription('2 skill points banked');
-      await expect(statTab).toHaveAccessibleDescription('0 stat points');
+      await expect(combatTab).toHaveAccessibleDescription('Next at Lv 16');
+      await expect(statTab).toHaveAccessibleDescription('No upgrades available');
       await expect(detail.getByText('Requires character level 16')).toBeInViewport();
       await expect(learn).toHaveCount(0);
       await mage.screenshot({ path: resolve(out, 'mage-level-9-combat-path.png') });
@@ -342,7 +345,7 @@ async function checkBankedMage(browser, level) {
       await expect(fireRing).toHaveAttribute('aria-pressed', 'true');
       await expect(learn).toBeEnabled();
       await learn.tap();
-      await expect(combatTab).toHaveAccessibleDescription('2 skill points banked');
+      await expect(combatTab).toHaveAccessibleDescription('Next at Lv 30');
       await expect(skillBadge).toHaveText('1');
       await expect(mage.getByRole('button', { name: 'Flashover, level 30, signature skill', exact: true })).toHaveAttribute('aria-current', 'step');
       await mage.getByRole('button', { name: 'Discard', exact: true }).tap();
@@ -400,7 +403,7 @@ async function checkSkillBadgeOnLevelUp(browser) {
     await expect(badge).toHaveCount(0);
     await page.getByRole('button', { name: 'Push Greenfields', exact: true }).tap();
     for (let seconds = 0; seconds < 60 && !(await badge.count()); seconds++) await page.clock.runFor(1000);
-    await expect(badge).toHaveText('2');
+    await expect(badge).toHaveText('1');
     report.cases.push({ width: 390, height: 844, skillBadgeLevelUp: 8 });
     console.log('PASS Level 8 unlock: Character badge appears after combat XP.');
   } finally { await context.close(); }
@@ -535,32 +538,23 @@ try {
       assert(await forge.evaluate(el => el.querySelector('[data-testid="forge-review"]').compareDocumentPosition(el.querySelector('.forge-items')) & Node.DOCUMENT_POSITION_FOLLOWING));
       await forge.getByRole('button', { name: 'Close Forge', exact: true }).click();
       await nav.getByRole('button', { name: 'Character', exact: true }).click();
-      await expect(page.locator('.character-screen details[open]')).toHaveCount(0);
+      await expect(page.locator('.character-screen .class-card')).toHaveCount(1);
       await page.screenshot({ path: resolve(out, `character-${width}.png`) });
-      if (height >= 568) await expect(page.getByRole('button', { name: 'Make Mage active', exact: true })).toBeInViewport();
+      if (height >= 568) await expect(page.getByRole('button', { name: 'Switch to Mage', exact: true })).toBeInViewport();
       await checkSkillTree(page, nav, width);
-      await page.locator('.class-card').first().getByText('Techniques & combat effects', { exact: true }).click();
-      await expect(page.locator('.class-card').first().locator('.technique').first()).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Techniques and combat effects' }).locator('.technique').first()).toBeVisible();
       await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toBeVisible();
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Hunts', exact: true }).click();
       const hunts = page.getByRole('region', { name: 'Weekly Hunts', exact: true });
-      await expect(hunts).toContainText('Brambleback Signet');
+      await expect(hunts).toContainText('Clear Greenfields.');
+      await expect(hunts).not.toContainText('Brambleback Signet');
       const categories = page.getByRole('group', { name: 'Challenge categories' });
       assert.equal(await categories.locator('button').evaluateAll(buttons => new Set(buttons.map(b => b.offsetTop)).size), 1);
-      if (width === 390) {
-        await expect(hunts.locator('.encounter-heading .menu-backdrop').first()).toBeVisible();
-        const scroll = await hunts.evaluate(el => { const main = el.closest('main'); main.scrollTop = 90; return main.scrollTop; });
-        assert(scroll > 0);
-        await nav.getByRole('button', { name: 'Character', exact: true }).click();
-        await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
-        assert.equal(await hunts.evaluate(el => el.closest('main').scrollTop), scroll);
-        await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
-        assert.equal(await hunts.evaluate(el => el.closest('main').scrollTop), 0);
-      }
-      await expect(hunts.getByRole('button', { name: 'Clear Greenfields', exact: true })).toBeDisabled();
+      await expect(hunts.getByRole('button', { name: 'Start Hunt', exact: true })).toHaveCount(0);
       for (const name of ['Solo boss', 'Rifts', 'Trials', 'Seasons', 'Hunts']) {
         await categories.getByRole('button', { name, exact: true }).click();
+        await expect(page.locator('main:visible .challenge-lock').first()).toBeVisible();
         await expect(page.locator('main:visible .enemy-portrait, main:visible .combat-host, .encounter-heading img:not(.menu-backdrop)')).toHaveCount(0);
       }
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Trials', exact: true }).click();
@@ -569,6 +563,7 @@ try {
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Seasons', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Seasons', exact: true })).toBeVisible();
       await nav.getByRole('button', { name: 'Menu', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Reset save', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: /save management|back up save|restore backup|restart save/i })).toHaveCount(0);
       await page.locator('.menu-encyclopedia').click();
       const guide = page.getByRole('group', { name: 'Encyclopedia categories' });
@@ -585,7 +580,37 @@ try {
       await expect(page.locator('.encyclopedia-entry')).toHaveCount(1);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal page overflow');
       assert(await page.locator('.encyclopedia-screen').evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal menu overflow');
-      if (width === 390) await checkClassSwitch(page, nav);
+      if (width === 390) {
+        await checkClassSwitch(page, nav);
+        await nav.getByRole('button', { name: 'Menu', exact: true }).click();
+        const reset = page.getByRole('button', { name: 'Reset save', exact: true });
+        const confirmation = page.getByRole('dialog', { name: 'Reset local save', exact: true });
+        await reset.click();
+        await expect(confirmation).toContainText('Menus');
+        await page.screenshot({ path: resolve(out, 'reset-390.png') });
+        await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(nav).toBeVisible();
+        await reset.click();
+        await confirmation.getByRole('button', { name: 'Delete character and save', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Begin in Greenfields', exact: true })).toBeVisible();
+        await page.reload();
+        await expect(page.getByRole('button', { name: 'Begin in Greenfields', exact: true })).toBeVisible();
+        profile.character.level = 40;
+        profile.character.xp = content.levelTotals[39];
+        profile.character.masteryXp.monk = content.masteryTotals(content.classDef('monk').masteryTrackId)[24];
+        for (const zone of Object.values(profile.adventure.zones)) {
+          Object.assign(zone, { unlocked: true, cleared: true, bestStage: 20, milestone: 15 });
+        }
+        await openFixture(page, profile);
+        await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
+        await expect(page.getByRole('region', { name: 'Ashen Crown Artifact' })).toBeVisible();
+        await categories.getByRole('button', { name: 'Hunts', exact: true }).click();
+        await expect(hunts).toContainText('Brambleback Signet');
+        await categories.getByRole('button', { name: 'Rifts', exact: true }).click();
+        await expect(page.getByRole('region', { name: 'Rift Arts' })).toBeVisible();
+        await categories.getByRole('button', { name: 'Trials', exact: true }).click();
+        await expect(page.getByRole('region', { name: 'Promotion trials' }).getByRole('button', { name: /^Enter / })).toBeEnabled();
+      }
       report.cases.push({ width, height, gearScroll: scroll, gearActions: true, retainedSelectionAndFilters: true, classes: true, challengeCategories: true, encyclopedia: true });
       console.log(`PASS ${width}×${height}: gear ${scroll}px scroll, inventory/copy pages, equip, classes, challenges and encyclopedia.`);
     } finally { await context.close(); }

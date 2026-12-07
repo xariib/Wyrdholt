@@ -20,8 +20,9 @@ import { GearScreen, type GearFocus } from "./ui/screens/Gear";
 import { OnlineScreen } from "./ui/screens/Online";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
-import { PreparationBanner, UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
+import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
+import { ResetSave } from "./ui/screens/ResetSave";
 
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
 type Tab = NavTab | "encyclopedia" | "encounter";
@@ -54,7 +55,6 @@ export function App() {
     if (screen) scrollPositions.current.set(routes.current.at(-1)!, screen.scrollTop);
   }, []);
   const setTab = useCallback((next: Tab) => {
-    if (next === "adventure" && session.profile?.uniqueEncounters?.preparation) next = "encounter";
     if (routes.current.at(-1) === next) {
       shell.current?.querySelector("main.screen:not([hidden])")?.scrollTo(0, 0);
       return;
@@ -84,10 +84,9 @@ export function App() {
   const liveProfile = ui.phase === "playing" && ui.save.gate.mode === "writable" ? ui.profile : null;
   const encounter = liveProfile?.uniqueEncounters;
   const owner = `${liveProfile?.masterSeed}/${liveProfile?.createdAtWallMs}`;
-  const arriving = encounter?.active ?? encounter?.preparation;
+  const arriving = encounter?.active;
   const arrival = arriving ? `${owner}/${arriving.occurrenceId}` : null;
   const fighting = Boolean(encounter?.active);
-  const preparing = Boolean(encounter?.preparation);
   const resolved = encounter?.lastResult ? `${owner}/${encounter.lastResult.occurrenceId}` : null;
   const seen = useRef<string | null>(null);
   const returnToAdventure = useCallback(() => {
@@ -110,11 +109,10 @@ export function App() {
     }
     if (fighting) return true;
     if (routes.current.at(-1) === "encounter") {
-      if (preparing) return true;
       returnToAdventure(); return true;
     }
     return goBack();
-  }), [fighting, goBack, onlineOpen, preparing, returnToAdventure]);
+  }), [fighting, goBack, onlineOpen, returnToAdventure]);
 
   const setOverlay = (value: boolean) => {
     setOverlayState(value);
@@ -181,10 +179,10 @@ export function App() {
     </button>
   );
 
-  if ((encounter?.active || tab === "encounter") && (encounter?.preparation || encounter?.active || encounter?.lastResult)) {
+  if ((encounter?.active || tab === "encounter") && (encounter?.active || encounter?.lastResult)) {
     return <div ref={shell} className="app immersive">
       <Header profile={profile} />
-      <UniqueEncounterScreen profile={profile} onGear={() => openGear(null)} onReturn={returnToAdventure} />
+      <UniqueEncounterScreen profile={profile} onReturn={returnToAdventure} />
       {ui.busy && <Busy text={ui.busy} />}
       <ToastView toast={ui.toast} />
     </div>;
@@ -193,7 +191,6 @@ export function App() {
   return (
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
-      {encounter?.preparation && <PreparationBanner preparation={encounter.preparation} onOpen={() => setTab("encounter")} />}
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => {
           const attempt = activeBossAttempt(profile);
@@ -240,6 +237,12 @@ export function App() {
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
+        {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
+          scrollPositions.current.clear();
+          setGearFocus(null);
+          setChallengeSections(["boss"]);
+          returnToAdventure();
+        }} />}
       </main>
       {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack}
         onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}

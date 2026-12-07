@@ -73,7 +73,7 @@ try {
     };
     const before = await checkGear(cls);
     await page.getByRole('navigation').getByRole('button', { name: 'Character', exact: true }).click();
-    await page.getByRole('button', { name: /^Make .* active$/ }).click();
+    await page.getByRole('button', { name: /^Switch to / }).click();
     await page.waitForFunction(async active => {
       const { session } = await import('/src/game/session.ts');
       return session.getSnapshot().profile.character.activeClassId === active;

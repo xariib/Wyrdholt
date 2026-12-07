@@ -6,7 +6,7 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 [**Download Wyrdholt for Android**](https://github.com/xariib/Wyrdholt/releases/latest/download/Wyrdholt-Idle.apk) · [Latest release notes](https://github.com/xariib/Wyrdholt/releases/latest)
 
-Open the downloaded APK on your Android device and follow the installation prompts. To update from inside Wyrdholt, open **Menu → App updates** and choose **Check for updates**. When an update is available, choose **Download update**, then **Install update**, and confirm in Android.
+Open the downloaded APK on your Android device and follow the installation prompts. Starting with 0.16.0, Wyrdholt checks for updates before play. If a newer release is available, choose **Download update**, open the finished download, and confirm the update in Android. You can also check from **Menu → App updates**.
 
 Progress saves automatically on this device. Open **Menu** for the encyclopedia and app updates.
 
@@ -17,7 +17,7 @@ sheet or returns to the previous menu.
 
 Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts.
 
-Each Adventure zone has a rare unique enemy. You can adjust gear and skills during the five-minute preparation window. The class that earned the sighting stays locked through the fight. Preparation and combat continue during offline catch-up. A timely win awards one locked item from the zone’s ten-piece pool for that class, with an independent 10% chance per piece. Duplicates are possible. [Unique encounter rules](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
+Each Adventure zone has a rare unique enemy that starts fighting as soon as it appears. Its health and effective damage per second roll 50–75% above the zone boss formation. The class that triggered the encounter stays locked through the fight, which also runs during offline catch-up. A timely win awards one locked item from the zone’s ten-piece pool for that class, with an independent 10% chance per piece. Duplicates are possible. [Unique encounter rules](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
 
 This repository starts from the game snapshot identified as `81153feef35d1bad949fe11329ecfe4223b7ac59` in the source ZIP. The active branch is `main`.
 

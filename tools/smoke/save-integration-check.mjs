@@ -411,7 +411,9 @@ try {
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
   const trials = c5Page.getByRole("region", { name: "Promotion trials" });
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Trials", exact: true }).tap();
-  assert(await trials.getByRole("button", { name: "Enter Ascendant Trial" }).isDisabled());
+  const lockedTrial = trials.locator(".locked-challenge").filter({ hasText: "Monk · Ascendant" });
+  await lockedTrial.getByText("Clear Ashen Mountains, reach Level 25 and Mastery 20, and make this class active.", { exact: true }).waitFor();
+  assert.equal(await trials.getByRole("button", { name: "Enter Ascendant Trial" }).count(), 0);
   await trials.getByRole("button", { name: "Enter Arcanist Trial" }).tap();
   await c5Page.getByRole("region", { name: "Arcanist Trial combat" }).waitFor();
   const promotion = await readC5();
@@ -463,16 +465,12 @@ try {
   await c5Page.clock.setSystemTime(nextSeason.startMs + 1);
   await c5Page.reload();
   const offlineModal = c5Page.locator(".modal").filter({ hasText: "While you were away" });
-  const preparation = c5Page.getByRole("region", { name: "Encounter preparation" });
-  await preparation.or(offlineModal).first().waitFor();
-  if (await preparation.isVisible()) {
-    const warning = (await readC5()).uniqueEncounters.preparation;
-    await c5Page.getByRole("button", { name: "Leave encounter without gear", exact: true }).tap();
-    await c5Page.getByRole("button", { name: "Return to Adventure", exact: true }).tap();
-    const result = (await readC5()).uniqueEncounters.lastResult;
-    assert.equal(result.occurrenceId, warning.occurrenceId);
-    assert.equal(result.outcome, "left");
-    assert.equal(result.reward, undefined);
+  const encounter = c5Page.getByRole("main", { name: "Unique encounter scene" });
+  await encounter.or(offlineModal).first().waitFor();
+  if (await encounter.isVisible()) {
+    const leave = encounter.getByRole("button", { name: "Leave encounter without gear", exact: true });
+    if (await leave.isVisible()) await leave.tap();
+    await encounter.getByRole("button", { name: "Return to Adventure", exact: true }).tap();
   }
   await offlineModal.getByRole("button", { name: "Continue", exact: true }).tap();
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
@@ -510,6 +508,19 @@ try {
   const menuSave = parseSave((await storage(menu.observer, {}, true)).main);
   assert(menuSave.ok && menuSave.profile.character.name === "Backup Tester");
   report.checks.push({ name: "menu-encyclopedia-and-automatic-save-on-reload", passed: true });
+  await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
+  const reset = menuPage.getByRole("button", { name: "Reset save", exact: true });
+  const confirmation = menuPage.getByRole("dialog", { name: "Reset local save", exact: true });
+  await reset.tap();
+  await confirmation.getByRole("button", { name: "Cancel", exact: true }).tap();
+  assert((await storage(menu.observer, {}, true)).main);
+  await reset.tap();
+  await confirmation.getByRole("button", { name: "Delete character and save", exact: true }).tap();
+  await menuPage.getByRole("button", { name: "Begin in Greenfields", exact: true }).waitFor();
+  assert.deepEqual(await storage(menu.observer, {}, true), { main: null, temp: null, backup: null });
+  await menuPage.reload();
+  await menuPage.getByRole("button", { name: "Begin in Greenfields", exact: true }).waitFor();
+  report.checks.push({ name: "menu-reset-cancel-confirm-verified-empty-on-reload", passed: true });
   await close(menu);
 
   const failed = await setup({}, "write"); await failed.page.goto(base);

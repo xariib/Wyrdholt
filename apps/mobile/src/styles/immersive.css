@@ -650,14 +650,11 @@
   .immersive .boss-combat { scroll-margin-top:116px; }
 }
 .challenge-sections .btn { min-height:48px; padding-inline:2px; white-space:normal; }
-.talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.class-actions { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:stretch; }
-.class-actions .btn { padding-inline:6px; font-size:12px; }
+.talent-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .hunt-row h3 { font-size:15px; }
 .class-skill-path { margin-block:6px; color:var(--muted); }
 .class-skill-path strong { color:var(--green-bright); }
 .class-skill-entry { display:grid; justify-content:stretch; gap:3px; text-align:left; padding:6px 10px; }
-.class-actions .class-skill-entry { padding-inline:10px; }
 .class-skill-entry > strong { display:flex; align-items:center; justify-content:space-between; font-size:14px; }
 .class-skill-entry > strong span { color:var(--gold); font-size:19px; line-height:1; }
 .class-skill-status { display:flex; flex-wrap:wrap; column-gap:12px; color:var(--text-dim); font-size:12px; font-weight:500; }

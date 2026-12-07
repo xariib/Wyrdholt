@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ArraySink, Prng, advanceAdventure, buildEncounter, canUseItem, combineRuleEffects, createInstance, createProfile, currentBuild, equippedInstances,
+  ArraySink, Prng, advanceAdventure, buildEncounter, canUseItem, combineRuleEffects, createInstance, createProfile, currentBuild, deriveSeed, equippedInstances,
   executeRecord, parseSave, partySnapshot, prepareFight, replayFight, replayPartyFight, resolveHeroStats, runPartyDungeon, runSelfTest,
   selectedUniqueGear, serializeSave, simulateFight, startRun, uniqueEncounterContentValid, uniqueEncounterSeed, type FightInput,
 } from "@emberbound/game-core";
@@ -346,15 +346,19 @@ describe("zone enemy budgets, behaviors and replay", () => {
   it.each(zones.map(z => z.id))("derives %s from its actual zone boss, including level pressure and rules", zoneId => {
     const zone = content.zone(zoneId), boss = zone.stages.at(-1)!, hunt = zone.uniqueEncounter!;
     const modified = combineRuleEffects(content, ["test_enemy_hp_150", "test_enemy_soft"]);
-    for (const level of [1, 40]) for (const effects of [rules, modified]) {
+    const hpRolls = new Set<number>();
+    for (const level of [1, 40]) for (const effects of [rules, modified]) for (const seed of [1, 2, 3]) {
       const members = buildEncounter(content, zoneId, boss.index, effects, level).enemies;
-      const [enemy] = buildEncounter(content, zoneId, boss.index, effects, level, hunt.id).enemies;
+      const [enemy] = buildEncounter(content, zoneId, boss.index, effects, level, hunt.id, seed).enemies;
       const total = members.reduce((hp, e) => hp + e.maxHp100, 0);
-      expect(enemy!.maxHp100).toBe(Math.round(total * hunt.hpBp / 10_000));
+      const strength = 15_000 + new Prng(deriveSeed(seed, "unique/strength")).nextInt(2_501);
+      expect(enemy!.maxHp100).toBe(Math.round(total * strength / 10_000));
+      hpRolls.add(strength);
       const before = members.map((_, i) => members.slice(0, i + 1).reduce((hp, e) => hp + e.maxHp100, 0));
       const dps = members.reduce((value, e, i) => value + Math.round(Math.round(e.hitDamage100 * e.attackRateMilli / 1000) * before[i]! / total), 0);
-      expect(Math.abs(enemy!.hitDamage100 * enemy!.attackRateMilli / 1000 - dps * hunt.damageBp / 10_000)).toBeLessThan(1.5);
+      expect(Math.abs(enemy!.hitDamage100 * enemy!.attackRateMilli / 1000 - dps * strength / 10_000)).toBeLessThan(1.5);
     }
+    expect(hpRolls.size).toBe(3);
     const p = newProfile();
     const { record } = prepareFight(p, content, { zoneId, stageIndex: boss.index, runIndex: 1, hp100: null }, { contentTimeMs: 0, recordEvents: false });
     record.encounter.uniqueId = hunt.id;

@@ -17,12 +17,31 @@ const COMBAT_CUES: Record<string, string> = {
 
 export function CharacterScreen({ profile }: { profile: Profile }) {
   const c = profile.character;
-  const queuedClass = profile.pending?.activeClassId;
+  const content = session.content;
+  const classId = c.activeClassId;
+  const cls = content.classDef(classId);
+  const progress = masteryProgress(content, classId, c.masteryXp[classId] ?? 0);
+  const rank = progress.level;
+  const next = nextMilestone(content, classId, rank);
+  const alternate = content.classDef(c.alternateClassId);
+  const queued = profile.pending?.activeClassId === alternate.id;
+  const classLocked = Boolean(profile.uniqueEncounters?.active || profile.uniqueEncounters?.preparation);
   const crown = ashenCrownAt(profile.ashenKing?.highestClearedTier ?? 0);
   return (
     <>
-      <ClassCard key={c.activeClassId} profile={profile} classId={c.activeClassId} role="Active" queued={false} />
-      <ClassCard key={c.alternateClassId} profile={profile} classId={c.alternateClassId} role="Alternate" queued={queuedClass === c.alternateClassId} />
+      <ClassCard key={classId} profile={profile} classId={classId} progress={progress} />
+      <button className="btn block" disabled={queued || classLocked}
+        onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
+        {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
+      </button>
+      <section className="panel stack" aria-label="Techniques and combat effects">
+        <h3>Techniques &amp; combat effects</h3>
+        <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
+        <p className="small muted">{cls.tagline}</p>
+        {next && <p className="small">Next at Mastery {next.unlockRank} · <b className="gold">{next.name}</b></p>}
+        <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} />
+        <p className="small muted">{COMBAT_CUES[classId]}</p>
+      </section>
       {crown && (
         <section className="panel stack" aria-label="Artifact">
           <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Rank {crown.rank}</span></div>
@@ -57,13 +76,14 @@ export function TechniqueList({ classId, rank, nextId }: { classId: string; rank
   );
 }
 
-function ClassCard({ profile, classId, role, queued }: { profile: Profile; classId: string; role: "Active" | "Alternate"; queued: boolean }) {
+function ClassCard({ profile, classId, progress }: {
+  profile: Profile;
+  classId: string;
+  progress: ReturnType<typeof masteryProgress>;
+}) {
   const content = session.content;
   const cls = content.classDef(classId);
-  const xp = profile.character.masteryXp[classId] ?? 0;
-  const progress = masteryProgress(content, classId, xp);
   const rank = progress.level;
-  const next = nextMilestone(content, classId, rank);
   const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
   const tree = content.talentTrees.get(classId);
   const skills = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
@@ -73,8 +93,7 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
     <section
       className="panel class-card"
       data-class={classId}
-      data-role={role}
-      style={role === "Active" ? { borderColor: "rgba(124,200,98,0.5)" } : undefined}
+      data-role="Active"
     >
       <div className="class-head">
         <div className="class-art compact-class-art">
@@ -84,7 +103,7 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="row spread">
             <h2 style={{ fontSize: 20 }}>{cls.name}</h2>
-            <span className={`tag ${role === "Active" ? "gold" : ""}`}>{role}</span>
+            <span className="tag gold">Active</span>
           </div>
           <div className="row small" style={{ marginTop: 4, color: "var(--green-bright)", fontWeight: 700 }}>
             Mastery {rank} / {progress.maxLevel}
@@ -100,40 +119,20 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
         {path ? <>Chosen path · <strong>{path.name}</strong></> : "No combat path chosen"}
         {profile.pending?.talents?.[classId] && " · Next fight"}
       </div>}
-      <div className={role === "Alternate" && tree ? "class-actions" : ""}>
-        {skills && <button className="btn block class-skill-entry" aria-label={`${cls.name} skill tree`}
-          aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen(true)}>
-          <strong>Skill tree <span aria-hidden="true">›</span></strong>
-          <span id={`${classId}-skill-status`} className="class-skill-status">
-            <span data-ready={skills.skillReady}>
-              {skills.skillReady ? path ? "Combat skill ready" : "Choose a combat path"
-                : !skills.nextSkill ? "Combat path complete"
-                : profile.character.level < skills.nextSkill.level ? `${skills.nextSkill.name} at Lv ${skills.nextSkill.level}`
-                : "No skill points"}
-            </span>
-            <span data-ready={skills.statsReady}>{pointsLabel(skills.statAvailable, "stat")}{skills.statsReady && " ready"}</span>
+      {skills && <button className="btn block class-skill-entry" aria-label={`${cls.name} skill tree`}
+        aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen(true)}>
+        <strong>Skill tree <span aria-hidden="true">›</span></strong>
+        <span id={`${classId}-skill-status`} className="class-skill-status">
+          <span data-ready={skills.skillReady}>
+            {skills.skillReady ? path ? "Combat skill ready" : "Choose a combat path"
+              : !skills.nextSkill ? "Combat path complete"
+              : profile.character.level < skills.nextSkill.level ? `${skills.nextSkill.name} at Lv ${skills.nextSkill.level}`
+              : "Next skill locked"}
           </span>
-        </button>}
-        {role === "Alternate" && (
-          <button className="btn block" disabled={queued || !!(profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active)} onClick={() => session.dispatch({ type: "setActiveClass", classId })}>
-            {profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active ? "Class locked until encounter ends" : queued ? "Switch queued" : `Make ${cls.name} active`}
-          </button>
-        )}
-      </div>
+          {skills.statsReady && <span data-ready="true">{pointsLabel(skills.statAvailable, "stat")} ready</span>}
+        </span>
+      </button>}
       {tree && treeOpen && <SkillTree profile={profile} tree={tree} onClose={() => setTreeOpen(false)} />}
-      <details className="menu-disclosure">
-        <summary>Techniques & combat effects</summary>
-        <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
-        <p className="small muted">{cls.tagline}</p>
-      {next && (
-        <div className="small">
-          <span className="muted">Next technique at M{next.unlockRank}: </span>
-          <b style={{ color: "var(--gold)" }}>{next.name}</b>
-        </div>
-      )}
-      <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} />
-      <div className="small muted">{COMBAT_CUES[classId]} Techniques become available at the Mastery ranks shown above.</div>
-      </details>
     </section>
   );
 }

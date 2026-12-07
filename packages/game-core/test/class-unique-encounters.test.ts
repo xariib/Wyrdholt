@@ -8,7 +8,7 @@ import {
   uniqueEncounterSeed, upgradeClassGearIfSafe, type Profile,
 } from "../src";
 import { canDiscoverItem } from "../src/items/inventory";
-import { content, newProfile, setLevel, setMastery } from "./helpers";
+import { content, newProfile, setLevel, setMastery, withMythicTempoGear } from "./helpers";
 
 const live = { contentTimeMs: 0, offline: false };
 const shared = content.forFightVersion(CONTENT.previousSharedUniqueCatalog!.contentVersion);
@@ -59,7 +59,7 @@ function arm(profile: Profile, zoneId: string, catalog = content, withQueuedSwit
 
 describe("class-exclusive encounter progression", () => {
   it("validates the roster, exact slot counts, unique identities and acquisition rules", () => {
-    expect(CONTENT.config.uniqueEncounters).toEqual({ intervalMs: 60_000, chanceBp: 100, durationMs: 90_000, preparationMs: 300_000 });
+    expect(CONTENT.config.uniqueEncounters).toEqual({ intervalMs: 60_000, chanceBp: 100, durationMs: 90_000, strengthBp: { min: 15_000, max: 17_500 } });
     expect(CONTENT.config.offlineCapMs).toBe(86_400_000);
     const all = zones.flatMap(zone => classes.flatMap(classId => {
       const current = content.zone(zone).uniqueEncounter!;
@@ -89,25 +89,24 @@ describe("class-exclusive encounter progression", () => {
 
   it.each(zones.flatMap(zone => classes.map(cls => [zone, cls] as const)))("delivers the same reserved reward foreground and offline in %s as %s", (zoneId, classId) => {
     const current = hunter(classId);
+    if (zoneId === "cinder_spire") withMythicTempoGear(current);
     advanceAdventure(current, content, arm(current, zoneId), live);
-    const warning = current.uniqueEncounters!.preparation!;
-    const pool = content.uniqueRewardPool(zoneId, classId);
-    expect(warning.classReward?.classId).toBe(classId);
-    expect(warning.rewardBaseId).toBe(selectedUniqueGear(pool, current.masterSeed, warning.occurrenceId));
-    const offline = restore(current);
-    advanceAdventure(current, content, 300_000, live);
     const attempt = current.uniqueEncounters!.active!;
+    const pool = content.uniqueRewardPool(zoneId, classId);
+    expect(attempt.classReward?.classId).toBe(classId);
+    expect(attempt.rewardBaseId).toBe(selectedUniqueGear(pool, current.masterSeed, attempt.occurrenceId));
+    const offline = restore(current);
     expect(attempt.record.build.classId).toBe(classId);
     const replay = replayFight(content, attempt.record);
     expect(replay.summary.outcome).toBe("victory");
-    const result = simulateOffline(offline, content, 300_000 + replay.summary.durationMs, 0);
+    const result = simulateOffline(offline, content, replay.summary.durationMs, 0);
     advanceAdventure(current, content, replay.summary.durationMs, live);
     expect(result.uniqueResults).toEqual([current.uniqueEncounters!.lastResult]);
     expect(offline.stats.offlineSettlements).toBe(current.stats.offlineSettlements + 1);
     current.stats.offlineSettlements++;
     expect(serializeSave(current, 0)).toEqual(serializeSave(offline, 0));
-    const copy = offline.inventory.instances.find(item => item.id === warning.reservedInstanceId)!;
-    expect(copy.baseId).toBe(warning.rewardBaseId);
+    const copy = offline.inventory.instances.find(item => item.id === attempt.reservedInstanceId)!;
+    expect(copy.baseId).toBe(attempt.rewardBaseId);
     expect(isItemLocked(offline, copy.id)).toBe(true);
     expect(restore(offline).discoveries?.[copy.baseId]?.copies).toBe(1);
     expect(previewBulkSalvage(offline, content, [copy.id]).ok).toBe(false);
@@ -124,17 +123,16 @@ describe("class-exclusive encounter progression", () => {
     }
     advanceAdventure(mage, content, duration, live);
     advanceAdventure(withCollection, content, duration, live);
-    const warning = mage.uniqueEncounters!.preparation!;
-    expect(warning.rewardBaseId).toBe(withCollection.uniqueEncounters!.preparation!.rewardBaseId);
-    expect(warning.classReward?.classId).toBe("mage");
+    const attempt = mage.uniqueEncounters!.active!;
+    expect(attempt.rewardBaseId).toBe(withCollection.uniqueEncounters!.active!.rewardBaseId);
+    expect(attempt.classReward?.classId).toBe("mage");
     expect(mage.pending?.activeClassId).toBe(mage.character.alternateClassId);
     expect(applyCommand(mage, content, { type: "setActiveClass", classId: mage.character.alternateClassId }, live).ok).toBe(false);
     const restored = restore(mage);
-    advanceAdventure(restored, content, 300_000, live);
     expect(restored.uniqueEncounters!.active!.record.build.classId).toBe("mage");
     const fight = prepareUniqueEncounter(content, restored.uniqueEncounters!.active!, true);
     advanceAdventure(restored, content, fight.summary.durationMs, live);
-    expect(restored.uniqueEncounters!.lastResult?.reward?.baseId).toBe(warning.rewardBaseId);
+    expect(restored.uniqueEncounters!.lastResult?.reward?.baseId).toBe(attempt.rewardBaseId);
     expect(restored.character.activeClassId).toBe(mage.character.alternateClassId);
   });
 
@@ -169,7 +167,7 @@ describe("class-exclusive encounter progression", () => {
       const expected = content.uniqueRewardPool("greenfields", "monk")[7]!;
       for (let win = 0; win < 12; win++) {
         const stage = arm(p, "greenfields");
-        advanceAdventure(p, content, stage + 300_000, live);
+        advanceAdventure(p, content, stage, live);
         const fight = prepareUniqueEncounter(content, p.uniqueEncounters!.active!, false);
         advanceAdventure(p, content, fight.summary.durationMs, live);
         expect(p.uniqueEncounters!.lastResult?.reward?.baseId).toBe(expected);

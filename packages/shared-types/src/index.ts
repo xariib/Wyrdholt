@@ -575,7 +575,13 @@ export interface RuleDef {
 }
 
 export interface ContentConfig {
-  uniqueEncounters?: { intervalMs: number; chanceBp: Bp; durationMs: number; preparationMs?: number };
+  uniqueEncounters?: {
+    intervalMs: number;
+    chanceBp: Bp;
+    durationMs: number;
+    preparationMs?: number;
+    strengthBp?: { min: Bp; max: Bp };
+  };
   /** Inter-stage recovery after non-final victories. */
   recoveryBp: Bp;
   restMs: number;
@@ -621,6 +627,7 @@ export interface ContentSnapshot {
   previousOfflineUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
   /** Entire previous catalog, including its shared encounter rewards and replay hashes. */
   previousSharedUniqueCatalog?: ContentSnapshot;
+  previousPreparedClassUniques?: { contentVersion: string; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;

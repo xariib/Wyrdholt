@@ -7,6 +7,7 @@ import { zoneScenery } from "../../art/scenery";
 import { registerBackAction } from "../../platform/backNavigation";
 import { Bar } from "../components/Common";
 import { CombatView } from "../components/CombatView";
+import { LockedChallenge } from "../components/LockedChallenge";
 import { bossResultLabel, hp, pct } from "../format";
 import { LongTermChallenges } from "./LongTermChallenges";
 import { Hunts } from "./Hunts";
@@ -100,21 +101,20 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       </div>
       {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
         <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
-      {section === "boss" && <>
+      {section === "boss" && !unlocked && <section className="panel" aria-label="Ashen King ladder">
+        <LockedChallenge title={boss.name} requirement={`Clear ${zone.name} to unlock this challenge.`} />
+      </section>}
+      {section === "boss" && unlocked && <>
       <section className="panel stack" aria-label="Ashen King ladder">
-        <EncounterHeading boss={boss} detail={complete ? "Complete" : unlocked ? "Solo Boss" : "Locked"} />
+        <EncounterHeading boss={boss} detail={complete ? "Complete" : "Solo Boss"} />
         <RewardTarget profile={profile} source={boss.id} />
-        {unlocked ? (
-          <>
-            <div className="small muted">Tiers cleared {cleared}{boss.endless && " · Endless ladder"}</div>
-            <div className="stage-dots" aria-hidden="true">
-              {boss.tiers.map((_, index) => <i key={index} className={`stage-dot ${index < cleared ? "done" : index === cleared ? "current" : ""}`} />)}
-            </div>
-            {!complete && <div className="small">{attempt ? "Fighting" : "Next opponent"} · {boss.name} · Tier {nextTier}</div>}
-            {boss.endless && nextTier > boss.tiers.length && <p>Tier {nextTier} · {["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold on clear</p>}
-            {!attempt && pressure > 0 && <p className="small muted">The King deals {pct(pressure)} extra damage at your level. This falls to zero at level {nextBudget!.levelPressure!.level}.</p>}
-          </>
-        ) : <p className="small muted">Clear {zone.name} to unlock this challenge.</p>}
+        <div className="small muted">Tiers cleared {cleared}{boss.endless && " · Endless ladder"}</div>
+        <div className="stage-dots" aria-hidden="true">
+          {boss.tiers.map((_, index) => <i key={index} className={`stage-dot ${index < cleared ? "done" : index === cleared ? "current" : ""}`} />)}
+        </div>
+        {!complete && <div className="small">{attempt ? "Fighting" : "Next opponent"} · {boss.name} · Tier {nextTier}</div>}
+        {boss.endless && nextTier > boss.tiers.length && <p>Tier {nextTier} · {["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold on clear</p>}
+        {!attempt && pressure > 0 && <p className="small muted">The King deals {pct(pressure)} extra damage at your level. This falls to zero at level {nextBudget!.levelPressure!.level}.</p>}
       </section>
 
       {attempt && (
@@ -142,7 +142,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         </section>
       )}
 
-      {unlocked && !currentAttempt && !complete && (
+      {!currentAttempt && !complete && (
         <section className="panel stack" aria-label="Start Ashen King attempt">
           <p className="small muted">Start at full HP with your current build. Adventure farming resumes after your attempt.</p>
           {(boss.endless || nextTier < boss.tiers.length) && (

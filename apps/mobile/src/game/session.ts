@@ -160,6 +160,7 @@ export class GameSession {
   private toastSeq = 0;
   private catchingUp = false;
   private foreground = true;
+  private updateRequired = false;
   private foregroundTask: Promise<void> | null = null;
   private savedActionTask: Promise<CommandResult> | null = null;
   private catchUpTask: Promise<void> | null = null;
@@ -384,7 +385,7 @@ export class GameSession {
   async handleForeground(): Promise<void> {
     this.foreground = true;
     if (this.savedActionTask) await this.savedActionTask;
-    if (!this.profile || this.ui.phase === "create" || !this.canPlay()) return;
+    if (this.updateRequired || !this.profile || this.ui.phase === "create" || !this.canPlay()) return;
     // Capacitor and document visibility may report the same resume. Share the work;
     // a later background event still wins when the asynchronous worker resolves.
     // Even coalesced callers must register their return time with the settlement owner.
@@ -523,8 +524,19 @@ export class GameSession {
 
   // ------------------------------------------------------------------ clock
 
+  setUpdateRequired(required: boolean): void {
+    if (this.updateRequired === required) return;
+    this.updateRequired = required;
+    if (required) {
+      this.pauseLive();
+      if (this.profile && this.canPlay() && !this.catchingUp) void this.saveNow();
+    } else if (this.foreground && this.ui.phase === "playing") {
+      void this.handleForeground();
+    }
+  }
+
   private startClock(): void {
-    if (this.running || !this.profile || !this.foreground || this.catchingUp || this.ui.phase !== "playing" || !this.canPlay()) return;
+    if (this.running || this.updateRequired || !this.profile || !this.foreground || this.catchingUp || this.ui.phase !== "playing" || !this.canPlay()) return;
     this.running = true;
     this.lastTick = performance.now();
     this.carryMs = 0;
@@ -674,11 +686,6 @@ export class GameSession {
     let runResult: RunResult | null = this.ui.runResult;
     for (const e of events) {
       switch (e.type) {
-        case "uniqueWarning": {
-          const hunt = this.content.zone(e.zoneId).uniqueEncounter!;
-          uniqueToast = this.makeToast(hunt.name + " arrives in five minutes. Review your build.", "info");
-          break;
-        }
         case "uniqueStarted":
           uniqueToast = this.makeToast(`Unique encounter · ${this.content.zone(e.zoneId).uniqueEncounter!.name} appeared!`, "info");
           break;
@@ -746,7 +753,7 @@ export class GameSession {
     }
     // A simultaneous level-up, queued equip or zone clear must not hide the actual drop.
     this.bump({ toast: uniqueToast ?? lootToast ?? toast ?? this.ui.toast, runResult });
-    if (events.some(e => e.type === "uniqueStarted" || e.type === "uniqueWarning")) void this.saveNow();
+    if (events.some(e => e.type === "uniqueStarted")) void this.saveNow();
     else this.scheduleSave();
   }
 

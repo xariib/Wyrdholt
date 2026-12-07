@@ -1,5 +1,6 @@
 import { EncounterHeading } from "../components/MenuArt";
 import { RewardTarget } from "../components/RewardTarget";
+import { LockedChallenge } from "../components/LockedChallenge";
 import { useEffect, useState } from "react";
 import { activeBossAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -59,23 +60,25 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
           const ready = isCleared(path.boss.unlockZoneId) && profile.character.level >= path.level
             && masteryRank(content, classId, profile.character.masteryXp[classId] ?? 0) >= path.mastery
             && (profile.pending?.activeClassId ?? profile.character.activeClassId) === classId;
+          const title = content.classDef(classId).name + " · " + path.name;
+          if (!complete && !ready) return <LockedChallenge key={classId} title={title}
+            requirement={`Clear ${content.zone(path.boss.unlockZoneId).name}, reach Level ${path.level} and Mastery ${path.mastery}, and make this class active.`} />;
           return (
             <div className="list-item stack" key={classId}>
-              <EncounterHeading minor boss={path.boss} title={content.classDef(classId).name + " · " + path.name} detail={complete ? "Promoted" : path.boss.name} />
+              <EncounterHeading minor boss={path.boss} title={title} detail={complete ? "Promoted" : path.boss.name} />
               <p className="small muted">+{pct(path.attackBp)} Attack for this class after victory.</p>
-              {!complete && <p className="small muted">Clear {content.zone(path.boss.unlockZoneId).name}, reach Level {path.level} and Mastery {path.mastery}, and make this class active.</p>}
-        <RewardTarget profile={profile} source={path.boss.id} />
+              <RewardTarget profile={profile} source={path.boss.id} />
               <Result result={progress?.lastResult} />
-              {!complete && <button className="btn block" disabled={!ready || busy} onClick={() => void start(path.boss.id, 1)}>{progress?.active ? "Trial in progress" : `${progress?.lastResult ? "Retry" : "Enter"} ${path.boss.name}`}</button>}
+              {!complete && <button className="btn block" disabled={busy} onClick={() => void start(path.boss.id, 1)}>{progress?.active ? "Trial in progress" : `${progress?.lastResult ? "Retry" : "Enter"} ${path.boss.name}`}</button>}
             </div>
           );
         })}
       </section>}
 
       {section === "seasons" && <section className="panel stack" aria-label="Seasons">
-        {season ? <EncounterHeading boss={season.boss} title={season.name} detail={season.boss.name} /> : <h2>Seasons</h2>}
-        {season ? (
+        {season && isCleared(season.boss.unlockZoneId) ? (
           <>
+            <EncounterHeading boss={season.boss} title={season.name} detail={season.boss.name} />
             <p className="small muted">Ends {utcDate(season.endMs)} at 00:00 UTC</p>
             <p className="small">{season.rule.name}</p>
             <p className="small">{season.relicName} · Rank {rank} · +{pct(season.relicAttackBp[rank - 1] ?? 0)} Attack in this ladder</p>
@@ -90,14 +93,15 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
             </div></details>
             <RewardTarget profile={profile} source={season.boss.id} />
             <Result result={seasonProgress?.lastResult} />
-            {!isCleared(season.boss.unlockZoneId) && <p className="small muted">Clear {content.zone(season.boss.unlockZoneId).name} to enter.</p>}
             {nextTier <= season.boss.tiers.length && (
-              <button className="btn primary block" disabled={busy || !isCleared(season.boss.unlockZoneId) || atMs < seasonTierOpenAt(season, nextTier)} onClick={() => void start(season.boss.id, nextTier)}>
+              <button className="btn primary block" disabled={busy || atMs < seasonTierOpenAt(season, nextTier)} onClick={() => void start(season.boss.id, nextTier)}>
                 {seasonProgress?.active ? "Attempt in progress" : atMs < seasonTierOpenAt(season, nextTier) ? `Tier ${nextTier} opens ${utcDate(seasonTierOpenAt(season, nextTier))}` : `Challenge seasonal Tier ${nextTier}`}
               </button>
             )}
           </>
-        ) : <p className="small muted">{next ? `${next.name} starts ${utcDate(next.startMs)} at 00:00 UTC.` : "No season is currently open."}</p>}
+        ) : <LockedChallenge title={season?.name ?? "Seasons"} requirement={season
+          ? `Clear ${content.zone(season.boss.unlockZoneId).name}.`
+          : next ? `${next.name} starts ${utcDate(next.startMs)} at 00:00 UTC.` : "No season is currently open."} />}
         {[...content.seasons.values()].filter(s => s.endMs <= atMs).map(s => {
           const cleared = bossProgress(profile, s.boss.id)?.highestClearedTier ?? 0;
           return cleared > 0 && <p className="small" key={s.boss.id}>{s.name} · {s.titles.slice(0, cleared).join(", ")}</p>;

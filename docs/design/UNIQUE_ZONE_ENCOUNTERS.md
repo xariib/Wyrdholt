@@ -12,22 +12,22 @@ Every playable Adventure zone has one unique enemy and a separate ten-item rewar
 
 Each pool contains two weapons, one headpiece, two chests, two gloves, one pair of boots and two rings. The rarity matches the highest ordinary obtainable rarity of the source zone, including its cache. Each piece stands on its own and can be combined with wardrobe and ordinary gear. [Complete 200-item catalog](../reports/CLASS_UNIQUE_ITEM_CATALOG.md)
 
-## Appearances and preparation
+## Appearances
 
 Each completed, victorious normal or elite Adventure fight credits its actual simulated combat duration in Push, Farm and Trail. Every cumulative 60 seconds rolls a 1% chance in the zone where that interval finishes. Combat credit and the monotonically increasing roll index carry through zone changes, saves and offline catch-up. Rest, bosses, other activities, the unique fight itself and abandoned or lost fights give no credit. A stage boundary can produce at most one sighting.
 
-Ordinary stage rewards settle before the warning. The effective class of that fight remains active for the occurrence. A class switch already queued when the sighting occurs waits until settlement. Other class switch requests during preparation or combat are refused. During the five-minute preparation window, players can change equipment and skills for the active class. Combat starts automatically when the window ends, and the enemy escapes at 90 seconds. The scheduler processes escape before any attack or tick at the exact deadline. Leaving, losing and running out of time award zero unique items.
+Ordinary stage rewards settle before the unique fight starts at the same stage boundary. The fight uses the current build, and the class that earned the appearance stays active until settlement. Any queued build changes take effect after the encounter. The enemy escapes at 90 seconds. The scheduler processes escape before any attack or tick at the exact deadline. Leaving, losing and running out of time award zero unique items.
 
 ## Saves, ownership and offline play
 
 The occurrence reserves its reward catalog, class, algorithm version, selected base item and inventory ID before combat. The appearance, combat and gear draw use separate seeded streams. An active fight retains an immutable starting record and a simulated cursor. Foreground play and the 24-hour offline simulation share the same scheduler, reward reservation and settlement. A timely victory writes the reserved copy, its lock, discovery credit and receipt together.
 
-Previous shared definitions remain in their original catalogs for saved fights and historical replay. Owned copies keep their IDs, stats, rarity, traits and locks. Shared copies with no recorded acquisition class permanently bind to the active class at migration. A legacy fight completed after migration supplies its recorded combat class for the copy it awards. Archived active and prepared encounters retain their selected reward, timer and reservation and still use their original pool. Incompatible references lose access to the item while ownership survives.
+Previous definitions remain in their original catalogs for saved fights and historical replay. Owned copies keep their IDs, stats, rarity, traits and locks. Shared copies with no recorded acquisition class permanently bind to the active class at migration. A legacy fight completed after migration supplies its recorded combat class for the copy it awards. An older save in preparation enters combat as soon as simulation resumes. It retains its reserved gear and uses the original catalog.
 
 The Bestiary defaults to the active class and can show other classes’ pools. Discovery persists after a copy is consumed. Exclusive pieces stay outside ordinary drops, caches, milestone choices and Forge outputs. After explicit unlocking, existing salvage and Forge rules apply, including Forge’s last-effect protection.
 
 ## Difficulty and verification
 
-The enemy inherits the actual zone boss formation’s cadence and damage type. The original HP and damage factors, weighted formation armor, underlevel scaling and behaviors preserve the approximate 2× incoming-pressure target. Ward absorption counts toward pressure. The fixed escape timer puts additional pressure on slow single-target builds.
+The enemy inherits the lead zone boss’s cadence and damage type and uses the formation’s HP-weighted armor. Each occurrence rolls one seeded multiplier from 1.50× to 1.75× for both total boss-formation health and effective damage per second. Effective damage accounts for enemies in the boss formation dropping out as they fall. The roll stays fixed across reloads, replays and offline simulation. Each unique enemy retains its own behavior and the fixed escape timer.
 
 The exact ten-item collector mean is 29.28968254 victories, with a median of 27 and a 99th percentile of 66. The tail has no finite completion bound. [Implementation and verification report](../reports/CLASS_UNIQUE_ENCOUNTERS.md)

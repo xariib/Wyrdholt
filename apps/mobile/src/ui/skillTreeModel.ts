@@ -23,17 +23,14 @@ export function skillTreeProgress(profile: Profile, tree: TalentTreeDef, ids: st
   const statsReady = statAvailable > 0 && (tree.statTracks ?? []).some(track => track.ranks.some(rank => !ids.includes(rank.id)));
 
   return {
-    path, huntPoint, skillUnspent, skillSpendable, statAvailable, nextSkill, skillReady, statsReady,
+    path, huntPoint, skillSpendable, statAvailable, nextSkill, skillReady, statsReady,
     nextSkillPointLevel: TALENT_POINT_LEVELS.find(required => required > level),
   };
 }
 
 export function readySkillCount(profile: Profile, content: ContentIndex): number {
-  const { activeClassId, alternateClassId } = profile.character;
-  return [activeClassId, alternateClassId].reduce((count, classId) => {
-    const tree = content.talentTrees.get(classId);
-    return count + (tree ? skillTreeProgress(profile, tree, plannedTalentIds(profile, tree)).skillSpendable : 0);
-  }, 0);
+  const tree = content.talentTrees.get(profile.character.activeClassId);
+  return tree ? skillTreeProgress(profile, tree, plannedTalentIds(profile, tree)).skillSpendable : 0;
 }
 
 export function readySkillsLabel(count: number): string {

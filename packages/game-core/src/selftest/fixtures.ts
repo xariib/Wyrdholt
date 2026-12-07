@@ -155,35 +155,31 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       const summary = simulateOffline(p, content, 600_000, 600_000);
       const result = summary.uniqueResults?.[0];
       if (result?.outcome !== "victory" || !result.reward || p.uniqueEncounters.preparation) throw new Error("Offline fight did not finish");
-      return { hash: profileHash(p, summary), detail: "Offline discovery, preparation, combat and locked gear delivery completed" };
+      return { hash: profileHash(p, summary), detail: "Offline discovery, combat and locked gear delivery completed" };
     },
   },
   {
-    id: "unique-hart-preparation",
-    description: "Prepare for the Harvest Hart, wear Bellows Grips at entry, and settle the reserved single drop",
+    id: "unique-hart-sudden-arrival",
+    description: "Meet the Harvest Hart at a stage boundary and settle the reserved single drop",
     run(content) {
       const live = { offline: false, contentTimeMs: 0 };
       const p = baseProfile(content, 9_014, "monk", "mage");
       setLevel(content, p, 20);
       setMastery(content, p, "monk", 12);
-      equipNew(content, p, ["thunder_palm_wraps", "bogglass_mantle", "fenferry_sandals", "vesper_helm"]);
+      equipNew(content, p, ["thunder_palm_wraps", "bogglass_mantle", "fenferry_sandals", "vesper_helm", "bellows_grips"]);
       const run = startRun(p, content, "greenfields", "trail", 0);
       const cfg = content.snapshot.config.uniqueEncounters!;
       // This seed's 46th appearance roll wins. Credit its last millisecond in normal combat.
       p.uniqueEncounters = { rollIndex: 45, eligibleMs: cfg.intervalMs - 1, active: null, lastResult: null };
       const ordinary = prepareFight(p, content, run, { ...live, recordEvents: false });
       advanceAdventure(p, content, ordinary.summary.durationMs, live);
-      const warning = p.uniqueEncounters.preparation;
-      if (!warning) throw new Error("Missing preparation");
-      const gloves = createInstance(p, "bellows_grips", { isNew: false });
-      const equip = applyCommand(p, content, { type: "equip", slot: "gloves", instanceId: gloves.id }, live);
-      if (!equip.ok) throw new Error(equip.error);
-      advanceAdventure(p, content, cfg.preparationMs!, live);
-      const fight = replayFight(content, p.uniqueEncounters.active!.record);
+      const attempt = p.uniqueEncounters.active;
+      if (!attempt || attempt.elapsedMs !== 0 || p.uniqueEncounters.preparation) throw new Error("Encounter did not start at the stage boundary");
+      const fight = replayFight(content, attempt.record);
       advanceAdventure(p, content, fight.summary.durationMs, live);
       const reward = p.uniqueEncounters.lastResult?.reward;
-      if (reward?.baseId !== warning.rewardBaseId || reward?.instanceId !== warning.reservedInstanceId) throw new Error("Lost promised gear");
-      return { hash: profileHash(p, { fightHash: fight.hash, warning }), detail: "Prepared, equipped and defeated the Harvest Hart" };
+      if (reward?.baseId !== attempt.rewardBaseId || reward?.instanceId !== attempt.reservedInstanceId) throw new Error("Lost promised gear");
+      return { hash: profileHash(p, { fightHash: fight.hash, occurrenceId: attempt.occurrenceId }), detail: "Started immediately and defeated the Harvest Hart" };
     },
   },
   {

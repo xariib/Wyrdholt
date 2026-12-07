@@ -21,34 +21,29 @@ const out = resolve("tools/smoke/out/unique-encounters");
 mkdirSync(out, { recursive: true });
 
 // The disposable character's next won farm stage earns a seeded sighting.
-function fixture(phase = "preparation", content = catalog) {
+function fixture(phase = "before-encounter", content = catalog) {
   const profile = createProfile(content, { name: "Timekeeper", activeClassId: "monk", alternateClassId: "mage", masterSeed: 1, nowWallMs: Date.now() });
-  profile.character.level = 24;
-  profile.character.xp = catalog.levelTotals[23];
-  profile.character.masteryXp.monk = catalog.masteryTotals(catalog.classDef("monk").masteryTrackId)[8];
+  profile.character.level = 30;
+  profile.character.xp = catalog.levelTotals[29];
+  profile.character.masteryXp.monk = catalog.masteryTotals(catalog.classDef("monk").masteryTrackId)[14];
   for (const slot of ["weapon", "head", "chest", "gloves", "boots", "ring"]) {
     const piece = CONTENT.items.find(item => item.slot === slot && item.classId === "monk" && item.rarity === "rare" && !item.huntId && !item.signature);
     profile.equipment[slot] = createInstance(profile, piece.id, { isNew: false }).id;
   }
-  const ring = CONTENT.items.find(i => i.slot === "ring" && i.classId === "monk" && i.rarity === "epic" && !i.huntId && !i.signature);
-  createInstance(profile, ring.id, {isNew: true});
   for (const id of ["greenfields", zone.id]) Object.assign(profile.adventure.zones[id], { unlocked: true, cleared: true, bestStage: 20, completions: 1 });
-  const run = startRun(profile, content, zone.id, "farm", 0);
+  const run = startRun(profile, content, zone.id, "farm", phase === "before-encounter" ? 8_000 : 0);
   const { intervalMs, chanceBp } = content.snapshot.config.uniqueEncounters;
   let roll = 1;
   while (!new Prng(uniqueEncounterSeed(profile.masterSeed, roll, "appearance")).rollBp(chanceBp)) roll++;
   profile.schema = Math.max(profile.schema, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION);
   profile.uniqueEncounters = { rollIndex: roll - 1, eligibleMs: intervalMs - 1, active: null, lastResult: null };
-  if (phase === "before-warning") return profile;
+  if (phase === "before-encounter") return profile;
   const opts = { contentTimeMs: Date.now(), offline: false, recordEvents: false };
   const normal = prepareFight(profile, content, run, opts);
   advanceAdventure(profile, content, normal.summary.durationMs, opts);
-  if (phase === "archived-battle") {
-    const remaining = profile.uniqueEncounters.preparation?.remainingMs;
-    if (remaining) advanceAdventure(profile, content, remaining, opts);
-    assert.ok(profile.uniqueEncounters.active);
-  }
-  else assert.equal(profile.uniqueEncounters.preparation.remainingMs, 300_000);
+  const remaining = profile.uniqueEncounters.preparation?.remainingMs;
+  if (remaining) advanceAdventure(profile, content, remaining, opts);
+  assert.ok(profile.uniqueEncounters.active);
   return profile;
 }
 
@@ -66,50 +61,28 @@ async function checkAuthorityScene(browser, appOrigin) {
     assert.ok(response.ok && account.token);
     const id = store.authenticate(createHash("sha256").update(account.token).digest("hex"));
     const row = await store.read(id);
-    const prepared = fixture();
-    prepared.clock.lastSettledWallMs = now;
-    assert.ok(await store.commit(row.revision, { ...row, profile:prepared, revision:row.revision + 1 }));
+    const farming = fixture();
+    farming.clock.lastSettledWallMs = now;
+    assert.ok(await store.commit(row.revision, { ...row, profile:farming, revision:row.revision + 1 }));
     await page.goto(appOrigin);
     await page.getByRole("button", {name:"Open online adventure"}).click();
     await page.getByLabel("Server origin").fill(origin);
     await page.getByLabel("Account key", {exact:true}).fill(account.token);
     await page.getByRole("button", {name:"Connect",exact:true}).click();
     const scene = page.getByRole("main", {name:"Online unique encounter scene"});
-    await scene.getByText("Battle begins in").waitFor();
-    assert.equal(await scene.getByRole("timer").innerText(), "5:00");
-    const ring = prepared.inventory.instances.find(copy => catalog.item(copy.baseId).slot === "ring" && copy.id !== prepared.equipment.ring);
-    await scene.getByLabel("Slot", {exact:true}).selectOption("ring");
-    await scene.getByLabel("Owned copy").selectOption(String(ring.id));
-    // Deliberately hold a real clock sync through pointerdown and click. A
-    // foreground edit must remain actionable and wait for the next revision.
-    const clockRequest = page.waitForRequest(request => request.url() === origin + "/v1/commands" && request.postDataJSON()?.command === null);
-    const pollGate = Promise.withResolvers();
-    await page.route(origin + "/v1/commands", async route => {
-      if (route.request().postDataJSON()?.command === null) await pollGate.promise;
-      await route.continue();
-    });
-    await clockRequest;
-    const equipReceipt = page.waitForResponse(response => {
-      const request = response.request();
-      return request.url() === origin + "/v1/commands" && request.postDataJSON()?.command?.type === "equip";
-    });
-    try {
-      const equip = scene.getByRole("button",{name:"Equip selected copy"});
-      assert.ok(await equip.isEnabled(), "background sync leaves the build controls usable");
-      await equip.click();
-    } finally { pollGate.resolve(); }
-    assert.ok((await (await equipReceipt).json()).ok, "server accepted the player's equipment change");
-    await scene.getByLabel("Owned copy").locator("option:checked").filter({hasText:"Equipped"}).waitFor({state:"attached"});
-    now += 300_000;
+    const stage = prepareFight(farming, catalog, farming.adventure.run, {contentTimeMs: now, recordEvents: false});
+    now += farming.adventure.run.restMs + stage.summary.durationMs;
+    await page.getByRole("button", {name:"Sync progress", exact:true}).click();
     await scene.getByText("Battle in progress").waitFor();
     assert.equal(await page.getByLabel("Online Adventure zones").count(), 0);
-    assert.equal((await store.read(id)).profile.uniqueEncounters.active.record.build.equipment.ring, ring.id);
+    assert.equal(await scene.getByLabel("Online gear").count(), 0);
+    assert.equal((await store.read(id)).profile.uniqueEncounters.active.elapsedMs, 0);
     now += CONTENT.config.uniqueEncounters.durationMs;
     await scene.getByLabel("Unique encounter result").getByText(/earned/).waitFor();
     await scene.getByRole("button",{name:"Return to online Adventure"}).click();
     await page.getByLabel("Online Adventure zones").waitFor();
     assert.equal((await store.read(id)).profile.inventory.instances.filter(copy=>pool.includes(copy.baseId)).length,1);
-    console.log("PASS: real authority encounter warning, build edit, battle-only screen, automatic reward and return.");
+    console.log("PASS: real authority immediate encounter, battle-only screen, automatic reward and return.");
   } finally {
     await page.close();
     await new Promise(resolve => api.close(resolve));
@@ -125,6 +98,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  page.setDefaultTimeout(25_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
@@ -153,34 +127,6 @@ try {
   const p = fixture();
   await restore(p);
   const scene = page.getByRole("main", {name: "Unique encounter scene"});
-  const prep = scene.getByLabel("Encounter preparation");
-  await prep.getByText("Battle begins in").waitFor();
-  await scene.getByRole("heading", {name: def.name}).waitFor();
-  assert.match(await prep.getByRole("timer").innerText(), /^(5:00|4:5\d)$/);
-  assert.equal(await page.getByLabel("Adventure actions").count(), 0);
-  await page.screenshot({path: resolve(out, "darkwood-warning.png")});
-  await prep.getByRole("button", {name: "Edit skills"}).click();
-  const skills = page.getByRole("dialog", {name: "Monk skill tree"});
-  await skills.getByRole("button", {name: "Stat tree"}).click();
-  await skills.getByRole("button", {name: "Upgrade Health"}).click();
-  await skills.getByRole("button", {name: "Save changes"}).click();
-  await skills.getByText("Build saved.").waitFor();
-  await skills.getByRole("button", {name: "Close skill tree"}).click();
-  await prep.getByRole("button", {name: "Change gear"}).click();
-  const extraRing = p.inventory.instances.find(copy => catalog.item(copy.baseId).slot === "ring" && copy.id !== p.equipment.ring);
-  const ringName = catalog.item(extraRing.baseId).name;
-  await page.getByRole("button", {name: /^Ring:/}).click();
-  await page.locator(".slot-inventory").getByRole("button", {name: new RegExp(ringName)}).click();
-  await page.getByRole("button", {name: "Equip " + ringName, exact: true}).click();
-  const prepared = await profile();
-  assert.equal(prepared.equipment.ring, extraRing.id);
-  assert.ok(prepared.character.talents.monk.length);
-  assert.ok(prepared.uniqueEncounters.preparation.remainingMs > 0);
-
-  // Restore a saved near-deadline warning. The real foreground session clock
-  // opens the fight from Gear, with the player’s newly equipped item and skill.
-  prepared.uniqueEncounters.preparation.remainingMs = 8_000;
-  await restore(prepared);
   await page.getByRole("navigation", {name:"Game navigation"}).getByRole("button",{name:/^Gear/}).click();
   const hud = page.getByLabel("Active unique encounter");
   await hud.getByText(def.name).waitFor();
@@ -188,8 +134,9 @@ try {
   assert.equal(await page.getByRole("navigation", {name:"Game navigation"}).count(), 0);
   const battleSave = await profile();
   const attempt = battleSave.uniqueEncounters.active;
-  assert.equal(attempt.record.build.equipment.ring, extraRing.id);
-  assert.deepEqual(attempt.record.build.talentIds, prepared.character.talents.monk);
+  assert.deepEqual(attempt.record.build.equipment, p.equipment);
+  assert.equal(battleSave.uniqueEncounters.preparation, undefined);
+  assert.equal(await scene.getByText("Battle begins in").count(), 0);
   const { summary } = prepareUniqueEncounter(catalog, attempt, false);
   assert.equal(summary.outcome, "victory");
   await page.waitForFunction(sprite => window.__emberRenderer?.presentationSnapshot().actors.some(a => a.name === sprite && a.production), def.sprite);
@@ -308,7 +255,7 @@ try {
   assert.equal(won.adventure.zoneId, zone.id);
   assert.deepEqual(won.inventory.instances.filter(item => pool.includes(item.baseId)).map(copy => copy.id), [attempt.reservedInstanceId]);
   assert.ok(won.itemLocks.lockedInstanceIds.includes(attempt.reservedInstanceId));
-  const farming = fixture("before-warning");
+  const farming = fixture();
   await restore(farming);
   await page.clock.install();
   await page.evaluate(async () => {
@@ -331,8 +278,8 @@ try {
   assert.ok(!afterAbsence.uniqueEncounters.active && !afterAbsence.uniqueEncounters.preparation);
   assert.equal(afterAbsence.inventory.instances.filter(copy => pool.includes(copy.baseId)).length, 1);
   assert.ok(afterAbsence.itemLocks.lockedInstanceIds.includes(afterAbsence.uniqueEncounters.lastResult.reward.instanceId));
-  assert.equal(await prep.count(), 0);
-  console.log("PASS: after a ten-minute absence, a newly discovered encounter finished and delivered its loot without restarting a warning.");
+  assert.equal(await scene.getByText("Battle begins in").count(), 0);
+  console.log("PASS: after a ten-minute absence, a newly discovered encounter finished and delivered its loot.");
 
   const earned = afterAbsence.uniqueEncounters.lastResult.reward;
   const earnedItem = catalog.item(earned.baseId);
@@ -343,7 +290,7 @@ try {
   const nav = page.getByRole("navigation", {name:"Game navigation"});
   const switchTo = async (className, classId) => {
     await nav.getByRole("button", {name:"Character"}).click();
-    await page.getByRole("button", {name:`Make ${className} active`}).click();
+    await page.getByRole("button", {name:`Switch to ${className}`}).click();
     assert.equal((await profile()).character.activeClassId, classId);
   };
   const openInventory = async () => {
@@ -383,9 +330,12 @@ try {
   }
   console.log("PASS: restored active fights show their original two-, four- and six-piece reward pools.");
   assert.deepEqual(errors, []);
-  console.log("PASS: five-minute warning, committed Gear and Skill Tree edits, automatic entry from Gear, HP and clocks, ten exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
+  console.log("PASS: sudden entry from Gear, HP and clocks, ten exclusive drops, zone revisits, explicit return, saved escape and exactly one locked reward after reload.");
   await page.close();
   await checkAuthorityScene(browser, `http://127.0.0.1:${server.httpServer.address().port}`);
+} catch (error) {
+  console.error(error);
+  throw error;
 } finally {
   await browser?.close();
   await server.close();

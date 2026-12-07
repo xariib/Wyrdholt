@@ -194,7 +194,7 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" }) {
+export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" }) {
   switch (name) {
     case "adventure":
       return (
@@ -238,6 +238,10 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
     case "update":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
         <path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5" />
+      </svg>;
+    case "lock":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path fillRule="evenodd" d="M8 3h8v2h2v5h2v11H4V10h2V5h2V3zm1 3v4h6V6H9zm2 7v5h2v-5h-2z" />
       </svg>;
   }
 }

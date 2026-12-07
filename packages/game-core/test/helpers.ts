@@ -39,6 +39,17 @@ export function withLegendaryLadderGear(profile: Profile): Profile {
   return profile;
 }
 
+/** Endgame build for testing payout against the stronger Bell Keeper. */
+export function withMythicTempoGear(profile: Profile): void {
+  const cls = profile.character.activeClassId;
+  const weapons: Record<string, string> = { monk: "stillwater_fists", mage: "starfall_spire", warrior: "kingsfall", ranger: "venomstring" };
+  const armor = ["cinder_crown", "last_light_vest", "hands_of_the_dawn", "ghostwalk", "oath_of_embers"];
+  for (const id of [weapons[cls]!, ...armor.map(id => id + "_" + cls)]) {
+    const item = content.item(`tempo_${id}_mythic`);
+    profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
+  }
+}
+
 export function run(profile: Profile, command: Command, offline = false) {
   return applyCommand(profile, content, command, { contentTimeMs: 0, offline });
 }

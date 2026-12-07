@@ -49,7 +49,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
   const [draft, setDraft] = useState<string[] | null>(null);
   const ids = draft ?? saved;
   const progress = skillTreeProgress(profile, tree, ids);
-  const { skillReady, statsReady, statAvailable, skillUnspent, skillSpendable, nextSkill, huntPoint } = progress;
+  const { skillReady, statsReady, statAvailable, skillSpendable, nextSkill, huntPoint } = progress;
   const queued = profile.pending?.talents?.[classId] !== undefined;
   const [section, setSection] = useState<"paths" | "stats">(statsReady && !skillReady ? "stats" : "paths");
   const [inspectedId, setInspectedId] = useState<string>();
@@ -69,7 +69,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
   const canReset = saved.length > 0 && !draft;
   const hasFooter = !!(draft || queued || notice || canReset);
   const combatStatus = skillReady ? readySkillsLabel(skillSpendable) : !nextSkill ? "Path complete"
-    : skillUnspent > 0 ? `${pointsLabel(skillUnspent, "skill")} banked` : `Next at Lv ${nextSkill.level}`;
+    : level < nextSkill.level ? `Next at Lv ${nextSkill.level}` : "Next skill locked";
 
   function close() {
     if (saving) return;
@@ -120,7 +120,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
         </button>
         <button className="btn" aria-label="Stat tree" aria-describedby={`${classId}-stat-points`}
           aria-pressed={section === "stats"} onClick={() => setSection("stats")}>
-          <strong>Stat tree</strong><small id={`${classId}-stat-points`} data-ready={statsReady}>{pointsLabel(statAvailable, "stat")}</small>
+          <strong>Stat tree</strong><small id={`${classId}-stat-points`} data-ready={statsReady}>{statsReady ? pointsLabel(statAvailable, "stat") : "No upgrades available"}</small>
         </button>
       </div>
       <div className="skill-body" data-footer={hasFooter}>
