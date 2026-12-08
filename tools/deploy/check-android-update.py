@@ -89,7 +89,6 @@ def main():
     digest, filename = Path("target/Wyrdholt-Idle.apk.sha256").read_text().split()
     assert re.fullmatch(r"[a-f0-9]{64}", digest) and filename == "Wyrdholt-Idle.apk"
     adb("install", "Wyrdholt-Idle.apk")
-    adb("shell", "appops", "set", PACKAGE, "REQUEST_INSTALL_PACKAGES", "allow")
     network(False)
     launch()
     tap("Adventurer")
@@ -122,6 +121,10 @@ def main():
         find("Install version " + re.escape(version) + " to continue playing.")
         print("Discovered the update through the live in-game feed.", flush=True)
     tap("Download update")
+    prompt = find("Allow from this source|Update", timeout=180)
+    if prompt.get("package") == "com.android.settings":
+        tap("Allow from this source")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("Update", installer=True, timeout=180)
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
