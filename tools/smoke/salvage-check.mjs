@@ -67,8 +67,11 @@ function fixture(rarity = "common", copies = 7, schema = 3) {
 async function gear(page, item = null) {
   await page.getByRole("button", { name: /^Gear/ }).last().click(); await page.locator('[data-slot="weapon"]').click();
   const sheet = page.getByRole("dialog", { name: "Equipment", exact: true });
-  if (item && item.id !== "wayfarer_blade") await sheet.locator(".list-item").filter({ hasText: item.name }).click();
-  await sheet.locator(".gear-copies summary").click(); return sheet;
+  if (item && item.id !== "wayfarer_blade") {
+    await sheet.locator(".list-item").filter({ hasText: item.name }).click();
+    await sheet.getByRole("button", { name: "Manage copies", exact: true }).click();
+  } else await sheet.locator(".gear-copies summary").click();
+  return sheet;
 }
 async function review(sheet, id) { await sheet.getByRole("button", { name: `Review salvage copy #${id}`, exact: true }).click(); }
 const confirm = (sheet, id, gold) => sheet.getByRole("button", { name: `Confirm salvage copy #${id} for ${gold} Gold`, exact: true });

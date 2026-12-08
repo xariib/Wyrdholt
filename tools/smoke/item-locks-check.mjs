@@ -128,8 +128,9 @@ try {
       assert.deepEqual(fused.itemLocks.lockedInstanceIds, [f.ids[0]]);
       assert(fused.inventory.instances.some(i => i.id === f.ids[0]));
       await forge.getByRole("button", { name: "Compare result", exact: true }).click();
-      await sheet.locator(".gear-copies summary").click(); await lock(sheet, receipt.outputInstanceId, true);
+      await sheet.getByRole("button", { name: "Manage copies", exact: true }).click(); await lock(sheet, receipt.outputInstanceId, true);
       await page.screenshot({ path: join(out, `${width}-result-lock.png`) });
+      await sheet.getByRole("button", { name: "Back to comparison" }).click();
       await sheet.getByRole("button", { name: `Equip ${content.item(receipt.outputBaseId).name}`, exact: true }).click();
       await expect.poll(async () => {
         const raw = (await slots(page)).find(([p]) => p.endsWith("/profile.json"))?.[1];

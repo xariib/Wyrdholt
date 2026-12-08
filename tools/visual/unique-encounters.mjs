@@ -159,10 +159,10 @@ try {
   await page.getByText("Possible exclusive gear", { exact: true }).click();
   const guide = page.locator(".unique-guide:visible");
   assert.equal(pool.length, 10);
-  await guide.getByText(/10 equally likely pieces/).waitFor();
-  for (const [index, id] of pool.entries()) {
-    if (index && index % 4 === 0) await guide.getByRole("button", {name:"Next drops"}).click();
+  await guide.getByText(/1 in 10 each/).waitFor();
+  for (const id of pool) {
     const item = catalog.item(id);
+    await guide.getByTitle(item.name, {exact:true}).click();
     await guide.getByText(item.name, { exact: true }).waitFor();
     await guide.getByText(item.effect.description, { exact: false }).waitFor();
   }
@@ -206,14 +206,17 @@ try {
     for (const cls of CONTENT.classes.filter(cls => cls.implemented)) {
       await select.selectOption(cls.id);
       const currentPool = catalog.uniqueRewardPool(region.id, cls.id);
-      assert.equal(await list.locator("li").count(), 4);
-      for (const [index, id] of currentPool.entries()) {
-        if (index && index % 4 === 0) await guide.getByRole("button", {name:"Next drops"}).click();
+      assert.equal(await list.getByRole("button").count(), currentPool.length);
+      await guide.getByText(`1 locked drop per win · 1 in ${currentPool.length} each · Repeats possible`).waitFor();
+      for (const id of currentPool) {
         const item = catalog.item(id);
-        const row = list.locator("li").filter({hasText:item.name});
-        await row.getByText(item.effect.description, {exact:false}).waitFor();
-        await row.getByText(new RegExp(cls.name + " only · 10%")).waitFor();
-        const icon = row.locator(`[data-gear-skin="${id}"] img`);
+        const tile = list.getByTitle(item.name, {exact:true});
+        await tile.click();
+        assert.equal(await tile.getAttribute("aria-pressed"), "true");
+        await guide.getByText(item.name, {exact:true}).waitFor();
+        await guide.getByText(item.effect.description, {exact:false}).waitFor();
+        await guide.getByText(new RegExp(cls.name + " only")).waitFor();
+        const icon = tile.locator(`[data-gear-skin="${id}"] img`);
         const art = await icon.evaluate(async img => {
           await img.decode();
           if (!img.naturalWidth) throw new Error("Missing gear artwork");
@@ -221,7 +224,7 @@ try {
         });
         illustrations.add(art);
       }
-      if (cls.id !== "monk") await guide.getByText(/Monk encounters award gear from the Monk pool/).waitFor();
+      if (cls.id !== "monk") await guide.getByText(`Fight as ${cls.name} for these drops. Active class · Monk`).waitFor();
     }
     await select.selectOption("monk");
     await bestiary.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
@@ -314,7 +317,12 @@ try {
   await page.getByRole("button", {name:/Encyclopedia/}).click();
   await page.getByRole("button", {name:"Bestiary",exact:true}).click();
   await bestiary.getByText("Shuttlewidow", {exact:true}).click();
-  await bestiary.getByText(/Collection 1\/10 discovered/).waitFor();
+  const collection = bestiary.getByRole("progressbar", {name:"Monk gear discovered"});
+  assert.deepEqual(await collection.evaluate(el => [el.value, el.max]), [1, 10]);
+  const earnedTile = bestiary.getByRole("button", {name:earnedItem.name + ", Discovered", exact:true});
+  await earnedTile.focus();
+  await page.keyboard.press("Enter");
+  await bestiary.getByText(earnedItem.effect.description, {exact:false}).waitFor();
   await page.screenshot({path:resolve(out, "darkwood-bestiary-collection.png")});
   await bestiary.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
   console.log("PASS: class switching hides incompatible copies, restores access on return, and keeps Bestiary discovery.");
@@ -327,10 +335,10 @@ try {
     if (!(await olderGuide.isVisible())) await toggle.click();
     const originalPool = archive.zone(zone.id).uniqueEncounter.lootPool;
     assert.equal(originalPool.length, count);
-    await olderGuide.getByText(new RegExp(`one of these ${count} pieces with equal odds`)).waitFor();
-    assert.equal(await olderGuide.locator("li").count(), Math.min(4, count));
-    for (const [index, id] of originalPool.entries()) {
-      if (index && index % 4 === 0) await olderGuide.getByRole("button", {name:"Next drops"}).click();
+    await olderGuide.getByText(new RegExp(`1 in ${count} each`)).waitFor();
+    assert.equal(await olderGuide.locator("li").count(), count);
+    for (const id of originalPool) {
+      await olderGuide.getByTitle(archive.item(id).name, {exact:true}).click();
       await olderGuide.getByText(archive.item(id).name, {exact:true}).waitFor();
     }
   }

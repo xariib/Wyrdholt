@@ -64,10 +64,9 @@ function fixture(rarity = "common", copies = 7, schema = 3) {
   p.pending = { equipment: { weapon: ids[1] } };
   return { p, ids, item };
 }
-async function gear(page, item = null) {
+async function gear(page) {
   await page.getByRole("button", { name: /^Gear/ }).last().click(); await page.locator('[data-slot="weapon"]').click();
   const sheet = page.getByRole("dialog", { name: "Equipment", exact: true });
-  if (item && item.id !== "wayfarer_blade") await sheet.locator(".list-item").filter({ hasText: item.name }).click();
   await sheet.locator(".gear-copies summary").click(); return sheet;
 }
 async function review(sheet, id) { await sheet.getByRole("button", { name: `Review salvage copy #${id}`, exact: true }).click(); }
@@ -82,7 +81,7 @@ async function group(sheet, item) {
   const other = sheet.getByRole('button', { name: 'Other weapon', exact: true });
   if (await other.count()) await other.click();
   await sheet.locator('.list-item').filter({ hasText: item.name }).click();
-  await sheet.locator('.gear-copies summary').click();
+  await sheet.getByRole('button', { name: 'Manage copies', exact: true }).click();
 }
 function mixed() {
   const f = fixture(); f.selected = [f.ids[4], f.ids[5]];

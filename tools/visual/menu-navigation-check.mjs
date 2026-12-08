@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { preview } from 'vite';
 import { chromium, expect } from 'playwright/test';
 import { CONTENT } from '@emberbound/game-content';
-import { applyCommand, ContentIndex, createInstance, createProfile, serializeSave } from '@emberbound/game-core';
+import { applyCommand, ContentIndex, createInstance, createProfile, serializeSave, startRun } from '@emberbound/game-core';
 
 const skillsOnly = process.argv.includes('--skills');
 const out = resolve(skillsOnly ? 'tools/smoke/out/skill-trees' : 'tools/smoke/out/menu-navigation');
@@ -412,6 +412,116 @@ async function checkSkillBadgeOnLevelUp(browser) {
   } finally { await context.close(); }
 }
 
+async function checkComparisonFit(page, sheet, name) {
+  for (const [width, height] of [[320,568], [568,320], [640,360], [320,720], [360,640], [390,844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => sheet.evaluate(el => {
+      const box = selector => el.querySelector(selector).getBoundingClientRect();
+      const table = box('.comparison-numbers'), effects = box('.comparison-effects'), actions = box('.comparison-actions');
+      el.scrollTop = 100;
+      return {
+        fits: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1 && el.scrollTop === 0,
+        overlap: table.bottom > effects.top + 1 && table.right > effects.left + 1,
+        clearOfActions: Math.max(table.bottom, effects.bottom) <= actions.top + 1 || Math.min(table.top, effects.top) >= actions.bottom - 1,
+        insideSheet: Math.max(table.bottom, effects.bottom, actions.bottom) <= el.getBoundingClientRect().bottom + 1,
+        belowHeader: Math.min(table.top, effects.top) >= box('.row.spread').bottom - 1,
+        readable: parseFloat(getComputedStyle(el.querySelector('.comparison-effects p')).fontSize) * table.width / el.querySelector('.comparison-numbers').offsetWidth >= 11.9,
+      };
+    }), { message: `${name} at ${width}×${height}` }).toEqual({ fits:true, overlap:false, clearOfActions:true, insideSheet:true, belowHeader:true, readable:true });
+    await expect(sheet.locator('.equip-cta')).toBeInViewport({ ratio: 1 });
+    await expect(sheet.getByRole('button', { name: 'Manage copies', exact: true })).toBeInViewport({ ratio: 1 });
+  }
+}
+
+async function checkLongComparison(browser) {
+  const page = await browser.newPage({ viewport: { width:390, height:844 }, isMobile:true, hasTouch:true });
+  try {
+    const profile = createProfile(content, { name:'Compare', activeClassId:'warrior', alternateClassId:'mage', masterSeed:42, nowWallMs:Date.now() });
+    profile.equipment.weapon = createInstance(profile, 'bulwark_kingsfall_mythic', { isNew:false }).id;
+    const item = content.item('unique_cinder_spire_warrior_tongue');
+    createInstance(profile, item.id, { isNew:true });
+    await openFixture(page, profile);
+    await page.getByRole('navigation').getByRole('button', { name:/^Gear/ }).tap();
+    await page.locator('[data-slot="weapon"]').tap();
+    const sheet = page.getByRole('dialog', { name:'Equipment', exact:true });
+    await sheet.locator('.slot-inventory .list-item').filter({ hasText:item.name }).tap();
+    await expect(sheet.getByText(item.effect.description, { exact:true })).toBeVisible();
+    await checkComparisonFit(page, sheet, item.name);
+  } finally { await page.close(); }
+}
+
+async function checkLiveComparison(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 1000);
+    const profile = createProfile(content, { name: 'Compare', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 42, nowWallMs: now });
+    const worn = content.item('bulwark_cinderweave_monk');
+    const candidate = content.item('unique_darkwood_monk_hush');
+    profile.equipment.chest = createInstance(profile, worn.id, { isNew: false }).id;
+    createInstance(profile, candidate.id, { isNew: true });
+    const stronger = content.item('bulwark_last_light_vest_monk');
+    createInstance(profile, stronger.id, { isNew: false });
+    startRun(profile, content, 'greenfields', 'farm', 0);
+    await openFixture(page, profile);
+    await page.clock.runFor(1750);
+    await page.getByRole('navigation').getByRole('button', { name: /^Gear/ }).tap();
+    await page.locator('[data-slot="chest"]').tap();
+    const sheet = page.getByRole('dialog', { name: 'Equipment', exact: true });
+    await sheet.locator('.slot-inventory .list-item').filter({ hasText: candidate.name }).tap();
+    const table = sheet.getByRole('table', { name: 'Item stat comparison' });
+    const headers = table.getByRole('columnheader');
+    await expect(headers.nth(0)).toContainText(worn.name);
+    await expect(headers.nth(1)).toHaveText('Change');
+    await expect(headers.nth(2)).toContainText(candidate.name);
+    for (const [label, before, change, after] of [
+      ['Health', '75', '−27', '48'], ['Armor', '16', '−8', '8'], ['Crit chance', '0%', '+2.02 pp', '2.02%'],
+    ]) {
+      const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(label) }) });
+      await expect(row.getByRole('cell')).toHaveText([before, after]);
+      await expect(row.getByRole('rowheader')).toContainText(change);
+    }
+    const leftEffect = sheet.getByRole('region', { name: 'Effect lost' });
+    const rightEffect = sheet.getByRole('region', { name: 'Effect gained' });
+    await expect(leftEffect.getByText(worn.effect.description)).toBeInViewport({ ratio: 1 });
+    await expect(rightEffect.getByText(candidate.effect.description)).toBeInViewport({ ratio: 1 });
+    await checkComparisonFit(page, sheet, candidate.name);
+    await expect(sheet.locator('details')).toHaveCount(0);
+    await expect(sheet.locator('.equip-cta')).toBeInViewport({ ratio: 1 });
+    await page.clock.runFor(500);
+    await page.screenshot({ path: resolve(out, 'compare-hushsilk.png') });
+
+    async function checkAcrossFights() {
+      const phases = [];
+      let first;
+      for (let tick = 0; tick < 160 && phases.length < 3; tick++) {
+        await page.clock.runFor(250);
+        const { phase, geometry } = await sheet.evaluate(el => {
+          const phase = JSON.parse(JSON.parse(window.__ember.exportSave()).payload).adventure.run.phase;
+          const top = node => node.getBoundingClientRect().top;
+          return { phase, geometry: [el.scrollTop, top(el), top(el.querySelector('.equip-cta')), top(el.querySelector('table'))] };
+        });
+        if (phase !== phases.at(-1)) phases.push(phase);
+        first ??= geometry;
+        assert.deepEqual(geometry, first, 'Combat moved the comparison or its reading position');
+      }
+      assert.equal(phases.length, 3, 'Expected two live fight/rest transitions');
+    }
+    await checkAcrossFights();
+    await sheet.getByRole('button', { name:'Manage copies', exact:true }).tap();
+    await expect(sheet.getByRole('region', { name:'Item copies' })).toBeVisible();
+    await sheet.getByRole('button', { name:'Back to comparison' }).tap();
+    await expect(rightEffect.getByText(candidate.effect.description)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Back to Chest', exact: true }).tap();
+    await sheet.locator('.slot-inventory .list-item').filter({ hasText: stronger.name }).tap();
+    const changes = sheet.getByRole('region', { name: 'Differences from equipped gear' });
+    await expect(changes.getByRole('region', { name: 'Current effect' })).toContainText(worn.effect.description);
+    await expect(changes.getByRole('region', { name: 'Updated effect' })).toContainText(stronger.effect.description);
+    console.log('PASS Hushsilk Vest gains, losses and detailed reading position across live fights.');
+  } finally { await page.close(); }
+}
+
 async function checkRareMonkFusion(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
@@ -445,7 +555,11 @@ let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  if (!skillsOnly) await checkRareMonkFusion(browser);
+  if (!skillsOnly) {
+    await checkLongComparison(browser);
+    await checkLiveComparison(browser);
+    await checkRareMonkFusion(browser);
+  }
   for (const [width, height] of [[1280, 800], [320, 568], [360, 640], [390, 844], [640, 360]]) {
     const touch = width < 1280;
     const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
@@ -557,7 +671,7 @@ try {
       assert.equal(await back(), true);
       await expect(inventory.getByRole('searchbox')).toHaveValue(duplicate.name);
       await inventory.getByRole('button', { name: `Compare ${duplicate.name}`, exact: true }).click();
-      await expect(equipment.getByText('No special effect', { exact: true })).toBeVisible();
+      await expect(equipment.getByRole('region', { name:'Effect gained' })).toContainText('None');
       await expect(equipment.getByRole('button', { name: `Equip ${duplicate.name}`, exact: true })).toBeEnabled();
       await equipment.getByRole('button', { name: `Equip ${duplicate.name}`, exact: true }).click();
       await expect(inventory.getByRole('searchbox')).toHaveValue(duplicate.name);

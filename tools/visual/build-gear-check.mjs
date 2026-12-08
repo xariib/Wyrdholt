@@ -66,9 +66,9 @@ try {
           await sheet.getByRole('searchbox').fill(style);
           await sheet.getByRole('combobox', { name: 'Rarity', exact: true }).selectOption('rare');
           await sheet.locator('.slot-inventory .list-item').filter({ hasText: item.name }).click();
-          await expect(sheet.getByRole('list', { name: 'Item stats' })).toBeVisible();
+          await expect(sheet.getByRole('table', { name: 'Item stat comparison' })).toBeVisible();
           await sheet.getByRole('button', { name: `Equip ${item.name}`, exact: true }).click();
-          await expect(page.locator(`[data-slot="${item.slot}"]`)).toContainText(item.name);
+          await expect(page.locator(`[data-slot="${item.slot}"]`)).toHaveAccessibleName(new RegExp(item.name));
         }
         await page.screenshot({ path: resolve(out, `${classId}-${style}.png`) });
         for (const [width, height] of [[320, 568], [640, 360]]) {
@@ -101,7 +101,7 @@ try {
         await page.reload();
         await page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
         for (const item of items.filter(item => item.rarity === 'rare' && item.id.startsWith(`${style}_`))) {
-          await expect(page.locator(`[data-slot="${item.slot}"]`)).toContainText(item.name);
+          await expect(page.locator(`[data-slot="${item.slot}"]`)).toHaveAccessibleName(new RegExp(item.name));
         }
         report.cases.push({ classId, style, rarityIcons: rarities.length * 6, equippedSlots: 6, reload: true });
       }

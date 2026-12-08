@@ -1,7 +1,6 @@
 import { SLOT_ORDER, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
 import { canUseItem, canonicalJson, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
 
-import { pct, rate } from "./format";
 import { activeEffectDetails, classEffectDetails } from "./activeEffects";
 
 export interface SlotView {
@@ -124,36 +123,34 @@ export interface StatRow {
   format: (v: number) => string;
 }
 
-export function statRows(current: ItemDef | null, candidate: ItemDef, format: {
-  pct: (bp: number) => string;
-  rate: (m: number, signed?: boolean) => string;
-}): StatRow[] {
+export function statRows(current: ItemDef | null, candidate: ItemDef): StatRow[] {
   const c = current?.stats ?? {};
   const n = candidate.stats;
   const rows: StatRow[] = [
-    { key: "attack", label: "Attack", current: c.attack ?? 0, candidate: n.attack ?? 0, format: (v) => `+${v}` },
-    { key: "hp", label: "Health", current: c.hp ?? 0, candidate: n.hp ?? 0, format: (v) => `+${v}` },
-    { key: "armor", label: "Armor", current: c.armor ?? 0, candidate: n.armor ?? 0, format: (v) => `+${v}` },
+    { key: "attack", label: "Attack", current: c.attack ?? 0, candidate: n.attack ?? 0, format: String },
+    { key: "hp", label: "Health", current: c.hp ?? 0, candidate: n.hp ?? 0, format: String },
+    { key: "armor", label: "Armor", current: c.armor ?? 0, candidate: n.armor ?? 0, format: String },
     {
       key: "rate",
       label: "Attack rate",
       current: c.attackRateMilli ?? 0,
       candidate: n.attackRateMilli ?? 0,
-      format: (v) => format.rate(v, true),
+      format: (v) => `${v / 1000}/s`,
     },
-    { key: "crit", label: "Crit chance", current: c.critBp ?? 0, candidate: n.critBp ?? 0, format: (v) => `+${format.pct(v)}` },
+    { key: "crit", label: "Crit chance", current: c.critBp ?? 0, candidate: n.critBp ?? 0, format: (v) => `${v / 100}%` },
   ];
   return rows.filter((r) => r.current !== 0 || r.candidate !== 0);
 }
 
 export function gearDifferences(current: ItemDef | null, candidate: ItemDef) {
-  const stats = statRows(current, candidate, { pct, rate })
+  const stats = statRows(current, candidate)
     .filter(row => row.candidate !== row.current)
     .map(row => {
       const delta = row.candidate - row.current;
       const amount = Math.abs(delta);
       const value = row.key === "crit" ? `${amount / 100} pp` : row.key === "rate" ? `${amount / 1000}/s` : String(amount);
-      return { key: row.key, label: row.label, delta, value: `${delta > 0 ? "+" : "−"}${value}` };
+      return { key: row.key, label: row.label, delta, value: `${delta > 0 ? "+" : "−"}${value}`,
+        before: row.format(row.current), after: row.format(row.candidate) };
     });
   const wornEffect = current?.effect ?? null;
   const newEffect = candidate.effect ?? null;

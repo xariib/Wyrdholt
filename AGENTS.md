@@ -9,3 +9,7 @@ Keep one persistent character, automatic combat, manual entry into new zones, an
 Use the repository skill [Wyrdholt Pixel Art Director](.agents/skills/wyrdholt-pixel-art-director/SKILL.md) for visual asset and rendering work. The [art direction](docs/art/ART_DIRECTION.md) and [quality standards](docs/art/QUALITY_STANDARDS.md) guide review.
 
 Use JavaScript for simple tooling and TypeScript where it protects game and app contracts. Run the relevant checks in [README](README.md) and distinguish browser testing, physical-device validation, and human playtesting in results. Keep raw player saves, credentials, test output, and archives out of commits.
+
+Use a dedicated browser test site with disposable saves for gameplay and UI testing. Never launch or use an emulator on the user's PC. For Android-only behavior such as APK installation, report the scope of any remote Android checks and any behavior still unverified.
+
+Ship each player-facing implementation as a signed Android update. Follow [Build and deploy](docs/technical/BUILD_AND_DEPLOY.md), check the in-game updater with a disposable save, and verify that the stable feed serves the release APK and its checksum before reporting the update available in game.

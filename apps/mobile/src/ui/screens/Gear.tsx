@@ -10,7 +10,8 @@ import { session } from "../../game/session";
 import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
 import { EmptySlotIcon, ItemIcon, SpriteImage } from "../components/icons";
-import { ItemCard, ItemChanges, ItemPreviewButton } from "../components/ItemInspection";
+import { EquipmentComparison } from "../components/EquipmentComparison";
+import { ItemCard, ItemPreviewButton } from "../components/ItemInspection";
 import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
 import { SLOT_LABELS, number, pct, rarityColor, rate } from "../format";
 
@@ -243,6 +244,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
     initialBaseId ? { baseId: initialBaseId, instanceId: initialInstanceId, fromSlotList: !selection } : null,
   );
   const selected = inspection?.baseId;
+  const [managingCopies, setManagingCopies] = useState(false);
   const selectedInstance = inspection?.instanceId;
   const [salvage, setSalvage] = useState<SalvageReceipt | null>(null);
   const [localBulkIds, setLocalBulkIds] = useState<Set<number>>(() => new Set());
@@ -254,6 +256,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   function goBack() {
     if (bulkQuote) setBulkQuote(null);
     else if (salvage) setSalvage(null);
+    else if (managingCopies) setManagingCopies(false);
     else if (inspection?.fromSlotList) setInspection(null);
     else onClose();
   }
@@ -275,12 +278,25 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
     session.dispatch({ type: "markReviewed", instanceIds: ids });
   }, [candidate, profile, selectedInstance]);
 
+  const comparing = candidate && !candidate.equippedHere;
+  if (comparing && !managingCopies && !salvage && !bulkQuote) return (
+    <Sheet onClose={onClose} onBack={goBack} label="Equipment" className="gear-comparison-sheet" scrollKey={`compare-${selected}-${selectedInstance ?? "group"}`}>
+      <div className="row spread">
+        <SheetBack label={selection ? "Back to inventory" : "Back to " + SLOT_LABELS[slot]} onBack={goBack} />
+        <div className="comparison-title"><h2>Compare {SLOT_LABELS[slot]?.toLowerCase()}</h2><span className="small muted">Applies after any active fight.</span></div>
+        <button className="btn ghost sheet-close" aria-label="Close equipment" onClick={onClose}>×</button>
+      </div>
+      <Compare profile={profile} slot={slot} current={equipped?.item ?? null} candidate={candidate} onDone={onEquipped}
+        onCopies={() => setManagingCopies(true)} onOther={() => setInspection(null)} />
+    </Sheet>
+  );
+
   return (
     <Sheet onClose={onClose} onBack={goBack} label="Equipment" position={inspection || salvage || bulkQuote ? undefined : listPosition}
-      scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : `${selected}-${pagination.page}`}>
+      scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : inspection ? `inspect-${selected}-${selectedInstance ?? "group"}` : `list-${pagination.page}`}>
       <div className="row spread">
-        {(inspection || salvage || bulkQuote) && <SheetBack label={salvage || bulkQuote ? "Back to equipment" : selection ? "Back to inventory" : "Back to " + SLOT_LABELS[slot]} onBack={goBack} />}
-        <h2 style={{ fontSize: 22 }}>{candidate && !candidate.equippedHere ? `Compare ${(SLOT_LABELS[slot] ?? slot).toLowerCase()}` : SLOT_LABELS[slot]}</h2>
+        {(inspection || salvage || bulkQuote) && <SheetBack label={salvage || bulkQuote ? "Back to equipment" : managingCopies ? "Back to comparison" : selection ? "Back to inventory" : "Back to " + SLOT_LABELS[slot]} onBack={goBack} />}
+        <h2 style={{ fontSize: 22 }}>{managingCopies ? "Manage copies" : SLOT_LABELS[slot]}</h2>
         <button className="btn small ghost sheet-close" aria-label="Close equipment" onClick={onClose}>
           ×
         </button>
@@ -288,14 +304,12 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       {salvageNotice && <p className="small" role="status">{salvageNotice}</p>}
       {bulkQuote ? <BulkSalvageConfirmation profile={profile} quote={bulkQuote} onCancel={() => setBulkQuote(null)} onSaved={receipt => {
         setSalvageNotice(`${receipt.copies.length.toLocaleString()} selected copies salvaged for ${receipt.gold.toLocaleString()} Gold and saved.`);
-        setBulkQuote(null); setBulkIds(new Set()); setInspection(null);
+        setBulkQuote(null); setBulkIds(new Set()); setInspection(null); setManagingCopies(false);
       }} /> : salvage ? <SalvageConfirmation profile={profile} quote={salvage} onCancel={() => setSalvage(null)} onSaved={receipt => {
         setSalvageNotice(`Copy #${receipt.instanceId} salvaged for ${receipt.gold} Gold and saved.`);
-        setSalvage(null); setInspection(null);
+        setSalvage(null); setInspection(null); setManagingCopies(false);
       }} /> : <>
-      {candidate && !candidate.equippedHere ? (
-        <Compare profile={profile} slot={slot} current={equipped?.item ?? null} candidate={candidate} onDone={onEquipped} />
-      ) : (
+      {!managingCopies && (
         <div className="stack">
           <div className="small muted">Equipped: {equipped?.item.name ?? "Nothing"}. Tap an alternative to compare.</div>
           {candidate?.equippedHere && (
@@ -317,10 +331,10 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         {bulkError && <p role="alert">{bulkError}</p>}
       </section>}
       {(group ?? equipped) && <CopyControls key={(group ?? equipped)!.baseId} profile={profile} slot={slot}
-        group={(group ?? equipped)!} selectedInstance={selectedInstance}
+        group={(group ?? equipped)!} selectedInstance={selectedInstance} initiallyExpanded={managingCopies}
         bulkIds={bulkIds} onToggleSalvage={id => setBulkIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
         onSalvage={id => { const quote = previewSalvage(profile, content, id); if (quote.ok) { setSalvageNotice(""); setSalvage(quote.salvage); } }}
-        onSelect={id => setInspection({ baseId: (group ?? equipped)!.baseId, instanceId: id, fromSlotList: inspection?.fromSlotList ?? true })} />}
+        onSelect={id => { setManagingCopies(false); setInspection({ baseId: (group ?? equipped)!.baseId, instanceId: id, fromSlotList: inspection?.fromSlotList ?? true }); }} />}
       <div hidden={!!candidate && !candidate.equippedHere}>
         <div className="gear-filters">
           <label className="gear-search">
@@ -352,7 +366,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         {groups.length > 0 && visibleGroups.length === 0 && <div className="small muted gear-empty">No gear matches these filters. Clear filters to see all owned items.</div>}
       </div>
       </div>
-      {candidate && !candidate.equippedHere && <button className="btn ghost block" onClick={() => setInspection(null)}>Other {(SLOT_LABELS[slot] ?? slot).toLowerCase()}</button>}
+      {managingCopies && <button className="btn ghost block" onClick={() => { setInspection(null); setManagingCopies(false); }}>Other {(SLOT_LABELS[slot] ?? slot).toLowerCase()}</button>}
       </>}
     </Sheet>
   );
@@ -384,7 +398,10 @@ function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; gr
 }
 
 
-function Compare({ profile, slot, current, candidate, onDone }: { profile: Profile; slot: SlotId; current: ItemDef | null; candidate: ItemGroup; onDone: () => void }) {
+function Compare({ profile, slot, current, candidate, onDone, onCopies, onOther }: {
+  profile: Profile; slot: SlotId; current: ItemDef | null; candidate: ItemGroup;
+  onDone: () => void; onCopies: () => void; onOther: () => void;
+}) {
   const inFight = isFightActive(profile);
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const instance = findInstance(profile, pickInstance(profile, candidate, slot));
@@ -398,25 +415,25 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   }
   const preview = canEquip ? { ...previewProfile.equipment, [slot]: pickInstance(profile, candidate, slot) } : undefined;
   return (
-    <div className="stack">
-      <ItemCard item={candidate.item} />
-      <ItemChanges current={current} item={candidate.item} />
-      {current && <details className="menu-disclosure"><summary>Equipped item details</summary><ItemCard item={current} /></details>}
-      {preview && <div className="compare outfit-preview">
-        <figure><SpriteImage name={hero} profile={profile} className="compare-portrait" /><figcaption>Current outfit</figcaption></figure>
-        <figure><SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" /><figcaption>With this item</figcaption></figure>
-      </div>}
-      <button
-        className="btn gold block equip-cta"
-        disabled={candidate.queuedHere || !canEquip}
-        onClick={() => {
-          const result = session.dispatch({ type: "equip", slot, instanceId: pickInstance(profile, candidate, slot) });
-          if (result.ok) onDone();
-        }}
-      >
-        {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : requiresClass ? `Requires ${session.content.classDef(requiresClass).name}` : "Adapts after this fight"}
-      </button>
-      {inFight && <div className="small faint">Equipment changes take effect after this fight.</div>}
-    </div>
+    <>
+      <EquipmentComparison current={current} item={candidate.item}
+        currentOutfit={<SpriteImage name={hero} profile={profile} className="compare-portrait" />}
+        newOutfit={preview && <SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" />} />
+      <div className="comparison-actions">
+        <button className="btn" aria-label={`Other ${SLOT_LABELS[slot]?.toLowerCase()}`} onClick={onOther}>Other gear</button>
+        <button className="btn" aria-label="Manage copies" onClick={onCopies}>Copies</button>
+        <button
+          className="btn gold equip-cta"
+          aria-label={canEquip && !candidate.queuedHere ? `Equip ${candidate.item.name}` : undefined}
+          disabled={candidate.queuedHere || !canEquip}
+          onClick={() => {
+            const result = session.dispatch({ type: "equip", slot, instanceId: pickInstance(profile, candidate, slot) });
+            if (result.ok) onDone();
+          }}
+        >
+          {candidate.queuedHere ? "Queued" : canEquip ? "Equip" : requiresClass ? `Requires ${session.content.classDef(requiresClass).name}` : "Adapts after this fight"}
+        </button>
+      </div>
+    </>
   );
 }

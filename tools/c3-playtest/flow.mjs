@@ -67,14 +67,15 @@ try{
   const effectCard=sheet.locator(`[data-base-id="${effect.baseId}"]`);
   const item = content.item(effect.baseId);
   await effectCard.getByRole('button', { name: `Inspect ${item.name}`, exact: true }).tap();
-  await expect(effectCard.getByText(item.effect.description, { exact: true })).toBeVisible();
+  await expect(effectCard.getByRole('region', { name: 'Gains', exact: true }).getByText(item.effect.description, { exact: true })).toBeVisible();
   await expect(effectCard.getByRole('list', { name: 'Item stats' }).getByRole('listitem')).toHaveText(['+30 Health', '+6 Armor', '+3% Crit chance']);
-  await expect(effectCard.getByRole('region',{name:'Differences from equipped gear'})).toContainText(`Gains ${content.item(effect.baseId).effect.name}`);
+  await expect(effectCard.getByRole('region',{name:'Gains',exact:true})).toContainText(item.effect.name);
   assert.deepEqual(state(await profile()), state(initial), 'Tapping the item must preserve its NEW flag, equipment and queue');
   await effectCard.screenshot({ path: join(out, 'inspect-new-gear.png'), animations: 'disabled' });
   await expect(effectCard.getByRole('button',{name:`Manage copies of ${content.item(effect.baseId).name}`,exact:true})).toBeVisible();
   await effectCard.getByRole('button',{name:`Compare ${content.item(effect.baseId).name}`,exact:true}).click();
-  const compare=page.getByRole('dialog',{name:'Equipment',exact:true});await expect(compare.getByText(item.effect.description, { exact: true })).toBeVisible();
+  const compare=page.getByRole('dialog',{name:'Equipment',exact:true});
+  await expect(compare.getByRole('region', { name: 'Effect gained', exact: true }).getByText(item.effect.description, { exact: true })).toBeVisible();
   const reviewed=await profile();assert(!reviewed.inventory.instances.find(i=>i.id===effect.id).isNew);assert(reviewed.inventory.instances.find(i=>i.id===effectPeer.id).isNew);
   assert.deepEqual(reviewed.equipment, initial.equipment);assert.deepEqual(reviewed.pending, initial.pending);
   await compare.getByRole('button',{name:`Equip ${content.item(effect.baseId).name}`,exact:true}).click();

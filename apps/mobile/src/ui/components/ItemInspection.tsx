@@ -4,7 +4,7 @@ import type { ItemDef } from "@emberbound/shared-types";
 import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
 import { gearDifferences, statRows } from "../gearModel";
-import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
+import { rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 import { uniqueGearSource } from "./UniqueEncounter";
 
@@ -12,24 +12,25 @@ function itemColor(item: ItemDef): CSSProperties {
   return { "--item-rarity": rarityColor(session.content, item.rarity), "--item-ink": `var(--w-${item.rarity}, #f4bada)` } as CSSProperties;
 }
 
-function ItemHeading({ item, showEffect = false, featured = false }: { item: ItemDef; showEffect?: boolean; featured?: boolean }) {
+export function ItemHeading({ item, showEffect = false, featured = false, outfit, showType = true }: { item: ItemDef; showEffect?: boolean; featured?: boolean; outfit?: ReactNode; showType?: boolean }) {
   const content = session.content;
-  return <span className="inspect-heading">
-    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={featured ? 64 : 40} />
+  const icon = <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={featured ? 64 : 40} />;
+  return <span className="inspect-heading" style={itemColor(item)}>
+    {outfit ? <span className="comparison-art">{icon}{outfit}</span> : icon}
     <span>
       <strong className="inspect-name">{item.name}</strong>
-      <span className="inspect-type">{content.rarity(item.rarity).name} · {SLOT_LABELS[item.slot]}{item.classId && ` · ${content.classDef(item.classId).name}`}</span>
+      {showType && <span className="inspect-type">{content.rarity(item.rarity).name} · {SLOT_LABELS[item.slot]}{item.classId && ` · ${content.classDef(item.classId).name}`}</span>}
       {showEffect && item.effect && <span className="inspect-effect-name">{item.effect.name}</span>}
     </span>
   </span>;
 }
 
-function ItemProperties({ item }: { item: ItemDef }) {
+export function ItemProperties({ item }: { item: ItemDef }) {
   const uniqueSource = item.uniqueEncounterId && uniqueGearSource(item.uniqueEncounterId);
   return <div className="inspect-properties">
     <ul className="inspect-stats" aria-label="Item stats">
-      {statRows(null, item, { pct, rate }).map(stat =>
-        <li key={stat.key}><b>{stat.format(stat.candidate)}</b> {stat.label}</li>)}
+      {statRows(null, item).map(stat =>
+        <li key={stat.key}><b>{stat.candidate > 0 && "+"}{stat.format(stat.candidate)}</b> {stat.label}</li>)}
     </ul>
     {item.effect ? <div className="inspect-effect">
       <strong>{item.effect.name}</strong>
@@ -51,16 +52,37 @@ export function ItemCard({ item }: { item: ItemDef }) {
 
 export function ItemChanges({ current, item }: { current: ItemDef | null; item: ItemDef }) {
   const { stats, gainedEffect, lostEffect } = gearDifferences(current, item);
+  const revisedEffect = gainedEffect && lostEffect && gainedEffect.name === lostEffect.name;
+  const showGroups = stats.length > 0 || (!revisedEffect && (gainedEffect || lostEffect));
   return <section className="inspect-changes small" aria-label="Differences from equipped gear">
-    <div className="muted">Compared with <b>{current?.name ?? "empty slot"}</b></div>
-    {stats.length > 0 && <ul className="inspect-deltas">
-      {stats.map(stat => <li key={stat.key}>{stat.label} <b className={stat.delta > 0 ? "delta-up" : "delta-down"}>{stat.value}</b></li>)}
-    </ul>}
-    {gainedEffect && <div className="delta-up">Gains {gainedEffect.name}</div>}
-    {lostEffect && <div><strong className="delta-down">Loses {lostEffect.name}</strong> · {lostEffect.description}</div>}
-    {!gainedEffect && !lostEffect && (stats.length === 0
-      ? <span className="muted">Same stats and effects</span>
-      : item.effect && <span className="muted">Keeps {item.effect.name}</span>)}
+    <div className="muted">Currently equipped · <b>{current?.name ?? "Empty slot"}</b></div>
+    {showGroups && <div className="swap-changes">
+      {(["Gains", "Losses"] as const).map(title => {
+        const gain = title === "Gains";
+        const rows = stats.filter(stat => gain ? stat.delta > 0 : stat.delta < 0);
+        const effect = !revisedEffect && (gain ? gainedEffect : lostEffect);
+        return <section key={title} aria-label={title} className={gain ? "swap-gains" : "swap-losses"}>
+          <h3>{title}</h3>
+          {rows.length || effect ? <ul>
+            {rows.map(stat => <li key={stat.key}><b>{stat.value}</b> {stat.label}
+              <small>{stat.before} → {stat.after}</small>
+            </li>)}
+            {effect && <li className="swap-effect">
+              <span>Effect</span>
+              <strong>{effect.name}</strong>
+              <p>{effect.description}</p>
+            </li>}
+          </ul> : <span className="muted">None</span>}
+        </section>;
+      })}
+    </div>}
+    {revisedEffect && <div className="swap-revision">
+      <h3>{gainedEffect.name} changes</h3>
+      <p><b>Equipped</b> · {lostEffect.description}</p>
+      <p><b>With this item</b> · {gainedEffect.description}</p>
+    </div>}
+    {!showGroups && !revisedEffect && <strong>Same stats and effects</strong>}
+    {stats.length > 0 && item.effect && !gainedEffect && <span className="muted">Keeps {item.effect.name}</span>}
   </section>;
 }
 

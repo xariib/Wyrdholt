@@ -114,7 +114,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
           : `Minimum encounter level ${item.minEncounterLevel}.`;
         if (!matches(item.name, className, rarity.name, slot, origin, item.effect?.name ?? "", item.effect?.description ?? "", ...item.tags)) return [];
         return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
-          <div className="chips">{statRows(null, item, { pct, rate }).map(stat => <span className="tag" key={stat.key}>{stat.format(stat.candidate)} {stat.label}</span>)}</div>
+          <div className="chips">{statRows(null, item).map(stat => <span className="tag" key={stat.key}>{stat.candidate > 0 && "+"}{stat.format(stat.candidate)} {stat.label}</span>)}</div>
           {item.effect && <p><b>{item.effect.name}</b> · {item.effect.description}</p>}
           <p className="small muted">{origin}</p>
           {item.minFindLevel && <p className="small">Can drop or be forged from character level {item.minFindLevel}.</p>}
