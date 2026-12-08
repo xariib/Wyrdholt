@@ -194,7 +194,7 @@
   .character-screen .character-actions { gap:4px; }
 }
 @media (orientation:landscape) and (max-height:560px) {
-  .app:has(> .character-screen), .app:has(> .character-screen) .nav { max-width:760px; }
+  .app[data-screen=character], .app[data-screen=character] .nav { max-width:760px; }
   .immersive .character-screen { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-content:start; align-items:start; padding-top:5px; }
   .character-screen .class-card { padding:5px 8px!important; gap:3px; }
   .character-screen .class-skill-path { margin:2px 0; }

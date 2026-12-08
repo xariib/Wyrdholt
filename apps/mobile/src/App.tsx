@@ -189,7 +189,7 @@ export function App() {
   }
 
   return (
-    <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`}>
+    <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => {
