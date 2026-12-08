@@ -30,8 +30,8 @@ try {
     const browser = await engine.launch(engine === chromium && process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
     try {
       for (const olderState of ['inventory', 'equipped', 'queued']) {
-        const p = createProfile(content, { name: 'Exact result', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
-        const base = CONTENT.items.find(i => i.slot === 'weapon' && i.rarity === 'uncommon').id;
+        const p = createProfile(content, { name: 'Exact result', activeClassId: 'warrior', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
+        const base = 'briar_edge'; // Warrior's seeded result from five Wayfarer Blades.
         const older = createInstance(p, base, { isNew: false }).id;
         createInstance(p, base, { isNew: true }); // Another new copy must not cause a review loop.
         for (let i = 0; i < 5; i++) createInstance(p, 'wayfarer_blade', { isNew: true });
