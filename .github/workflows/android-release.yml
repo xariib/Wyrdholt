@@ -36,7 +36,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main' && !inputs.publish_release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       installed_tag: ${{ steps.stage.outputs.installed_tag }}
       update_tag: ${{ steps.stage.outputs.update_tag }}
