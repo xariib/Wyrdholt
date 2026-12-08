@@ -14,6 +14,29 @@ function setup(rarity = "common", slot = "weapon") {
 }
 function rejected(s: ReturnType<typeof setup>) { const before = cloneProfile(s.p); expect(fuse(s.p, content, FORGE_V1, s.input, true).ok).toBe(false); expect(s.p).toEqual(before); }
 describe("Forge V1 authoritative transaction", () => {
+  it("forges the six reviewed Rare Monk wraps, including last effects, once for 1,200 Gold", () => {
+    const p = newProfile(123);
+    p.gold = 1200;
+    p.adventure.zones.darkwood = { ...p.adventure.zones.greenfields!, cleared: true };
+    const bases = ["precision_iron_palm_wraps", "stillbell_wraps", "bulwark_iron_palm_wraps",
+      "tempo_iron_palm_wraps", "tempo_iron_palm_wraps", "iron_palm_wraps"];
+    const input: ForgeInput = { transactionId: 1, configVersion: FORGE_V1.version, rarity: "rare", slot: "weapon",
+      instanceIds: bases.map(base => createInstance(p, base, { isNew: false }).id) };
+    const before = cloneProfile(p);
+    expect(fuse(p, content, FORGE_V1, input).ok).toBe(false);
+    expect(p).toEqual(before);
+    const confirmed = { ...input, consumeLastEffects: true };
+    const preview = fuse(cloneProfile(p), content, FORGE_V1, confirmed);
+    expect(preview.ok && preview.lostEffects).toContain("Quickening");
+    const result = fuse(p, content, FORGE_V1, confirmed);
+    expect(result).toEqual(preview);
+    expect(result.ok && result.forge.outputRarity).toBe("epic");
+    expect(p.inventory.instances).toHaveLength(1);
+    expect(p.gold).toBe(0);
+    const retry = fuse(p, content, FORGE_V1, confirmed);
+    expect(retry.ok && retry.repeated).toBe(true);
+    expect(p.inventory.instances).toHaveLength(1);
+  });
   it("requires a zone clear in player builds even when a test save has the Forge unlocked", () => {
     const { p, input } = setup();
     const configured = { ...input, mode: "configured" as const };

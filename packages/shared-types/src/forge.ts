@@ -15,6 +15,8 @@ export interface ForgeInput {
   rarity: string;
   instanceIds: number[];
   mode?: ForgeMode;
+  /** The player reviewed these specific materials and accepts losing their last effects. */
+  consumeLastEffects?: boolean;
 }
 export interface ForgeReceipt {
   transactionId: number; inputKey: string; rulesVersion: string; configVersion: string;

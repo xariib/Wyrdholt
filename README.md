@@ -10,7 +10,7 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
 
-**Character** shows the active class. Open **Skill tree** to train it, **Techniques & effects** to read its mastery abilities, or **Switch** to use your other class. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
+**Character** shows the active class, its Mastery progress and its techniques on one screen. Open **Skill tree** to train it or **Switch** to use your other class. Full technique descriptions are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.

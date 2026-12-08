@@ -32,7 +32,8 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
     case "markReviewed": return ids(value.instanceIds);
     case "setItemLock": return positive(value.instanceId) && typeof value.locked === "boolean";
     case "forge": return record(input) && positive(input.transactionId) && typeof input.configVersion === "string"
-      && slot(input.slot) && id(input.rarity) && ids(input.instanceIds) && (input.mode === undefined || input.mode === "configured");
+      && slot(input.slot) && id(input.rarity) && ids(input.instanceIds) && (input.mode === undefined || input.mode === "configured")
+      && (input.consumeLastEffects === undefined || typeof input.consumeLastEffects === "boolean");
     case "salvage": return record(input) && positive(input.instanceId) && typeof input.rulesVersion === "string" && count(input.expectedGold);
     case "bulkSalvage": return record(input) && count(input.expectedGold) && typeof input.rulesVersion === "string"
       && Array.isArray(input.copies) && input.copies.length <= 500 && input.copies.every(copy => record(copy)

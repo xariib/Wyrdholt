@@ -80,7 +80,8 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <strong>Cost: {recipe!.gold.toLocaleString()} Gold</strong><strong>Guaranteed: {rarityName(guaranteed!)} {SLOT_LABELS[slot]}</strong>
       {critical && <span>Possible critical: {rarityName(critical)} {SLOT_LABELS[slot]}</span>}
       {preview && (preview.ok ? <ItemCard item={content.item(preview.forge.outputBaseId)} /> : <p role="alert">{preview.error}</p>)}
-      <p className="small">Fusion always succeeds. These selected items will be permanently consumed.</p>
+      {preview?.ok && preview.lostEffects && <p className="small" role="note">This uses your last copy of {preview.lostEffects.join(", ")}.</p>}
+      <p className="small">Forging permanently consumes these items.</p>
       {!profile.forge && <p className="small muted">After your first fusion, use this build or a newer one to reopen your adventure.</p>}
       {mode !== "configured" && <div className="tag">DEV: Force {mode}</div>}
       {error && <p role="alert">{error}</p>}
@@ -102,7 +103,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <div className="row spread"><strong>Selected: {selected.length} / {recipe.count}</strong><span>Gold: {profile.gold.toLocaleString()}</span></div>
       <p className="small muted">Choose spare copies for your active class. Locked items and gear in use or saved to a loadout are protected.</p>
       {lockedCount > 0 && <p className="small" data-testid="forge-locked-count">{lockedCount} locked {lockedCount === 1 ? "copy" : "copies"} excluded for this slot and rarity.</p>}
-      <button className="btn gold block" data-testid="forge-review" disabled={!unlocked || selected.length !== recipe.count || profile.gold < recipe.gold} onClick={() => { setError(""); setConfirmation({ transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: FORGE_V1.version, slot, rarity, instanceIds: selected, mode }); }}>Review fusion</button>
+      <button className="btn gold block" data-testid="forge-review" disabled={!unlocked || selected.length !== recipe.count || profile.gold < recipe.gold} onClick={() => { setError(""); setConfirmation({ transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: FORGE_V1.version, slot, rarity, instanceIds: selected, mode, consumeLastEffects: true }); }}>Review fusion</button>
       <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} noun="materials" />
       <div className="forge-items">{pagination.rows.map(([base, copies]) => { const item = content.item(base), chosen = copies.filter(id => selected.includes(id)); return <div className="forge-item" key={base}>
         <InspectableItem item={item} />

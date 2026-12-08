@@ -53,15 +53,13 @@ await page.getByRole("button", { name: /Character/ }).last().tap();
 const character = page.locator(".character-screen");
 await character.waitFor();
 const card = (cls) => character.locator(`.class-card[data-class="${cls}"]`);
-const techniqueList = character.getByRole("dialog", { name: "Techniques and combat effects" });
+const techniqueList = character.getByRole("region", { name: "Mastery techniques" });
 const cardInfo = async (cls) => {
-  await character.getByRole("button", { name: /^Techniques & effects/ }).tap();
   const info = {
   role: await card(cls).getAttribute("data-role"),
   text: (`${await card(cls).innerText()} ${await techniqueList.innerText()}`).replace(/\s+/g, " "),
   techniques: await techniqueList.locator(".technique").evaluateAll((els) => els.map((e) => `${e.dataset.technique}:${e.dataset.state}`)),
   };
-  await techniqueList.getByRole("button", {name: "Back", exact:true}).tap();
   return info;
 };
 const warrior = await cardInfo("warrior");
@@ -88,7 +86,7 @@ const checks = {
   warriorActiveRangerAlternate: roles.some((t) => /Warrior.*Active/.test(t)) && roles.some((t) => /Ranger.*Alternate/.test(t)),
   headerShowsWarrior: /Warrior/.test(header),
   selftestAllPass: allPass && selftestRows === Object.keys(golden.cases).length,
-  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 25/.test(warrior.text) && /Next at Mastery 5 · Retaliation/.test(warrior.text) && warrior.techniques.length === 6,
+  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 25/.test(warrior.text) && /Retaliation · Next/.test(warrior.text) && warrior.techniques.length === 6,
   warriorLockStates:
     warrior.techniques.slice(0, 5).join(",") ===
     "warrior_bleeding_strikes:unlocked,warrior_retaliation:next,warrior_execute:locked,warrior_deep_wounds:locked,warrior_relentless_finish:locked",

@@ -24,7 +24,7 @@ The occurrence reserves its reward catalog, class, algorithm version, selected b
 
 Previous definitions remain in their original catalogs for saved fights and historical replay. Owned copies keep their IDs, stats, rarity, traits and locks. Shared copies with no recorded acquisition class permanently bind to the active class at migration. A legacy fight completed after migration supplies its recorded combat class for the copy it awards. An older save in preparation enters combat as soon as simulation resumes. It retains its reserved gear and uses the original catalog.
 
-The Bestiary defaults to the active class and can show other classes’ pools. Discovery persists after a copy is consumed. Exclusive pieces stay outside ordinary drops, caches, milestone choices and Forge outputs. After explicit unlocking, existing salvage and Forge rules apply, including Forge’s last-effect protection.
+The Bestiary defaults to the active class and can show other classes’ pools. Discovery persists after a copy is consumed. Exclusive pieces stay outside ordinary drops, caches, milestone choices and Forge outputs. After explicit unlocking, players can review and consume a last-copy effect in manual Forge. Bulk Forge preserves the last copy of each effect.
 
 ## Difficulty and verification
 

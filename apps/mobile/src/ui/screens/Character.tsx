@@ -2,13 +2,13 @@ import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
-import { Bar, DetailPage } from "../components/Common";
+import { Bar } from "../components/Common";
 import { SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
 import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
 import { SkillTree } from "./SkillTree";
 
-const COMBAT_CUES: Record<string, string> = {
+export const COMBAT_CUES: Record<string, string> = {
   warrior: "In combat: red marks and ticks show Bleed. Red pulses show Retaliation; Execute strengthens hits against weakened enemies.",
   monk: "In combat: green numbers show healing. Blue marks show Flow; pale-blue extra hits show Combo.",
   mage: "In combat: orange marks show Burn. Blue shields and shield numbers show Arcane Ward; violet hits show spell procs.",
@@ -19,7 +19,6 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
   const c = profile.character;
   const content = session.content;
   const classId = c.activeClassId;
-  const cls = content.classDef(classId);
   const progress = masteryProgress(content, classId, c.masteryXp[classId] ?? 0);
   const rank = progress.level;
   const next = nextMilestone(content, classId, rank);
@@ -31,20 +30,11 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
     <>
       <ClassCard key={classId} profile={profile} classId={classId} progress={progress} />
       <div className="character-actions stack">
-        <DetailPage key={classId} title="Techniques and combat effects" className="btn block character-techniques" trigger={<>
-          <strong>Techniques &amp; effects ›</strong>
-          <small>{next ? `Next at Mastery ${next.unlockRank} · ${next.name}` : "All techniques learned"}</small>
-        </>}>
-          <div className="chips">{cls.identity.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
-          <p className="small muted">{cls.tagline}</p>
-          {next && <p className="small">Next at Mastery {next.unlockRank} · <b className="gold">{next.name}</b></p>}
-          <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} />
-          <p className="small muted">{COMBAT_CUES[classId]}</p>
-          {crown && <section className="panel stack" aria-label="Artifact">
-            <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Rank {crown.rank}</span></div>
-            <div className="small muted">+{pct(crown.attackBp)} Attack for both classes.</div>
-          </section>}
-        </DetailPage>
+        <section className="character-mastery" aria-label="Mastery techniques">
+          <h3>Mastery techniques</h3>
+          <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} showState />
+          {crown && <p className="small gold">{ASHEN_CROWN.name} · Rank {crown.rank} · +{pct(crown.attackBp)} Attack</p>}
+        </section>
         <button className="btn block" disabled={queued || classLocked}
           onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
           {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
@@ -54,10 +44,10 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
   );
 }
 
-export function TechniqueList({ classId, rank, nextId }: { classId: string; rank: number; nextId: string | null }) {
+export function TechniqueList({ classId, rank, nextId, showState }: { classId: string; rank: number; nextId: string | null; showState?: boolean }) {
   const techniques = techniqueStatuses(session.content, classId, rank);
   return (
-    <div>
+    <div className="technique-list">
       {techniques.map(({ technique, unlocked }) => (
         <div
           key={technique.id}
@@ -65,10 +55,10 @@ export function TechniqueList({ classId, rank, nextId }: { classId: string; rank
           data-technique={technique.id}
           data-state={unlocked ? "unlocked" : nextId === technique.id ? "next" : "locked"}
         >
-          <span className="rank">M{technique.unlockRank}</span>
+          <span className="rank" aria-label={`Mastery ${technique.unlockRank}`}>M{technique.unlockRank}</span>
           <div>
             <div className="name" style={{ fontWeight: 700 }}>
-              {technique.name}
+              {technique.name}{showState && <span className="technique-state">{unlocked ? " ✓" : nextId === technique.id ? " · Next" : ""}</span>}
             </div>
             <div className="small muted">{technique.description}</div>
           </div>

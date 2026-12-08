@@ -45,7 +45,7 @@ export function promotedResult(profile: Profile, content: ContentIndex, ids: num
   return result?.uniqueEncounterId ? undefined : result;
 }
 
-export type ForgeResult = { ok: true; queued: false; forge: ForgeReceipt; repeated: boolean } | { ok: false; error: string };
+export type ForgeResult = { ok: true; queued: false; forge: ForgeReceipt; repeated: boolean; lostEffects?: string[] } | { ok: false; error: string };
 export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfig, input: ForgeInput, allowDev = false, authoritySeed?: number): ForgeResult {
   const fail = (error: string): ForgeResult => ({ ok: false, error });
   if (!Number.isSafeInteger(input.transactionId) || input.transactionId < 1 || !Array.isArray(input.instanceIds) || input.instanceIds.some(id => !Number.isSafeInteger(id) || id < 1)) return fail("Invalid Forge input.");
@@ -103,19 +103,19 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
       const item = content.item(copy.baseId);
       consumedEffects.delete(forgeEffectKey(item, copy.boundClassId) ?? "");
     }
-    if (consumedEffects.size) return fail("Keep one copy of " + [...consumedEffects.values()].join(", ") + ".");
+    if (consumedEffects.size && input.consumeLastEffects !== true) return fail("Keep one copy of " + [...consumedEffects.values()].join(", ") + ".");
   }
   const active = activeBossAttempt(profile);
   const requiredIds = active && content.hunts.has(active.record.encounter.bossId) ? 2 : 1;
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId + requiredIds) || !Number.isSafeInteger(next + 1)) return fail("Inventory counter exhausted.");
   // All validation and random resolution precede this synchronous atomic mutation.
-  const selected = new Set(ids);
-  profile.inventory.instances = profile.inventory.instances.filter(i => !selected.has(i.id));
+  profile.inventory.instances = profile.inventory.instances.filter(i => !selectedIds.has(i.id));
   profile.gold -= recipe.gold;
   const item = createInstance(profile, output.id, { isNew: true, provenance: { source: "forge-v1" } });
   const state = forgeState(profile);
   const receipt: ForgeReceipt = { transactionId: next, inputKey, rulesVersion: FORGE_RULES_VERSION, configVersion: config.version, slot: input.slot, rarity: input.rarity, consumedIds: ids, count: recipe.count, gold: recipe.gold, seed, draws: rng.draws, critical, outputRarity, outputBaseId: item.baseId, outputInstanceId: item.id, mode };
   state.nextTransactionId++; state.lastReceipt = receipt;
-  if (state.devItemIds) state.devItemIds = state.devItemIds.filter(id => !selected.has(id));
-  return { ok: true, queued: false, forge: receipt, repeated: false };
+  if (state.devItemIds) state.devItemIds = state.devItemIds.filter(id => !selectedIds.has(id));
+  return { ok: true, queued: false, forge: receipt, repeated: false,
+    ...(consumedEffects.size ? { lostEffects: [...new Set(consumedEffects.values())] } : {}) };
 }

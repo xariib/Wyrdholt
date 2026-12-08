@@ -5,7 +5,7 @@ import { session } from "../../game/session";
 import { ItemIcon, NavIcon, RegionThumbnail, SpriteImage } from "../components/icons";
 import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
 import { statRows } from "../gearModel";
-import { TechniqueList } from "./Character";
+import { COMBAT_CUES, TechniqueList } from "./Character";
 import { DetailPage, MenuPages } from "../components/Common";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { MenuBackdrop } from "../components/MenuArt";
@@ -38,6 +38,7 @@ function ClassGuide({ classId }: { classId: string }) {
     </label>
     {chapter === "Mastery" && <>
       <TechniqueList classId={cls.id} rank={content.track(cls.masteryTrackId).maxRank} nextId={null} />
+      <p className="small muted">{COMBAT_CUES[classId]}</p>
       {promotion && <p className="small"><b>{promotion.name}</b> · Clear {content.zone(promotion.boss.unlockZoneId).name}, reach level {promotion.level} and Mastery {promotion.mastery}, then win the trial for +{pct(promotion.attackBp)} Attack.</p>}
     </>}
     {branch && <><p>{branch.description}</p>{branch.nodes.map((node, i) =>
@@ -69,7 +70,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         ["Skills and stats", "Character", "The first combat skill you learn chooses that class’s path. The Character badge appears when a combat skill can be learned. Stat points are separate. A free tree reset refunds both for that class."],
         ["Target rewards", "Gear collection", "Choose a signature weapon in the activity’s rewards. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
         ["Loadouts and salvage", "Gear", "Save equipment for each class in Build summary. Locked, equipped, queued and saved-loadout copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
-        ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the materials and Gold cost before confirming."],
+        ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
       entries = topics.filter(row => matches(...row)).map(([title, detail, body]) =>
         <Entry key={title} name={title} detail={detail}>

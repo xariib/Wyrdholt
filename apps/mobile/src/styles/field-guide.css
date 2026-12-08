@@ -173,11 +173,29 @@
 .compact-loadout .slot-effect { margin:0; white-space:normal; font-size:12px; line-height:1.2; }
 .compact-loadout .tag.locked { align-self:flex-start; }
 .character-screen .class-card { padding:9px 10px 12px!important; }
-.immersive .character-screen { overflow:hidden; }
-.character-techniques { display:grid; gap:3px; text-align:left; justify-content:stretch; }
-.character-techniques small { color:var(--text-dim); }
+.immersive .character-screen { overflow:clip; overscroll-behavior:none; }
+.character-mastery h3 { margin:0 0 4px; }
+.character-mastery .technique-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:9px; }
+.character-mastery .technique { align-items:center; gap:5px; padding:4px 0; font-size:13px; line-height:1.15; }
+.character-mastery .rank { width:29px; height:23px; font-size:11px; }
+.character-mastery .technique-state { color:var(--gold); font-size:.86em; }
+.character-mastery .technique .small { display:none; }
+@media (min-height:790px) and (min-width:360px) {
+  .character-mastery .technique { align-items:flex-start; padding:6px 0; }
+  .character-mastery .technique .small { display:block; font-size:12px; line-height:1.25; }
+}
+@media (max-height:620px) {
+  .immersive .character-screen { gap:4px; padding-top:4px; }
+  .immersive .character-screen .class-card { padding:5px 8px!important; gap:3px; }
+  .character-screen .class-skill-path { margin-block:2px; }
+  .immersive .character-screen .compact-class-art { width:52px; height:56px; }
+  .character-screen .technique { padding-block:2px; }
+  .character-mastery .rank { height:20px; }
+  .character-screen .character-actions { gap:4px; }
+}
 @media (orientation:landscape) and (max-height:560px) {
-  .immersive .character-screen { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-content:start; align-items:start; padding-top:5px; }
+  .app:has(> .character-screen), .app:has(> .character-screen) .nav { max-width:760px; }
+  .immersive .character-screen { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-content:start; align-items:start; padding-top:5px; }
   .character-screen .class-card { padding:5px 8px!important; gap:3px; }
   .character-screen .class-skill-path { margin:2px 0; }
   .character-screen .class-head { gap:6px; }

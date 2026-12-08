@@ -117,7 +117,10 @@ async function checkSkillTree(page, nav, width) {
   await expect(mendingPalm).toBeInViewport({ ratio: 1 });
   await expect(skills.getByRole('button', { name: /Choose Gale Fist/ })).toBeInViewport({ ratio: 1 });
   assert(await skills.locator('.skill-map-scroll').evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal skill map overflow');
-  assert(Math.abs((await galeStep.boundingBox()).y - (await mendingPalm.boundingBox()).y) < 1, 'Both paths show the same level on one row');
+  await expect.poll(() => galeStep.or(mendingPalm).evaluateAll(([left, right]) =>
+    Math.abs(left.getBoundingClientRect().top - right.getBoundingClientRect().top)), {
+    message: 'Both paths show the same level on one row',
+  }).toBeLessThan(1);
   await expect.poll(() => galeRoadmap.locator('img').evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0))).toBe(true);
   const lightHands = galeRoadmap.getByRole('button', { name: 'Light Hands, level 8', exact: true });
   await expect(detail).toContainText('Every fourth hit grants');
@@ -409,10 +412,40 @@ async function checkSkillBadgeOnLevelUp(browser) {
   } finally { await context.close(); }
 }
 
+async function checkRareMonkFusion(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const profile = createProfile(content, { name: 'Forge', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 123, nowWallMs: Date.now() });
+    profile.gold = 1200;
+    profile.adventure.zones.darkwood = { ...profile.adventure.zones.greenfields, cleared: true };
+    const wraps = ['precision_iron_palm_wraps', 'stillbell_wraps', 'bulwark_iron_palm_wraps',
+      'tempo_iron_palm_wraps', 'tempo_iron_palm_wraps', 'iron_palm_wraps'];
+    const ids = wraps.map(base => createInstance(profile, base, { isNew: false }).id);
+    await openFixture(page, profile);
+    await page.getByRole('navigation').getByRole('button', { name: /^Gear/ }).click();
+    await page.getByRole('button', { name: 'Forge', exact: true }).click();
+    const forge = page.getByRole('dialog', { name: 'Forge', exact: true });
+    await forge.getByLabel('Forge rarity').selectOption('rare');
+    for (const id of wraps) await forge.getByRole('button', { name: 'Add ' + content.item(id).name, exact: true }).click();
+    await forge.getByTestId('forge-review').click();
+    await expect(forge.getByRole('note')).toContainText('Quickening');
+    await forge.getByTestId('forge-submit').click();
+    await expect(forge.getByTestId('forge-result')).toContainText('FUSION COMPLETE');
+    await page.reload();
+    await page.locator('.header').waitFor();
+    const receipt = await page.evaluate(() => JSON.parse(JSON.parse(window.__ember.exportSave()).payload).forge.lastReceipt);
+    assert.deepEqual(receipt.consumedIds, ids);
+    assert.equal(receipt.gold, 1200);
+    assert.equal(receipt.outputRarity, 'epic');
+    console.log('PASS six Rare Monk wraps reviewed and forged into one Epic weapon, receipt retained after reload.');
+  } finally { await page.close(); }
+}
+
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  if (!skillsOnly) await checkRareMonkFusion(browser);
   for (const [width, height] of [[1280, 800], [320, 568], [360, 640], [390, 844], [640, 360]]) {
     const touch = width < 1280;
     const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
@@ -546,10 +579,9 @@ try {
       assert(await characterScreen.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `Character overflows at ${width} × ${height}`);
       assert(await characterScreen.getByRole('button', { name: /^Switch to / }).evaluate(el =>
         el.getBoundingClientRect().bottom <= document.querySelector('.nav').getBoundingClientRect().top + 1), 'Switch class is behind navigation');
-      await characterScreen.getByRole('button', { name: /^Techniques & effects/ }).click();
-      const techniques = page.getByRole('dialog', { name: 'Techniques and combat effects' });
-      await expect(techniques.locator('.technique').first()).toBeVisible();
-      await techniques.getByRole('button', { name: 'Back', exact: true }).click();
+      const techniques = characterScreen.getByRole('region', { name: 'Mastery techniques' });
+      await expect(techniques.locator('.technique').last()).toBeInViewport();
+      assert.equal(await characterScreen.evaluate(el => { el.scrollTop = 100; return el.scrollTop; }), 0);
       await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toBeVisible();
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Hunts', exact: true }).click();

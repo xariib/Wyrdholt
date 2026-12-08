@@ -25,6 +25,8 @@ try {
         profile.schema = 5;
         profile.character.level = 25;
         profile.character.xp = content.levelTotals[24];
+        profile.ashenKing = { version: 1, highestClearedTier: 1, attemptCount: 1, active: null,
+          lastResult: { tier: 1, outcome: 'victory', enemyHp100: 0, enemyMaxHp100: 2600000 } };
         profile.longTerm = { version: 1, ladders: { [`trial_${classId}`]: {
           version: 1, highestClearedTier: 1, attemptCount: 1, active: null,
           lastResult: { tier: 1, outcome: 'victory', enemyHp100: 0, enemyMaxHp100: 2600000 },
@@ -134,12 +136,21 @@ try {
         await page.getByRole('button', { name: 'Close build summary', exact: true }).click();
         await page.getByRole('navigation').getByRole('button', { name: 'Character', exact: true }).click();
         await expect(page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`)).toBeVisible();
-        await page.getByRole('button', { name: /^Techniques & effects/ }).click();
-        const masteryCard = page.getByRole('dialog', { name: 'Techniques and combat effects' });
+        const masteryCard = page.getByRole('region', { name: 'Mastery techniques' });
         const techniques = content.track(content.classDef(classId).masteryTrackId).techniques;
         await expect(masteryCard.locator('.technique')).toHaveCount(techniques.length);
         await expect(masteryCard.locator('.technique.unlocked')).toHaveCount(techniques.filter(t => t.unlockRank <= rank).length);
         await expect(masteryCard.locator('.technique .small.muted')).toHaveText(techniques.map(t => t.description));
+        for (const [width, height] of [[320,568], [640,360], [390,844]]) {
+          await page.setViewportSize({ width, height });
+          const layout = await page.locator('.character-screen').evaluate(el => ({
+            scroll: el.scrollHeight - el.clientHeight,
+            switchBottom: el.querySelector('.character-actions > button').getBoundingClientRect().bottom,
+            navTop: document.querySelector('.nav').getBoundingClientRect().top,
+          }));
+          assert(layout.scroll <= 1 && layout.switchBottom <= layout.navTop + 1,
+            `${classId} M${rank} at ${width}×${height}: ${JSON.stringify(layout)}`);
+        }
         report.cases.push({ classId, rank, classEffects: classEffects.length, effects: expected.length, layouts: 3, reload: true, characterMasteryPreserved: true });
       } finally { await context.close(); }
     }
