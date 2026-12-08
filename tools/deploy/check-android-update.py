@@ -133,7 +133,7 @@ def main():
         time.sleep(2)
     else:
         raise RuntimeError("Android did not install the expected version.")
-    launch()
+    tap("Open", installer=True)
     find(CHARACTER)
     find("Gear")
     print(f"PASS: confirmed native installation of {tag} and reloaded {CHARACTER}.")
