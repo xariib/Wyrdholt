@@ -43,6 +43,9 @@ def find(pattern, timeout=90, installer=False):
 def tap(pattern, **options):
     node = find(pattern, **options)
     left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    if right <= left or bottom <= top:
+        raise RuntimeError(f"{pattern!r} has no visible touch target: {node.attrib}")
+    print(f"Tap {pattern!r} at {node.get('bounds')}", flush=True)
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
@@ -94,6 +97,10 @@ def main():
     adb("shell", "input", "text", CHARACTER)
     find(CHARACTER)
     adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
+    tap(r"ranger Ranger.*")
+    adb("shell", "input", "swipe", "360", "1050", "360", "450", "350")
+    time.sleep(1)
     tap("Begin in Greenfields")
     find("Gear")
     find(CHARACTER)

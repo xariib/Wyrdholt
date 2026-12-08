@@ -62,6 +62,6 @@ jobs:
             adb root
             adb wait-for-device
             adb shell wm dismiss-keyguard
-            adb shell wm size 720x1280
-            adb shell wm density 280
+            adb shell wm size 720x1600
+            adb shell wm density 220
             python3 tools/deploy/check-android-update.py
