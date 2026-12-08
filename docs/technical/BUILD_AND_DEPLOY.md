@@ -18,7 +18,9 @@ On Windows use `gradlew.bat assembleDebug`. Set `ANDROID_HOME` or point the loca
 
 A signed update must use the installed app's package ID and signing certificate, and its version code must exceed the last distributed APK's. See [Android signing](ANDROID_SIGNING.md). Validate the signed update and save preservation on a physical device before distributing it. Keep signing secrets outside Git.
 
-The signed APK workflow also accepts a committed release request: change `.github/android-release.json` on `main` with a new `versionName`, a strictly increasing `versionCode`, and `publishRelease`. Only changes to that file trigger an automatic Android build. Manual workflow dispatch remains available. Both paths run the same tests and verify the existing signing certificate before publishing. Publishing exposes the update through Menu → App updates.
+Each implementation push to `main` builds a signed Android update. The workflow advances the patch version and Android version code by the number of mainline commits since the preceding Android tag. It exercises the in-game update flow with a disposable browser save, runs the Android unit tests, verifies the signed APK and attaches it and its checksum to a GitHub prerelease. Manual dispatch can also build a candidate with an explicitly chosen version.
+
+Install the exact candidate over the last stable version on a physical Android test device with Play Protect enabled and a disposable character. Confirm that Android completes the update and the character loads afterward. To offer that build in game, run **Build signed Android APK** on `main` with the candidate’s version name and code, select **Promote the existing device-tested candidate to the in-game feed**, and enter the tested APK’s SHA-256. The workflow checks both published files and promotes the same release. Players on 0.17.1 or later can then use **Menu → App updates → Check for updates → Download update** and confirm **Update** in Android.
 
 ## iOS
 

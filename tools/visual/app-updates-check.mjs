@@ -149,6 +149,14 @@ try {
   await gate.getByRole("button", { name: "Download update" }).click();
   await expect(gate).toContainText("Tap Install update");
   assert.deepEqual(await live.evaluate(() => window.updateQa.calls), ["check", "check", "download", "save verified", "install"]);
+  await live.evaluate(() => {
+    localStorage.setItem("installed", "0.16.0");
+    localStorage.setItem("mode", "online");
+  });
+  await live.reload();
+  await expect(live.getByText("UpdaterBrowser", { exact: true }).first()).toBeVisible();
+  await expect(live.getByRole("navigation", { name: "Game navigation" })).toBeVisible();
+  await expect(gate).toHaveCount(0);
   assert.deepEqual(errors, []);
   await live.close();
   console.log("PASS: startup waits for the update check, verified releases block play across reload and outages, an installed update unlocks play, and a live handoff preserves the save.");
