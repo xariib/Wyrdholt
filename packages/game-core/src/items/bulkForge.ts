@@ -1,4 +1,4 @@
-import { SLOT_ORDER, type ForgeConfig, type ForgeReceipt } from "@emberbound/shared-types";
+import { SLOT_ORDER, type ForgeConfig, type ForgeReceipt, type SlotId } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
 import { cloneProfile } from "../profile/clone";
@@ -11,6 +11,7 @@ export interface ForgeSelection { tier: string; mode: "step" | "target" }
 export interface ForgeBatch {
   selection: ForgeSelection; key: string; gold: number; steps: ForgeReceipt[]; reason: string;
   leftovers: Record<string, number>;
+  shortage?: { kind: "copies" | "gold"; slot: SlotId; rarity: string; available: number; required: number };
 }
 function ingredients(profile: Profile, content: ContentIndex, ids: number[], count: number) {
   if (!ids.length) return [];
@@ -46,6 +47,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
   const steps: ForgeReceipt[] = [];
   const initialGold = profile.gold;
   let reason = "";
+  let shortage: ForgeBatch["shortage"];
   if (index < 0 || target < 1 || target >= config.rarities.length) reason = "Choose a valid rarity.";
   else if (target > cap) {
     const gate = config.gates.find(g => config.rarities.indexOf(g.maxRarity) >= target);
@@ -54,6 +56,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
     let made: boolean;
     do {
       made = false;
+      shortage = undefined;
       let smallestGap = Infinity;
       for (let tier = target - 1; tier >= lowest && !made; tier--) {
         const rarity = config.rarities[tier]!, recipe = config.recipes[rarity]!;
@@ -61,12 +64,21 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
           const ids = ingredients(profile, content, eligibleForgeIds(profile, content, slot, rarity), recipe.count);
           const missing = recipe.count - ids.length;
           if (missing > 0) {
-            if (missing < smallestGap) { smallestGap = missing; reason = "Need " + missing + " more eligible " + rarity + " " + slot + (missing === 1 ? " copy." : " copies."); }
+            if (missing < smallestGap) {
+              smallestGap = missing;
+              shortage = { kind: "copies", slot, rarity, available: ids.length, required: recipe.count };
+              reason = "Need " + missing + " more eligible " + rarity + " " + slot + (missing === 1 ? " copy." : " copies.");
+            }
             continue;
           }
-          if (recipe.gold > profile.gold) { smallestGap = 0; reason = "Need " + (recipe.gold - profile.gold) + " more Gold for " + rarity + " " + slot + "."; continue; }
+          if (recipe.gold > profile.gold) {
+            smallestGap = 0;
+            shortage = { kind: "gold", slot, rarity, available: profile.gold, required: recipe.gold };
+            reason = "Need " + (recipe.gold - profile.gold) + " more Gold for " + rarity + " " + slot + ".";
+            continue;
+          }
           const result = fuse(profile, content, config, { transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: config.version, slot, rarity, instanceIds: ids }, dev);
-          if (!result.ok) { reason = result.error; continue; }
+          if (!result.ok) { shortage = undefined; reason = result.error; continue; }
           steps.push(result.forge);
           made = true;
           break;
@@ -82,7 +94,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
     leftovers[label] = (leftovers[label] ?? 0) + 1;
   }
   const key = sha256Hex(canonicalJson({ selection, steps, leftovers }));
-  return { selection, key, steps, leftovers, gold: initialGold - profile.gold, reason };
+  return { selection, key, steps, leftovers, gold: initialGold - profile.gold, reason, shortage };
 }
 export function previewForgeBatch(profile: Profile, content: ContentIndex, config: ForgeConfig, selection: ForgeSelection, dev = false) {
   return plan(cloneProfile(profile), content, config, selection, dev);

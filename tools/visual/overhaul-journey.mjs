@@ -59,7 +59,7 @@ try{
  await page.screenshot({path:resolve(out,'return.png')});report.return=await cont.locator('..').innerText();
  await tap('Continue');await tap('Gear');await tap('Forge');
  await page.getByLabel('Target rarity').selectOption('rare');await tap('Forge Up To Rare');
- report.forge=await page.getByRole('dialog').innerText();await tap('Confirm batch');await expect(page.getByText(/fusions saved/)).toBeVisible();
+ report.forge=await page.getByRole('dialog').innerText();await tap('Confirm batch');await expect(page.getByText(/fusions? saved/)).toBeVisible();
  await tap('Close Forge');await tap(/^Inventory(?: ·|$)/);
  const before=await saved();await tap(/Salvage All Matching/);report.salvage=await page.getByRole('dialog').innerText();await tap(/^Confirm salvage /);
  await expect(page.getByText(/Forge Scrap and saved/)).toBeVisible();const clean=await saved();assert(clean.forgeScrap>0);assert(clean.inventory.instances.some(i=>i.id===p.savedLoadouts.monk.weapon));assert(clean.inventory.instances.some(i=>i.id===locked));assert(clean.inventory.instances.length<before.inventory.instances.length);
@@ -75,7 +75,7 @@ try{
  assert(loaded.adventure.zones.darkwood.milestone>=5);assert(loaded.character.talents.monk.includes('monk_stat_health_1'));
  assert.equal(loaded.inventory.instances.find(i=>i.id===loaded.equipment.weapon).baseId,variant.id);assert.equal(loaded.forgeScrap,clean.forgeScrap);
  report.progressed={inventoryBefore:before.inventory.instances.length,inventoryAfter:clean.inventory.instances.length,scrap:clean.forgeScrap,retained:variant.name,elite:earned.adventure.zones.darkwood.milestone,forgeTaps:3,salvageTaps:2};
- await page.context().close();await freshPage();const late=fixture(true);await seed(page,late);await tap('Gear');await tap('Forge');await page.getByLabel('Target rarity').selectOption('mythic');await tap('Forge Up To Mythic');await page.screenshot({path:resolve(out,'scarce.png')});await tap('Confirm batch');await expect(page.getByText(/fusions saved/)).toBeVisible();const after=await saved();assert.equal(after.gold,0);assert(after.inventory.instances.some(i=>content.item(i.baseId).rarity==='mythic'));report.scarce={spent:50000,receipt:after.forge.lastReceipt.outputBaseId};
+ await page.context().close();await freshPage();const late=fixture(true);await seed(page,late);await tap('Gear');await tap('Forge');await page.getByLabel('Target rarity').selectOption('mythic');await tap('Forge Up To Mythic');await page.screenshot({path:resolve(out,'scarce.png')});await tap('Confirm batch');await expect(page.getByText(/fusions? saved/)).toBeVisible();const after=await saved();assert.equal(after.gold,0);assert(after.inventory.instances.some(i=>content.item(i.baseId).rarity==='mythic'));report.scarce={spent:50000,receipt:after.forge.lastReceipt.outputBaseId};
  await page.context().close();await freshPage();
  const old=new ContentIndex(CONTENT.previousCatalog), oldClock=Date.now()-8*3600000;
  const legacy=createProfile(old,{name:'Veteran',activeClassId:'monk',alternateClassId:'mage',masterSeed:71,nowWallMs:oldClock});

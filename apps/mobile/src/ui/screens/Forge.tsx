@@ -1,3 +1,4 @@
+import { BulkForgeReview } from "../components/BulkForgeReview";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { useRef, useState } from "react";
 import { SLOT_ORDER, type ForgeInput, type ForgeMode, type ForgeReceipt, type SlotId } from "@emberbound/shared-types";
@@ -61,13 +62,8 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
     <div className="row spread forge-heading"><MenuBackdrop scene="armory" />
       {(batch || receipt || confirmation) && <SheetBack label="Back to Forge materials" onBack={back} />}
       <h2>Forge</h2><button className="btn ghost sheet-close" aria-label="Close Forge" onClick={close}>×</button></div>
-    {batch ? <div className="stack"><h3>Review bulk Forge</h3>
-      <p>{batch.steps.length} fusions · {batch.gold.toLocaleString()} Gold</p>
-      {Object.entries(batch.steps.reduce<Record<string, number>>((totals, r) => { const name = r.count + " " + rarityName(r.rarity) + " " + SLOT_LABELS[r.slot] + " → " + rarityName(r.outputRarity) + " " + SLOT_LABELS[r.slot]; totals[name] = (totals[name] ?? 0) + 1; return totals; }, {})).map(([label, count]) => <div key={label}>{count} × {label}</div>)}
-      <details><summary>Inputs and results</summary>{batch.steps.map(r => <div key={r.transactionId}>#{r.consumedIds.join(", #")} → <InspectableItem item={content.item(r.outputBaseId)} /></div>)}</details>
-      <p>Ordinary gear rolls a named item and its fixed effects. Signature pieces keep their effect. Higher tiers are processed first, then slots in Loadout order.</p>
-      <p>Left below target · {Object.entries(batch.leftovers).map(([label,n]) => n + " " + label).join(", ") || "none"}</p><p>{batch.reason}</p>
-      <button className="btn primary" disabled={!batch.steps.length || submitting} onClick={async () => { if (working.current) return; working.current = true; setSubmitting(true); try { const r = await session.bulkForge(batch); if (r.ok) { setBatchResult(batch.steps.length + " fusions saved."); setBatch(null); } else setError(r.error); } finally {working.current = false; setSubmitting(false);} }}>Confirm batch</button>
+    {batch ? <div className="stack"><BulkForgeReview batch={batch} classId={profile.character.activeClassId} />
+      {batch.steps.length > 0 && <button className="btn primary" disabled={submitting} onClick={async () => { if (working.current) return; working.current = true; setSubmitting(true); try { const r = await session.bulkForge(batch); if (r.ok) { setBatchResult(batch.steps.length + (batch.steps.length === 1 ? " fusion saved." : " fusions saved.")); setBatch(null); } else setError(r.error); } finally {working.current = false; setSubmitting(false);} }}>Confirm batch</button>}
       <button className="btn" disabled={submitting} onClick={() => setBatch(null)}>Back to Forge</button>{error && <p role="alert">{error}</p>}</div> : receipt ? <div className="stack forge-result" data-critical={receipt.critical} data-testid="forge-result">
       <div className="slot-label">{receipt.critical ? "CRITICAL FUSION" : "FUSION COMPLETE"}</div>
       <ItemCard item={content.item(receipt.outputBaseId)} />

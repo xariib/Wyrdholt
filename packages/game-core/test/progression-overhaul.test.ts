@@ -26,6 +26,7 @@ describe("progression overhaul", () => {
     const q=quote(p,"common","step");
     expect(q.steps.map(s=>[s.slot,s.outputRarity])).toEqual([["weapon","uncommon"],["weapon","uncommon"]]);
     expect(q.gold).toBe(200);expect(q.leftovers["common weapon"]).toBe(2);
+    expect(q.shortage).toEqual({kind:"copies",slot:"weapon",rarity:"common",available:2,required:5});
     expect(forgeBatch(p,content,FORGE_V1,q.selection,q.key).ok).toBe(true);
     const saved=reload(p),before=cloneProfile(saved);
     expect(forgeBatch(saved,content,FORGE_V1,q.selection,q.key).ok).toBe(false);expect(saved).toEqual(before);

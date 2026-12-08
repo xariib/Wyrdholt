@@ -126,6 +126,29 @@
 .immersive .encyclopedia-entry { background:#1d2a2d; border-radius:3px; }
 .immersive .forge-heading { padding-inline:9px 3px; }
 .forge-heading .menu-backdrop { object-position:center 54%; }
+.bulk-review-heading h3 { margin:3px 0 0; font:700 22px/1.2 var(--font-display); }
+.bulk-recipe { display:grid; gap:9px; padding:10px 12px; background:#172629; border-left:2px solid #ac925e; }
+.bulk-sockets, .bulk-cost, .bulk-outputs { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.bulk-socket {
+  display:grid; width:32px; height:32px; place-items:center;
+  border:1px dashed #c3a475; color:#e4c592; font-size:18px;
+}
+.bulk-socket[data-filled=true] { border:1px solid #748777; background:#293d38; }
+.bulk-review .item-icon-empty { border:0; width:26px; height:26px; background:none; }
+.bulk-review .item-icon-empty img { width:24px; height:24px; filter:none; opacity:1; }
+.bulk-recipe progress { width:100%; height:9px; accent-color:var(--gold); }
+.bulk-cost { color:var(--gold); font-weight:700; }
+.bulk-review details { border-top:1px solid var(--line); }
+.bulk-review summary { cursor:pointer; padding:10px 1px; }
+.bulk-count { margin-inline-start:5px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.bulk-materials { width:100%; border-collapse:collapse; text-align:center; font-size:12px; }
+.bulk-materials th:first-child { text-align:left; }
+.bulk-materials th, .bulk-materials td { padding:3px 0; }
+.bulk-materials tbody tr { border-top:1px solid var(--line); }
+.bulk-outputs, .bulk-steps { list-style:none; padding:0; margin:0; }
+.bulk-outputs li { position:relative; }
+.bulk-outputs b { position:absolute; bottom:0; right:0; padding:0 2px; background:#142126; font-size:11px; }
+.bulk-steps li { padding-block:6px; }
 
 .gear-screen > .hero-loadout { flex:1 0 auto; }
 .immersive .compact-loadout {
