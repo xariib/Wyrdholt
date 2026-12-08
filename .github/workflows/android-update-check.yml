@@ -1,6 +1,14 @@
 name: Check in-game Android installation
 
 on:
+  workflow_call:
+    inputs:
+      installed_tag:
+        required: true
+        type: string
+      update_tag:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       installed_tag:
@@ -38,20 +46,22 @@ jobs:
           sha256sum --check Wyrdholt-Idle.apk.sha256
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$UPDATE_TAG" > update.json
           gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk.sha256' --dir target
-      - name: Start disposable Android 35 device on the GitHub runner
-        run: |
-          set -euo pipefail
-          sudo chmod 666 /dev/kvm
-          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n update-test -k 'system-images;android-35;google_apis;x86_64'
-          nohup "$ANDROID_HOME/emulator/emulator" -avd update-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 adb wait-for-device
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb root
-          adb wait-for-device
-          adb shell input keyevent KEYCODE_WAKEUP
-          adb shell wm dismiss-keyguard
-          adb shell wm size 720x1280
-          adb shell wm density 280
+      - name: Enable hardware acceleration on the GitHub runner
+        run: sudo chmod 666 /dev/kvm
       - name: Download, confirm in Android and reopen the saved character
-        run: python3 tools/deploy/check-android-update.py
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048M
+          disk-size: 2048M
+          emulator-boot-timeout: 360
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb root
+            adb wait-for-device
+            adb shell wm dismiss-keyguard
+            adb shell wm size 720x1280
+            adb shell wm density 280
+            python3 tools/deploy/check-android-update.py

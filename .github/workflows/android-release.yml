@@ -37,6 +37,9 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main' && !inputs.publish_release
     runs-on: ubuntu-latest
+    outputs:
+      installed_tag: ${{ steps.stage.outputs.installed_tag }}
+      update_tag: ${{ steps.stage.outputs.update_tag }}
     env:
       GH_TOKEN: ${{ github.token }}
       WYRDHOLT_VERSION_NAME: ${{ inputs.version_name }}
@@ -139,21 +142,42 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the signed APK and checksum
-        env:
-          AUTO_PUBLISH: ${{ vars.WYRDHOLT_AUTO_PUBLISH_ANDROID }}
+        id: stage
         run: |
           set -euo pipefail
           tag="android-v$WYRDHOLT_VERSION_NAME-$WYRDHOLT_VERSION_CODE"
-          visibility=(--prerelease)
-          if [[ "$GITHUB_EVENT_NAME" == push && "$AUTO_PUBLISH" == true ]]; then
-            visibility=(--latest)
-          fi
+          baseline=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           gh release create "$tag" Wyrdholt-Idle.apk Wyrdholt-Idle.apk.sha256 \
-            --target "$GITHUB_SHA" "${visibility[@]}" --title "Wyrdholt: Idle Android $WYRDHOLT_VERSION_NAME" \
+            --target "$GITHUB_SHA" --prerelease --title "Wyrdholt: Idle Android $WYRDHOLT_VERSION_NAME" \
             --generate-notes
-          if [[ "${visibility[0]}" == --latest ]]; then
-            [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "$tag" ]]
-          fi
+          echo "installed_tag=$baseline" >> "$GITHUB_OUTPUT"
+          echo "update_tag=$tag" >> "$GITHUB_OUTPUT"
+
+  test-upgrade:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android-update-check.yml
+    with:
+      installed_tag: ${{ needs.release.outputs.installed_tag }}
+      update_tag: ${{ needs.release.outputs.update_tag }}
+
+  publish-tested-update:
+    needs: [release, test-upgrade]
+    if: github.event_name == 'push' && vars.WYRDHOLT_AUTO_PUBLISH_ANDROID == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BASELINE: ${{ needs.release.outputs.installed_tag }}
+      UPDATE: ${{ needs.release.outputs.update_tag }}
+    steps:
+      - name: Offer the tested release in game
+        run: |
+          set -euo pipefail
+          [[ $(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) == "$BASELINE" ]]
+          gh release edit "$UPDATE" --prerelease=false --latest
+          [[ $(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) == "$UPDATE" ]]
 
   promote:
     if: github.ref == 'refs/heads/main' && inputs.publish_release
