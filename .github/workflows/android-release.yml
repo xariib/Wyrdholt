@@ -3,7 +3,11 @@ name: Build signed Android APK
 on:
   push:
     branches: [main]
-    paths: [.github/android-release.json]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
   workflow_dispatch:
     inputs:
       version_name:
@@ -15,30 +19,34 @@ on:
         required: true
         type: string
       publish_release:
-        description: "Publish to GitHub Releases for the in-game updater"
+        description: "Promote the existing device-tested candidate to the in-game feed"
         type: boolean
         default: false
+      tested_sha256:
+        description: "For promotion, SHA-256 of the APK installed with Play Protect on and the save retained"
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
   group: wyrdholt-android-release
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.publish_release
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       WYRDHOLT_VERSION_NAME: ${{ inputs.version_name }}
       WYRDHOLT_VERSION_CODE: ${{ inputs.version_code }}
-      WYRDHOLT_PUBLISH_RELEASE: ${{ inputs.publish_release }}
       WYRDHOLT_RELEASE: "1"
       EMBERBOUND_DEV_TOOLS: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -52,29 +60,25 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
 
-      - name: Read committed release request
+      - name: Assign the next Android version from main history
         if: github.event_name == 'push'
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, appendFileSync } from 'node:fs';
-          const request = JSON.parse(readFileSync('.github/android-release.json', 'utf8'));
-          if (!/^\d+\.\d+\.\d+$/.test(request.versionName) ||
-              !Number.isSafeInteger(request.versionCode) || request.versionCode < 1 ||
-              request.versionCode > 2100000000 || typeof request.publishRelease !== 'boolean') {
-            throw new Error('Invalid Android release request');
-          }
-          appendFileSync(process.env.GITHUB_ENV,
-            `WYRDHOLT_VERSION_NAME=${request.versionName}\nWYRDHOLT_VERSION_CODE=${request.versionCode}\nWYRDHOLT_PUBLISH_RELEASE=${request.publishRelease}\n`);
-          NODE
+          set -euo pipefail
+          previous=$(git describe --first-parent --abbrev=0 --tags --match 'android-v[0-9]*-[0-9]*')
+          [[ "$previous" =~ ^android-v([0-9]+\.[0-9]+)\.([0-9]+)-([0-9]+)$ ]]
+          series=${BASH_REMATCH[1]} patch=${BASH_REMATCH[2]} code=${BASH_REMATCH[3]}
+          distance=$(git rev-list --first-parent --count "$previous..HEAD")
+          echo "WYRDHOLT_VERSION_NAME=$series.$((patch + distance))" >> "$GITHUB_ENV"
+          echo "WYRDHOLT_VERSION_CODE=$((code + distance))" >> "$GITHUB_ENV"
 
       - name: Validate release version
         run: |
           set -euo pipefail
-          [[ "$WYRDHOLT_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+          [[ "$WYRDHOLT_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$WYRDHOLT_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
           (( WYRDHOLT_VERSION_CODE <= 2100000000 ))
           previous="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' | \
+            --jq '.[].tag_name' | \
             awk -F- '/^android-v[0-9].*-[0-9]+$/ { if ($NF+0 > max) max=$NF+0 } END { printf "%.0f", max }')"
           if (( WYRDHOLT_VERSION_CODE <= previous )); then
             echo "Android version code must exceed $previous."
@@ -87,6 +91,8 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+          npx playwright install --with-deps chromium
+          EMBERBOUND_DEV_TOOLS=true node tools/visual/app-updates-check.mjs
           npm run build:web
           npm exec -w @emberbound/mobile -- cap sync android
 
@@ -132,11 +138,45 @@ jobs:
             Wyrdholt-Idle.apk.sha256
           if-no-files-found: error
 
-      - name: Publish for the in-game updater
-        if: env.WYRDHOLT_PUBLISH_RELEASE == 'true'
+      - name: Publish the signed APK and checksum
+        env:
+          AUTO_PUBLISH: ${{ vars.WYRDHOLT_AUTO_PUBLISH_ANDROID }}
         run: |
           set -euo pipefail
           tag="android-v$WYRDHOLT_VERSION_NAME-$WYRDHOLT_VERSION_CODE"
+          visibility=(--prerelease)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$AUTO_PUBLISH" == true ]]; then
+            visibility=(--latest)
+          fi
           gh release create "$tag" Wyrdholt-Idle.apk Wyrdholt-Idle.apk.sha256 \
-            --target "$GITHUB_SHA" --latest --title "Wyrdholt: Idle Android $WYRDHOLT_VERSION_NAME" \
-            --notes "Android version code $WYRDHOLT_VERSION_CODE."
+            --target "$GITHUB_SHA" "${visibility[@]}" --title "Wyrdholt: Idle Android $WYRDHOLT_VERSION_NAME" \
+            --generate-notes
+          if [[ "${visibility[0]}" == --latest ]]; then
+            [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "$tag" ]]
+          fi
+
+  promote:
+    if: github.ref == 'refs/heads/main' && inputs.publish_release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION_NAME: ${{ inputs.version_name }}
+      VERSION_CODE: ${{ inputs.version_code }}
+      TESTED_SHA256: ${{ inputs.tested_sha256 }}
+    steps:
+      - name: Publish the device-tested APK to the in-game feed
+        run: |
+          set -euo pipefail
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ && "$TESTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          tag="android-v$VERSION_NAME-$VERSION_CODE"
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          [[ "$latest" =~ ^android-v.*-([0-9]+)$ ]]
+          (( VERSION_CODE > BASH_REMATCH[1] ))
+          [[ $(gh release view "$tag" --json isDraft,isPrerelease --jq '(.isDraft | not) and .isPrerelease') == true ]]
+          gh release download "$tag" --pattern 'Wyrdholt-Idle.apk*'
+          hash=$(sha256sum Wyrdholt-Idle.apk)
+          [[ "$hash" == "$TESTED_SHA256  Wyrdholt-Idle.apk" && "$hash" == "$(cat Wyrdholt-Idle.apk.sha256)" ]]
+          gh release edit "$tag" --prerelease=false --latest
+          [[ $(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) == "$tag" ]]
