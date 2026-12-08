@@ -61,7 +61,7 @@ try {
   assert.equal((await profile(page)).schema, 1);
   await page.getByRole('button', { name: /^Gear/ }).last().click(); await page.getByRole('button', { name: 'Forge', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Forge', exact: true });
-  await sheet.getByRole('button', { name: 'Select up to 5', exact: true }).click();
+  await sheet.getByRole('button', { name: /^Fill with / }).click();
   await sheet.getByTestId('forge-review').click(); await sheet.getByTestId('forge-submit').click();
   await sheet.getByTestId('forge-result').waitFor();
   const upgraded = await profile(page);

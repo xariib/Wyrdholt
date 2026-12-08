@@ -1,4 +1,5 @@
 import { BulkForgeReview } from "../components/BulkForgeReview";
+import { ForgeRecipe } from "../components/ForgeRecipe";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { useRef, useState } from "react";
 import { SLOT_ORDER, type ForgeInput, type ForgeMode, type ForgeReceipt, type SlotId } from "@emberbound/shared-types";
@@ -8,8 +9,9 @@ import { session } from "../../game/session";
 import { DEV_TOOLS } from "../../platform/device";
 import { MenuPages, Sheet } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
-import { InspectableItem, ItemCard } from "../components/ItemInspection";
-import { SLOT_LABELS } from "../format";
+import { ItemCard, ItemPreviewButton, ItemProperties } from "../components/ItemInspection";
+import { ItemIcon } from "../components/icons";
+import { rarityColor, SLOT_LABELS } from "../format";
 import { classInventory } from "../gearModel";
 
 export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; onClose: () => void; onCompare: (slot: SlotId, base: string, instanceId: number) => void }) {
@@ -71,11 +73,11 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <button className="btn gold block" onClick={() => onCompare(receipt.slot, receipt.outputBaseId, receipt.outputInstanceId)}>Compare result</button>
       <button className="btn block" onClick={reset}>Forge again</button>
     </div> : confirmation ? <div className="stack" data-testid="forge-confirmation">
-      <h3>Confirm fusion</h3><p>Consume {confirmation.instanceIds.length} {rarityName(confirmation.rarity)} {SLOT_LABELS[confirmation.slot]} items:</p>
-      <ul className="forge-materials">{confirmation.instanceIds.map(id => { const i = findInstance(profile, id); return <li key={id}>{i ? content.item(i.baseId).name : "Consumed / unavailable"} <span className="faint">#{id}</span>{isItemLocked(profile, id) && <span className="tag locked">Locked · protected from Forge</span>}</li>; })}</ul>
-      <strong>Cost: {recipe!.gold.toLocaleString()} Gold</strong><strong>Guaranteed: {rarityName(guaranteed!)} {SLOT_LABELS[slot]}</strong>
-      {critical && <span>Possible critical: {rarityName(critical)} {SLOT_LABELS[slot]}</span>}
+      <div className="row spread"><h3>Confirm fusion</h3><strong className="bulk-cost"><span className="coin" aria-hidden="true" />{recipe!.gold.toLocaleString()} Gold</strong></div>
       {preview && (preview.ok ? <ItemCard item={content.item(preview.forge.outputBaseId)} /> : <p role="alert">{preview.error}</p>)}
+      <details className="forge-consumed"><summary>Consumes {confirmation.instanceIds.length} {rarityName(confirmation.rarity)} copies</summary>
+        <ul className="forge-materials">{confirmation.instanceIds.map(id => { const i = findInstance(profile, id); return <li key={id}>{i ? content.item(i.baseId).name : "Consumed / unavailable"} <span className="faint">#{id}</span>{isItemLocked(profile, id) && <span className="tag locked">Locked · protected from Forge</span>}</li>; })}</ul>
+      </details>
       {preview?.ok && preview.lostEffects && <p className="small" role="note">This uses your last copy of {preview.lostEffects.join(", ")}.</p>}
       <p className="small">Forging permanently consumes these items.</p>
       {!profile.forge && <p className="small muted">After your first fusion, use this build or a newer one to reopen your adventure.</p>}
@@ -84,7 +86,6 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <button className="btn gold block" data-testid="forge-submit" disabled={submitting || !preview?.ok} onClick={() => void forge()}>{submitting ? "Saving fusion…" : "FORGE"}</button>
       <button className="btn ghost block" disabled={submitting} onClick={() => setConfirmation(null)}>Change materials</button>
     </div> : <div className="stack">
-      <p className="small muted">Fuse equipment into one higher-rarity item. Fusion always succeeds.</p>
       <div className="forge-controls"><label>Equipment slot<select aria-label="Forge slot" value={slot} onChange={e => { reset(); setSlot(e.target.value as SlotId); }}>{SLOT_ORDER.map(s => <option key={s} value={s}>{SLOT_LABELS[s]}</option>)}</select></label>
       <label>Source rarity<select aria-label="Forge rarity" value={rarity} onChange={e => { reset(); setRarity(e.target.value); }}>{FORGE_V1.rarities.map(r => <option key={r} value={r}>{rarityName(r)}</option>)}</select></label></div>
       {!!profile.forgeScrap && <button className="btn" onClick={async () => {
@@ -94,20 +95,29 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       {batchResult && <p role="status">{batchResult}</p>}
       {!recipe ? <p>Mythic is the highest Forge rarity.</p> : <>
       {discovery && <p className="small muted">Legendary Precision, Tempo and Bulwark pieces for this slot enter the Forge at character level {discovery.minFindLevel}.</p>}
-      <div className="forge-promise"><strong>Guaranteed: {rarityName(guaranteed!)} {SLOT_LABELS[slot]}</strong>{critical && <span>Critical bonus: {rarityName(critical)} ({recipe.criticalBp / 100}% chance)</span>}<span>{recipe.count} {rarityName(rarity)} items + {recipe.gold.toLocaleString()} Gold</span></div>
+      <ForgeRecipe slot={slot} rarity={rarity} outputRarity={guaranteed!} count={recipe.count} gold={recipe.gold}
+        materials={selected.map(id => ({ id, item: content.item(findInstance(profile, id)!.baseId) }))}
+        onRemove={id => setIds(selected.filter(copy => copy !== id))} />
+      {critical && <span className="small gold">{recipe.criticalBp / 100}% chance of {rarityName(critical)}</span>}
       {!unlocked && <p role="status">{gate ? `Forge unlocks this tier after clearing ${content.zone(gate.zoneId).name}.` : "This Forge tier is unavailable."}</p>}
-      <div className="row spread"><strong>Selected: {selected.length} / {recipe.count}</strong><span>Gold: {profile.gold.toLocaleString()}</span></div>
-      <p className="small muted">Choose spare copies for your active class. Locked items and gear in use or saved to a loadout are protected.</p>
       {lockedCount > 0 && <p className="small" data-testid="forge-locked-count">{lockedCount} locked {lockedCount === 1 ? "copy" : "copies"} excluded for this slot and rarity.</p>}
       <button className="btn gold block" data-testid="forge-review" disabled={!unlocked || selected.length !== recipe.count || profile.gold < recipe.gold} onClick={() => { setError(""); setConfirmation({ transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: FORGE_V1.version, slot, rarity, instanceIds: selected, mode, consumeLastEffects: true }); }}>Review fusion</button>
       <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} noun="materials" />
-      <div className="forge-items">{pagination.rows.map(([base, copies]) => { const item = content.item(base), chosen = copies.filter(id => selected.includes(id)); return <div className="forge-item" key={base}>
-        <InspectableItem item={item} />
-        <div className="small">{copies.length} available · {chosen.length} selected</div>
-        <div className="row"><button className="btn" aria-label={`Remove ${item.name}`} disabled={!chosen.length} onClick={() => setIds(selected.filter(id => id !== chosen[chosen.length - 1]))}>−</button>
-        <button className="btn" aria-label={`Add ${item.name}`} disabled={selected.length >= recipe.count || chosen.length === copies.length} onClick={() => setIds([...selected, copies.find(id => !selected.includes(id))!])}>+</button>
-        <button className="btn" disabled={selected.length >= recipe.count || chosen.length === copies.length} onClick={() => setIds([...selected, ...copies.filter(id => !selected.includes(id)).slice(0, recipe.count - selected.length)])}>Select up to {recipe.count}</button></div>
-      </div>; })}</div>
+      <div className="forge-items forge-picker">{pagination.rows.map(([base, copies]) => {
+        const item = content.item(base);
+        const spare = copies.filter(id => !selected.includes(id));
+        const full = selected.length >= recipe.count || !spare.length;
+        return <div className="forge-pick" key={base}>
+          <ItemPreviewButton item={item} className="forge-pick-add" aria-label={`Add ${item.name}`} disabled={full}
+            onClick={() => setIds([...selected, spare[0]!])}>
+            <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
+            <span><strong>{item.name}</strong><small>×{spare.length.toLocaleString()} spare</small></span><b aria-hidden="true">+</b>
+          </ItemPreviewButton>
+          <button type="button" className="btn small" aria-label={`Fill with ${item.name}`} title={`Fill with ${item.name}`} disabled={full}
+            onClick={() => setIds([...selected, ...spare.slice(0, recipe.count - selected.length)])}>Fill</button>
+          <details className="forge-pick-info"><summary>Item details</summary><ItemProperties item={item} /></details>
+        </div>;
+      })}</div>
       {!eligible.length && <p>No eligible {rarityName(rarity)} {SLOT_LABELS[slot]} items.</p>}
       {profile.gold < recipe.gold && <p role="status">Not enough Gold.</p>}
       </>}

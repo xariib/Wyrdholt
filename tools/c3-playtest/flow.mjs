@@ -98,6 +98,7 @@ try{
   const materials=eligibleForgeIds(lockedState,content,'weapon','common').slice(0,5);assert.equal(materials.length,5);assert(!materials.includes(locked));
   for(let n=0;n<5;n++)await forgeSheet.getByRole('button',{name:`Add ${starter.name}`,exact:true}).click();
   const beforeForge=await profile(),forgeBytes=await storage();await forgeSheet.getByTestId('forge-review').click();
+  await forgeSheet.locator('.forge-consumed summary').click();
   for(const id of materials)await expect(forgeSheet.locator('.forge-materials')).toContainText(`#${id}`);
   await forgeSheet.getByRole('button',{name:'Change materials',exact:true}).click();assert.deepEqual(state(await profile()),state(beforeForge));assert.deepEqual(await storage(),forgeBytes);
   await forgeSheet.getByTestId('forge-review').click();await forgeSheet.getByTestId('forge-submit').click();await forgeSheet.getByTestId('forge-result').waitFor();

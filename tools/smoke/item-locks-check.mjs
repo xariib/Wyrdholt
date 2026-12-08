@@ -116,9 +116,10 @@ try {
       await page.getByRole("button", { name: "Forge", exact: true }).click();
       const forge = page.getByRole("dialog", { name: "Forge", exact: true });
       await expect(forge.getByTestId("forge-locked-count")).toHaveText("1 locked copy excluded for this slot and rarity.");
-      await expect(forge.locator(".forge-item").getByText("5 available · 0 selected", { exact: true })).toBeVisible();
-      await forge.getByRole("button", { name: "Select up to 5", exact: true }).click();
+      await expect(forge.locator(".forge-pick").getByText("×5 spare", { exact: true })).toBeVisible();
+      await forge.getByRole("button", { name: /^Fill with / }).click();
       await forge.getByTestId("forge-review").click();
+      await forge.locator(".forge-consumed summary").click();
       for (const id of [f.equipped, f.ids[0], f.ids[1]]) assert(!(await forge.locator(".forge-materials").innerText()).includes(`#${id}\n`), "Protected material is excluded");
       const materialIds = await forge.locator(".forge-materials .faint").allTextContents();
       assert.deepEqual(materialIds.map(x => Number(x.slice(1))), f.ids.slice(2));

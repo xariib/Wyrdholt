@@ -62,7 +62,7 @@ try {
           const sheet = page.getByRole('dialog', { name: 'Forge', exact: true });
           await sheet.locator('.forge-dev summary').click();
           await sheet.getByLabel('Forge DEV outcome').selectOption('normal');
-          await sheet.getByRole('button', { name: 'Select up to 5', exact: true }).click();
+          await sheet.getByRole('button', { name: /^Fill with / }).click();
           await sheet.getByTestId('forge-review').click(); await sheet.getByTestId('forge-submit').click();
           await sheet.getByTestId('forge-result').waitFor();
           const fused = await profile(page), receipt = fused.forge.lastReceipt;
