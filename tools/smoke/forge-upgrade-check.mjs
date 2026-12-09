@@ -12,7 +12,7 @@ import { ContentIndex, createProfile, createInstance, serializeSave, parseSave }
 const [oldWeb, newWeb, output] = process.argv.slice(2).map(p => resolve(p));
 let active = oldWeb;
 const content = new ContentIndex(CONTENT);
-const p = createProfile(content, { name: 'Forge upgrade', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
+const p = createProfile(content, { name: 'Forge upgrade', activeClassId: 'warrior', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
 p.gold = 500; p.adventure.zones.greenfields.cleared = true;
 const inputIds = Array.from({ length: 5 }, () => createInstance(p, 'wayfarer_blade', { isNew: true }).id);
 const baseline = serializeSave(p, Date.now()); assert.equal(JSON.parse(baseline).schema, 1);
@@ -55,8 +55,11 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
   const base = `http://127.0.0.1:${server.address().port}`;
   await page.goto(base + '/observer'); await storage(page, baseline);
-  await page.goto(base); await page.locator('.header').waitFor();
-  assert.equal((await profile(page)).gold, 500);
+  await page.goto(base);
+  await page.getByRole('button', { name: /^Gear/ }).last().waitFor();
+  const previous = parseSave((await storage(page)).main);
+  assert(previous.ok, previous.reason);
+  assert.equal(previous.profile.gold, 500);
   active = newWeb; await page.reload(); await page.locator('.header').waitFor();
   assert.equal((await profile(page)).schema, 1);
   await page.getByRole('button', { name: /^Gear/ }).last().click(); await page.getByRole('button', { name: 'Forge', exact: true }).click();
@@ -76,6 +79,6 @@ try {
   active = newWeb; await page.reload(); await page.locator('.header').waitFor();
   assert.deepEqual((await profile(page)).forge, upgraded.forge); assert.equal((await profile(page)).gold, 400);
   assert.deepEqual(errors, []);
-  const result = { pass: true, oldWeb, newWeb, browser: browser.version(), schema1Upgrade: true, exactMaterialsAndSingleCharge: true, schema2Reload: true, previousReaderRefusalPreservesAllSlots: true, returnToNewReader: true, errors, scope: 'Published web artifacts at one origin; controlled fixture, real IndexedDB; no native/authentic c1 upgrade claim' };
+  const result = { pass: true, oldWeb, newWeb, browser: browser.version(), schema1Upgrade: true, exactMaterialsAndSingleCharge: true, schema2Reload: true, previousReaderRefusalPreservesAllSlots: true, returnToNewReader: true, errors, scope: 'Two web builds at one origin; controlled fixture and real IndexedDB' };
   writeFileSync(output, JSON.stringify(result, null, 2) + '\n'); console.log(JSON.stringify(result));
 } finally { await browser?.close(); server.close(); }
