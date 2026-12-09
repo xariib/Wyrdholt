@@ -62,7 +62,11 @@ try {
           const sheet = page.getByRole('dialog', { name: 'Forge', exact: true });
           await sheet.locator('.forge-dev summary').click();
           await sheet.getByLabel('Forge DEV outcome').selectOption('normal');
-          await sheet.getByRole('button', { name: /^Fill with / }).click();
+          await sheet.getByRole('button', { name: 'Add ' + content.item('wayfarer_blade').name, exact: true }).click();
+          assert.equal(await sheet.getByLabel('Selected materials').innerText(), '1 / 5');
+          assert.equal(await sheet.getByRole('button', { name: 'Add ' + content.item(base).name, exact: true }).count(), 0);
+          await sheet.getByRole('button', { name: 'Fill with ' + content.item('wayfarer_blade').name, exact: true }).click();
+          assert.equal(await sheet.locator('.forge-output h3').innerText(), content.item(base).name);
           await sheet.getByTestId('forge-review').click(); await sheet.getByTestId('forge-submit').click();
           await sheet.getByTestId('forge-result').waitFor();
           const fused = await profile(page), receipt = fused.forge.lastReceipt;

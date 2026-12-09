@@ -27,10 +27,15 @@ export function forgeState(profile: Profile): ForgeState {
   profile.schema = Math.max(profile.schema, profile.itemLocks ? ITEM_LOCK_SAVE_SCHEMA_VERSION : 2);
   return profile.forge ??= { version: 1, nextTransactionId: 1 };
 }
-export function eligibleForgeIds(profile: Profile, content: ContentIndex, slot: string, rarity: string): number[] {
+export function eligibleForgeIds(profile: Profile, content: ContentIndex, slot?: string, rarity?: string): number[] {
   const reserved = reservedInstanceIds(profile);
   const locked = new Set(profile.itemLocks?.lockedInstanceIds ?? []);
-  return profile.inventory.instances.filter(i => !reserved.has(i.id) && !locked.has(i.id) && canUseItem(content.item(i.baseId), profile.character.activeClassId, i) && content.item(i.baseId).slot === slot && content.item(i.baseId).rarity === rarity).map(i => i.id);
+  return profile.inventory.instances.filter(copy => {
+    if (reserved.has(copy.id) || locked.has(copy.id)) return false;
+    const item = content.item(copy.baseId);
+    return (!slot || item.slot === slot) && (!rarity || item.rarity === rarity)
+      && canUseItem(item, profile.character.activeClassId, copy);
+  }).map(copy => copy.id);
 }
 /** Signature gear takes precedence, then the oldest Legendary sets the Mythic identity. */
 export function promotedResult(profile: Profile, content: ContentIndex, ids: number[], outputRarity: string): ItemDef | undefined {

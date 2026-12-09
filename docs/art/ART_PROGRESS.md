@@ -60,3 +60,8 @@ Use `node --import tsx tools/visual/world-art-review.mjs <output> [build-directo
 The review produced 30 matched combat scenes per build, 16 live skill paths per build and a 78-screen mobile matrix. The 480 layout checks and 756 enemy composition checks passed. The sprite check covered 27 atlases and 405 frames, including regional silhouette, flash, ground anchor and shared texture ownership. Peak decoded texture-bank art in the representative review was 19,868,344 bytes. TypeScript, 1,859 unit tests, Node/V8 parity, production and QA builds, Chrome/WebView 97 compatibility, art inventory freshness and reproducible pixel exports passed.
 
 Further visual opportunities include high-tier reward aliases, other class cuts of the original Darkwood kit, and additional boss collapse motion. Physical Android, emulator and human playtesting remain open.
+## Forge workbench
+
+The Forge opens on a mixed equipment grid. Selecting a piece narrows the rack to compatible spares. A complete recipe previews the item from the core simulation above the material sockets. The workbench uses the packaged armory interior, existing item sprites and rarity colors, with brass framing and a dark steel rack.
+
+Matched disposable-save browser captures at 320 × 640, 390 × 844 and 640 × 360 are under the ignored `tools/smoke/out/workbench` directory. The exact-result browser check covers tapping a material, narrowing the rack, filling the recipe and equipping the previewed copy after confirmation.
