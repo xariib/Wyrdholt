@@ -1,0 +1,66 @@
+name: Forge browser smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/forge-smoke.yml'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - 'vitest.config.js'
+      - 'tools/check-web-compat.mjs'
+      - 'tools/smoke/forge-*.mjs'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/forge-smoke.yml'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - 'vitest.config.js'
+      - 'tools/check-web-compat.mjs'
+      - 'tools/smoke/forge-*.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  forge-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run Forge core and session tests
+        run: >-
+          npm test --
+          packages/game-core/test/forge.test.ts
+          packages/game-core/test/forge-save-validation.test.ts
+          packages/game-core/test/progression-overhaul.test.ts
+          packages/game-core/test/item-locks.test.ts
+          apps/mobile/test/session-forge.test.ts
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build:web:qa
+      - name: Run Forge browser smoke tests
+        env:
+          FORGE_UI_URL: http://127.0.0.1:4173/
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/forge-smoke"
+          mkdir -p "$out"
+          node node_modules/vite/bin/vite.js preview apps/mobile --host 127.0.0.1 --port 4173 --strictPort &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 "$FORGE_UI_URL" >/dev/null
+          node --import tsx tools/smoke/forge-check.mjs "$out/ui"
+          node --import tsx tools/smoke/forge-result-check.mjs apps/mobile/dist "$out/results.json"
