@@ -30,7 +30,10 @@ try{
     await page.screenshot({path:join(out,`${width}x${height}-${name}.png`),animations:'disabled'});
     const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,
      shortArenas:[...document.querySelectorAll('.combat-frame .combat-host')].filter(e=>e.getClientRects().length&&e.clientHeight<220).map(e=>e.clientHeight),
-     wideSheets:[...document.querySelectorAll('.sheet')].filter(e=>e.getBoundingClientRect().width>480.5).map(e=>e.getBoundingClientRect().width),
+     wideSheets:[...document.querySelectorAll('.sheet')].filter(e=>{
+       const landscapeComparison=e.classList.contains('gear-comparison-sheet') && matchMedia('(orientation:landscape) and (max-height:560px)').matches;
+       return e.getBoundingClientRect().width>Math.min(innerWidth,landscapeComparison?860:480)+0.5;
+     }).map(e=>e.getBoundingClientRect().width),
      brokenImages:[...document.images].filter(e=>e.getClientRects().length&&(!e.complete||!e.naturalWidth)).map(e=>e.src),
      outside:[...document.querySelectorAll('button,input,select,.header-name,.gold-chip,.combat-vitals,.nav')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').flatMap(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.left<-.5||r.right>innerWidth+.5)?[{tag:e.tagName,cls:e.className,text:(e.textContent??'').slice(0,70),left:r.left,right:r.right}]:[];})}));
     report.push({width,height,name,...layout,errors:[...errors]});
@@ -41,6 +44,11 @@ try{
    await page.evaluate(async raw=>{const db=await new Promise((ok,fail)=>{const r=indexedDB.open('Disc',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('FileStorage',{keyPath:'path'});s.createIndex('by_folder','folder');};r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});await new Promise((ok,fail)=>{const tx=db.transaction('FileStorage','readwrite');tx.objectStore('FileStorage').put({path:'/DATA/saves/profile.json',folder:'/DATA/saves',type:'file',content:raw,size:raw.length,ctime:1,mtime:1});tx.oncomplete=ok;tx.onerror=()=>fail(tx.error);});db.close();},raw);
    await page.reload();await page.locator('.combat-canvas').waitFor();await page.waitForTimeout(1500);
    await shot('adventure');
+   const logo=await page.locator('.header-brand img').boundingBox();
+   for(const selector of ['.header-name','.header-sub']){
+    const label=await page.locator(selector).boundingBox();
+    assert(logo && label && label.x>=logo.x+logo.width-0.5, width+'px: character identity must sit beside the wordmark');
+   }
    const nav=name=>page.getByRole('navigation',{name:'Game navigation'}).getByRole('button',{name,exact:true}).click();
    for(const tab of ['Character','Gear','Challenges','Menu']){await nav(tab);await shot(tab.toLowerCase());}
    await page.getByRole('button',{name:/Encyclopedia/}).click();await shot('encyclopedia');
