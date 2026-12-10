@@ -97,6 +97,30 @@
 .gear-shortcuts .btn[aria-pressed=true] { color:var(--gold); border-color:var(--gold); }
 .encyclopedia-screen { scroll-padding-top:54px; }
 .immersive .hunt-row { padding-block:8px 14px; }
+.hunt-title { display:grid; gap:3px; }
+.hunt-roster { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.hunt-portrait {
+  position:relative; isolation:isolate; display:grid; justify-items:center; align-content:end; gap:2px; min-height:86px;
+  padding:4px 2px; overflow:hidden; background:#182226; border:1px solid #536159; color:var(--text); cursor:pointer;
+}
+.hunt-portrait[aria-pressed=true] { border-color:var(--gold); box-shadow:inset 0 -3px var(--gold); }
+.hunt-portrait:focus-visible { outline:2px solid #ffefd4; outline-offset:1px; }
+.hunt-portrait .menu-backdrop { filter:brightness(.7); }
+.hunt-figure { display:grid; place-items:center; width:68px; height:56px; }
+.hunt-figure > img { max-width:100%; max-height:56px; object-fit:contain; }
+.hunt-figure .enemy-portrait { border:0; background:none; }
+.hunt-portrait strong { z-index:1; background:#142126ec; padding:2px 3px; font-size:12px; }
+.hunt-check { position:absolute; top:2px; right:3px; background:#142126; color:#ade5be; }
+.hunt-payout { display:flex; flex-wrap:wrap; gap:6px 12px; }
+.hunt-payout span { display:inline-flex; align-items:center; gap:4px; }
+.target-weapon { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:8px; }
+.target-weapon select { max-width:100%; }
+.target-guarantee { display:grid; gap:3px; }
+.target-guarantee .row { flex-wrap:wrap; }
+.target-guarantee progress { width:100%; appearance:none; border:0; height:7px; background:#354242; accent-color:var(--gold); }
+.target-guarantee progress::-webkit-progress-bar { background:#354242; }
+.target-guarantee progress::-webkit-progress-value { background:var(--gold); }
+.target-effect summary { padding-block:5px; cursor:pointer; font-size:13px; color:var(--text-dim); }
 .locked-challenge { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
 .challenge-lock { display:grid; place-items:center; width:36px; height:36px; flex:none; border:1px solid var(--line); border-radius:5px; color:var(--gold); }
 .challenge-lock svg { width:20px; height:20px; }
