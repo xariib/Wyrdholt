@@ -1,18 +1,29 @@
-import { EncounterHeading } from "../components/MenuArt";
+import { HuntPortrait } from "../components/HuntPortrait";
+import { DetailPage } from "../components/Common";
 import { RewardTarget } from "../components/RewardTarget";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { activeBossAttempt, bossProgress, findInstance, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { hp } from "../format";
 
+const resetDay = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" });
 const resetDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 export function Rifts({ profile }: { profile: Profile }) {
   const { content } = session;
+  const [compact, setCompact] = useState(() => matchMedia("(max-height: 740px)").matches);
+  useEffect(() => {
+    const query = matchMedia("(max-height: 740px)");
+    const resize = () => setCompact(query.matches);
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [previewWindow, setPreviewWindow] = useState<number | null>(null);
+  const [artMessage, setArtMessage] = useState("");
   const [chosenClass, setClass] = useState(profile.pending?.activeClassId ?? profile.character.activeClassId);
   if (!riftUnlocked(profile)) return <section className="panel" aria-label="Rift Hunt">
     <LockedChallenge title="Rifts" requirement="Defeat the Greenfields stage 5 elite." />
@@ -20,12 +31,15 @@ export function Rifts({ profile }: { profile: Profile }) {
   const now = Math.max(Date.now(), profile.clock.lastSettledWallMs);
   const window = riftWindowAt(now);
   const hunts = [...content.hunts.values()].filter(h => h.rift);
-  const hunt = hunts.find(h => h.rift!.half === window.half)!;
+  const current = hunts.find(h => h.rift!.half === window.half)!;
   const next = hunts.find(h => h.rift!.half !== window.half)!;
+  const upcoming = previewWindow === window.index;
+  const hunt = upcoming ? next : current;
   const state = bossProgress(profile, hunt.boss.id);
   const week = huntWeekAt(now);
-  const claimed = state?.huntCompletedWeek === week;
-  const attempted = state?.huntWeek === week && !state.active && !claimed ? state.lastResult : null;
+  const currentClaimed = bossProgress(profile, current.boss.id)?.huntCompletedWeek === week;
+  const claimed = !upcoming && currentClaimed;
+  const attempted = !upcoming && state?.huntWeek === week && !state.active && !claimed ? state.lastResult : null;
   const classId = profile.pending?.activeClassId ?? profile.character.activeClassId;
   const drop = claimed && state?.lastResult?.huntRewardId ? findInstance(profile, state.lastResult.huntRewardId) : undefined;
   const reward = drop ? content.item(drop.baseId) : claimed ? undefined : content.item(hunt.rewards[classId]!);
@@ -36,31 +50,19 @@ export function Rifts({ profile }: { profile: Profile }) {
   const ends = resetDate.format(window.endsAtMs);
   async function act(action: () => ReturnType<typeof session.startBoss>, success = "") {
     setBusy(true);
-    setMessage("");
+    const notify = success ? setArtMessage : setMessage;
+    notify("");
     try {
       const result = await action();
-      setMessage(result.ok ? result.queued ? "Art queued for the next fight." : success : result.error);
-    } catch { setMessage("Could not save that action. Try again."); }
+      notify(result.ok ? result.queued ? "Art queued for the next fight." : success : result.error);
+    } catch { notify("Could not save that action. Try again."); }
     finally { setBusy(false); }
   }
-  return <>
-    <section className="panel stack" aria-label="Rift Hunt">
-      <EncounterHeading boss={hunt.boss} detail={claimed ? "Claimed" : "Open Rift"} />
-      <p className="small">{window.half === 0 ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to your character level.</p>
-      <p className="small muted">One win earns {hunt.rift!.shards} Rift Shards and exclusive gear for the class that enters. Defeats can be retried.</p>
-        <RewardTarget profile={profile} source={hunt.boss.id} />
-      {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Exclusive gear collected.</p>}
-      {attempted && <p className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</p>}
-      <button className="btn primary block" disabled={claimed || !!activeBossAttempt(profile) || busy}
-        onClick={() => void act(() => session.startBoss(1, false, hunt.boss.id))}>
-        {claimed ? "Reward collected" : attempted ? "Retry Rift Hunt" : "Enter Rift Hunt"}
-      </button>
-      {best && <p className="small">Best {content.classDef(classId).name} clear at level {best.level} · {(best.durationMs / 1000).toFixed(1)}s</p>}
-      <p className="small muted">{next.boss.name} opens {ends} at 00:00 UTC. Rifts change every Monday and Thursday.</p>
-    </section>
-    <section className="panel stack" aria-label="Rift Arts">
-      <div className="row spread"><h2>Rift Arts</h2><b>{balance} Rift Shards</b></div>
-      <p className="small muted">Both learned classes share Shards. Equip one art per class. Switching between learned arts is free.</p>
+  const active = activeBossAttempt(profile);
+  const fightingRift = active && content.hunts.get(active.record.encounter.bossId)?.rift;
+  const arts = <DetailPage title="Rift Arts" className="btn rift-arts-button"
+    trigger={<><span>Rift Arts</span><small>{balance} Shards</small></>}>
+      <p className="small"><strong>{balance} Rift Shards</strong> · Shared by both classes. Equip one art per class. Switching learned arts is free.</p>
       <label>Class <select aria-label="Rift Arts class" value={chosenClass} onChange={e => setClass(e.target.value)}>
         {[profile.character.activeClassId, profile.character.alternateClassId].map(id => <option key={id} value={id}>{content.classDef(id).name}</option>)}
       </select></label>
@@ -80,7 +82,49 @@ export function Rifts({ profile }: { profile: Profile }) {
             onClick={() => void act(() => session.attuneRiftArt(art.id, rank), art.name + " equipped.")}>Equip {art.name}</button>}
         </article>;
       })}
-    </section>
-    {message && <p className="small" role="status">{message}</p>}
-  </>;
+      {artMessage && <p className="small" role="status">{artMessage}</p>}
+    </DetailPage>;
+
+  if (fightingRift) return arts;
+  return <section className="panel stack rift-hunt" aria-label="Rift Hunt">
+    <div className="row spread">
+      <div className="hunt-title"><h2>Rift Hunts</h2>
+        <time className="small muted" dateTime={new Date(window.endsAtMs).toISOString()} title={ends + " at 00:00 UTC"}>Changes {resetDay.format(window.endsAtMs)} · 00:00 UTC</time>
+      </div>
+      {arts}
+    </div>
+    <div className="hunt-roster rift-roster" role="group" aria-label="Choose a Rift">
+      <HuntPortrait boss={current.boss} selected={!upcoming}
+        status={currentClaimed ? "reward collected" : "open now"}
+        badge={currentClaimed ? "✓" : "Open"}
+        onSelect={() => { setPreviewWindow(null); setMessage(""); }} />
+      <HuntPortrait boss={next.boss} selected={upcoming} status="opens next" badge="Next"
+        onSelect={() => { setPreviewWindow(window.index); setMessage(""); }} />
+    </div>
+    <article key={hunt.boss.id} className="hunt-row stack">
+      <div className="row spread small">
+        <strong>Victory reward</strong>
+        <span className="gold">{hunt.rift!.shards} Rift Shards</span>
+      </div>
+      {reward ? <InspectableItem item={reward} /> : <p className="small">Exclusive gear collected.</p>}
+      {upcoming ? <p className="small muted">Opens {ends} at 00:00 UTC.</p> :
+        <button className="btn primary block" disabled={claimed || !!active || busy}
+          onClick={() => void act(() => session.startBoss(1, false, hunt.boss.id))}>
+          {claimed ? "Reward collected" : attempted ? "Retry Rift Hunt" : "Enter Rift Hunt"}
+        </button>}
+      {message && <p className="small" role="status">{message}</p>}
+      {attempted && <span className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</span>}
+      {!compact && !upcoming && <RewardTarget profile={profile} source={hunt.boss.id} />}
+      <div className="rift-links">
+        {compact && !upcoming && <DetailPage title="Target reward" className="btn">
+          <RewardTarget profile={profile} source={hunt.boss.id} />
+        </DetailPage>}
+        <DetailPage title="Fight details" className="btn">
+          <p>{hunt.rift!.half === 0 ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to character level {profile.character.level}.</p>
+          <p>Win once per window for Shards and gear for the class that enters. Defeats can be retried.</p>
+          {best && <p>Best {content.classDef(classId).name} clear at level {best.level} · {(best.durationMs / 1000).toFixed(1)}s</p>}
+        </DetailPage>
+      </div>
+    </article>
+  </section>;
 }

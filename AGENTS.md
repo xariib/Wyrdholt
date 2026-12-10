@@ -8,7 +8,7 @@ Keep one persistent character, automatic combat, manual entry into new zones, an
 
 Use the repository skill [Wyrdholt Pixel Art Director](.agents/skills/wyrdholt-pixel-art-director/SKILL.md) for visual asset and rendering work. The [art direction](docs/art/ART_DIRECTION.md) and [quality standards](docs/art/QUALITY_STANDARDS.md) guide review.
 
-Design player-facing UI around the game art. Whenever an icon, illustration, animation, progress bar or other visual indicator communicates information more clearly than a paragraph, use it. Keep labels short, give indicators accessible names, and put exact effects and rules within reach when a player needs them. When revising existing screens, start with the one that presents the most text at once.
+Design player-facing UI around the game art. Whenever an icon, illustration, animation, progress bar or other visual indicator communicates information more clearly than a paragraph, use it. Keep routine actions and their rewards together within the phone viewport where possible. Move secondary details within a tap to minimize scrolling. Keep labels short, give indicators accessible names, and put exact effects and rules within reach when a player needs them. When revising existing screens, start with the one that presents the most text at once.
 
 Use JavaScript for simple tooling and TypeScript where it protects game and app contracts. Run the relevant checks in [README](README.md) and distinguish browser testing, physical-device validation, and human playtesting in results. Keep raw player saves, credentials, test output, and archives out of commits.
 

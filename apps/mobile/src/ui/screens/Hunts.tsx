@@ -1,6 +1,4 @@
-import { MenuBackdrop } from "../components/MenuArt";
-import { SpriteImage } from "../components/icons";
-import { zoneScenery } from "../../art/scenery";
+import { HuntPortrait } from "../components/HuntPortrait";
 import { RewardTarget } from "../components/RewardTarget";
 import { activeBossAttempt, bossProgress, findInstance, huntResetAt, huntWeekAt, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
@@ -41,14 +39,9 @@ export function Hunts({ profile }: { profile: Profile }) {
   return <section className="panel stack" aria-label="Weekly Hunts">
     <div className="hunt-title"><h2>Weekly Hunts</h2>{selected && <span className="small muted">Resets {reset} · 00:00 UTC</span>}</div>
     {selected && <div className="hunt-roster" role="group" aria-label="Choose a weekly hunt">{unlocked.map(({ boss }) => {
-      const zone = content.zone(boss.unlockZoneId);
       const claimed = (bossProgress(profile, boss.id)?.huntCompletedWeek ?? -1) >= week;
-      return <button type="button" className="hunt-portrait quarry-heading" key={boss.id} aria-pressed={selected.boss.id === boss.id}
-        aria-label={boss.name + (claimed ? ", reward claimed" : "")} onClick={() => setPicked(boss.id)}>
-        <MenuBackdrop scene={zoneScenery(zone)} />
-        <span className="hunt-figure" aria-hidden="true"><SpriteImage name={boss.sprite} portrait /></span>
-        <strong>{boss.name}</strong>{claimed && <span className="hunt-check" aria-hidden="true">✓</span>}
-      </button>;
+      return <HuntPortrait key={boss.id} boss={boss} selected={selected.boss.id === boss.id}
+        status={claimed ? "reward claimed" : undefined} badge={claimed ? "✓" : undefined} onSelect={() => setPicked(boss.id)} />;
     })}</div>}
     {selected && <article className="hunt-row stack" key={selected.boss.id}>
       <div className="row spread small"><strong>{content.zone(selected.boss.unlockZoneId).name}</strong>{latest && <span>{bossResultLabel(latest)}</span>}</div>

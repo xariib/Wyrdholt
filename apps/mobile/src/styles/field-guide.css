@@ -111,6 +111,20 @@
 .hunt-figure .enemy-portrait { border:0; background:none; }
 .hunt-portrait strong { z-index:1; background:#142126ec; padding:2px 3px; font-size:12px; }
 .hunt-check { position:absolute; top:2px; right:3px; background:#142126; color:#ade5be; }
+.rift-roster { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rift-roster .hunt-check { padding:1px 5px; font-size:11px; }
+.rift-links { display:flex; gap:6px; }
+.rift-links > button { flex:1; padding-inline:5px; }
+@media (max-height:600px) {
+  .immersive .panel.rift-hunt { padding:6px 8px; gap:5px; }
+  .rift-roster .hunt-portrait { min-height:72px; }
+  .rift-roster .hunt-figure { height:44px; }
+  .rift-roster .hunt-figure > img { max-height:44px; }
+}
+.rift-arts-button { white-space:nowrap; flex-shrink:0; display:grid; align-content:center; padding:4px 10px; }
+.rift-arts-button small { font-size:11px; color:var(--text-dim); }
+.immersive .rift-hunt .hunt-row { padding-block:6px 0; gap:5px; }
+.rift-hunt .hunt-title { min-width:0; }
 .hunt-payout { display:flex; flex-wrap:wrap; gap:6px 12px; }
 .hunt-payout span { display:inline-flex; align-items:center; gap:4px; }
 .target-weapon { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:8px; }

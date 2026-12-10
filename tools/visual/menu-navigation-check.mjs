@@ -774,7 +774,15 @@ try {
         await categories.getByRole('button', { name: 'Hunts', exact: true }).click();
         await expect(hunts).toContainText('Brambleback Signet');
         await categories.getByRole('button', { name: 'Rifts', exact: true }).click();
-        await expect(page.getByRole('region', { name: 'Rift Arts' })).toBeVisible();
+        const rift = page.getByRole('region', { name: 'Rift Hunt' });
+        await expect(rift.getByRole('button', { name: 'Enter Rift Hunt' })).toBeInViewport({ ratio: 1 });
+        await rift.getByRole('button', { name: /opens next/ }).click();
+        await expect(rift.getByRole('button', { name: 'Enter Rift Hunt' })).toHaveCount(0);
+        await rift.getByRole('button', { name: /open now/ }).click();
+        await rift.getByRole('button', { name: /Rift Arts/ }).click();
+        const arts = page.getByRole('dialog', { name: 'Rift Arts' });
+        await expect(arts.getByLabel('Rift Arts class')).toBeVisible();
+        await arts.getByRole('button', { name: 'Back' }).click();
         await categories.getByRole('button', { name: 'Trials', exact: true }).click();
         await expect(page.getByRole('region', { name: 'Promotion trials' }).getByRole('button', { name: /^Enter / })).toBeEnabled();
       }
