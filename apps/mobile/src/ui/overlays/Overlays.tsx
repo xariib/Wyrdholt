@@ -58,8 +58,9 @@ export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onCha
       {" · "}Mastery {telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → {telemetry.masteryRankAfter}</>}</p>
     {target && <p>{s.push.status === "cleared" ? target + " cleared!" : target + " · reached encounter " + s.push.stage}</p>}
     {s.boss && <p>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</p>}
-    <strong>+{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
-    <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : "No gear found"}</div>
+    <strong>{s.gold >= 0 ? "+" : ""}{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
+    <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : s.lootHandled ? "No gear kept" : "No gear found"}</div>
+      {s.lootHandled && <p className="small">{number(s.lootHandled.salvaged)} auto-salvaged · {number(s.lootHandled.merges)} merges · +{number(s.lootHandled.scrap)} Forge Scrap</p>}
     {signature && <p>{signature.name} delivered to inventory.</p>}
     {s.uniqueResults?.map(result => <UniqueResult key={result.occurrenceId} result={result} compact />)}
     {s.riftShards && <p>+{s.riftShards} Rift Shards</p>}

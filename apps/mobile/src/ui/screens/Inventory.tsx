@@ -1,3 +1,4 @@
+import { LootRules } from "./LootRules";
 import { SheetBack } from "../components/MenuArt";
 import { itemBonuses } from "../gearModel";
 import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
@@ -127,6 +128,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
           <span>{hero.name} · Lv. {profile.character.level}</span></figcaption>
         <SpriteImage name={hero.sprite} profile={profile} portrait />
       </figure>}
+      {!managed && <LootRules profile={profile} />}
       {retryAction}
       {filterControls}
       <details className="inventory-filters-disclosure menu-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>

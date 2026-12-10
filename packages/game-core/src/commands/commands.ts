@@ -1,3 +1,4 @@
+import { applyLootCleanup, setLootRule, type LootAction } from "../items/lootRules";
 import { targetsFor } from "../loot/targets";
 import type { ForgeConfig, ForgeInput, SlotId } from "@emberbound/shared-types";
 import {
@@ -27,6 +28,8 @@ import type { Profile } from "../profile/types";
  * so a future server can validate a command log by replaying it.
  */
 export type Command =
+  | { type: "setLootRule"; rarity: string; action: LootAction }
+  | { type: "applyLootCleanup"; key: string }
   | { type: "leaveUniqueEncounter"; occurrenceId: number }
   | { type: "bulkSalvage"; input: BulkSalvageInput }
   | { type: "salvage"; input: SalvageInput }
@@ -64,6 +67,8 @@ export function applyCommand(
 ): CommandResult {
   bindLegacyEncounterGear(profile, content);
   switch (command.type) {
+    case "setLootRule": return setLootRule(profile, content, command.rarity, command.action);
+    case "applyLootCleanup": return applyLootCleanup(profile, content, command.key);
     case "leaveUniqueEncounter": {
       const state = profile.uniqueEncounters;
       const occurrence = state?.preparation ?? state?.active;

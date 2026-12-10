@@ -13,7 +13,7 @@ export interface ForgeBatch {
   leftovers: Record<string, number>;
   shortage?: { kind: "copies" | "gold"; slot: SlotId; rarity: string; available: number; required: number };
 }
-function ingredients(profile: Profile, content: ContentIndex, ids: number[], count: number) {
+export function forgeIngredients(profile: Profile, content: ContentIndex, ids: number[], count: number) {
   if (!ids.length) return [];
   const byId = new Map(profile.inventory.instances.map(copy => [copy.id, { item: content.item(copy.baseId), boundClassId: copy.boundClassId }]));
   const effects = new Map<string, number>();
@@ -61,7 +61,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
       for (let tier = target - 1; tier >= lowest && !made; tier--) {
         const rarity = config.rarities[tier]!, recipe = config.recipes[rarity]!;
         for (const slot of SLOT_ORDER) {
-          const ids = ingredients(profile, content, eligibleForgeIds(profile, content, slot, rarity), recipe.count);
+          const ids = forgeIngredients(profile, content, eligibleForgeIds(profile, content, slot, rarity), recipe.count);
           const missing = recipe.count - ids.length;
           if (missing > 0) {
             if (missing < smallestGap) {

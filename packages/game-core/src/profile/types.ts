@@ -182,6 +182,7 @@ export interface Profile {
   uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
   forgeScrap?: number;
+  lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;
   targets?: Record<string, string>;
   rift?: {

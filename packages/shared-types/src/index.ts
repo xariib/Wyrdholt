@@ -612,6 +612,8 @@ export interface ContentConfig {
 }
 
 export interface ContentSnapshot {
+  forgeConfig?: import("./forge").ForgeConfig;
+  previousLootCatalog?: { contentVersion: string; lootTables: LootTableDef[]; zones: ZoneDef[] };
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
   previousEncounterVersion?: string;
   /** Catalog before class wardrobes, with wardrobe views for older reserved encounters. */

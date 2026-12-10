@@ -1,3 +1,4 @@
+import { handleLootDrop } from "../items/lootRules";
 import { createInstance } from "../items/inventory";
 import { awardTarget, firstZoneSignature, grantSignature, milestoneGear, selectedTarget, zoneMilestoneGold } from "../loot/targets";
 import type { CombatEvent, FightRecord, ZoneDef } from "@emberbound/shared-types";
@@ -292,6 +293,7 @@ function clampHpToBuild(hp100: number | null, maxHp100: number): number | null {
 // ---------------------------------------------------------------------------
 
 export type AdventureEvent =
+  | { type: "lootHandled"; salvaged: number; merges: number; scrap: number }
   | { type: "uniqueWarning"; occurrenceId: number; zoneId: string }
   | { type: "uniqueStarted"; occurrenceId: number; zoneId: string }
   | { type: "uniqueSettled"; result: UniqueEncounterResult }
@@ -484,6 +486,8 @@ function settleFight(
       fight.record.build.characterLevel,
     );
     if (drop) {
+      const handled = handleLootDrop(profile, content, drop.id, fightClassId);
+      if (handled) options.onEvent?.(handled);
       itemIds.push(drop.id);
       run.totals.items += 1;
       profile.stats.itemsFound += 1;
@@ -545,6 +549,8 @@ function settleFight(
           fight.record.build.characterLevel,
         );
         if (cacheDrop) {
+          const handled = handleLootDrop(profile, content, cacheDrop.id, fightClassId);
+          if (handled) options.onEvent?.(handled);
           itemIds.push(cacheDrop.id);
           run.totals.items += 1;
           profile.stats.itemsFound += 1;

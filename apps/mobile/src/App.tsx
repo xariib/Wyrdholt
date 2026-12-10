@@ -197,13 +197,7 @@ export function App() {
           setChallengeSections([attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss"]);
           setTab("challenges");
         }}
-          onRifts={() => { setChallengeSections(["rifts"]); setTab("challenges"); }} retryZoneId={retry?.zoneId} nextAttempt={retry && !ui.runResult && !ui.offline && (
-          <section className="panel stack" aria-label="Next attempt">
-            <div className="panel-title">Next attempt</div>
-            <p className="small muted">Last Push: {session.content.zone(retry.zoneId).name} · stage {retry.stage}</p>
-            {newCount > 0 && <button className="btn block" onClick={() => openGear("new")}>Review new gear ({newCount})</button>}
-          </section>
-        )} />
+          retryZoneId={retry?.zoneId} />
       </main>
       {tab === "character" && (
         <main className="screen character-screen">

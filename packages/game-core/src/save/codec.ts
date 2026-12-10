@@ -586,6 +586,10 @@ export function validateProfile(profile: Profile): string | null {
   if (!Number.isSafeInteger(profile.masterSeed)) return "seed";
   if (!isRecord(profile.character) || typeof profile.character.activeClassId !== "string") return "character";
   if (!Number.isSafeInteger(profile.gold) || profile.gold < 0) return "gold";
+  if (profile.lootRules !== undefined && (!isRecord(profile.lootRules) || Object.entries(profile.lootRules).some(([rarity, rule]) =>
+    !["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(rarity) || !isRecord(rule) ||
+    (rule.action !== "salvage" && rule.action !== "merge") || (rarity === "mythic" && rule.action === "merge") ||
+    !Number.isSafeInteger(rule.firstId) || rule.firstId < 1 || rule.firstId > profile.inventory.nextInstanceId))) return "loot-rules";
   if (profile.forgeScrap !== undefined && (!Number.isSafeInteger(profile.forgeScrap) || profile.forgeScrap < 0)) return "forge-scrap";
   if (profile.discoveries !== undefined && (!isRecord(profile.discoveries) || Object.entries(profile.discoveries).some(([id, v]) => !/^[a-z0-9_]+$/.test(id) || !isRecord(v) || !Number.isSafeInteger(v.misses) || v.misses < 0 || !Number.isSafeInteger(v.copies) || v.copies < 0))) return "discoveries";
   if (profile.targets !== undefined && (!isRecord(profile.targets) || Object.entries(profile.targets).some(([key,id]) => !/^[a-z0-9_]+\/[a-z]+$/.test(key) || typeof id !== "string" || !id.startsWith(key.split("/")[0] + "_")))) return "targets";

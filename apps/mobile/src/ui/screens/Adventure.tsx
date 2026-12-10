@@ -1,8 +1,4 @@
-import { UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
-import { RewardTarget } from "../components/RewardTarget";
-import { DetailPage } from "../components/Common";
-import type { ReactNode } from "react";
-import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
+import { ASHEN_KING_ID, activeBossAttempt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { playableZones, safeFarmZone } from "../adventureModel";
@@ -10,13 +6,11 @@ import { CombatView } from "../components/CombatView";
 import { FarmIcon, PushIcon } from "../components/icons";
 import { number } from "../format";
 
-export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onChallenges, onRifts }: {
+export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
-  nextAttempt: ReactNode;
   onChallenges: () => void;
-  onRifts: () => void;
 }) {
   const boss = activeBossAttempt(profile);
 
@@ -33,14 +27,11 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const content = session.content;
   const ashenKing = content.soloBosses.get(ASHEN_KING_ID);
   const showAshenKing = !profile.ashenKing && ashenKing && profile.adventure.zones[ashenKing.unlockZoneId]?.cleared;
-  const now = Math.max(Date.now(), profile.clock.lastSettledWallMs);
-  const rift = riftUnlocked(profile) && [...content.hunts.values()].find(h => h.rift?.half === riftWindowAt(now).half);
   const adv = profile.adventure;
   const zone = content.zone(adv.zoneId);
   const scenery = zoneScenery(zone);
   const zp = adv.zones[zone.id];
   const run = adv.run;
-  const lastUnique = profile.uniqueEncounters?.lastResult;
   const cleared = zp?.cleared === true;
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
@@ -91,7 +82,6 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       </section>
 
       <section className="run-readout stack">
-        {lastUnique && <UniqueResult result={lastUnique} />}
         <div className="row spread small">
           <span>
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
@@ -144,21 +134,11 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
         </button>
       </section>
 
-      {rift && bossProgress(profile, rift.boss.id)?.huntCompletedWeek !== huntWeekAt(now) &&
-        <button className="btn block" onClick={onRifts}>Open Rift · {rift.boss.name}</button>}
       {showAshenKing && (
         <section aria-label={`${ashenKing.name} unlocked`}>
           <button className="btn small block" onClick={onChallenges}>View {ashenKing.name} challenge</button>
         </section>
       )}
-
-      {nextAttempt}
-      <DetailPage title={zone.name + " rewards"}>
-        {zone.stages.length === 20 && <p>{(zp?.milestone ?? 0) < 15 && <>Next milestone · Elite {(zp?.milestone ?? 0) + 5} · {zoneMilestoneGold(zone.order, (zp?.milestone ?? 0) + 5)} Gold and {milestoneGear(content, zone.order, (zp?.milestone ?? 0) + 5, profile.character.activeClassId)?.name}. </>}Elites 5, 10 and 15 each have a 15% gear roll.</p>}
-        {!cleared && targetsFor(content, zone.id, profile.character.activeClassId).length > 0 && <p>First boss clear · {firstZoneSignature(profile, content, zone.id, profile.character.activeClassId)?.name ?? "1,500 extra Gold"} plus the zone cache.</p>}
-        <RewardTarget profile={profile} source={zone.id} />
-      </DetailPage>
-      <UniqueHuntGuide zone={zone} classId={profile.character.activeClassId} discoveries={profile.discoveries} active={false} />
     </>
   );
 }

@@ -463,3 +463,10 @@
 @media (prefers-reduced-motion:reduce) {
   .app.immersive *, .app.immersive *::before, .app.immersive *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:0s!important; scroll-behavior:auto!important; }
 }
+
+.loot-rules > p, .loot-rules > section { margin-block:10px; }
+.loot-rule-list label { display:grid; grid-template-columns:1fr minmax(9em,1fr); align-items:center; gap:8px; }
+.loot-rule-list > div { padding:3px 0; border-bottom:1px solid var(--line); }
+.loot-rule-list select { min-height:44px; }
+.loot-rule-list i { display:inline-block; width:8px; height:8px; margin-right:8px; transform:rotate(45deg); }
+.loot-rule-list small { display:block; margin-bottom:5px; color:var(--text-dim); }

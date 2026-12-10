@@ -135,3 +135,5 @@ export { huntResetAt, huntWeekAt, riftUnlocked, riftWindowAt } from "./boss/prog
 export { previewForgeBatch, forgeBatch, type ForgeBatch, type ForgeSelection } from "./items/bulkForge";
 
 export { targetsFor, selectedTarget, targetOdds, firstZoneSignature, milestoneGear, zoneMilestoneGold } from "./loot/targets";
+
+export { previewLootCleanup, type LootAction } from "./items/lootRules";

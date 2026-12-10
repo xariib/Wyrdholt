@@ -177,15 +177,13 @@ try {
   await scene.getByLabel("Unique encounter result").getByText(/escaped when you left/).waitFor();
   await scene.getByRole("button", {name:"Return to Adventure"}).click();
   await page.reload();
-  await page.getByLabel("Unique encounter result").getByText(/escaped when you left/).waitFor();
+  await page.locator(".zone-context").waitFor();
+  assert.equal(await page.getByLabel("Unique encounter result").count(), 0);
   const left = await profile();
   assert.equal(left.adventure.zoneId, zone.id);
   assert.equal(left.uniqueEncounters.active, null);
   assert.equal(left.inventory.instances.filter(item => pool.includes(item.baseId)).length, 0);
-  const regionGuide = page.getByText("Unique encounter · " + def.name, {exact:true});
-  await regionGuide.click();
-  await page.locator(".adventure-screen .unique-guide").getByText(catalog.item(pool[0]).name, {exact:true}).waitFor();
-  await page.getByRole("dialog").getByRole("button", {name:"Back", exact:true}).click();
+  assert.equal(await page.getByText("Unique encounter · " + def.name, {exact:true}).count(), 0);
   await page.getByRole("navigation").getByRole("button", {name: "Menu", exact: true}).click();
   await page.getByRole("button", {name: /Encyclopedia/}).click();
   await page.getByRole("button", {name: "Bestiary", exact: true}).click();
@@ -255,7 +253,8 @@ try {
   await page.screenshot({path: resolve(out, "darkwood-victory.png")});
   await scene.getByRole("button", {name:"Return to Adventure"}).click();
   await page.reload();
-  await page.getByLabel("Unique encounter result").getByText(new RegExp(reward.name)).waitFor();
+  await page.locator(".zone-context").waitFor();
+  assert.equal(await page.getByLabel("Unique encounter result").count(), 0);
   const won = await profile();
   assert.equal(won.adventure.zoneId, zone.id);
   assert.deepEqual(won.inventory.instances.filter(item => pool.includes(item.baseId)).map(copy => copy.id), [attempt.reservedInstanceId]);

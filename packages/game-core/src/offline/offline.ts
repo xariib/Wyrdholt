@@ -17,6 +17,7 @@ export interface OfflineSummary {
   zoneAtStart: string;
   push: { status: "none" | "cleared" | "failed"; zoneId: string | null; stage: number; stagesTotal: number; enemyHp100: number; enemyMaxHp100: number };
   boss?: { bossId?: string; tier: number; ms: number; result: BossResult | null };
+  lootHandled?: { salvaged: number; merges: number; scrap: number };
   uniqueResults?: UniqueEncounterResult[];
   unlockedZoneIds: string[];
   /** Time spent per activity target, in order of first use. */
@@ -84,6 +85,13 @@ export function simulateOffline(
   const onEvent = (event: AdventureEvent): void => {
     options?.onEvent?.(event);
     switch (event.type) {
+      case "lootHandled": {
+        const totals = summary.lootHandled ??= { salvaged: 0, merges: 0, scrap: 0 };
+        totals.salvaged += event.salvaged;
+        totals.merges += event.merges;
+        totals.scrap += event.scrap;
+        break;
+      }
       case "uniqueSettled":
         (summary.uniqueResults ??= []).push(event.result);
         summary.fights++;

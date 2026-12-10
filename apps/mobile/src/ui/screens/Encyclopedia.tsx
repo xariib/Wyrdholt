@@ -1,3 +1,4 @@
+import { RewardTarget } from "../components/RewardTarget";
 import { useState, type ReactNode } from "react";
 import { bossProgress, canUseItem, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
@@ -68,7 +69,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm to repeat fights for gear and XP. You keep rewards earned before a defeat."],
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
         ["Skills and stats", "Character", "The first combat skill you learn chooses that class’s path. The Character badge appears when a combat skill can be learned. Stat points are separate. A free tree reset refunds both for that class."],
-        ["Target rewards", "Gear collection", "Choose a signature weapon in the activity’s rewards. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
+        ["Target rewards", "Gear collection", "Choose a region’s signature in Encyclopedia → Regions, or a challenge’s signature in Challenges. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
         ["Loadouts and salvage", "Gear", "Save equipment for each class in Build summary. Locked, equipped, queued and saved-loadout copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
         ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
@@ -142,6 +143,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
     case "Regions":
       entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages`} art={<RegionThumbnail zone={zone} />}>
         <p>{zone.description}</p>
+        <RewardTarget profile={profile} source={zone.id} />
         {zone.uniqueEncounter && <p className="small">Unique enemy · {zone.uniqueEncounter.name}</p>}
         <p className="small muted">Normal encounters can drop up to {content.rarity(content.lootTable(zone.lootTableId).maxRarity).name} gear.</p>
         {zone.stages.filter(stage => stage.role !== "normal").map(stage => <div className="row spread small" key={stage.index}>

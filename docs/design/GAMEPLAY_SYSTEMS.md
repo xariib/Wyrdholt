@@ -14,7 +14,7 @@ Immediately viable, gradually specialized. M1/M5/M10/M15/M20/M25 add or improve 
 
 ## IMPLEMENTED — Adventure
 
-Greenfields, Darkwood, Ashen Mountains, Wisp Fen and Cinder Spire have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 15% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
+Greenfields, Darkwood, Ashen Mountains, Wisp Fen and Cinder Spire have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 12% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
 
 Push attempts the selected zone and automatically advances within it. HP carries over, with configurable recovery (current default 18% max HP) between stages. Defeat loses run progress, not previously earned XP, Mastery, gold or gear. Successful full clears pay a cache, unlock the next zone and Farm the completed zone; entering the next zone is manual.
 
@@ -44,9 +44,11 @@ Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and
 
 Rare and Epic Precision, Tempo and Bulwark gear introduce all three styles in every slot. Legendary weapons join their normal loot and Forge pools as soon as the source allows Legendary weapons. Legendary boots of those styles join at character level 22, headpieces at 24, chests at 26, gloves at 28 and rings at 30. The character level at fight entry applies to stage and cache drops. A Forge fusion uses the current character level. Existing owned pieces can be equipped at any level.
 
+From the loot-rules catalog, ordinary stage, elite, boss and repeat-cache gear chances are 20% lower. A normal stage rolls up to 1.2% and a boss up to 3.2%. First-clear caches, milestone items and exclusive rewards keep their existing rules. Gear → Inventory → Loot rules sets each rarity to Keep, Auto-salvage, or Auto-merge where a recipe exists. Rules start on new ordinary drops and run during offline play. Preview inventory cleanup applies the same choices to existing ordinary gear for the active class. Forge outputs are kept.
+
 ### Targeted rewards and collections
 
-Activity and zone screens show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)
+Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)
 
 ## Skill trees and weekly Hunts
 

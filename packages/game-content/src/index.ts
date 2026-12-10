@@ -1,3 +1,4 @@
+import { FORGE_V1 } from "./forge";
 import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberbound/shared-types";
 import { extendProgression } from "./overhaul";
 import { withClassWardrobes } from "./classWardrobes";
@@ -33,7 +34,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.23.0-sudden-encounters";
+export const CONTENT_VERSION = "emberbound-content/0.24.0-loot-rules";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -130,6 +131,13 @@ const { preparationMs: _preparation, ...uniqueTuning } = preparedClassUniques.co
 export const CONTENT: ContentSnapshot = {
   ...preparedClassUniques,
   contentVersion: CONTENT_VERSION,
+  forgeConfig: FORGE_V1,
+  previousLootCatalog: { contentVersion: "emberbound-content/0.23.0-sudden-encounters",
+    lootTables: preparedClassUniques.lootTables, zones: preparedClassUniques.zones },
+  lootTables: preparedClassUniques.lootTables.map(table => table.id.endsWith("_cache") ? table :
+    { ...table, dropChanceBp: Math.round(table.dropChanceBp * 4 / 5) }),
+  zones: preparedClassUniques.zones.map(zone => zone.cache.repeatRollChanceBp === undefined ? zone :
+    { ...zone, cache: { ...zone.cache, repeatRollChanceBp: Math.round(zone.cache.repeatRollChanceBp * 4 / 5) } }),
   config: { ...preparedClassUniques.config, uniqueEncounters: { ...uniqueTuning, strengthBp: { min: 15_000, max: 17_500 } } },
   previousPreparedClassUniques: {
     contentVersion: preparedClassUniques.contentVersion,

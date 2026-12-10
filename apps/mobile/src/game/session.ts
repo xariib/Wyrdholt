@@ -770,6 +770,11 @@ export class GameSession {
       apply: candidate => applyCommand(candidate, this.content, { type: "exchangeScrap", amount }, { contentTimeMs: Date.now() }) });
   }
 
+  saveLootRule(command: Extract<Command, { type: "setLootRule" | "applyLootCleanup" }>): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Loot rules", busy: "Saving loot rules…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, command, { contentTimeMs: Date.now() }) });
+  }
+
   bulkForge(quote: ForgeBatch): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Bulk Forge", busy: "Forging…", preserveLiveTime: true,
       apply: candidate => forgeBatch(candidate, this.content, FORGE_V1, quote.selection, quote.key, DEV_TOOLS) });
@@ -932,7 +937,7 @@ export class GameSession {
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };
-    if (command.type === "exchangeScrap" || command.type === "loadout" || command.type === "selectTarget") return { ok: false, error: "Use the saved confirmation for this action." };
+    if (command.type === "setLootRule" || command.type === "applyLootCleanup" || command.type === "exchangeScrap" || command.type === "loadout" || command.type === "selectTarget") return { ok: false, error: "Use the saved confirmation for this action." };
     if (!this.canPlay() || this.catchingUp) return { ok: false, error: "Save access or settlement is paused; no command was applied." };
     const profile = this.profile;
     if (!profile) return { ok: false, error: "No character." };

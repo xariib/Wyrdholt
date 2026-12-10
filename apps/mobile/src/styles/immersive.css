@@ -272,8 +272,6 @@
 @media(max-height:700px){
   .immersive.adventure-active .header{
     padding-block:4px}
-  .adventure-active .header-brand{
-    display:none}
 }
 
 /* Equipment belongs around a hero, not in a long slot list. */
@@ -542,7 +540,7 @@
 /* Render the wordmark at native scale in the header. */
 .brand-title { margin: 0 0 12px; line-height: 0; }
 .brand-wordmark { display: block; margin: auto; image-rendering: pixelated; }
-.header-brand img { display: block; width: 103px; height: 42px; max-width: none; image-rendering: pixelated; }
+.header-brand img { display: block; width: clamp(68px, 22vw, 103px); height: auto; image-rendering: pixelated; }
 
 /* Forge uses the existing shallow sheet; grouped copies keep large bags compact. */
 .forge-controls { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -1155,6 +1153,5 @@
 .forge-item { padding-block:8px; gap:6px; }
 @media(max-height:700px) {
   .immersive .header { padding-block:4px; }
-  .immersive .header-brand { display:none; }
   .gear-shortcuts .btn { line-height:1.15; }
 }

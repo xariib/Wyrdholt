@@ -61,6 +61,7 @@ export class ContentIndex {
   readonly levelTotals: number[];
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
+  private previousLootContent?: ContentIndex;
   private previousCatalog?: ContentIndex;
   private previousSharedUniques?: ContentIndex;
   private previousPreparedClassUniques?: ContentIndex;
@@ -113,6 +114,12 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    const { previousLootCatalog, forgeConfig: _forge, ...base } = this.snapshot;
+    if (previousLootCatalog) {
+      this.previousLootContent ??= new ContentIndex({ ...base, ...previousLootCatalog });
+      const prior = this.previousLootContent.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const prepared = this.snapshot.previousPreparedClassUniques;
     if (prepared?.contentVersion === version) {
       if (this.previousPreparedClassUniques) return this.previousPreparedClassUniques;
@@ -236,7 +243,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));

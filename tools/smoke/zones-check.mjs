@@ -115,21 +115,22 @@ await shot("05-after-farm");
 
 await actions.getByRole("button", { name: /^Push.*Retry.*Ashen Mountains/ }).waitFor();
 const next = page.getByRole("region", { name: "Next attempt" });
-await next.getByText(/Last Push: Ashen Mountains/).waitFor();
+assert.equal(await next.count(), 0);
 // Return through a real browser save with no imported gear or reward grants.
 await page.clock.setFixedTime(new Date(Date.now() + 2 * 3_600_000));
 await page.reload();
 await page.getByText("While you were away…", { exact: true }).waitFor();
 await page.getByRole("button", { name: "Continue", exact: true }).tap();
-await next.getByRole("button", { name: /^Review new gear/ }).tap();
+await page.getByRole("navigation").getByRole("button", { name: /^Gear/ }).tap();
+await page.getByRole("button", { name: /^Inventory ·/ }).tap();
 const inventory = page.getByRole("dialog", { name: "Gear inventory", exact: true });
-await inventory.getByRole("heading", { name: "Review new gear", exact: true }).waitFor();
+await inventory.getByText(/^More filters/).tap();
+await inventory.getByRole("checkbox", { name: "Only NEW" }).check();
 const firstItem = inventory.locator(".inventory-item").first();
 await firstItem.waitFor();
 const baseId = await firstItem.getAttribute("data-base-id");
 const rarity = CONTENT.items.find(item => item.id === baseId).rarity;
 await shot("06-review-new");
-await inventory.getByText(/^More filters/).tap();
 assert(await inventory.getByRole("checkbox", { name: "Only NEW" }).isChecked());
 await inventory.getByLabel("Rarity", { exact: true }).selectOption(rarity);
 const gearCard = inventory.locator(`.inventory-item[data-base-id="${baseId}"]`);

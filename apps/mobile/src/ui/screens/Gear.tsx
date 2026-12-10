@@ -66,16 +66,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
 
   return (
     <>
-      <section className="hero-loadout stack">
-        <div className="row spread">
-          <h2 style={{ fontSize: 20 }}>Loadout</h2>
-          <span className="small muted">{className}</span>
-        </div>
-        {!inventory && !forgeOpen && !openSlot && retryAction}
-        {profile.inventory.instances.some(copy => copy.boundClassId) && <details className="menu-disclosure small">
-          <summary>Older encounter gear</summary>
-          <p>Shared encounter pieces keep their original stats, traits and locks. Each copy now belongs to the class that earned it when known, or to your active class when the save upgraded.</p>
-        </details>}
+      <section className="hero-loadout stack" aria-label="Loadout">
         <div className="gear-shortcuts">
           <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {inventoryCount}</button>
           <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
