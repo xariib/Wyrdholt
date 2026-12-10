@@ -65,3 +65,9 @@ Further visual opportunities include high-tier reward aliases, other class cuts 
 The Forge opens on a mixed equipment grid. Selecting a piece narrows the rack to compatible spares. A complete recipe previews the item from the core simulation above the material sockets. The workbench uses the packaged armory interior, existing item sprites and rarity colors, with brass framing and a dark steel rack.
 
 Matched disposable-save browser captures at 320 × 640, 390 × 844 and 640 × 360 are under the ignored `tools/smoke/out/workbench` directory. The exact-result browser check covers tapping a material, narrowing the rack, filling the recipe and equipping the previewed copy after confirmation.
+
+## Forge merge screen
+
+The full-height Forge uses the existing armory painting and a five-column rack. Each stack has one tap target, a rarity mark and a quantity for duplicates. Selecting a piece shows the inputs and result side by side. Materials opens the exact-copy list. The bottom action fills copies or reviews the fusion. Filter and Auto forge open their own controls when needed.
+
+Matched captures of the old and new screens use the same disposable Warrior at 320 × 640, 390 × 844 and 640 × 360. They are in the ignored `tools/smoke/out/forge-tray` directory.

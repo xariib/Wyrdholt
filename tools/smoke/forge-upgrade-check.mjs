@@ -12,7 +12,7 @@ import { ContentIndex, createProfile, createInstance, serializeSave, parseSave }
 const [oldWeb, newWeb, output] = process.argv.slice(2).map(p => resolve(p));
 let active = oldWeb;
 const content = new ContentIndex(CONTENT);
-const p = createProfile(content, { name: 'Forge upgrade', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
+const p = createProfile(content, { name: 'Forge upgrade', activeClassId: 'warrior', alternateClassId: 'mage', masterSeed: 1042, nowWallMs: Date.now() });
 p.gold = 500; p.adventure.zones.greenfields.cleared = true;
 const inputIds = Array.from({ length: 5 }, () => createInstance(p, 'wayfarer_blade', { isNew: true }).id);
 const baseline = serializeSave(p, Date.now()); assert.equal(JSON.parse(baseline).schema, 1);
@@ -61,7 +61,8 @@ try {
   assert.equal((await profile(page)).schema, 1);
   await page.getByRole('button', { name: /^Gear/ }).last().click(); await page.getByRole('button', { name: 'Forge', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Forge', exact: true });
-  await sheet.getByRole('button', { name: /^Fill with / }).click();
+  await sheet.getByRole('button', { name: 'Add Wayfarer Blade', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Fill with Wayfarer Blade', exact: true }).click();
   await sheet.getByTestId('forge-review').click(); await sheet.getByTestId('forge-submit').click();
   await sheet.getByTestId('forge-result').waitFor();
   const upgraded = await profile(page);

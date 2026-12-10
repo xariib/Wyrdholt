@@ -61,7 +61,7 @@ async function seed(page, raw) {
   await page.goto(url); await page.locator(".header").waitFor();
 }
 function fixture(copies = 7) {
-  const p = createProfile(content, { name: "Exact locks", activeClassId: "monk", alternateClassId: "mage", masterSeed: 1042, nowWallMs: Date.now() });
+  const p = createProfile(content, { name: "Exact locks", activeClassId: "warrior", alternateClassId: "mage", masterSeed: 1042, nowWallMs: Date.now() });
   p.gold = 500; p.adventure.zones.greenfields.cleared = true;
   const ids = Array.from({ length: copies }, () => createInstance(p, "wayfarer_blade", { isNew: true }).id);
   p.pending = { equipment: { weapon: ids[1] } };
@@ -115,8 +115,11 @@ try {
       await sheet.getByRole("button", { name: "Close equipment", exact: true }).click();
       await page.getByRole("button", { name: "Forge", exact: true }).click();
       const forge = page.getByRole("dialog", { name: "Forge", exact: true });
-      await expect(forge.getByTestId("forge-locked-count")).toHaveText("1 locked copy excluded for this slot and rarity.");
-      await expect(forge.locator(".forge-pick").getByText("×5 spare", { exact: true })).toBeVisible();
+      await forge.getByRole("button", { name: "Filter equipment" }).click();
+      await expect(forge.getByTestId("forge-locked-count")).toHaveText("1 locked copy excluded.");
+      const tile = forge.getByRole("button", { name: "Add Wayfarer Blade", exact: true });
+      await expect(tile).toHaveAccessibleDescription(/5 spare/);
+      await tile.click();
       await forge.getByRole("button", { name: /^Fill with / }).click();
       await forge.getByTestId("forge-review").click();
       await forge.locator(".forge-consumed summary").click();

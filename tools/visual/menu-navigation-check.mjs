@@ -535,12 +535,14 @@ async function checkRareMonkFusion(browser) {
     await page.getByRole('navigation').getByRole('button', { name: /^Gear/ }).click();
     await page.getByRole('button', { name: 'Forge', exact: true }).click();
     const forge = page.getByRole('dialog', { name: 'Forge', exact: true });
+    await forge.getByRole('button', { name: 'Filter equipment' }).click();
     await forge.getByLabel('Forge rarity').selectOption('rare');
     for (const id of wraps) await forge.getByRole('button', { name: 'Add ' + content.item(id).name, exact: true }).click();
     await forge.getByTestId('forge-review').click();
     await expect(forge.getByRole('note')).toContainText('Quickening');
     await forge.getByTestId('forge-submit').click();
-    await expect(forge.getByTestId('forge-result')).toContainText('FUSION COMPLETE');
+    await expect(forge.getByTestId('forge-result')).toBeVisible();
+    await expect(forge.getByRole('heading', { name: 'Fusion complete' })).toBeVisible();
     await page.reload();
     await page.locator('.header').waitFor();
     const receipt = await page.evaluate(() => JSON.parse(JSON.parse(window.__ember.exportSave()).payload).forge.lastReceipt);
@@ -681,8 +683,9 @@ try {
 
       await page.getByRole('button', { name: 'Forge', exact: true }).click();
       const forge = page.getByRole('dialog', { name: 'Forge', exact: true });
-      if (height >= 568) await expect(forge.getByTestId('forge-review')).toBeInViewport();
-      assert(await forge.evaluate(el => el.querySelector('[data-testid="forge-review"]').compareDocumentPosition(el.querySelector('.forge-items')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      await expect(forge.getByLabel('Forge rarity')).toHaveCount(0);
+      await expect(forge.getByTestId('forge-review')).toHaveCount(0);
+      if (height >= 568) await expect(forge.getByRole('button', { name: 'Auto forge' })).toBeInViewport();
       await forge.getByRole('button', { name: 'Close Forge', exact: true }).click();
       await nav.getByRole('button', { name: 'Character', exact: true }).click();
       await expect(page.locator('.character-screen .class-card')).toHaveCount(1);

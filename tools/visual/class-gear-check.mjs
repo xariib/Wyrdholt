@@ -60,6 +60,7 @@ try {
         await page.getByRole('button', { name: 'Close equipment', exact: true }).click();
       }
       await page.getByRole('button', { name: 'Forge', exact: true }).click();
+      await page.getByRole('button', { name: 'Filter equipment' }).click();
       for (const slot of slots) {
         await page.getByLabel('Forge slot', { exact: true }).selectOption(slot);
         await checkVisibleSkins(page.locator('.forge-items'), active);
