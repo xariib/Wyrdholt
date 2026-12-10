@@ -96,6 +96,30 @@
 }
 .gear-shortcuts .btn[aria-pressed=true] { color:var(--gold); border-color:var(--gold); }
 .encyclopedia-screen { scroll-padding-top:54px; }
+.guide-skills {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;
+}
+.guide-skills .btn {
+  display:flex; align-items:center; gap:7px; min-height:48px; padding:5px 7px;
+  background:#1b292b; border:1px solid #48564f; border-radius:3px; text-align:left;
+}
+.guide-skills img { flex:none; }
+.guide-skills small, .guide-skills strong { display:block; line-height:1.15; }
+.guide-skills small { font-size:11px; color:var(--text-dim); }
+.guide-skills strong { font-size:13px; overflow-wrap:anywhere; }
+.guide-skills .btn[aria-pressed=true] {
+  border-color:var(--gold); box-shadow:inset 3px 0 var(--gold); background:#34372e;
+}
+.guide-skill-effect { padding:8px 10px; border-left:3px solid var(--gold); background:#202d2d; }
+.guide-skill-effect strong { color:var(--gold); }
+.guide-skill-effect p { margin:3px 0 0; }
+@media (min-width:540px) {
+  .guide-skills { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .guide-skills .btn { display:grid; grid-template-columns:20px 1fr; gap:3px 6px; align-content:start; }
+  .guide-skills img { width:20px; height:20px; }
+  .guide-skills .btn > span { display:contents; }
+  .guide-skills strong { grid-column:1 / -1; }
+}
 .immersive .hunt-row { padding-block:8px 14px; }
 .hunt-title { display:grid; gap:3px; }
 .hunt-roster { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }

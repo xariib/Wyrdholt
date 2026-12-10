@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "contentVersion": "emberbound-content/0.23.0-sudden-encounters",
+  "contentVersion": "emberbound-content/0.24.0-loot-rules",
   "rarityOrder": ["common","uncommon","rare","epic","legendary","mythic"],
   "zones": [{"id":"greenfields","visible":true,"scenery":"greenfields","unique":"harvest_hart"},{"id":"darkwood","visible":true,"scenery":"darkwood","unique":"shuttlewidow"},{"id":"ashen_mountains","visible":true,"scenery":"ashen","unique":"kilnback"},{"id":"wisp_fen","visible":true,"scenery":"wisp_fen","unique":"marsh_lantern"},{"id":"cinder_spire","visible":true,"scenery":"cinder_spire","unique":"bell_keeper"},{"id":"test_grounds","visible":false,"scenery":"greenfields","unique":null}],
   "runtimeCode": {"heroFallback":"apps/mobile/src/art/gearArt.ts","enemyFallback":"apps/mobile/src/render/pixelArt.ts","classCutDrawings":["apps/mobile/src/art/cocoonMitts.ts"],"environmentFallback":"apps/mobile/src/render/background.ts","effects":["apps/mobile/src/render/attackEffects.ts","apps/mobile/src/render/CombatRenderer.ts"],"ui":["apps/mobile/src/ui/components/icons.tsx","apps/mobile/src/art/skillArt.ts","apps/mobile/src/art/placeholderIcons.ts"]},

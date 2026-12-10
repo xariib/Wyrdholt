@@ -724,6 +724,17 @@ try {
       await expect(page.getByRole('button', { name: /save management|back up save|restore backup|restart save/i })).toHaveCount(0);
       await page.locator('.menu-encyclopedia').click();
       const guide = page.getByRole('group', { name: 'Encyclopedia categories' });
+      await page.locator('.encyclopedia-entry').filter({ hasText: 'Warrior' }).click();
+      const classGuide = page.getByRole('dialog', { name: 'Warrior', exact: true });
+      const chapters = classGuide.getByLabel('Read about');
+      await chapters.selectOption('Red Blade');
+      const sever = classGuide.getByRole('button', { name: 'Sever, level 30', exact: true });
+      await sever.click();
+      await expect(sever).toHaveAttribute('aria-pressed', 'true');
+      await expect(classGuide.locator('.guide-skill-effect')).toContainText('At two Open Wound stacks');
+      await chapters.selectOption('Shieldwall');
+      await expect(classGuide.getByRole('button', { name: 'Shield Riposte, level 2' })).toHaveAttribute('aria-pressed', 'true');
+      await classGuide.getByRole('button', { name: 'Back', exact: true }).click();
       await guide.getByRole('button', { name: 'Guide', exact: true }).click();
       await page.getByRole('searchbox').fill('fusion recipes');
       await page.getByRole('button', { name: /Fusion recipes/ }).click();

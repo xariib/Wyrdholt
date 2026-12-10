@@ -71,3 +71,7 @@ Matched disposable-save browser captures at 320 × 640, 390 × 844 and 640 × 36
 The full-height Forge uses the existing armory painting and a five-column rack. Each stack has one tap target, a rarity mark and a quantity for duplicates. Selecting a piece shows the inputs and result side by side. Materials opens the exact-copy list. The bottom action fills copies or reviews the fusion. Filter and Auto forge open their own controls when needed.
 
 Matched captures of the old and new screens use the same disposable Warrior at 320 × 640, 390 × 844 and 640 × 360. They are in the ignored `tools/smoke/out/forge-tray` directory.
+
+## Encyclopedia combat paths
+
+The class guide uses the Skill tree's ten-pixel glyphs for each path. Each tile pairs the glyph with its skill name and unlock level. Selecting it reveals the full effect, including previous-rank values for upgrades. Matched Red Blade captures at 320 × 640, 390 × 844 and 640 × 360 are in the ignored `tools/smoke/out/class-guide` directory.

@@ -1,5 +1,6 @@
 import { RewardTarget } from "../components/RewardTarget";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import type { TalentTreeDef } from "@emberbound/shared-types";
 import { bossProgress, canUseItem, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
@@ -12,6 +13,7 @@ import { LockedChallenge } from "../components/LockedChallenge";
 import { MenuBackdrop } from "../components/MenuArt";
 import { UniqueLootGuide, uniqueGearSource } from "../components/UniqueEncounter";
 import { inventoryPage } from "../inventoryModel";
+import { skillArt } from "../../art/skillArt";
 
 const sections = ["Guide", "Classes", "Gear", "Bestiary", "Regions", "Challenges"] as const;
 type Section = typeof sections[number];
@@ -23,6 +25,28 @@ function Entry({ name, detail, art, children }: { name: string; detail: string; 
     </>}>{children}</DetailPage>;
 }
 
+function CombatPathGuide({ branch }: { branch: TalentTreeDef["branches"][number] }) {
+  const [index, setIndex] = useState(0);
+  const detailId = useId();
+  const selected = branch.nodes[index];
+  if (!selected) return null;
+  return <>
+    <p className="small muted">{branch.description}</p>
+    <div className="guide-skills" role="group" aria-label={branch.name + " skills"}>
+      {branch.nodes.map((node, i) => <button key={node.id} type="button" className="btn"
+        aria-label={node.name + ", level " + TALENT_TIER_LEVELS[i]} aria-pressed={i === index}
+        aria-controls={detailId} onClick={() => setIndex(i)}>
+        <img className="pixelated" src={skillArt(node.id)} alt="" width="30" height="30" />
+        <span><small>Lv {TALENT_TIER_LEVELS[i]}</small><strong>{node.name}</strong></span>
+      </button>)}
+    </div>
+    <div className="guide-skill-effect" id={detailId} aria-live="polite">
+      <strong>{selected.name}</strong>
+      <p className="small">{selected.description}</p>
+    </div>
+  </>;
+}
+
 function ClassGuide({ classId }: { classId: string }) {
   const { content } = session;
   const cls = content.classDef(classId);
@@ -31,7 +55,7 @@ function ClassGuide({ classId }: { classId: string }) {
   const branch = tree?.branches.find(b => b.name === chapter);
   const promotion = content.promotions.get(classId);
   return <>
-    <p>{cls.tagline}</p>
+    {!branch && <p>{cls.tagline}</p>}
     <label className="row small">Read about
       <select value={chapter} onChange={event => setChapter(event.target.value)}>
         {["Mastery", ...(tree?.branches.map(b => b.name) ?? []), "Stats", "Rift Arts"].map(name => <option key={name}>{name}</option>)}
@@ -42,8 +66,7 @@ function ClassGuide({ classId }: { classId: string }) {
       <p className="small muted">{COMBAT_CUES[classId]}</p>
       {promotion && <p className="small"><b>{promotion.name}</b> · Clear {content.zone(promotion.boss.unlockZoneId).name}, reach level {promotion.level} and Mastery {promotion.mastery}, then win the trial for +{pct(promotion.attackBp)} Attack.</p>}
     </>}
-    {branch && <><p>{branch.description}</p>{branch.nodes.map((node, i) =>
-      <p className="small" key={node.id}><b>Lv {TALENT_TIER_LEVELS[i]} · {node.name}</b><br />{node.description}</p>)}</>}
+    {branch && <CombatPathGuide key={branch.name} branch={branch} />}
     {chapter === "Stats" && <><p>{cls.base.hp} base HP · {cls.base.attack} Attack · {cls.base.armor} Armor</p>
       {tree?.statTracks?.map(t => <p className="small" key={t.name}><b>{t.name}</b> · {t.ranks.length} ranks<br />{t.ranks[0]?.description}</p>)}</>}
     {chapter === "Rift Arts" && [...content.riftArts.values()].filter(a => a.classId === classId).map(a =>
