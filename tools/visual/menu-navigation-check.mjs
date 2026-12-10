@@ -61,6 +61,7 @@ async function checkItemInspection(page, inventory, item, touch, width) {
     await expect(tooltip).toHaveCount(0);
     await expect(inventory).toBeVisible();
     await row.getByRole('button', { name: `Compare ${item.name}`, exact: true }).focus();
+    await page.mouse.move(0, 0);
     await page.keyboard.press('Shift+Tab');
     await expect(inspect).toBeFocused();
     await expect(tooltip.getByRole('list', { name: 'Item stats' })).toBeVisible();
