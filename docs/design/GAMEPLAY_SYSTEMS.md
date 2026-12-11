@@ -46,6 +46,8 @@ Rare and Epic Precision, Tempo and Bulwark gear introduce all three styles in ev
 
 From the loot-rules catalog, ordinary stage, elite, boss and repeat-cache gear chances are 20% lower. A normal stage rolls up to 1.2% and a boss up to 3.2%. First-clear caches, milestone items and exclusive rewards keep their existing rules. Gear → Inventory → Loot rules sets each rarity to Keep, Auto-salvage, or Auto-merge where a recipe exists. Rules start on new ordinary drops and run during offline play. Preview inventory cleanup applies the same choices to existing ordinary gear for the active class. Forge outputs are kept.
 
+Adventure's sky tracker shows the ready Promotion Trial, first unclaimed Weekly Hunt and current open Rift. Tapping an available challenge enters it through the same save and entry flow as Challenges. An unfinished trial shows the active build's level and Mastery requirements. Completing a reward removes it from the available activities until its own reset.
+
 ### Targeted rewards and collections
 
 Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)

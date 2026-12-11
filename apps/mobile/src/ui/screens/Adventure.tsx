@@ -3,6 +3,8 @@ import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
+import { AdventureGoals } from "../components/AdventureGoals";
+import type { ChallengeSection } from "./Challenges";
 import { FarmIcon, PushIcon } from "../components/icons";
 import { number } from "../format";
 
@@ -10,7 +12,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
-  onChallenges: () => void;
+  onChallenges: (section?: ChallengeSection) => void;
 }) {
   const boss = activeBossAttempt(profile);
 
@@ -20,7 +22,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
       <section className="panel stack">
         <h2>{name} attempt in progress</h2>
         <p className="small muted">Adventure farming resumes after the challenge.</p>
-        <button className="btn primary block" onClick={onChallenges}>Watch Tier {boss.record.encounter.tier} in Challenges</button>
+        <button className="btn primary block" onClick={() => onChallenges()}>Watch Tier {boss.record.encounter.tier} in Challenges</button>
       </section>
     );
   }
@@ -75,6 +77,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
         </div>
         <div className="combat-frame" data-background={scenery}>
           <CombatView active={active} heroSprite={heroSprite} background={scenery} />
+          <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />
           {adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}
@@ -136,7 +139,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
 
       {showAshenKing && (
         <section aria-label={`${ashenKing.name} unlocked`}>
-          <button className="btn small block" onClick={onChallenges}>View {ashenKing.name} challenge</button>
+          <button className="btn small block" onClick={() => onChallenges("boss")}>View {ashenKing.name} challenge</button>
         </section>
       )}
     </>

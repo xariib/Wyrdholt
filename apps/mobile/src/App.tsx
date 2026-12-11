@@ -192,9 +192,10 @@ export function App() {
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
-        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={() => {
+        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
-          setChallengeSections([attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss"]);
+          setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
+          scrollPositions.current.delete("challenges");
           setTab("challenges");
         }}
           retryZoneId={retry?.zoneId} />
