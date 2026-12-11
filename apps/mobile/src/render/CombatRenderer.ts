@@ -1383,6 +1383,20 @@ export class CombatRenderer {
     return this.lastFrame?.fight && this.actors.get("hero")?.alive ? this.mageCharge : null;
   }
 
+  rewardOrigin(fight: NonNullable<CombatFrame["fight"]>): [number, number] | null {
+    if (!this.visible || this.fightKey !== fight.key || this.events !== fight.events) return null;
+    for (let i = this.events.length - 1; i >= 0; i--) {
+      const event = this.events[i]!;
+      if (event.type !== "death") continue;
+      const actor = this.actors.get(String(event.actor));
+      if (!actor || actor.isHero) continue;
+      const [x, y] = this.actorContact(actor);
+      const rect = this.app.canvas.getBoundingClientRect();
+      return [Math.round(rect.left + x * rect.width / this.W), Math.round(rect.top + y * rect.height / this.H)];
+    }
+    return null;
+  }
+
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;

@@ -48,6 +48,8 @@ From the loot-rules catalog, ordinary stage, elite, boss and repeat-cache gear c
 
 Adventure's sky tracker shows the ready Promotion Trial, first unclaimed Weekly Hunt and current open Rift. Tapping an available challenge enters it through the same save and entry flow as Challenges. An unfinished trial shows the active build's level and Mastery requirements. Completing a reward removes it from the available activities until its own reset.
 
+On Adventure victories, coins and XP sparks travel from the last defeated enemy to the run counters. Kept equipment flies to Gear. The green Gear badge counts slots with a wearable rarity upgrade over the equipped or queued piece. When those slots are covered, an amber forge mark appears if Auto forge can complete a protected recipe with the available Gold.
+
 ### Targeted rewards and collections
 
 Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)

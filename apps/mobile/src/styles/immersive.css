@@ -168,6 +168,17 @@
 .adventure-goals .goal-shortcut{width:45px;padding:1px;flex-direction:column;justify-content:center;gap:0;line-height:1}
 .goal-shortcut .goal-portrait{width:26px;height:25px}
 .goal-error{position:absolute;top:100%;padding:4px 6px;color:#ffefd4;background:#35262b}
+.gear-forge.nav-badge{background:#e2af62}
+.loot-flights{position:fixed;inset:0;pointer-events:none;z-index:18;overflow:hidden}
+.loot-flight{position:absolute;width:18px;height:18px;display:grid;place-items:center;margin:-9px;
+  animation:loot-flight 760ms both;image-rendering:pixelated}
+.loot-gold i{width:12px;height:14px;background:linear-gradient(90deg,#956945 0 17%,#f1d38c 17% 34%,#b58a52 34% 64%,#d6ac65 64%);
+  border:2px solid #6e4d38;box-shadow:inset 0 2px #ffefd4;clip-path:polygon(25% 0,75% 0,75% 12%,100% 12%,100% 88%,75% 88%,75% 100%,25% 100%,25% 88%,0 88%,0 12%,25% 12%)}
+.loot-xp i{width:14px;height:16px;background:linear-gradient(90deg,#53797a 0 35%,#d3e7d0 35% 58%,#78a4a0 58% 100%);
+  clip-path:polygon(42% 0,58% 0,58% 25%,72% 25%,72% 38%,100% 38%,100% 58%,72% 58%,72% 72%,58% 72%,58% 100%,42% 100%,42% 72%,28% 72%,28% 58%,0 58%,0 38%,28% 38%,28% 25%,42% 25%)}
+@keyframes loot-flight{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}28%{transform:translate(var(--arc),-21px);animation-timing-function:ease-in}91%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@media(prefers-reduced-motion:reduce){.loot-flight{animation:loot-receipt 350ms both!important;transform:translate(var(--dx),var(--dy))}}
+@keyframes loot-receipt{0%,80%{opacity:1}100%{opacity:0}}
 .world-zone{
   display:grid;
   flex:none;

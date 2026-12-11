@@ -76,7 +76,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
           </div>
         </div>
         <div className="combat-frame" data-background={scenery}>
-          <CombatView active={active} heroSprite={heroSprite} background={scenery} />
+          <CombatView active={active} heroSprite={heroSprite} background={scenery} adventure />
           <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />
           {adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
@@ -86,13 +86,13 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
 
       <section className="run-readout stack">
         <div className="row spread small">
-          <span>
+          <span data-loot-target="xp">
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
           </span>
           <span>
             <b>{number(run?.totals.mastery ?? 0)}</b> <span className="muted">Mastery</span>
           </span>
-          <span>
+          <span data-loot-target="gold">
             <b>{number(run?.totals.gold ?? 0)}</b> <span className="muted">gold</span>
           </span>
           <span>

@@ -34,7 +34,7 @@ import {
   type RunState,
   type SaveFileAdapter,
 } from "@emberbound/game-core";
-import { SLOT_ORDER, type CombatRecord, type ForgeInput } from "@emberbound/shared-types";
+import { SLOT_ORDER, type CombatRecord, type ForgeInput, type ItemDef } from "@emberbound/shared-types";
 import { perfMonitor } from "../platform/perfMonitor";
 import { randomSeed, DEV_TOOLS } from "../platform/device";
 import { CapacitorSaveFs, storageDescription, withStorageOwnership, type SaveOwnership } from "../platform/storage";
@@ -114,6 +114,13 @@ export interface CombatFrame {
 
 type Listener = () => void;
 type FrameListener = (frame: CombatFrame) => void;
+export interface AdventureReward {
+  fight: PreparedFight;
+  gold: number;
+  xp: number;
+  items: ItemDef[];
+}
+type RewardListener = (reward: AdventureReward) => void;
 
 const AUTOSAVE_MS = 10_000;
 const SHOW_OFFLINE_SUMMARY_MS = 60_000;
@@ -147,6 +154,7 @@ export class GameSession {
   };
   private readonly listeners = new Set<Listener>();
   private readonly frameListeners = new Set<FrameListener>();
+  private readonly rewardListeners = new Set<RewardListener>();
   private raf = 0;
   private running = false;
   private lastTick = 0;
@@ -239,6 +247,11 @@ export class GameSession {
   onFrame(listener: FrameListener): () => void {
     this.frameListeners.add(listener);
     return () => this.frameListeners.delete(listener);
+  }
+
+  onAdventureReward(listener: RewardListener): () => void {
+    this.rewardListeners.add(listener);
+    return () => this.rewardListeners.delete(listener);
   }
 
   private bump(patch: Partial<UiState> = {}): void {
@@ -701,12 +714,14 @@ export class GameSession {
           const key = this.currentFightKey;
           const cached = key ? this.cache.peek(key) : undefined;
           if (cached) this.lastFight = cached;
-          // Only notable (Rare+) finds get a toast; everything else just updates the Gear badge.
-          const notable = e.itemIds
-            .map((id) => profile.inventory.instances.find((i) => i.id === id))
-            .filter((i) => i !== undefined)
-            .map((i) => this.content.item(i.baseId))
-            .filter((item) => this.content.rarity(item.rarity).notable);
+          const kept = e.itemIds.flatMap(id => {
+            const copy = findInstance(profile, id);
+            return copy ? [this.content.item(copy.baseId)] : [];
+          });
+          if (cached && e.outcome === "victory" && cached.record.encounter.zoneId === e.zoneId && cached.record.encounter.stageIndex === e.stageIndex) {
+            for (const listener of this.rewardListeners) listener({ fight: cached, gold: e.gold, xp: e.xp, items: kept });
+          }
+          const notable = kept.filter(item => this.content.rarity(item.rarity).notable);
           if (notable.length > 0) {
             lootToast = this.makeToast(
               `Found ${notable.map((item) => `${item.name} (${this.content.rarity(item.rarity).name})`).join(", ")}`,

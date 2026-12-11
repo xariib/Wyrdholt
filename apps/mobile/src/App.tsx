@@ -8,7 +8,7 @@ import { Busy, Header, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
 import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
-import { totalNew } from "./ui/gearModel";
+import { gearAttention, totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
 import { readySkillCount, readySkillsLabel } from "./ui/skillTreeModel";
 import { OfflineOverlay, RunResultOverlay } from "./ui/overlays/Overlays";
@@ -160,7 +160,8 @@ export function App() {
   }
 
   const { profile, runResult } = ui;
-  const newCount = totalNew(profile, session.content);
+  const newCount = runResult ? totalNew(profile, session.content) : 0;
+  const gearBadge = gearAttention(profile, session.content, DEV_TOOLS);
   const readySkills = readySkillCount(profile, session.content);
   const retry = activeBossAttempt(profile) ? null : retryTarget(profile, session.content);
   const openGear = (focus: GearFocus | "new" | null) => {
@@ -250,11 +251,15 @@ export function App() {
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
-              aria-current={current ? "page" : undefined} aria-describedby={showSkillBadge ? "nav-skills-ready" : undefined}
+              data-loot-target={id === "gear" ? "gear" : undefined}
+              aria-current={current ? "page" : undefined} aria-describedby={showSkillBadge ? "nav-skills-ready" : id === "gear" && gearBadge ? "nav-gear-ready" : undefined}
               onClick={() => id === "menu" && tab === "encyclopedia" ? goBack() : setTab(id)}>
               <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
               <span className="nav-label">{label}</span>
-              {id === "gear" && newCount > 0 && <span className="nav-badge" aria-hidden="true">{newCount > 99 ? "99+" : newCount}</span>}
+              {id === "gear" && gearBadge && <>
+                <span className={`nav-badge gear-${gearBadge.kind}`} aria-hidden="true">{gearBadge.mark}</span>
+                <span id="nav-gear-ready" hidden>{gearBadge.label}</span>
+              </>}
               {showSkillBadge && <>
                 <span className="nav-badge" aria-hidden="true">{readySkills}</span>
                 <span id="nav-skills-ready" hidden>{readySkillsLabel(readySkills)} to learn</span>

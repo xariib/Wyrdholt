@@ -132,7 +132,7 @@ export type { BulkSalvageInput, BulkSalvageReceipt, BulkSalvageResult } from "./
 export { TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, MAX_TALENT_POINTS, chosenTalentPath, plannedTalentIds, selectedTalents, talentPoints } from "./character/talents";
 export { huntResetAt, huntWeekAt, riftUnlocked, riftWindowAt } from "./boss/progress";
 
-export { previewForgeBatch, forgeBatch, type ForgeBatch, type ForgeSelection } from "./items/bulkForge";
+export { previewForgeBatch, forgeBatch, autoForgeReady, type ForgeBatch, type ForgeSelection } from "./items/bulkForge";
 
 export { targetsFor, selectedTarget, targetOdds, firstZoneSignature, milestoneGear, zoneMilestoneGold } from "./loot/targets";
 

@@ -6,6 +6,7 @@ import { DEV_TOOLS } from "../../platform/device";
 import { equippedAppearance, GEAR_SLOTS } from "../../art/gearSkins";
 import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
+import { AdventureLoot } from "./AdventureLoot";
 
 /**
  * PixiJS (about 230 KB) is loaded on demand, after the first screen is interactive,
@@ -28,8 +29,8 @@ function loadRendererModule() {
  * subscribes to session frames directly. The renderer is disposable — it is
  * recreated after a WebGL context loss or a failed start.
  */
-export function CombatView({ active, heroSprite, background, practice }: {
-  active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>;
+export function CombatView({ active, heroSprite, background, practice, adventure }: {
+  active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>; adventure?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -171,6 +172,7 @@ export function CombatView({ active, heroSprite, background, practice }: {
 
   return (
     <><div className="combat-host" ref={hostRef}>
+      {adventure && active && <AdventureLoot renderer={rendererRef} />}
       <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
         {active && <SpellChargeRunes charge={spellCharge} />}
       </div>

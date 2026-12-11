@@ -1,5 +1,6 @@
 import { SLOT_ORDER, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
-import { canUseItem, canonicalJson, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { autoForgeReady, canUseItem, canonicalJson, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { FORGE_V1 } from "@emberbound/game-content";
 
 import { activeEffectDetails, classEffectDetails } from "./activeEffects";
 
@@ -80,6 +81,25 @@ export function totalNew(profile: Profile, content: ContentIndex): number {
     if (item.isNew && canUseItem(content.item(item.baseId), profile.character.activeClassId, item)) count++;
   }
   return count;
+}
+
+export function gearAttention(profile: Profile, content: ContentIndex, devForge = false) {
+  const classId = profile.character.activeClassId;
+  const equipped = new Map<SlotId, number>();
+  const best = new Map<SlotId, number>();
+  for (const copy of profile.inventory.instances) {
+    const item = content.item(copy.baseId);
+    if (!canUseItem(item, classId, copy)) continue;
+    const order = content.rarity(item.rarity).order;
+    if (copy.id === profile.equipment[item.slot] || copy.id === profile.pending?.equipment?.[item.slot]) {
+      equipped.set(item.slot, Math.max(order, equipped.get(item.slot) ?? -1));
+    }
+    best.set(item.slot, Math.max(order, best.get(item.slot) ?? -1));
+  }
+  const upgrades = SLOT_ORDER.filter(slot => (best.get(slot) ?? -1) > (equipped.get(slot) ?? -1)).length;
+  if (upgrades) return { kind: "upgrade", mark: "↑" + upgrades, label: `Higher rarity available for ${upgrades} ${upgrades === 1 ? "slot" : "slots"}` };
+  if (autoForgeReady(profile, content, FORGE_V1, devForge)) return { kind: "forge", mark: "⚒", label: "Auto forge has a fusion ready" };
+  return null;
 }
 
 /** Identical catalog items share one card with a copy count (LOOT_FORGE behaviour). */

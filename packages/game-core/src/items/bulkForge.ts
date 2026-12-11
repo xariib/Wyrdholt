@@ -37,6 +37,37 @@ export function forgeIngredients(profile: Profile, content: ContentIndex, ids: n
   return materials;
 }
 
+/** Whether Auto forge can actually complete one protected, affordable recipe. */
+export function autoForgeReady(profile: Profile, content: ContentIndex, config: ForgeConfig, dev = false): boolean {
+  const cap = forgeCeiling(profile, config, dev);
+  if (cap < 1) return false;
+  const available = config.rarities.slice(0, cap).filter(rarity => {
+    const recipe = config.recipes[rarity];
+    return recipe && recipe.gold <= profile.gold && recipe.count <= profile.inventory.instances.length;
+  });
+  if (!available.length) return false;
+  const eligible = new Set(eligibleForgeIds(profile, content));
+  const groups = new Map<string, { slot: SlotId; rarity: string; ids: number[] }>();
+  for (const copy of profile.inventory.instances) {
+    if (!eligible.has(copy.id)) continue;
+    const { slot, rarity } = content.item(copy.baseId);
+    if (!available.includes(rarity)) continue;
+    const key = slot + "/" + rarity;
+    let group = groups.get(key);
+    if (!group) { group = { slot, rarity, ids: [] }; groups.set(key, group); }
+    group.ids.push(copy.id);
+  }
+  for (const { slot, rarity, ids } of groups.values()) {
+    const count = config.recipes[rarity]!.count;
+    if (ids.length < count) continue;
+    const materials = forgeIngredients(profile, content, ids, count);
+    if (materials.length === count && fuse(cloneProfile(profile), content, config, {
+      transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: config.version, slot, rarity, instanceIds: materials,
+    }, dev).ok) return true;
+  }
+  return false;
+}
+
 /** Run the same fusions as individual confirmations on an isolated candidate.
  * Restart at the highest affordable tier after every newly made ingredient. */
 function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, selection: ForgeSelection, dev: boolean): ForgeBatch {
