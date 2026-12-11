@@ -113,7 +113,7 @@ export function heroStatsFor(profile: Profile, content: ContentIndex, cache?: Fi
 export function prepareFight(
   profile: Profile,
   content: ContentIndex,
-  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100">,
+  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs">,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
   content = content.forFightVersion(profile.contentVersion);
@@ -127,6 +127,7 @@ export function prepareFight(
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
     ? `${content.hash}|${seed}|${buildKey(build)}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
+      + (run.surgeAtMs === undefined ? "" : `|surge@${run.surgeAtMs}`)
     : "";
   if (useFightCache) {
     const cached = options.cache?.get(key, options.recordEvents);
@@ -135,7 +136,7 @@ export function prepareFight(
 
   const hero = heroStatsFor(profile, content, options.cache, build);
   const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index },
-    run.hp100, ruleIds, seed, options.recordEvents);
+    run.hp100, ruleIds, seed, options.recordEvents, run.surgeAtMs);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
   const prepared: PreparedFight = {
@@ -439,6 +440,7 @@ function settleFight(
   const zp = zoneProgress(profile, zone.id);
   const summary = fight.summary;
   const fightClassId = fight.record.build.classId;
+  delete run.surgeAtMs;
   profile.stats.fights += 1;
 
   if (summary.outcome === "victory") {

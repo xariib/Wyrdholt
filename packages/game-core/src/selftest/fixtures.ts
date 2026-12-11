@@ -132,6 +132,23 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "fight-adventure-channel-mana",
+    description: "Channel Mana between attacks in a Darkwood elite fight and replay its haste window",
+    run(content) {
+      const p = baseProfile(content, 17, "mage", "monk");
+      setLevel(content, p, 16);
+      setMastery(content, p, "mage", 7);
+      equipNew(content, p, ["apprentice_staff", "linen_hood", "trail_tunic"]);
+      const stage = startRun(p, content, "darkwood", "push", 0);
+      stage.stageIndex = 9;
+      const options = { contentTimeMs: 0, recordEvents: true, offline: false };
+      advanceAdventure(p, content, 2215, options);
+      const result = applyCommand(p, content, { type: "channelMana", runIndex: stage.runIndex, stageIndex: stage.stageIndex }, options);
+      if (!result.ok) throw new Error(result.error);
+      return replayCase(content, prepareFight(p, content, stage, options).record);
+    },
+  },
+  {
     id: "fight-glassfire-ward",
     description: "Glassfire Staff and Robe in an Ashen pack, with ward-gated bolts and Scattered Sparks",
     run(content) {

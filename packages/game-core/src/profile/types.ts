@@ -35,6 +35,8 @@ export interface RunState {
   phase: "rest" | "fight";
   /** Progress into the current rest or fight (simulation ms). */
   elapsedMs: number;
+  /** One optional input on the current fight's clock. Absent on legacy and untouched fights. */
+  surgeAtMs?: number;
   restMs: number;
   runElapsedMs: number;
   /** Zone bestStage when this run began (for "new best" reporting). */

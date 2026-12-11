@@ -3,6 +3,7 @@
 import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Sprite, Texture, TextureSource } from "pixi.js";
 import type { CombatEvent } from "@emberbound/shared-types";
+import { MANA_SURGE } from "@emberbound/game-core";
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
@@ -70,6 +71,7 @@ const STATUS_FAMILIES: Record<string, string> = {
   talent_bleed: "bleed", gale_step: "haste", adder_venom: "poison", briar_venom: "poison",
   nightshade: "poison", talent_ember_burn: "ember_burn", momentum_burn: "burn", splinter: "bleed",
   quickening: "haste", iron_rhythm: "haste", silkstep: "haste", watercourse: "haste", ghost_step: "haste", stillwater_rhythm: "haste",
+  [MANA_SURGE.statusId]: "haste",
 };
 const statusFamily = (status: unknown): string => {
   const base = String(status).split(":")[0] ?? "";
@@ -129,6 +131,7 @@ interface ActorView {
   cinderTickAt?: number;
   crystalWard?: Graphics;
   crystalBright?: boolean;
+  crystalSurge?: boolean;
 }
 
 interface Floater {
@@ -331,7 +334,19 @@ export class CombatRenderer {
     const showing = frame.fight ?? frame.lastFight;
     if (showing) {
       if (showing.key !== this.fightKey || (showing.events && showing.events !== this.events)) {
-        this.loadFight(showing, frame, now, frame.fight !== null);
+        const at = "surgeAtMs" in showing.record ? showing.record.surgeAtMs : undefined;
+        if (at !== undefined && showing.events && this.lastPlayback <= at && showing.key === this.fightKey + "|surge@" + at) {
+          // The input follows all events already shown. Keep the actors and their HP on screen.
+          this.events = showing.events;
+          this.fightKey = showing.key;
+          this.prerolled.clear();
+          this.launched.clear();
+          this.artEffects = this.artEffects.filter(effect => {
+            if (!effect.owner || !effect.target) return true;
+            effect.node.destroy();
+            return false;
+          });
+        } else this.loadFight(showing, frame, now, frame.fight !== null);
       }
       const t = frame.fight ? frame.elapsedMs : showing.summary.durationMs;
       this.play(t, now);
@@ -1255,11 +1270,12 @@ export class CombatRenderer {
     const mirror = src.isHero && this.mageCharge?.kit.path === "Mirrorcraft"
       && (via === "basic" || via === "spell_echo" || via === "talent_mirror_bolt");
     const style = via === "wildfire" || via === "talent_flashover" ? "fire" : via === "venom_burst" ? "venom" : attackStyle(src.attackName);
+    const surge = src.isHero && src.statuses.has(MANA_SURGE.statusId);
     this.effects.push({ node, start: now, duration: critical ? 340 : via === "basic" ? 240 : 300,
       update: (g, p) => {
         const hit = this.actorContact(target);
-        if (mirror) drawMirrorHit(g, p, via !== "basic", Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches);
-        else if (via === "talent_fire_ring") drawFireRing(g, p, Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches);
+        if (mirror) drawMirrorHit(g, p, via !== "basic", Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches, surge);
+        else if (via === "talent_fire_ring") drawFireRing(g, p, Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches, surge);
         else drawAttackImpact(g, p, style, this.actorContact(src), hit, critical, via !== "basic");
       } });
   }
@@ -1267,15 +1283,17 @@ export class CombatRenderer {
   private animateMageStatus(a: ActorView, now: number, quiet: boolean): void {
     const path = this.mageCharge?.kit.path;
     if (!path) return;
+    const surge = this.actors.get("hero")?.statuses.has(MANA_SURGE.statusId) === true;
     if (a.isHero) {
       const ward = path === "Mirrorcraft" && a.alive && a.ward100 > 0 && !!this.lastFrame?.fight;
       if (a.crystalWard) a.crystalWard.visible = ward;
       if (!ward) return;
       a.crystalWard ??= a.root.addChild(new Graphics());
       const bright = a.wardPhase === "form" || a.wardPhase === "absorb_hit";
-      if (a.crystalBright !== bright) {
-        drawMirrorWard(a.crystalWard, bright);
+      if (a.crystalBright !== bright || a.crystalSurge !== surge) {
+        drawMirrorWard(a.crystalWard, bright, surge);
         a.crystalBright = bright;
+        a.crystalSurge = surge;
       }
       return;
     }
@@ -1287,11 +1305,11 @@ export class CombatRenderer {
     a.cinders ??= a.root.addChild(new Graphics());
     const [x, y] = this.actorContact(a);
     a.cinders.position.set(Math.round(x - a.root.x), Math.round(y - a.root.y) + 5);
-    const frame = quiet ? 0 : Math.floor(now / 170) % 3;
+    const frame = quiet ? 0 : Math.floor(now / (surge ? 100 : 170)) % 3;
     const tick = a.cinderTickAt !== undefined && now - a.cinderTickAt < 160;
-    const pose = frame + (kindled ? 3 : 0) + (tick ? 6 : 0);
+    const pose = frame + (kindled ? 3 : 0) + (tick ? 6 : 0) + (surge ? 12 : 0);
     if (a.cinderPose !== pose) {
-      drawCinders(a.cinders, frame, kindled, tick);
+      drawCinders(a.cinders, frame, kindled, tick, surge);
       a.cinderPose = pose;
     }
   }

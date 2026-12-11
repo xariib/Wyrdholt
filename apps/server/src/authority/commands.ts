@@ -16,6 +16,7 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
+    case "channelMana": return positive(value.runIndex) && count(value.stageIndex);
     case "leaveUniqueEncounter": return positive(value.occurrenceId);
     case "startPush":
     case "startFarm": return id(value.zoneId);

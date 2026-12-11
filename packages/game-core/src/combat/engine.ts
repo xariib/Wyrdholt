@@ -3,6 +3,7 @@ import type { HeroStats } from "../character/stats";
 import type { EnemyInit } from "../encounter/budget";
 import { BP, HP_SCALE, mulDivFloor, mulDivRound } from "../math/fixed";
 import { Prng } from "../math/prng";
+import { MANA_SURGE } from "./manaSurge";
 import type { RuleEffects } from "../rules/modifiers";
 
 /**
@@ -16,6 +17,7 @@ import type { RuleEffects } from "../rules/modifiers";
  *   1. DoT ticks        (actors: hero, e0, e1, e2; statuses in application order)
  *   2. Status expiries  (same actor/status order)
  *   3. Attacks          (hero first, then enemies by index)
+ *   4. Manual Channel Mana, when a living Adventure hero has submitted it
  * A DoT tick that lands exactly on its expiry time still happens.
  *
  * RNG DRAW ORDER per damage instance: variance, then crit.
@@ -36,12 +38,12 @@ import type { RuleEffects } from "../rules/modifiers";
  *   after armor and minimum damage, then HP. Draws no randomness. Without a ward mechanic the
  *   fight, its events and its summary are exactly as before (no ward fields at all).
  *
- * The full fight is simulated in one call. A fight never changes after it
- * starts (build snapshot rule), so presentation can play the event log back
- * at any speed without influencing the result.
+ * The build is fixed at fight start. The optional player's input is timestamped
+ * in the record. Recomputing it preserves all events up to the button press.
  */
 
 export interface FightInput {
+  surgeAtMs?: number;
   /** Unique fights escape before any event scheduled at this instant. */
   escapeAtMs?: number;
   seed: number;
@@ -266,6 +268,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       cfg.minAttackIntervalMs,
       mulDivRound(1_000_000, BP, actor.attackRateMilli * (BP + hasteOf(actor))),
     );
+
+  // Keep the fraction of this attack already earned when Surge starts or ends.
+  const rescaleHeroWindup = (oldInterval: number): void => {
+    if (hero.nextAttackAt <= t) return;
+    hero.nextAttackAt = t + Math.max(1, mulDivRound(hero.nextAttackAt - t, intervalOf(hero), oldInterval));
+  };
 
   for (const e of enemies) {
     e.nextAttackAt = intervalOf(e) + cfg.enemyStaggerMs * (enemies.indexOf(e) + 1);
@@ -793,6 +801,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   };
 
   let outcome: FightOutcome;
+  let pendingSurge = input.surgeAtMs ?? NEVER;
   for (;;) {
     if (!heroes.some(ally => ally.alive)) {
       outcome = "defeat";
@@ -803,7 +812,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       break;
     }
 
-    let next = NEVER;
+    let next = pendingSurge;
     for (const actor of actors) {
       if (!actor.alive) continue;
       if (actor.nextAttackAt < next) next = actor.nextAttackAt;
@@ -859,14 +868,17 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     for (const actor of actors) {
       if (!actor.alive || actor.statuses.length === 0) continue;
       const kept: StatusState[] = [];
+      let beforeSurgeEnd = 0;
       for (const s of actor.statuses) {
         if (s.expiresAt <= t) {
+          if (s.statusId === MANA_SURGE.statusId) beforeSurgeEnd = intervalOf(actor);
           if (rec) emit({ t, type: "status_end", tgt: actor.id, status: s.statusId });
         } else {
           kept.push(s);
         }
       }
       actor.statuses = kept;
+      if (beforeSurgeEnd) rescaleHeroWindup(beforeSurgeEnd);
     }
 
     // 3. Attacks
@@ -879,6 +891,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       const living = target?.alive ? target : heroes.find(ally => ally.alive);
       if (!living) break;
       enemyAttack(enemy, living);
+    }
+    if (t === pendingSurge) {
+      pendingSurge = NEVER;
+      if (hero.alive && firstAliveEnemy()) {
+        const before = intervalOf(hero);
+        timedStatus(hero, MANA_SURGE.statusId, MANA_SURGE.durationMs, "class", MANA_SURGE.hasteBp);
+        rescaleHeroWindup(before);
+      }
     }
   }
 

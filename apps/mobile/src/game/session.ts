@@ -824,6 +824,11 @@ export class GameSession {
       apply: candidate => applyCommand(candidate, this.content, { type: "selectTarget", source, itemId }, { contentTimeMs: Date.now() }) });
   }
 
+  channelMana(runIndex: number, stageIndex: number): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Channel Mana", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
+  }
+
   startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, targetFarm?: string): Promise<CommandResult> {
     const bossName = this.content.soloBosses.get(bossId)?.name ?? "Challenge";
     return this.saveProfileAction({
@@ -895,7 +900,7 @@ export class GameSession {
 
   private saveProfileAction(action: {
     name: string;
-    busy: string;
+    busy?: string;
     preserveLiveTime: boolean;
     apply: (candidate: Profile) => CommandResult;
     onSaved?: (candidate: Profile) => void;
@@ -911,7 +916,7 @@ export class GameSession {
         const candidate = cloneProfile(profile);
         const result = action.apply(candidate);
         if (!result.ok) return result;
-        this.bump({ busy: action.busy });
+        if (action.busy) this.bump({ busy: action.busy });
         const receipt = await this.track(this.guard.write(() => serializeSave(candidate, Date.now()), {
           isCurrent: () => epoch === this.ownerEpoch && this.profile === profile,
         }));
@@ -949,6 +954,7 @@ export class GameSession {
     if (command.type === "salvage" || command.type === "bulkSalvage") return { ok: false, error: "Use the saved salvage confirmation flow." };
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };
+    if (command.type === "channelMana") return { ok: false, error: "Channel Mana from the battlefield." };
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };

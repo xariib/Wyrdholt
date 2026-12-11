@@ -731,6 +731,8 @@ export interface FightRecord {
   /** Every item instance the fight can read (the equipped ones). */
   itemInstances: ItemInstance[];
   encounter: EncounterRef;
+  /** Authoritative time of the player's optional Channel Mana input in Adventure. */
+  surgeAtMs?: number;
   /** HP at fight start, x100. null = full HP. */
   startHp100: number | null;
   /** Active rule ids, resolved when the fight started. Part of the content snapshot. */
@@ -738,7 +740,7 @@ export interface FightRecord {
 }
 
 /** A single Solo Boss attempt, pinned to the boss content and the equipped build. */
-export interface BossFightRecord extends Omit<FightRecord, "format" | "encounter"> {
+export interface BossFightRecord extends Omit<FightRecord, "format" | "encounter" | "surgeAtMs"> {
   format: "emberbound-boss-fight-record/1";
   encounter: { bossId: Id; tier: number };
   startHp100: null;

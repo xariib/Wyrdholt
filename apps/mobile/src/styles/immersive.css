@@ -154,6 +154,21 @@
 .spell-charge [data-wildfire="true"]::after{height:3px;background:#f5aa51;box-shadow:inset 2px 0 #a45b4e}
 .spell-charge[data-full="true"]{border-color:#ffefd4;background:#44394a}
 .spell-charge:focus-visible{outline:2px solid #ffefd4;outline-offset:2px}
+.mana-channel{position:relative;z-index:2;display:grid;flex:none;justify-items:end}
+.mana-channel button{position:relative;display:flex;align-items:center;gap:4px;min-width:88px;min-height:32px;
+  padding:4px 7px 4px 3px;border:1px solid #756d62;box-shadow:inset 0 0 0 2px #302c35;
+  border-radius:2px;background:#1b222c;color:#bbc1b3;font:700 11px var(--font-body);text-align:left}
+.mana-channel button::after{content:"";position:absolute;inset:-6px 0}
+.mana-channel button>span{flex:1}
+.mana-channel img{image-rendering:pixelated}
+.mana-channel i{display:block;height:3px;margin-top:3px;background:#434147}
+.mana-channel b{display:block;height:100%;background:#a5ccbd}
+.mana-channel[data-state="ready"] button{cursor:pointer;border-color:#c5ab73;color:#ffefd4}
+.mana-channel[data-state="ready"] b{background:#e8bc73}
+.mana-channel[data-state="active"] button{border-color:#a5ccbd;color:#e3f4ee}
+.mana-channel[data-state="spent"] img,.mana-channel[data-state="charging"] img{filter:saturate(.4)}
+.mana-channel button:focus-visible{outline:2px solid #ffefd4;outline-offset:2px}
+.mana-channel>span{position:absolute;bottom:100%;right:0;width:160px;padding:4px;background:#35262b;color:#ffefd4;font-size:11px}
 .adventure-goals{position:absolute;z-index:1;top:6px;left:8px;right:8px;display:flex;gap:4px;align-items:flex-start;max-width:390px}
 .adventure-goals button{min-width:0;height:44px;display:flex;align-items:center;gap:5px;border:1px solid #82755d;
   border-top-color:#b9a67d;background:#171c24ed;color:#f4e9cf;text-align:left;cursor:pointer}
@@ -252,8 +267,13 @@
 .adventure-screen .combat-vitals{
   position:static;
   min-width:0;
-  padding:5px 12px;
+  padding:3px 5px 3px 9px;
+  flex-wrap:nowrap;
+  gap:7px;
   background:none}
+.vitals-values{display:contents}
+.adventure-screen .vitals-values{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(12px,1fr);column-gap:6px;align-items:center}
+.adventure-screen .vitals-ward{grid-column:1 / -1}
 .vitals-track{
   height:7px;
   flex:1 0 32px;

@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { preview } from 'vite';
 import { chromium, expect } from 'playwright/test';
 import { CONTENT, FORGE_V1 } from '@emberbound/game-content';
 import { cloneProfile, ContentIndex, createInstance, createProfile, previewForgeBatch, startRun } from '@emberbound/game-core';
 import { gearAttention } from '../../apps/mobile/src/ui/gearModel.ts';
 import { equipCommonGear } from '../fixtures/equipment.mjs';
-import { openFixtureSave } from '../fixtures/browser-save.mjs';
+import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs';
 
 const now = Date.UTC(2026, 11, 11, 12), content = new ContentIndex(CONTENT);
 const make = () => equipCommonGear(createProfile(content, { name: 'Loot Watch', activeClassId: 'mage', alternateClassId: 'monk', masterSeed: 17, nowWallMs: now }), content);
@@ -33,8 +32,8 @@ locked.itemLocks = { version: 1, lockedInstanceIds: locked.inventory.instances.f
 assert.equal(gearAttention(locked, content), null);
 
 const out = resolve('tools/smoke/out/adventure-loot'); mkdirSync(out, { recursive: true });
-const server = await preview({ root: resolve('apps/mobile'), configFile: false, preview: { host: '127.0.0.1', port: 0 } });
-const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+const server = await adventureTestSite();
+const { base } = server;
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,

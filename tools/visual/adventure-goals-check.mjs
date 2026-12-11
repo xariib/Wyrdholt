@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { preview } from 'vite';
 import { chromium, expect } from 'playwright/test';
 import { CONTENT } from '@emberbound/game-content';
 import { applyCommand, ContentIndex, createProfile, huntWeekAt } from '@emberbound/game-core';
 import { adventureGoals } from '../../apps/mobile/src/ui/adventureModel.ts';
-import { openFixtureSave } from '../fixtures/browser-save.mjs';
+import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs';
 
 const now = Date.UTC(2026, 11, 11, 12);
 const content = new ContentIndex(CONTENT);
-const server = await preview({ root: resolve('apps/mobile'), configFile: false, preview: { host: '127.0.0.1', port: 0 } });
-const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+const server = await adventureTestSite();
+const { base } = server;
 const out = resolve('tools/smoke/out/adventure-goals'); mkdirSync(out, { recursive: true });
 let browser;
 try {

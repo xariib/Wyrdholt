@@ -9,6 +9,7 @@ import { sha256Hex } from "../hash/sha256";
 import { combineRuleEffects } from "../rules/modifiers";
 import { ASHEN_KING_ID } from "../boss/progress";
 import { LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
+import { MANA_SURGE } from "../combat/manaSurge";
 
 export class ReplayMismatchError extends Error {}
 
@@ -53,6 +54,7 @@ export function executeRecord(
       startHp100: record.startHp100,
       enemies: setup.enemies,
       effects,
+      surgeAtMs: record.format === "emberbound-boss-fight-record/1" || record.encounter.uniqueId ? undefined : record.surgeAtMs,
       escapeAtMs: record.format !== "emberbound-boss-fight-record/1" && record.encounter.uniqueId
         ? content.snapshot.config.uniqueEncounters!.durationMs : undefined,
       config: content.snapshot.config,
@@ -123,7 +125,12 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Unexpected seasonal rule or Relic");
   }
   const longTerm = promoted === true || (boss && bossId !== ASHEN_KING_ID);
-  const rulesVersion = longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION;
+  const hasSurge = "surgeAtMs" in record;
+  if (hasSurge && (boss || record.encounter.uniqueId !== undefined || !Number.isSafeInteger(record.surgeAtMs)
+    || record.surgeAtMs! < MANA_SURGE.chargeMs || record.surgeAtMs! >= content.snapshot.config.maxFightMs)) {
+    throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
+  }
+  const rulesVersion = hasSurge ? MANA_SURGE.rulesVersion : longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION;
   if (record.rulesVersion !== rulesVersion) {
     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);
   }

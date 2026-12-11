@@ -12,6 +12,7 @@ import {
 import { leaveUniqueEncounter } from "../adventure/unique";
 import { startBossAttempt } from "../boss/ladder";
 import { activeBossAttempt } from "../boss/progress";
+import { MANA_SURGE } from "../combat/manaSurge";
 import { setTalents } from "../character/talents";
 import { attuneRiftArt } from "../character/riftArts";
 import type { ContentIndex } from "../content";
@@ -28,6 +29,7 @@ import type { Profile } from "../profile/types";
  * so a future server can validate a command log by replaying it.
  */
 export type Command =
+  | { type: "channelMana"; runIndex: number; stageIndex: number }
   | { type: "setLootRule"; rarity: string; action: LootAction }
   | { type: "applyLootCleanup"; key: string }
   | { type: "leaveUniqueEncounter"; occurrenceId: number }
@@ -67,6 +69,18 @@ export function applyCommand(
 ): CommandResult {
   bindLegacyEncounterGear(profile, content);
   switch (command.type) {
+    case "channelMana": {
+      const { run, activity } = profile.adventure;
+      if (!run || activity === "idle" || run.phase !== "fight" || activeBossAttempt(profile)
+        || profile.uniqueEncounters?.active || profile.uniqueEncounters?.preparation
+        || run.runIndex !== command.runIndex || run.stageIndex !== command.stageIndex) {
+        return { ok: false, error: "Channel Mana needs an active Adventure fight." };
+      }
+      if (run.surgeAtMs !== undefined) return { ok: false, error: "Mana was already channeled this fight." };
+      if (run.elapsedMs < MANA_SURGE.chargeMs) return { ok: false, error: "Mana is still charging." };
+      run.surgeAtMs = run.elapsedMs;
+      return OK;
+    }
     case "setLootRule": return setLootRule(profile, content, command.rarity, command.action);
     case "applyLootCleanup": return applyLootCleanup(profile, content, command.key);
     case "leaveUniqueEncounter": {

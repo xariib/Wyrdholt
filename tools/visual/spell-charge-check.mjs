@@ -3,20 +3,18 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium, expect } from 'playwright/test';
-import { preview } from 'vite';
-import { applyCommand, ContentIndex, createProfile, FightCache, prepareFight, serializeSave, startRun } from '@emberbound/game-core';
+import { applyCommand, ContentIndex, createProfile, FightCache, prepareFight, startRun } from '@emberbound/game-core';
 import { CONTENT } from '@emberbound/game-content';
 import { equipCommonGear } from '../fixtures/equipment.mjs';
+import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs';
 
 const baseline = process.argv.includes('--baseline');
 const out = resolve('tools/smoke/out/spell-charge', baseline ? 'before' : 'after');
 mkdirSync(out, { recursive: true });
 const content = new ContentIndex(CONTENT);
 const date = Date.UTC(2026, 11, 11, 12);
-const server = await preview({ root: resolve('apps/mobile'), configFile: false,
-  build: { outDir: baseline ? resolve('tools/smoke/out/spell-charge/baseline') : 'dist' },
-  preview: { host: '127.0.0.1', port: 0 } });
-const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+const server = await adventureTestSite(baseline ? resolve('tools/smoke/out/spell-charge/baseline') : 'dist');
+const { base } = server;
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
@@ -41,24 +39,7 @@ try {
     const fight = prepareFight(profile, content, run, { contentTimeMs: date, recordEvents: true, cache: new FightCache() });
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: quiet ? 'reduce' : 'no-preference' });
     page.on('pageerror', error => errors.push(error.message));
-    await page.clock.setFixedTime(date);
-    await page.route('**/fixture', route => route.fulfill({ contentType: 'text/html', body: '<title>Disposable fight</title>' }));
-    await page.goto(base + '/fixture');
-    await page.evaluate(async raw => {
-      const db = await new Promise((ok, fail) => {
-        const request = indexedDB.open('Disc', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('FileStorage', { keyPath: 'path' }).createIndex('by_folder', 'folder');
-        request.onsuccess = () => ok(request.result);
-        request.onerror = () => fail(request.error);
-      });
-      await new Promise((ok, fail) => {
-        const tx = db.transaction('FileStorage', 'readwrite');
-        tx.objectStore('FileStorage').put({ path: '/DATA/saves/profile.json', folder: '/DATA/saves', type: 'file', content: raw, size: raw.length, ctime: 1, mtime: 1 });
-        tx.oncomplete = ok; tx.onerror = () => fail(tx.error);
-      });
-      db.close();
-    }, serializeSave(profile, date));
-    await page.goto(base);
+    await openFixtureSave(page, base, profile, date);
     await page.waitForFunction(() => window.__emberRenderer?.actors.get('hero')?.tex.asset);
     const button = page.getByRole('button', { name: /^Spell Charge/ });
     if (!baseline) await expect(button).toBeVisible();

@@ -16,6 +16,7 @@ A fight is fully described by a `FightRecord` (`packages/shared-types`):
 | `encounter` | Zone and stage. |
 | `startHp100` | HP carried into the stage (x100), or `null` for full HP. |
 | `activeRuleIds` | Rules resolved when the fight started (time windows already applied). |
+| `surgeAtMs` | Optional millisecond when Channel Mana was used. These Adventure replays use `emberbound-rules/0.4.1-mana-surge`. |
 
 Nothing else can influence the result: no wall-clock, frame rate, device, locale or UI state.
 
@@ -26,7 +27,7 @@ Nothing else can influence the result: no wall-clock, frame rate, device, locale
 - The simulation clock is **integer milliseconds**, starting at 0 for each fight.
 - Combat is **event-driven**: the loop jumps to the next scheduled moment (an attack, a DoT tick, a status expiry). This keeps offline catch-up fast. There is no frame-based stepping and no wall-clock read.
 - Attack intervals: `interval = max(minAttackIntervalMs, round(1,000,000 × 10,000 / (attackRateMilli × (10,000 + hasteBp))))`.
-- Haste changes apply from the next scheduled attack. The pending attack is never rescheduled.
+- Automatic haste applies from the next scheduled attack. Channel Mana preserves the fraction of the current attack already charged when its haste starts and ends.
 - DoTs tick every `tickMs` from their first application. Refreshing extends the expiry and keeps the tick cadence. A tick that lands exactly on the expiry still happens.
 - Adventure time also uses integer ms: fights, rests (`restMs`, `completionRestMs`, `defeatRestMs`) and offline time. Advancing in one call or in many small calls gives the identical result (tested).
 
@@ -35,6 +36,7 @@ Nothing else can influence the result: no wall-clock, frame rate, device, locale
 1. DoT ticks (actors in order hero, e0, e1, e2; statuses in application order)
 2. Status expiries (same order)
 3. Attacks (hero first, then enemies by index)
+4. A recorded Channel Mana input applies to the surviving hero.
 
 ## Number representation
 

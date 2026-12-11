@@ -7,6 +7,7 @@ import { equippedAppearance, GEAR_SLOTS } from "../../art/gearSkins";
 import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
+import { AdventureSurge } from "./AdventureSurge";
 
 /**
  * PixiJS (about 230 KB) is loaded on demand, after the first screen is interactive,
@@ -185,6 +186,12 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           </button>
         </div>
       )}
-    </div><div className="combat-vitals" ref={vitalsRef}><span className="vitals-label">HP</span><span className="vitals-track"><i className="vitals-fill"/></span><span className="vitals-ward" hidden title="Arcane Ward absorbs damage before health. Blue shield numbers show ward gained."/></div></>
+    </div><div className="combat-vitals" ref={vitalsRef}>
+      <div className="vitals-values">
+        <span className="vitals-label">HP</span><span className="vitals-track"><i className="vitals-fill"/></span>
+        <span className="vitals-ward" hidden title="Arcane Ward absorbs damage before health. Blue shield numbers show ward gained."/>
+      </div>
+      {adventure && active && <AdventureSurge />}
+    </div></>
   );
 }

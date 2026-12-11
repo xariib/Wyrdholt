@@ -4,6 +4,7 @@
   "contentHash": "3022c0d6f3040cf3ecba88c33384d55036dbaee1c873e33e182558ce24f32a34",
   "generatedBy": "node v24.22.3",
   "cases": {
+    "fight-adventure-channel-mana": "2e7767606a4d8c1258f241d8f114dd771357d6e13748910de70addea3b990f24",
     "fight-glassfire-ward": "bff5d2ce32a14a8bc78cc7aa2458a26f8357e6e1bd226659885abab29bc50f2b",
     "unique-hart-offline-victory": "192ca34020c513cb1de482d8297dd813d90447b888d051d0d71df2f8772519fe",
     "unique-hart-sudden-arrival": "dbd91df2cdab4c8fa21b27ee72b416cd5b9b9898e687a19e0e76a87b8103444b",

@@ -8,6 +8,7 @@ import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHE
 import { TALENT_POINT_LEVELS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
 import { findInstance } from "../items/inventory";
+import { MANA_SURGE } from "../combat/manaSurge";
 
 /**
  * Versioned save envelope with a SHA-256 checksum of the payload.
@@ -631,6 +632,8 @@ export function validateProfile(profile: Profile): string | null {
   if (forge) return forge;
   const run = profile.adventure?.run;
   if (run) {
+    if (run.surgeAtMs !== undefined && (run.phase !== "fight" || !Number.isSafeInteger(run.surgeAtMs)
+      || run.surgeAtMs < MANA_SURGE.chargeMs || !Number.isSafeInteger(run.elapsedMs) || run.surgeAtMs > run.elapsedMs)) return "run-mana-surge";
     if (!Number.isSafeInteger(run.stageIndex) || run.stageIndex < 0) return "run-stage";
     if (run.hp100 !== null && (!Number.isSafeInteger(run.hp100) || run.hp100 <= 0)) return "run-hp";
   }

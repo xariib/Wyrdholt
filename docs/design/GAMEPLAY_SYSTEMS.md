@@ -14,6 +14,8 @@ Immediately viable, gradually specialized. M1/M5/M10/M15/M20/M25 add or improve 
 
 ## IMPLEMENTED — Adventure
 
+Channel Mana charges during the first two seconds of each standard Push, Farm or Trail fight. One tap grants 50% attack haste for four seconds or until the fight ends. The action uses the current simulation time and carries through a reload or offline settlement. It intensifies active Cinderweaving embers and Mirrorcraft facets. Challenges and unique encounters use their own combat rules.
+
 Greenfields, Darkwood, Ashen Mountains, Wisp Fen and Cinder Spire have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 12% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
 
 Push attempts the selected zone and automatically advances within it. HP carries over, with configurable recovery (current default 18% max HP) between stages. Defeat loses run progress, not previously earned XP, Mastery, gold or gear. Successful full clears pay a cache, unlock the next zone and Farm the completed zone; entering the next zone is manual.
