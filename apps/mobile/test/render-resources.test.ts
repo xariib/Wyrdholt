@@ -61,12 +61,18 @@ describe("weapon-driven attack playback", () => {
     const renderer = Object.assign(Object.create(CombatRenderer.prototype), { floatNumber: vi.fn() });
     renderer.floatDamage(target, 600, 250, "red", 1000, true);
     expect(renderer.floatNumber.mock.calls).toEqual([
-      [target, 4, "red", 2, 1000, "!"],
+      [target, 4, "red", 2, 1000, "!", ""],
       [target, 3, "#8fd0ff", 1, 1000, "", "◇"],
     ]);
     renderer.floatNumber.mockClear();
     renderer.floatDamage(target, 200, 200, "red", 1100);
     expect(renderer.floatNumber.mock.calls).toEqual([[target, 2, "#8fd0ff", 1, 1100, "", "◇"]]);
+    renderer.floatNumber.mockClear();
+    renderer.floatDamage(target, 300, 100, "orange", 1200, false, "♨");
+    expect(renderer.floatNumber.mock.calls).toEqual([
+      [target, 2, "orange", 1, 1200, "", "♨"],
+      [target, 1, "#8fd0ff", 1, 1200, "", "◇"],
+    ]);
   });
   it("keeps an incoming impact on the moving character instead of its home slot", () => {
     const draw = vi.spyOn(attackEffects, "drawAttackImpact").mockImplementation(() => {});

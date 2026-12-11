@@ -11,7 +11,7 @@ import { SkillTree } from "./SkillTree";
 export const COMBAT_CUES: Record<string, string> = {
   warrior: "In combat: red marks and ticks show Bleed. Red pulses show Retaliation; Execute strengthens hits against weakened enemies.",
   monk: "In combat: green numbers show healing. Blue marks show Flow; pale-blue extra hits show Combo.",
-  mage: "In combat: orange marks show Burn. Blue shields and shield numbers show Arcane Ward; violet hits show spell procs.",
+  mage: "Tap the four runes in combat to see your spell timing. Cinderweaving kindles embers on burning enemies. Mirrorcraft adds silver glints to hits and crystal facets to your ward.",
   ranger: "In combat: green marks show Poison. Split Arrow links targets; green pulses show Venom Burst.",
 };
 

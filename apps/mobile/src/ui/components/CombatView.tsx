@@ -4,6 +4,8 @@ import type { CombatRenderer } from "../../render/CombatRenderer";
 import { perfMonitor } from "../../platform/perfMonitor";
 import { DEV_TOOLS } from "../../platform/device";
 import { equippedAppearance, GEAR_SLOTS } from "../../art/gearSkins";
+import type { SpellCharge } from "../../render/mageSpells";
+import { SpellChargeRunes } from "./SpellChargeRunes";
 
 /**
  * PixiJS (about 230 KB) is loaded on demand, after the first screen is interactive,
@@ -30,6 +32,8 @@ export function CombatView({ active, heroSprite, background, practice }: {
   active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const planeRef = useRef<HTMLDivElement>(null);
+  const [spellCharge, setSpellCharge] = useState<SpellCharge | null>(null);
   const vitalsRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<CombatRenderer | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -51,7 +55,9 @@ export function CombatView({ active, heroSprite, background, practice }: {
     let unsubscribe: (() => void) | null = null;
     session.ready
       .then(() => loadRendererModule())
-      .then(({ CombatRenderer }) => (disposed ? Promise.reject(new DisposedError()) : CombatRenderer.create(host, { background: backgroundRef.current })))
+      .then(({ CombatRenderer }) => (disposed ? Promise.reject(new DisposedError()) : CombatRenderer.create(host, {
+        background: backgroundRef.current, canvasParent: planeRef.current!,
+      })))
       .then((renderer) => {
         if (disposed) {
           renderer.destroy();
@@ -75,6 +81,7 @@ export function CombatView({ active, heroSprite, background, practice }: {
         let lastText = "", lastWidth = "", lastWard = "";
         let appearanceKey = "";
         let appearanceProfile = session.getSnapshot().profile;
+        let lastCharge: SpellCharge | null | undefined;
         const draw = (frame: CombatFrame) => {
           const profile = session.getSnapshot().profile;
           if (profile) {
@@ -92,6 +99,10 @@ export function CombatView({ active, heroSprite, background, practice }: {
           }
           renderer.onFrame(frame);
           if (!activeRef.current) return;
+          if (renderer.spellCharge !== lastCharge) {
+            lastCharge = renderer.spellCharge;
+            setSpellCharge(lastCharge);
+          }
           const vitals = renderer.heroVitals();
           if (!hud || !vitals) return;
           const text = `${Math.ceil(vitals.hp100 / 100)} / ${Math.ceil(vitals.max100 / 100)} HP`;
@@ -160,6 +171,9 @@ export function CombatView({ active, heroSprite, background, practice }: {
 
   return (
     <><div className="combat-host" ref={hostRef}>
+      <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
+        {active && <SpellChargeRunes charge={spellCharge} />}
+      </div>
       {failed && (
         <div className="small muted" style={{ padding: 12 }}>
           Combat view unavailable: {failed}

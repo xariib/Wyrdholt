@@ -135,10 +135,25 @@
   grid-column:1 / -1;
   overflow:hidden}
 /* The 340px minimum canvas includes ground below the actors. Crop that ground to leave room for poses. */
-.immersive .combat-frame .combat-canvas{
+.immersive .combat-frame .combat-plane,.immersive .combat-frame .combat-host > .combat-canvas{
   --floor-space:clamp(16px,calc(100% - 146px),30px);
   position:absolute;
   bottom:clamp(calc(var(--floor-space) - var(--canvas-floor)),calc(100% - 340px),0px)}
+.combat-plane{position:relative;flex:none}
+.immersive .combat-frame .combat-plane.with-spell-charge{--floor-space:56px}
+.spell-charge{
+  position:absolute;z-index:1;transform:translateX(-50%);display:flex;align-items:center;
+  padding:0 3px 4px;gap:0;border:1px solid #82755d;border-block-color:#a69777 #51484b;
+  border-radius:2px;background:#201e29;color:#ffefd4;cursor:pointer;line-height:0}
+.spell-charge::before{content:"";position:absolute;inset:-10px -2px}
+.spell-charge span{position:relative;display:block;width:18px}
+.spell-charge img{display:block;width:20px;height:20px;max-width:none;image-rendering:pixelated}
+.spell-charge [data-lit="false"] img{filter:grayscale(1) brightness(.53)}
+.spell-charge span::after{content:"";position:absolute;left:5px;bottom:-1px;width:9px;height:2px;background:#45404b}
+.spell-charge [data-lit="true"]::after{background:#bcb2a2}
+.spell-charge [data-wildfire="true"]::after{height:3px;background:#f5aa51;box-shadow:inset 2px 0 #a45b4e}
+.spell-charge[data-full="true"]{border-color:#ffefd4;background:#44394a}
+.spell-charge:focus-visible{outline:2px solid #ffefd4;outline-offset:2px}
 .world-zone{
   display:grid;
   flex:none;

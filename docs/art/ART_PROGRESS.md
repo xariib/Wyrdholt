@@ -75,3 +75,9 @@ Matched captures of the old and new screens use the same disposable Warrior at 3
 ## Encyclopedia combat paths
 
 The class guide uses the Skill tree's ten-pixel glyphs for each path. Each tile pairs the glyph with its skill name and unlock level. Selecting it reveals the full effect, including previous-rank values for upgrades. Matched Red Blade captures at 320 × 640, 390 × 844 and 640 × 360 are in the ignored `tools/smoke/out/class-guide` directory.
+
+## Adventure spell charge
+
+The Mage wears four runes below the combat health bar. The ten-pixel flame and mirror glyphs come from the corresponding Skill tree nodes. Amber notches follow the current Wildfire interval. Original grid-drawn cinders, Fire Ring, silver hit fragments and ward facets live in `apps/mobile/src/render/mageSpells.ts`. Burn numbers carry a small flame and use the existing damage glyph renderer.
+
+After a QA build, run `node --import tsx tools/visual/spell-charge-check.mjs` to sample both paths in the same Darkwood formation. The check covers target changes, Mastery 1/7/20/25, elapsed-log reconstruction, reduced motion and four viewport sizes. Disposable screenshots are in `tools/smoke/out/spell-charge`.

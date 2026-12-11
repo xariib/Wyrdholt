@@ -17,6 +17,7 @@ import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
 import { TextureBank, type SpriteTextures } from "./textures";
 import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, type EffectPoint } from "./attackEffects";
+import { drawCinders, drawFireRing, drawMirrorHit, drawMirrorWard, mageSpellKit, type SpellCharge } from "./mageSpells";
 
 /**
  * PixiJS combat presentation.
@@ -120,9 +121,14 @@ interface ActorView {
   barOffset: number;
   /** Last painted geometry; unchanged pixels do not need new Graphics commands. */
   paintedBar?: { width: number; y: number; fill: number; low: boolean; ward: number; hasWard: boolean; shield: boolean };
-  paintedPips?: { y: number; statuses: string[] };
+  paintedPips?: { y: number; statuses: string[]; burn: "kindled" | "burn" | null };
   wardPhase: "off" | "form" | "idle_loop" | "absorb_hit" | "break";
   wardAt: number;
+  cinders?: Graphics;
+  cinderPose?: number;
+  cinderTickAt?: number;
+  crystalWard?: Graphics;
+  crystalBright?: boolean;
 }
 
 interface Floater {
@@ -178,6 +184,7 @@ export class CombatRenderer {
   private launched = new Set<number>();
   private rebuilding = false;
   private lastPlayback = -1;
+  private mageCharge: SpellCharge | null = null;
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
   private enemyCount = 1;
@@ -200,7 +207,7 @@ export class CombatRenderer {
     this.resizeObserver = new ResizeObserver(() => this.resize());
   }
 
-  static async create(host: HTMLElement, options: { background?: string } = {}): Promise<CombatRenderer> {
+  static async create(host: HTMLElement, options: { background?: string; canvasParent?: HTMLElement } = {}): Promise<CombatRenderer> {
     const app = new Application();
     await app.init({
       preference: "webgl",
@@ -220,7 +227,7 @@ export class CombatRenderer {
     r.backgroundId = options.background ?? r.backgroundId;
     app.canvas.classList.add("combat-canvas");
     app.canvas.addEventListener("webglcontextlost", r.handleContextLost);
-    host.appendChild(app.canvas);
+    (options.canvasParent ?? host).appendChild(app.canvas);
     app.stage.addChild(r.world);
     r.resize();
     r.resizeObserver.observe(host);
@@ -339,6 +346,7 @@ export class CombatRenderer {
   }
 
   private clearScene(): void {
+    this.mageCharge = null;
     for (const a of this.actors.values()) { a.root.destroy({ children: true }); a.hud.destroy({ children: true }); }
     this.actors.clear();
     for (const f of this.floaters) f.node.destroy({ children: true });
@@ -368,6 +376,9 @@ export class CombatRenderer {
     this.enemyCount = fight.setup.enemies.length;
     const slots = slotPositions(this.enemyCount, this.W);
     const hero = this.spawnHero(fight.hero.maxHp100, heroHp ?? fight.record.startHp100 ?? fight.hero.maxHp100, now);
+    const kit = mageSpellKit(fight.hero);
+    if (kit) this.mageCharge = { kit, attacks: 0, filled: 0, lastAttackMs: -1,
+      x: hero.baseX, y: this.ground() + hero.barOffset + 5 };
     hero.statuses.clear();
     fight.setup.enemies.forEach((e, i) => {
       const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
@@ -498,6 +509,9 @@ export class CombatRenderer {
       this.cursor += 1;
       this.apply(e, now, settling || t - e.t > FAST_FORWARD_MS);
     }
+    if (this.mageCharge?.filled === 4 && t - this.mageCharge.lastAttackMs >= 360) {
+      this.mageCharge = { ...this.mageCharge, filled: 0 };
+    }
     this.rebuilding = false; this.lastPlayback = t;
     this.prerollAttacks(t, now);
   }
@@ -568,6 +582,10 @@ export class CombatRenderer {
       case "attack": {
         const src = this.actors.get(String(e.src));
         const tgt = this.actors.get(String(e.tgt));
+        if (src?.isHero && this.mageCharge) {
+          const previous = this.mageCharge;
+          this.mageCharge = { ...previous, attacks: previous.attacks + 1, filled: previous.attacks % 4 + 1, lastAttackMs: e.t };
+        }
         if (!src || fastForward) break;
         // A faster logged hit can land during recovery. Keep the visible swing
         // on its original opponent, even when this hit has a different target.
@@ -610,6 +628,8 @@ export class CombatRenderer {
         let color = COLORS.heroHit;
         if (!src?.isHero) color = COLORS.taken;
         else if (crit) color = COLORS.crit;
+        else if (via === "talent_fire_ring" || via === "wildfire" || via === "talent_flashover") color = COLORS.burn;
+        else if (this.mageCharge?.kit.path === "Mirrorcraft" && (via === "spell_echo" || via === "talent_mirror_bolt")) color = COLORS.ward;
         else if (via !== "basic" && e.dmg === "magic") color = COLORS.magicProc;
         else if (via === "venom_burst") color = COLORS.poison;
         else if (via !== "basic") color = CLASS_PROCS.has(via) ? COLORS.classProc : COLORS.itemProc;
@@ -640,8 +660,13 @@ export class CombatRenderer {
           tgt.ward100 = Number(e.ward);
           this.drawBar(tgt);
         }
-        const color = (COLORS as Record<string, string>)[statusFamily(e.status)] ?? COLORS.burn;
-        if (!fastForward) this.floatDamage(tgt, Number(e.amt), Number(e.abs ?? 0), color, now);
+        const family = statusFamily(e.status);
+        const cinder = !tgt.isHero && this.mageCharge?.kit.path === "Cinderweaving" && (family === "burn" || family === "ember_burn");
+        const color = (COLORS as Record<string, string>)[family] ?? COLORS.burn;
+        if (!fastForward) {
+          if (cinder) tgt.cinderTickAt = now;
+          this.floatDamage(tgt, Number(e.amt), Number(e.abs ?? 0), color, now, false, cinder ? "♨" : "");
+        }
         else tgt.shownHp100 = tgt.hp100;
         break;
       }
@@ -729,6 +754,7 @@ export class CombatRenderer {
       if (a.motion) {
         a.root.alpha = a.alive && a.spawnAt > 0 ? Math.max(0, Math.min(1, (now - a.spawnAt) / 250)) : 1;
         this.animateProduction(a, now);
+        this.animateMageStatus(a, now, quiet);
         // The swordsman's step crosses the enemy lane. Keep the blade, hand
         // and its trail together in the foreground through the return.
         a.root.zIndex = a.groundOffset + (a.isHero && a.attackName === "warrior" && a.motion.pose === "attack" ? 1 : 0);
@@ -802,6 +828,7 @@ export class CombatRenderer {
       a.aura.alpha = hasted ? 0.35 + 0.15 * Math.sin(now / 90) : 0;
       a.aura.x = hasted ? -2 : 0;
       a.root.position.set(Math.round(x), Math.round(y));
+      this.animateMageStatus(a, now, quiet);
       a.shadow.y = ground + a.groundOffset - a.root.y;
       a.hud.position.copyFrom(a.root.position); a.hud.alpha = a.root.alpha;
       // health bar easing
@@ -896,12 +923,13 @@ export class CombatRenderer {
       }
       if (same) return;
     }
-    a.paintedPips = { y, statuses: [...a.statuses] };
+    const families = [...new Set([...a.statuses].map(statusFamily))];
+    a.paintedPips = { y, statuses: [...a.statuses], burn: families.includes("ember_burn") ? "kindled" : families.includes("burn") ? "burn" : null };
     const g = a.pips;
     g.clear();
-    const families = [...new Set([...a.statuses].map(statusFamily))].slice(0, 6);
-    for (const [index, family] of families.entries()) {
-      const x = index * 4 - Math.floor(families.length * 2);
+    const visible = families.slice(0, 6);
+    for (const [index, family] of visible.entries()) {
+      const x = index * 4 - Math.floor(visible.length * 2);
       g.rect(x, y, 3, 2).fill(0x14121a);
       g.rect(x, y, 2, 2).fill(PIP_COLORS[family] ?? 0xffffff);
     }
@@ -949,9 +977,9 @@ export class CombatRenderer {
     }
   }
 
-  private floatDamage(a: ActorView, total: number, absorbed: number, color: string, now: number, crit = false): void {
+  private floatDamage(a: ActorView, total: number, absorbed: number, color: string, now: number, crit = false, prefix = ""): void {
     const damage = total - absorbed;
-    if (damage > 0) this.floatNumber(a, Math.max(1, Math.round(damage / 100)), color, crit ? 2 : 1, now, crit ? "!" : "");
+    if (damage > 0) this.floatNumber(a, Math.max(1, Math.round(damage / 100)), color, crit ? 2 : 1, now, crit ? "!" : "", prefix);
     if (absorbed > 0) this.floatNumber(a, Math.ceil(absorbed / 100), COLORS.ward, 1, now, "", "◇");
   }
 
@@ -1224,9 +1252,48 @@ export class CombatRenderer {
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
     const node = new Graphics();
     this.fxLayer.addChild(node);
-    const style = via === "wildfire" ? "fire" : via === "venom_burst" ? "venom" : attackStyle(src.attackName);
+    const mirror = src.isHero && this.mageCharge?.kit.path === "Mirrorcraft"
+      && (via === "basic" || via === "spell_echo" || via === "talent_mirror_bolt");
+    const style = via === "wildfire" || via === "talent_flashover" ? "fire" : via === "venom_burst" ? "venom" : attackStyle(src.attackName);
     this.effects.push({ node, start: now, duration: critical ? 340 : via === "basic" ? 240 : 300,
-      update: (g, p) => drawAttackImpact(g, p, style, this.actorContact(src), this.actorContact(target), critical, via !== "basic") });
+      update: (g, p) => {
+        const hit = this.actorContact(target);
+        if (mirror) drawMirrorHit(g, p, via !== "basic", Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches);
+        else if (via === "talent_fire_ring") drawFireRing(g, p, Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches);
+        else drawAttackImpact(g, p, style, this.actorContact(src), hit, critical, via !== "basic");
+      } });
+  }
+
+  private animateMageStatus(a: ActorView, now: number, quiet: boolean): void {
+    const path = this.mageCharge?.kit.path;
+    if (!path) return;
+    if (a.isHero) {
+      const ward = path === "Mirrorcraft" && a.alive && a.ward100 > 0 && !!this.lastFrame?.fight;
+      if (a.crystalWard) a.crystalWard.visible = ward;
+      if (!ward) return;
+      a.crystalWard ??= a.root.addChild(new Graphics());
+      const bright = a.wardPhase === "form" || a.wardPhase === "absorb_hit";
+      if (a.crystalBright !== bright) {
+        drawMirrorWard(a.crystalWard, bright);
+        a.crystalBright = bright;
+      }
+      return;
+    }
+    if (path !== "Cinderweaving") return;
+    const kindled = a.paintedPips?.burn === "kindled";
+    const burning = a.alive && !!this.lastFrame?.fight && !!a.paintedPips?.burn;
+    if (a.cinders) a.cinders.visible = !!burning;
+    if (!burning) return;
+    a.cinders ??= a.root.addChild(new Graphics());
+    const [x, y] = this.actorContact(a);
+    a.cinders.position.set(Math.round(x - a.root.x), Math.round(y - a.root.y) + 5);
+    const frame = quiet ? 0 : Math.floor(now / 170) % 3;
+    const tick = a.cinderTickAt !== undefined && now - a.cinderTickAt < 160;
+    const pose = frame + (kindled ? 3 : 0) + (tick ? 6 : 0);
+    if (a.cinderPose !== pose) {
+      drawCinders(a.cinders, frame, kindled, tick);
+      a.cinderPose = pose;
+    }
   }
 
   private actorContact(a: ActorView): [number, number] {
@@ -1310,6 +1377,10 @@ export class CombatRenderer {
   heroVitals(): { hp100: number; max100: number; ward100: number; wardCap100: number } | null {
     const hero = this.actors.get("hero");
     return hero ? { hp100: hero.hp100, max100: hero.max100, ward100: hero.ward100, wardCap100: hero.wardCap100 } : null;
+  }
+
+  get spellCharge(): SpellCharge | null {
+    return this.lastFrame?.fight && this.actors.get("hero")?.alive ? this.mageCharge : null;
   }
 
   destroy(): void {
