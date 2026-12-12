@@ -14,7 +14,7 @@ export function RewardTarget({ profile, source }: { profile: Profile; source: st
   const { chanceBp, remaining } = targetOdds(item.signature, history?.misses ?? 0, history?.copies ?? 0);
   const maximum = targetOdds(item.signature, 0, history?.copies ?? 0).remaining;
   const zone = content.zones.has(source), progress = bossProgress(profile, source);
-  const repeatTier = content.hunts.has(source) ? (progress?.huntCompletedWeek === undefined ? 0 : 1) : progress?.highestClearedTier ?? 0;
+  const repeatTier = content.hunts.has(source) ? ((progress?.huntCompletedDay ?? progress?.huntCompletedWeek) === undefined ? 0 : 1) : progress?.highestClearedTier ?? 0;
   return <section className="stack reward-target" aria-label="Target reward">
     <div className="target-weapon"><ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
     {choices.length > 1 ? <label>Target reward<select value={item.id} onChange={async e => {

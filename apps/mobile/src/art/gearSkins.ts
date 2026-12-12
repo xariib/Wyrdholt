@@ -1,5 +1,5 @@
 import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
-import type { ItemDef, ItemInstance, SlotId } from "@emberbound/shared-types";
+import type { ItemDef, ItemInstance, SlotId, WeaponForm } from "@emberbound/shared-types";
 import { darkwoodIllustration } from "./darkwoodBenchmark";
 import { namedGearDesign, WARDROBE_DYES, type GearDesign } from "./gearDesigns";
 
@@ -16,6 +16,7 @@ export interface GearSkin {
   family: string;
   illustration: string;
   nativeOverride?: string;
+  weaponForm?: WeaponForm;
   dyed?: true;
   quarryMark?: readonly string[];
   base: string;
@@ -41,18 +42,24 @@ const quarryMaterials: Record<string, { colors: [string, string, string, string]
   ashen_mountains: { colors: ["#9a5843", "#453337", "#db9871", "#ffcb68"], mark: [".#.", "##.", ".##", ".#."] },
   wisp_fen: { colors: ["#4c8383", "#2c4b5c", "#9acbcc", "#d9ffd5"], mark: [".#.", "###", "#.#", "###"] },
   cinder_spire: { colors: ["#987557", "#523c40", "#dabb87", "#f08d5f"], mark: [".#.", "###", "###", ".#."] },
+  hunt_mossfang: { colors: ["#65784f", "#343f36", "#a9b685", "#d8c49b"], mark: ["#.#", "#.#", ".#."] },
+  hunt_barkbreaker: { colors: ["#86634b", "#423536", "#bc9271", "#d5b75f"], mark: ["#..", "##.", ".##", "..#"] },
+  hunt_ashrunner: { colors: ["#705761", "#35333f", "#b7999a", "#ed945e"], mark: ["..#", ".##", "##.", "..."] },
+  hunt_rift_cairn: { colors: ["#6d777e", "#353b49", "#a8bab2", "#a7e1cc"], mark: [".#.", "#.#", "###"] },
+  hunt_rift_emberveil: { colors: ["#985763", "#442f44", "#db9485", "#f5c271"], mark: [".#.", ".##", "###", ".#."] },
 };
 /** Every named item has an authored class cut; rarity never selects its artwork. */
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
-  const quarry = item.uniqueZoneId ? quarryMaterials[item.uniqueZoneId] : undefined;
+  const source = item.uniqueZoneId ?? item.huntId;
+  const quarry = source ? quarryMaterials[source] : undefined;
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
   const nativeOverride = darkwoodIllustration(classId, item.id);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, nativeOverride,
-    ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
+    ...(item.weaponForm ? { weaponForm: item.weaponForm } : {}), ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
     base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }
 

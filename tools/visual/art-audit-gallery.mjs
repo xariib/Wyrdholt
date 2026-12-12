@@ -12,7 +12,7 @@ import { GEAR_SLOTS, HERO_CLASSES } from '../../apps/mobile/src/art/gearSkins.ts
 
 const out = resolve(process.argv[2] ?? 'tools/smoke/out/art-audit-gallery');
 mkdirSync(out, { recursive: true });
-const web = await createServer({ root: resolve('apps/mobile'), logLevel: 'error',
+const web = await createServer({ root: resolve('apps/mobile'), cacheDir: resolve(out, '.vite'), logLevel: 'error',
   server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 await web.listen();
 let browser;
@@ -40,7 +40,7 @@ try {
       const { asset } = await import('/src/art/manifest.ts');
       const header = Object.assign(document.createElement('h1'), { textContent: title });
       const grid = document.createElement('section');
-      grid.style.gridTemplateColumns = 'repeat(' + columns + ', minmax(0, 1fr))';
+      grid.style.gridTemplateColumns = typeof columns === 'string' ? columns : 'repeat(' + columns + ', minmax(0, 1fr))';
       document.body.replaceChildren(header, grid);
       for (const entry of entries) {
         const { item, url, label, cls, pose, gear, size, skill } = entry;
@@ -55,7 +55,19 @@ try {
           const look = bareAppearance(cls);
           for (const piece of gear) look.slots[piece.slot] = gearSkin(piece, cls);
           look.key += ':' + gear.map(piece => piece.id).join('|');
-          visual = gearAtlas(heroAnimationAsset(asset('characters/' + cls + (pose === 'idle' ? '' : '/' + pose))), look);
+          const meta = heroAnimationAsset(asset('characters/' + cls + (pose === 'idle' ? '' : '/' + pose)));
+          visual = gearAtlas(meta, look);
+          if (entry.keys) {
+            const strip = document.createElement('canvas'), scale = visual.height / meta.height;
+            strip.width = meta.width * scale * entry.keys.length;
+            strip.height = visual.height;
+            const ctx = strip.getContext('2d');
+            entry.keys.forEach((key, index) => {
+              const frame = meta.frames[key], width = meta.width * scale;
+              ctx.drawImage(visual, frame.x * scale, frame.y * scale, width, strip.height, index * width, 0, width, strip.height);
+            });
+            visual = strip;
+          }
         }
         // gearAtlas and gearIcon can return cached canvases. Use a fresh node for every cell.
         if (visual instanceof HTMLCanvasElement) {
@@ -95,6 +107,21 @@ try {
       url: productionAssets.find(a => a.id === 'enemies/' + d.name).file,
     }));
     await capture('enemy-poses-' + (index / 7 + 1), 'Runtime enemy atlases', 2, entries);
+  }
+  const armory = CONTENT.items.filter(item => item.weaponForm && !item.promotionBase);
+  if (armory.length) {
+    const legacy = CONTENT.previousChallengeCatalog?.items ?? [];
+    for (const [label, catalog] of [['previous', legacy], ['current', CONTENT.items]]) {
+      const entries = armory.flatMap(({ id, classId: cls }) => {
+        const item = catalog.find(piece => piece.id === id);
+        if (!item) return [];
+        return [
+          { item, cls, label: item.name, size: 36 },
+          { cls, pose: 'attack', gear: [item], keys: [1, 3, 5, 7], label: 'Wind-up · contact · follow-through · guard' },
+        ];
+      });
+      await capture('armory-' + label, 'Weapon silhouettes and grip travel', '165px 1fr', entries);
+    }
   }
   for (const [region, names] of Object.entries(REGIONAL_ENEMY_CUTS)) {
     await capture('enemy-poses-' + region, region + ' · regional enemy atlases', 2, names.map(name => ({

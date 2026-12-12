@@ -12,7 +12,7 @@ import { checkRecordCompatibility, executeRecord, ReplayMismatchError, type Exec
 import { grantRewards } from "../progression/rewards";
 import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { createBossFightRecord } from "./attempt";
-import { ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, seasonTierOpenAt } from "./progress";
+import { ASHEN_KING_ID, activeBossAttempt, bossProgress, dailyHuntsAt, legacyRiftWindowAt, huntWeekAt, riftUnlocked, riftWindowAt, seasonTierOpenAt } from "./progress";
 
 export interface PreparedBossFight extends ExecutedFight<BossEncounterSetup> {
   key: string;
@@ -53,7 +53,7 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
   const nextTier = (progress?.highestClearedTier ?? 0) + 1;
   const classAtEntry = profile.pending?.activeClassId ?? profile.character.activeClassId;
   if (targetFarm && (targetFarm !== selectedTarget(profile, content, bossId, classAtEntry)?.id
-    || (hunt ? progress?.huntCompletedWeek === undefined || tier !== 1 : tier !== progress?.highestClearedTier || tier < 1))) return "Clear this activity tier before farming its target.";
+    || (hunt ? (progress?.huntCompletedDay ?? progress?.huntCompletedWeek) === undefined || tier !== 1 : tier !== progress?.highestClearedTier || tier < 1))) return "Clear this activity tier before farming its target.";
   if (!targetFarm && !boss.endless && nextTier > boss.tiers.length) return `You have cleared ${boss.name}.`;
   if ((!targetFarm && tier !== nextTier) || typeof autoPush !== "boolean" || (autoPush && bossId !== ASHEN_KING_ID)) return "Choose the next available challenge tier.";
   if (progress?.attemptCount === Number.MAX_SAFE_INTEGER) return "The challenge attempt counter is full.";
@@ -67,13 +67,17 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
   }
   const season = content.seasons.get(bossId);
   const time = Math.max(atMs, profile.clock.lastSettledWallMs);
-  const huntWeek = hunt ? huntWeekAt(time) : undefined;
-  if (hunt && (huntWeek === undefined || !Number.isSafeInteger(time) || huntWeek < 0)) return "The Hunt clock is unavailable.";
-  const rotation = hunt?.rift ? riftWindowAt(time) : undefined;
-  if (rotation && hunt?.rift && (rotation.half !== hunt.rift.half || rotation.index < (profile.rift?.latestWindow ?? -1))) return "This Rift is closed.";
-  if (hunt?.rift && !Number.isSafeInteger((profile.rift?.shards ?? 0) + hunt.rift.shards)) return "Rift Shard balance is full.";
-  if (huntWeek !== undefined && ((!targetFarm && (progress?.huntCompletedWeek ?? -1) >= huntWeek) || (progress?.huntWeek ?? -1) > huntWeek)) {
-    return "This Hunt has already been claimed for the week.";
+  const daily = hunt?.dailySlot !== undefined;
+  const schedule = daily ? riftWindowAt(time) : legacyRiftWindowAt(time);
+  const period = daily ? schedule.index : huntWeekAt(time);
+  if (hunt) {
+    if (!Number.isSafeInteger(time) || time < 0) return "The Hunt clock is unavailable.";
+    if (!dailyHuntsAt(content, time).includes(hunt)) return "This challenge is closed.";
+    const entered = daily ? progress?.huntDay : progress?.huntWeek;
+    const claimed = daily ? progress?.huntCompletedDay : progress?.huntCompletedWeek;
+    if ((entered ?? -1) > period || (!targetFarm && (claimed ?? -1) >= period)) return "This Hunt reward has already been claimed.";
+    if (hunt.rift && schedule.index < (profile.rift?.latestWindow ?? -1)) return "This Rift is closed.";
+    if (hunt.rift && !Number.isSafeInteger((profile.rift?.shards ?? 0) + hunt.rift.shards)) return "Rift Shard balance is full.";
   }
   if (hunt && (!hunt.rewards[classId] || !Number.isSafeInteger(profile.inventory.nextInstanceId + 1))) return "The Hunt reward cannot be added.";
   if (season && (!Number.isSafeInteger(time) || time < seasonTierOpenAt(season, tier) || time >= season.endMs)) {
@@ -92,17 +96,20 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier: 
     longTerm.ladders[bossId] = state;
     profile.schema = Math.max(profile.schema, hunt ? TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION : LONG_TERM_SAVE_SCHEMA_VERSION);
   }
-  if (!targetFarm && huntWeek !== undefined) state.huntWeek = huntWeek;
-  if (rotation) {
-    const rift = profile.rift ??= { shards: 0, latestWindow: rotation.index, ranks: {}, equipped: {} };
-    rift.latestWindow = rotation.index;
+  if (!targetFarm && hunt) {
+    if (daily) state.huntDay = period;
+    else state.huntWeek = period;
+  }
+  if (hunt?.rift) {
+    const rift = profile.rift ??= { shards: 0, latestWindow: schedule.index, ranks: {}, equipped: {} };
+    rift.latestWindow = schedule.index;
     profile.schema = Math.max(profile.schema, RIFT_SAVE_SCHEMA_VERSION);
   }
   beginAttempt(profile, content, state, bossId, tier, autoPush);
   if (targetFarm) {
     state.active!.targetFarm = targetFarm;
     state.active!.startedAtMs = time;
-    state.active!.closesAtMs = season?.endMs ?? rotation?.endsAtMs ?? Number.MAX_SAFE_INTEGER;
+    state.active!.closesAtMs = season?.endMs ?? (hunt ? schedule.endsAtMs : Number.MAX_SAFE_INTEGER);
   }
   return null;
 }
@@ -149,8 +156,10 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
         const fightContent = content.forFightVersion(attempt.record.contentVersion);
         const hunt = fightContent.hunts.get(bossId);
         const target = selectedTarget(profile, fightContent, bossId, attempt.record.build.classId);
-        const weeklyPayoutDue = hunt && !attempt.targetFarm && state.huntWeek !== undefined && (state.huntCompletedWeek ?? -1) < state.huntWeek;
-        if ((!weeklyPayoutDue || Number.isSafeInteger(profile.inventory.nextInstanceId + 2)) && target && tier >= target.signature!.minTier && (!attempt.targetFarm || attempt.targetFarm === target.id)) {
+        const entered = state.huntDay ?? state.huntWeek;
+        const claimed = state.huntDay === undefined ? state.huntCompletedWeek : state.huntCompletedDay;
+        const payoutDue = hunt && !attempt.targetFarm && entered !== undefined && (claimed ?? -1) < entered;
+        if ((!payoutDue || Number.isSafeInteger(profile.inventory.nextInstanceId + 2)) && target && tier >= target.signature!.minTier && (!attempt.targetFarm || attempt.targetFarm === target.id)) {
           const id = awardTarget(profile, target, attempt.record.seed);
           if (id !== undefined) { result.signatureId = id; profile.stats.itemsFound++; }
         }
@@ -159,7 +168,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
           const boss = fightContent.soloBosses.get(bossId)!;
           if (boss.endless && tier > boss.tiers.length) grantRewards(profile, content, { xp: 0, mastery: 0, gold: boss.endless.goldStep * Math.min(tier, 100000) }, attempt.record.build.classId);
         }
-        else if (hunt && !attempt.targetFarm && state.huntWeek !== undefined && (state.huntCompletedWeek ?? -1) < state.huntWeek) {
+        else if (payoutDue) {
           const classId = attempt.record.build.classId;
           if (hunt.rift) {
             profile.rift!.shards += hunt.rift.shards;
@@ -167,7 +176,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
             const best = bests[classId], level = attempt.record.build.characterLevel, durationMs = fight.summary.durationMs;
             if (!best || level > best.level || level === best.level && durationMs < best.durationMs) bests[classId] = { level, durationMs };
           }
-          else grantRewards(profile, fightContent, hunt, classId);
+          grantRewards(profile, fightContent, hunt, classId);
           result.huntRewardId = createInstance(profile, hunt.rewards[classId]!, { isNew: true, provenance: { source: bossId } }).id;
           if (fightContent.snapshot.previousCatalog) {
             const id = hunt.rewards[classId]!;
@@ -175,7 +184,8 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
             history.copies++;
           }
           profile.stats.itemsFound += 1;
-          state.huntCompletedWeek = state.huntWeek;
+          if (state.huntDay !== undefined) state.huntCompletedDay = state.huntDay;
+          else state.huntCompletedWeek = state.huntWeek;
           const trained = profile.character.huntTalentClasses ?? [];
           if (!hunt.rift && fightContent.talentTrees.has(classId) && !trained.includes(classId)) {
             profile.character.huntTalentClasses = [...trained, classId].sort();

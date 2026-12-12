@@ -2,7 +2,7 @@
 import { CONTENT, FORGE_V1 } from "@emberbound/game-content";
 import {
   ASHEN_KING_ID, ContentIndex, FightCache, MAX_TALENT_POINTS, activeBossAttempt, advanceGame, applyCommand,
-  applyPendingBuild, bossProgress, canUseItem, cloneProfile, createProfile, currentSeason, eligibleForgeIds, forgeCeiling, huntWeekAt,
+  applyPendingBuild, bossProgress, canUseItem, cloneProfile, createProfile, currentSeason, eligibleForgeIds, forgeCeiling, dailyHuntsAt,
   findInstance, masteryRank, previewBulkSalvage, promotionCleared, reservedInstanceIds, seasonTierOpenAt,
   prepareSparringFight, riftUnlocked, riftWindowAt, simulateOffline, TALENT_TIER_LEVELS, talentPoints,
 } from "@emberbound/game-core";
@@ -255,9 +255,9 @@ function decide(attempted, remaining) {
   const id = profile.character.activeClassId;
   const rank = masteryRank(content, id, profile.character.masteryXp[id] ?? 0);
   reviewBuild(id);
-  const rift = [...content.hunts.values()].find(h => h.rift?.half === riftWindowAt(now).half);
+  const rift = dailyHuntsAt(content, now).find(h => h.rift);
   if (rift && remaining >= content.snapshot.config.maxFightMs && riftUnlocked(profile) && !attempted.has(rift.boss.id)
-    && bossProgress(profile, rift.boss.id)?.huntCompletedWeek !== huntWeekAt(now)
+    && bossProgress(profile, rift.boss.id)?.huntCompletedDay !== riftWindowAt(now).index
     && (!milestones[`${rift.boss.id}/${id}`] || arts.some(art => !milestones[art.id]))) {
     attempted.add(rift.boss.id);
     command({ type: "startBoss", bossId: rift.boss.id, tier: 1, autoPush: false });
@@ -278,9 +278,9 @@ function decide(attempted, remaining) {
     const tier = (bossProgress(profile, season.boss.id)?.highestClearedTier ?? 0) + 1;
     if (now >= seasonTierOpenAt(season, tier)) bosses.push(season.boss);
   }
-  for (const hunt of content.hunts.values()) {
+  for (const hunt of dailyHuntsAt(content, now)) {
     if (hunt.rift) continue;
-    if (!milestones[`${hunt.boss.id}/${id}`] && bossProgress(profile, hunt.boss.id)?.huntCompletedWeek !== huntWeekAt(now)) bosses.push(hunt.boss);
+    if (!milestones[`${hunt.boss.id}/${id}`] && bossProgress(profile, hunt.boss.id)?.huntCompletedDay !== riftWindowAt(now).index) bosses.push(hunt.boss);
   }
   if (profile.character.level >= promotion.level && rank >= promotion.mastery) bosses.push(promotion.boss);
   bosses.push(content.soloBosses.get(ASHEN_KING_ID));

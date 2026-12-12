@@ -422,12 +422,12 @@ try {
   const trialDuration = executeRecord(content, trialRecord, { recordEvents: false }).summary.durationMs;
   const categories = c5Page.getByRole("group", { name: "Challenge categories" });
   await categories.getByRole("button", { name: "Hunts", exact: true }).tap();
-  await c5Page.getByRole("region", { name: "Weekly Hunts" }).waitFor();
+  await c5Page.getByRole("region", { name: "Daily Hunts" }).waitFor();
   assert.equal(await c5Page.locator("main:visible .combat-host").count(), 0);
   assert((await readC5()).longTerm.ladders.trial_mage.active);
   await c5Page.getByRole("navigation").getByRole("button", { name: "Gear", exact: true }).tap();
   await c5Page.getByRole("navigation").getByRole("button", { name: "Challenges", exact: true }).tap();
-  await c5Page.getByRole("region", { name: "Weekly Hunts" }).waitFor();
+  await c5Page.getByRole("region", { name: "Daily Hunts" }).waitFor();
   assert.equal(await c5Page.locator("main:visible .combat-host").count(), 0);
   await c5Page.getByRole("navigation").getByRole("button", { name: "Adventure", exact: true }).tap();
   await c5Page.getByRole("button", { name: "Watch Tier 1 in Challenges" }).tap();
@@ -439,7 +439,12 @@ try {
 
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
   const seasons = c5Page.getByRole("region", { name: "Seasons" });
+  const openLadder = async () => {
+    const details = c5Page.locator(".season-ladder");
+    if (!await details.evaluate(el => el.open)) await details.locator(":scope > summary").tap();
+  };
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Seasons", exact: true }).tap();
+  await openLadder();
   await seasons.getByRole("heading", { name: season.name }).waitFor();
   await seasons.getByRole("button", { name: "Challenge seasonal Tier 1" }).tap();
   await c5Page.getByRole("region", { name: `${season.boss.name} combat` }).waitFor();
@@ -452,6 +457,7 @@ try {
   await c5Page.clock.runFor(seasonDuration + 1000);
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Seasons", exact: true }).tap();
+  await openLadder();
   await seasons.getByText(`${season.relicName} · Rank 1 · +3% Attack in this ladder`, { exact: true }).waitFor();
   assert(await seasons.getByRole("button", { name: /Tier 2 opens/ }).isDisabled());
   // Model an absence, as in the boss reload check above. Moving Date.now while
@@ -466,7 +472,12 @@ try {
   await c5Page.reload();
   const offlineModal = c5Page.locator(".modal").filter({ hasText: "While you were away" });
   const encounter = c5Page.getByRole("main", { name: "Unique encounter scene" });
-  await encounter.or(offlineModal).first().waitFor();
+  try {
+    await encounter.or(offlineModal).first().waitFor();
+  } catch (error) {
+    const saved = await readC5();
+    throw new Error(`Season rollover at ${await c5Page.evaluate(() => Date.now())}, saved through ${saved.clock.lastSettledWallMs} (${saved.adventure.activity}). Screen: ${(await c5Page.locator("body").innerText()).slice(0, 900)}`, { cause: error });
+  }
   if (await encounter.isVisible()) {
     const leave = encounter.getByRole("button", { name: "Leave encounter without gear", exact: true });
     if (await leave.isVisible()) await leave.tap();
@@ -475,6 +486,7 @@ try {
   await offlineModal.getByRole("button", { name: "Continue", exact: true }).tap();
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Seasons", exact: true }).tap();
+  await openLadder();
   await seasons.getByRole("heading", { name: nextSeason.name }).waitFor();
   await seasons.getByText(`${nextSeason.relicName} · Rank 0 · +0% Attack in this ladder`, { exact: true }).waitFor();
   await seasons.getByText(`${season.name} · ${season.titles[0]}`, { exact: true }).waitFor();
@@ -490,7 +502,7 @@ try {
   await navigation.getByRole("button", { name: "Character", exact: true }).tap();
   assert.equal(await menuPage.getByRole("button", { name: "Open online adventure" }).count(), 0);
   await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
-  await menuPage.getByText("Cloud saves are unavailable.", { exact: true }).waitFor();
+  await menuPage.getByRole("button", { name: "Open online adventure", exact: true }).waitFor();
   assert.equal(await navigation.getByRole("button", { name: "Menu", exact: true }).getAttribute("aria-current"), "page");
   assert.equal(await menuPage.getByRole("button", { name: /save management|back up save|restore backup|restart save/i }).count(), 0);
   await menuPage.getByRole("button", { name: /^Encyclopedia/ }).tap();

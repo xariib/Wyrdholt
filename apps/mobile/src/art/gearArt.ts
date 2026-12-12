@@ -6,6 +6,8 @@ import { Pixels, type PixelPoint as Point } from "./pixels";
 import { head, cape, chest, glove, boots, weapon, ring } from "./pixelGear";
 import { refinedReady, refinedAtlas, refinedIcon } from "./refinedPixelArt";
 import { asset as findAsset } from "./manifest";
+import { armorySprite, weaponCuts } from "./armory";
+import { isHeavy } from "./weaponArms";
 
 // Original, composable pixel art. Body and each equipment slot are separate drawing
 // passes, so taking off a helmet or swapping a weapon cannot leave baked-in armor.
@@ -137,7 +139,10 @@ function drawHero(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pos
     : attack === "ranger" ? [striking ? 17 : 15, striking ? -29 : -23] : [striking ? 11 : 9, striking ? -23 : -19];
   const backBase: Point = unarmed ? [cls === "warrior" ? -11 : -9, cls === "monk" ? -25 : cls === "mage" ? -21 : -18]
     : sword ? [8, b.hips] : attack === "ranger" && striking ? [0, -29] : [-9, b.hips];
-  const front: Point = [frontBase[0], frontBase[1] + crouch], back: Point = [backBase[0], backBase[1] + crouch];
+  const front: Point = [frontBase[0], frontBase[1] + crouch];
+  const form = s.weapon?.weaponForm;
+  const angle = form === "crossbow" ? 1.48 : cls === "mage" ? .55 : striking ? 1.64 : .93;
+  const back: Point = isHeavy(form) ? [front[0]+4.5*Math.sin(angle), front[1]-4.5*Math.cos(angle)] : [backBase[0], backBase[1] + crouch];
   const shoulderY = b.shoulders + 4 + crouch;
   const arm = (hand: Point, near: boolean) => {
     const rightShoulder = sword ? near : !near;
@@ -162,7 +167,7 @@ function drawHero(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pos
       p.rect(b.skin, hand[0], hand[1] - 1, 3, 3); p.rect(b.skinLight, hand[0], hand[1] - 1, 3, 1);
     }
     if (show("gloves") && s.gloves) glove(p, s.gloves, hand, b.skin, elbow);
-    if (show("weapon") && s.weapon && cls === "monk") weapon(p, s.weapon, hand, striking);
+    if (show("weapon") && s.weapon && cls === "monk" && !form) weapon(p, s.weapon, hand, striking);
   };
   // Far arm first, then legs/body/head, then the near arm and held equipment.
   if (show("chest") && s.chest) cape(torso, s.chest);
@@ -187,7 +192,22 @@ function drawHero(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pos
   if (show("body")) face(skull, b, cls, pose === "idle" ? frame >= 2 ? 1 : 0 : striking ? 1 : 0);
   if (show("head") && s.head) head(skull, s.head);
   arm(front, true);
-  if (s.weapon && cls !== "monk") {
+  if (form && s.weapon) {
+    if (show("weapon")) {
+      const source = armorySprite(s.weapon, form), spec = weaponCuts[form], scale = spec.height/source.height;
+      const center: Point = form === "quarterstaff" ? [(front[0]+back[0])/2, (front[1]+back[1])/2] : front;
+      for (const hand of form === "knuckles" ? [back, front] : [center]) {
+        ctx.save(); ctx.translate(...hand);
+        ctx.rotate(form === "quarterstaff" ? Math.atan2(front[1]-back[1],front[0]-back[0])+Math.PI/2 : form === "knuckles" ? 0 : angle);
+        ctx.drawImage(source.canvas, -spec.grip[0]*scale, -spec.grip[1]*scale, source.width*scale, source.height*scale);
+        ctx.restore();
+      }
+    }
+    if (!layer && form !== "knuckles") {
+      for (const hand of isHeavy(form) || form === "quarterstaff" ? [back,front] : [front])
+        p.rect(s.gloves?.light ?? b.skinLight,hand[0],hand[1],2,1);
+    }
+  } else if (s.weapon && cls !== "monk") {
     if (show("weapon")) weapon(p, s.weapon, front, striking);
     // Fingers cross in front of the grip, so a held weapon reads as held.
     if (!layer) {
@@ -225,7 +245,7 @@ export function portraitAtlas(classId: HeroClass, appearance = bareAppearance(cl
 
 /** Inventory art uses the same equipment shapes and materials as the worn layers. */
 export function gearIcon(s: GearSkin): HTMLCanvasElement {
-  if (refinedReady(s.classId)) return refinedIcon(s);
+  if (s.weaponForm || refinedReady(s.classId)) return refinedIcon(s);
   const canvas = document.createElement("canvas"); canvas.width = 32; canvas.height = 32;
   const ctx = canvas.getContext("2d")!, p = new Pixels(ctx);
   ctx.translate(16, 29);

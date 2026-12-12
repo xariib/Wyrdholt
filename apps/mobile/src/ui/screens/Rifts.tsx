@@ -1,8 +1,9 @@
+import { useChallengeClock } from "../useChallengeClock";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { DetailPage } from "../components/Common";
 import { RewardTarget } from "../components/RewardTarget";
 import { useEffect, useState } from "react";
-import { activeBossAttempt, bossProgress, findInstance, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
 import { LockedChallenge } from "../components/LockedChallenge";
@@ -25,21 +26,19 @@ export function Rifts({ profile }: { profile: Profile }) {
   const [previewWindow, setPreviewWindow] = useState<number | null>(null);
   const [artMessage, setArtMessage] = useState("");
   const [chosenClass, setClass] = useState(profile.pending?.activeClassId ?? profile.character.activeClassId);
+  const now = useChallengeClock(profile.clock.lastSettledWallMs);
   if (!riftUnlocked(profile)) return <section className="panel" aria-label="Rift Hunt">
     <LockedChallenge title="Rifts" requirement="Defeat the Greenfields stage 5 elite." />
   </section>;
-  const now = Math.max(Date.now(), profile.clock.lastSettledWallMs);
   const window = riftWindowAt(now);
-  const hunts = [...content.hunts.values()].filter(h => h.rift);
-  const current = hunts.find(h => h.rift!.half === window.half)!;
-  const next = hunts.find(h => h.rift!.half !== window.half)!;
+  const current = dailyHuntsAt(content, now).find(h => h.rift)!;
+  const next = dailyHuntsAt(content, window.endsAtMs).find(h => h.rift)!;
   const upcoming = previewWindow === window.index;
   const hunt = upcoming ? next : current;
   const state = bossProgress(profile, hunt.boss.id);
-  const week = huntWeekAt(now);
-  const currentClaimed = bossProgress(profile, current.boss.id)?.huntCompletedWeek === week;
+  const currentClaimed = bossProgress(profile, current.boss.id)?.huntCompletedDay === window.index;
   const claimed = !upcoming && currentClaimed;
-  const attempted = !upcoming && state?.huntWeek === week && !state.active && !claimed ? state.lastResult : null;
+  const attempted = !upcoming && state?.huntDay === window.index && !state.active && !claimed ? state.lastResult : null;
   const classId = profile.pending?.activeClassId ?? profile.character.activeClassId;
   const drop = claimed && state?.lastResult?.huntRewardId ? findInstance(profile, state.lastResult.huntRewardId) : undefined;
   const reward = drop ? content.item(drop.baseId) : claimed ? undefined : content.item(hunt.rewards[classId]!);
@@ -106,6 +105,7 @@ export function Rifts({ profile }: { profile: Profile }) {
         <strong>Victory reward</strong>
         <span className="gold">{hunt.rift!.shards} Rift Shards</span>
       </div>
+      <div className="hunt-payout small"><span><b>{hunt.xp.toLocaleString()}</b> XP</span><span><b>{hunt.mastery.toLocaleString()}</b> Mastery XP</span></div>
       {reward ? <InspectableItem item={reward} /> : <p className="small">Exclusive gear collected.</p>}
       {upcoming ? <p className="small muted">Opens {ends} at 00:00 UTC.</p> :
         <button className="btn primary block" disabled={claimed || !!active || busy}
@@ -120,7 +120,7 @@ export function Rifts({ profile }: { profile: Profile }) {
           <RewardTarget profile={profile} source={hunt.boss.id} />
         </DetailPage>}
         <DetailPage title="Fight details" className="btn">
-          <p>{hunt.rift!.half === 0 ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to character level {profile.character.level}.</p>
+          <p>{hunt.boss.damageType === "physical" ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to character level {profile.character.level}.</p>
           <p>Win once per window for Shards and gear for the class that enters. Defeats can be retried.</p>
           {best && <p>Best {content.classDef(classId).name} clear at level {best.level} · {(best.durationMs / 1000).toFixed(1)}s</p>}
         </DetailPage>

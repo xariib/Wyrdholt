@@ -1,5 +1,5 @@
 import type { SoloBossDef, ZoneDef } from "@emberbound/shared-types";
-import { bossProgress, huntWeekAt, masteryRank, promotionCleared, riftUnlocked, riftWindowAt, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { bossProgress, dailyHuntsAt, masteryRank, promotionCleared, riftUnlocked, riftWindowAt, type ContentIndex, type Profile } from "@emberbound/game-core";
 
 export function playableZones(content: ContentIndex): ZoneDef[] {
   return content.snapshot.zones.filter((z) => z.implemented && !z.hidden).sort((a, b) => a.order - b.order);
@@ -25,7 +25,7 @@ export interface AdventureGoal {
 
 export function adventureGoals(profile: Profile, content: ContentIndex, now: number): AdventureGoal[] {
   const at = Math.max(now, profile.clock.lastSettledWallMs);
-  const week = huntWeekAt(at), window = riftWindowAt(at);
+  const window = riftWindowAt(at);
   const classId = profile.pending?.activeClassId ?? profile.character.activeClassId;
   const promotion = content.promotions.get(classId);
   const goals: AdventureGoal[] = [];
@@ -39,20 +39,20 @@ export function adventureGoals(profile: Profile, content: ContentIndex, now: num
       detail: qualified ? requirement ?? "Promotion ready" : `Lv ${level}/${promotion.level} · Mastery ${mastery}/${promotion.mastery}` };
     if (trial.start) goals.push(trial);
   }
-  const hunts = [...content.hunts.values()];
+  const hunts = dailyHuntsAt(content, at);
   const unclaimed = (id: string) => {
     const state = bossProgress(profile, id);
-    return (state?.huntCompletedWeek ?? -1) < week && (state?.huntWeek ?? -1) <= week;
+    return (state?.huntCompletedDay ?? -1) < window.index && (state?.huntDay ?? -1) <= window.index;
   };
   const hunt = hunts.find(h => !h.rift && profile.adventure.zones[h.boss.unlockZoneId]?.cleared && unclaimed(h.boss.id));
-  if (hunt) goals.push({ section: "hunts", boss: hunt.boss, start: true, detail: "Weekly Hunt available" });
-  const rift = hunts.find(h => h.rift?.half === window.half);
+  if (hunt) goals.push({ section: "hunts", boss: hunt.boss, start: true, detail: "Daily Hunt available" });
+  const rift = hunts.find(h => h.rift);
   if (rift && riftUnlocked(profile) && window.index >= (profile.rift?.latestWindow ?? -1) && unclaimed(rift.boss.id)) {
     goals.push({ section: "rifts", boss: rift.boss, start: true, detail: "Rift open" });
   }
   if (trial && !trial.start) goals.push(trial);
   if (!goals.length && riftUnlocked(profile)) {
-    const next = hunts.find(h => h.rift && h.rift.half !== window.half);
+    const next = dailyHuntsAt(content, window.endsAtMs).find(h => h.rift);
     if (next) goals.push({ section: "rifts", boss: next.boss, start: false, detail: next.rift!.half === 0 ? "Next Rift · Mon 00:00 UTC" : "Next Rift · Thu 00:00 UTC" });
   }
   return goals;

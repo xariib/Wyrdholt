@@ -1,4 +1,4 @@
-import type { SeasonDef } from "@emberbound/shared-types";
+import type { HuntDef, SeasonDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import type { BossAttempt, BossProgress, Profile } from "../profile/types";
 
@@ -15,12 +15,32 @@ export function huntResetAt(week: number): number {
   return (week + 1) * WEEK_MS - 3 * DAY_MS;
 }
 
-export function riftWindowAt(atMs: number): { index: number; half: 0 | 1; endsAtMs: number } {
+export function legacyRiftWindowAt(atMs: number): { index: number; half: 0 | 1; endsAtMs: number } {
   const week = huntWeekAt(atMs);
   const monday = huntResetAt(week);
   const thursday = monday - 4 * DAY_MS;
   const half = atMs < thursday ? 0 : 1;
   return { index: week * 2 + half, half, endsAtMs: half === 0 ? thursday : monday };
+}
+
+export function riftWindowAt(atMs: number) {
+  const index = Math.floor(atMs / DAY_MS);
+  return { index, endsAtMs: (index + 1) * DAY_MS };
+}
+
+export function dailyHuntsAt(content: ContentIndex, atMs: number) {
+  const day = riftWindowAt(atMs).index;
+  const rosters = new Map<string, HuntDef[]>();
+  for (const hunt of content.hunts.values()) {
+    const key = hunt.rift ? "rift" : hunt.boss.unlockZoneId;
+    const roster = rosters.get(key) ?? [];
+    roster.push(hunt);
+    rosters.set(key, roster);
+  }
+  return [...rosters.values()].flatMap(roster => roster.filter(hunt =>
+    hunt.dailySlot === undefined
+      ? !hunt.rift || hunt.rift.half === legacyRiftWindowAt(atMs).half
+      : hunt.dailySlot === day % roster.length));
 }
 
 export function riftUnlocked(profile: Profile): boolean {

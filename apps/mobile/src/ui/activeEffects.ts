@@ -1,5 +1,5 @@
 import { SLOT_ORDER, type MechanicDef, type SlotId } from "@emberbound/shared-types";
-import { findInstance, type ContentIndex, type HeroStats, type Profile } from "@emberbound/game-core";
+import { currentBuild, equippedInstances, equippedSetCounts, findInstance, type ContentIndex, type HeroStats, type Profile } from "@emberbound/game-core";
 import { pct, SLOT_LABELS } from "./format";
 
 export interface ClassEffect {
@@ -91,12 +91,15 @@ export interface ActiveEffect {
 /** Descriptions and inspection links for currently equipped items. */
 export function activeEffectDetails(profile: Profile, content: ContentIndex): ActiveEffect[] {
   const effects: ActiveEffect[] = [];
+  content = content.forFightVersion(profile.contentVersion);
+  const build = currentBuild(profile);
+  const counts = equippedSetCounts(content, build, equippedInstances(profile, build));
   for (const slot of SLOT_ORDER) {
     const id = profile.equipment[slot];
     const instance = id === undefined ? undefined : findInstance(profile, id);
     if (!instance) continue;
     const item = content.item(instance.baseId);
-    if (item.effect) effects.push({
+    if (item.effect && (!item.gearSetId || (counts.get(item.gearSetId) ?? 0) >= 2)) effects.push({
       id: `item-${slot}-${instance.id}`,
       name: item.effect.name,
       description: item.effect.description,

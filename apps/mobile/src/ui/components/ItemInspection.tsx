@@ -7,6 +7,7 @@ import { gearDifferences, statRows } from "../gearModel";
 import { rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 import { uniqueGearSource } from "./UniqueEncounter";
+import { outfitSetCounts, SetTrack } from "./EquipmentSets";
 
 function itemColor(item: ItemDef): CSSProperties {
   return { "--item-rarity": rarityColor(session.content, item.rarity), "--item-ink": `var(--w-${item.rarity}, #f4bada)` } as CSSProperties;
@@ -20,22 +21,25 @@ export function ItemHeading({ item, showEffect = false, featured = false, outfit
     <span>
       <strong className="inspect-name">{item.name}</strong>
       {showType && <span className="inspect-type">{content.rarity(item.rarity).name} · {SLOT_LABELS[item.slot]}{item.classId && ` · ${content.classDef(item.classId).name}`}</span>}
-      {showEffect && item.effect && <span className="inspect-effect-name">{item.effect.name}</span>}
+      {showEffect && item.effect && <span className="inspect-effect-name">{item.gearSetId ? "2-piece trait · " : ""}{item.effect.name}</span>}
     </span>
   </span>;
 }
 
 export function ItemProperties({ item }: { item: ItemDef }) {
   const uniqueSource = item.uniqueEncounterId && uniqueGearSource(item.uniqueEncounterId);
+  const set = item.gearSetId && session.content.gearSets.get(item.gearSetId);
+  const profile = session.profile;
   return <div className="inspect-properties">
     <ul className="inspect-stats" aria-label="Item stats">
       {statRows(null, item).map(stat =>
         <li key={stat.key}><b>{stat.candidate > 0 && "+"}{stat.format(stat.candidate)}</b> {stat.label}</li>)}
     </ul>
     {item.effect ? <div className="inspect-effect">
-      <strong>{item.effect.name}</strong>
+      <strong>{set ? "2-piece trait · " : ""}{item.effect.name}</strong>
       <p>{item.effect.description}</p>
     </div> : <span className="small muted">No special effect</span>}
+    {set && <SetTrack set={set} count={profile && profile.character.activeClassId === item.classId ? outfitSetCounts(profile, session.content).get(set.id) ?? 0 : 0} />}
     {uniqueSource && <p className="small">Exclusive gear · {uniqueSource.uniqueEncounter!.name} in {uniqueSource.name}</p>}
     {(item.signature || item.huntId) && <p className="small">Source · {session.content.soloBosses.get(item.signature?.source ?? item.huntId!)?.name ?? session.content.zones.get(item.signature?.source ?? "")?.name}
       {item.signature && " · " + (session.content.zones.has(item.signature.source) ? "Elite " : "Tier ") + item.signature.minTier + "+"}</p>}

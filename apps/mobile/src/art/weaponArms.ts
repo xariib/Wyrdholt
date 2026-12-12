@@ -1,4 +1,5 @@
 import type { HeroClass } from "./gearSkins";
+import type { WeaponForm } from "@emberbound/shared-types";
 import type { PixelPoint as Point } from "./pixels";
 
 // Native pixels on the 128px illustrations. The sword arm starts at the
@@ -17,6 +18,29 @@ const bowArm = (elbow: Point, palm: Point) => arm([75, 53], elbow, palm);
 const bowReady = bowArm([86, 65], [103, 66]);
 const staffArm = (elbow: Point, palm: Point) => arm([75, 49], elbow, palm);
 const staffReady = staffArm([82, 63], [90, 68]);
+
+export const isHeavy = (form?: WeaponForm) => form === "greatsword" || form === "greataxe";
+const heavyReady = swordArm([48,63], [63,67]);
+const heavySwing = [
+    swordArm([49,59], [60,53]), swordArm([52,55], [63,48]), swordArm([60,55], [72,53]),
+    swordArm([63,57], [75,58]), swordArm([62,62], [73,67]), swordArm([56,65], [68,70]),
+    swordArm([50,65], [64,69]), heavyReady,
+];
+const heavyAngles = [-.52, -.24, .93, 1.62, 2.12, 2.30, 1.70, 1.12];
+export const heavyAngle = (frame?: number) => frame === undefined ? 1.12 : heavyAngles[frame]!;
+const supportElbows: readonly Point[] = [[66,56], [67,51], [81,58], [83,62], [83,67], [80,68], [79,66], [78,64]];
+const crossbowAim = [
+    bowArm([85,62],[96,60]), bowArm([84,57],[98,53]), bowArm([86,56],[100,52]),
+    bowArm([83,53],[97,49]), bowArm([82,53],[96,51]), bowArm([84,59],[97,57]),
+    bowArm([85,61],[98,61]), bowReady,
+];
+
+/** Place the far fingers nine native pixels up the same haft as the near fingers. */
+export function supportArm(primary: ArmPose, angle: number, attackFrame?: number): ArmPose {
+    const palm: Point = [primary.palm[0] + 9 * Math.sin(angle), primary.palm[1] - 9 * Math.cos(angle)];
+    // Keep the rear sleeve below the cheek as the primary hand lifts the weapon.
+    return arm([76, 51], supportElbows[attackFrame ?? 7]!, palm);
+}
 
 const arms = {
     warrior: {
@@ -58,8 +82,10 @@ const arms = {
     },
 } satisfies Record<Exclude<HeroClass, "monk">, { ready: ArmPose; attack: (ArmPose | null)[]; art: ArmArt }>;
 
-export function weaponArm(cls: HeroClass, armed: boolean, attackFrame?: number): ArmPose | undefined {
+export function weaponArm(cls: HeroClass, armed: boolean, attackFrame?: number, form?: WeaponForm): ArmPose | undefined {
     if (!armed || cls === "monk") return;
+    if (isHeavy(form)) return attackFrame === undefined ? heavyReady : heavySwing[attackFrame];
+    if (form === "crossbow") return attackFrame === undefined ? bowReady : crossbowAim[attackFrame];
     return attackFrame === undefined ? arms[cls].ready : arms[cls].attack[attackFrame] ?? undefined;
 }
 
@@ -74,6 +100,14 @@ export function eraseWeaponArm(ctx: CanvasRenderingContext2D, cls: Exclude<HeroC
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
     outline(ctx, arms[cls].art.erase);
+    ctx.fill();
+    ctx.restore();
+}
+
+export function eraseSupportArm(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    outline(ctx, [[75,48],[80,48],[86,54],[88,86],[78,86],[75,68],[75,56]]);
     ctx.fill();
     ctx.restore();
 }

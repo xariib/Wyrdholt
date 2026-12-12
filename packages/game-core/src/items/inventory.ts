@@ -58,7 +58,8 @@ export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex)
     // Historical ownership records omit acquisition class.
     if (item?.uniqueEncounterId && !item.classId && !copy.boundClassId) copy.boundClassId = classId;
   }
-  for (const [owner, outfit] of Object.entries(profile.savedLoadouts ?? {})) {
+  for (const [key, outfit] of Object.entries(profile.savedLoadouts ?? {})) {
+    const owner = key.split("/")[0];
     for (const slot of SLOT_ORDER) {
       const copy = findInstance(profile, outfit[slot] ?? 0);
       if (copy?.boundClassId && copy.boundClassId !== owner) delete outfit[slot];

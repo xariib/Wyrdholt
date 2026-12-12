@@ -47,3 +47,9 @@ The 32 base skills now have distinct contours, including bare palms for Monk str
 - **Skills.** The live node icons were rendered for all 56 tree nodes. Cross Palm uses the blade motif and several otherwise unrelated nodes share the same impact symbol. Preserve the small grid while assigning stronger branch-specific shapes.
 - **Mage combat paths.** Adventure uses the tree's flame and mirror silhouettes for spell charge. Target embers track active Burn, silver facets track the Mage's ward, and the Darkwood browser review checks the meter below the health bar at 320, 360 and 390 CSS pixels.
 - **Not yet verified.** Every possible mixed equipment build and conditional hit/buff/ward/death effect combination in live combat, an independent review of every promoted item at its actual UI size, physical Android/CPU-GPU performance, emulator behavior, and owner acceptance. Static definition links and contact sheets have wider coverage than the representative in-game captures.
+
+## Daily challenges and class weapons
+
+The current gallery covers 1,019 item definitions, 56 skill nodes, 27 enemy atlases, 10 regional scenery images and 128 strips from 32 hero outfits. The enemy browser check also exercises 405 individual frames and 756 combat compositions. The nine armory illustrations use the 36 CSS pixel inventory interior. Their matched prior/current sheets place four native-scale combat keys beside each icon so the head, guard, grip, and position of both wrists can be compared.
+
+The great axe has a hooked back spike and a broad crescent. Its supporting elbow drops below the cheek in the wind-up. The quarterstaff has brass bands toward the tips to show its forward travel. Amber light distinguishes the wand's ember from the steel face on the curved knife. The remaining visually shared promoted cuts and Hunted gear aliases are recorded by ID in [the art inventory](ASSET_INVENTORY.json).

@@ -93,7 +93,8 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
         ["Skills and stats", "Character", "The first combat skill you learn chooses that class’s path. The Character badge appears when a combat skill can be learned. Stat points are separate. A free tree reset refunds both for that class."],
         ["Target rewards", "Gear collection", "Choose a region’s signature in Encyclopedia → Regions, or a challenge’s signature in Challenges. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
-        ["Loadouts and salvage", "Gear", "Save equipment for each class in Build summary. Locked, equipped, queued and saved-loadout copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
+        ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four pieces unlock another bonus. Six unlock both the six-piece bonus and a full-set talent. Open a set in Build summary → Effects for its exact rules."],
+        ["Loadouts and salvage", "Gear", "Save three named builds per class in Build summary → Loadouts, including gear, skills, stat ranks and Rift Art. Locked, equipped, queued and saved copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
         ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
       entries = topics.filter(row => matches(...row)).map(([title, detail, body]) =>
@@ -134,7 +135,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
           : source ? `Exclusive gear from ${source.uniqueEncounter!.name} in ${source.name}.`
           : target && content.zones.has(target.source) ? `${content.zone(target.source).name} · Elite 15 and the zone boss.`
           : target ? `${content.soloBosses.get(target.source)?.name} · Tier ${target.minTier} or higher.`
-          : hunt ? `${hunt.rift ? "Rift Hunt" : "Weekly Hunt"} reward from ${hunt.boss.name}.`
+          : hunt ? `${hunt.rift ? "Rift Hunt" : "Daily Hunt"} reward from ${hunt.boss.name}.`
           : `Minimum encounter level ${item.minEncounterLevel}.`;
         if (!matches(item.name, className, rarity.name, slot, origin, item.effect?.name ?? "", item.effect?.description ?? "", ...item.tags)) return [];
         return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
@@ -181,7 +182,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         const season = content.seasons.get(boss.id);
         const promotion = [...content.promotions.values()].find(path => path.boss.id === boss.id);
         const hunt = content.hunts.get(boss.id);
-        const type = hunt?.rift ? "Rift Hunt" : hunt ? "Weekly Hunt" : season ? season.name : promotion ? "Promotion trial" : "Solo Boss";
+        const type = hunt?.rift ? "Rift Hunt" : hunt ? "Daily Hunt" : season ? season.name : promotion ? "Promotion trial" : "Solo Boss";
         const at = Math.max(Date.now(), profile.clock.lastSettledWallMs);
         let requirement = "";
         if (hunt?.rift ? !riftUnlocked(profile) : !profile.adventure.zones[boss.unlockZoneId]?.cleared) {
@@ -202,8 +203,8 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
           {promotion && <p className="small muted">Requires {content.classDef(promotion.classId).name} Mastery {promotion.mastery} and Character Level {promotion.level}.</p>}
           {season && <p className="small muted">{season.rule.name} · Relic {season.relicName}</p>}
           {hunt && <p className="small muted">{hunt.rift
-            ? `Opens ${hunt.rift.half === 0 ? "Monday" : "Thursday"} at 00:00 UTC. One win awards ${hunt.rift.shards} Rift Shards and ${content.item(hunt.rewards[classId]!).name}.`
-            : `Win once per UTC week for ${content.item(hunt.rewards[classId]!).name}, ${hunt.xp.toLocaleString()} XP, ${hunt.mastery.toLocaleString()} Mastery XP and ${hunt.gold.toLocaleString()} Gold. Your first weekly Hunt win with each class also earns a skill point.`}</p>}
+            ? `Rotates at 00:00 UTC. One win awards ${hunt.xp.toLocaleString()} XP, ${hunt.mastery.toLocaleString()} Mastery XP, ${hunt.rift.shards} Rift Shards and ${content.item(hunt.rewards[classId]!).name}.`
+            : `Win once per UTC day for ${content.item(hunt.rewards[classId]!).name}, ${hunt.xp.toLocaleString()} XP, ${hunt.mastery.toLocaleString()} Mastery XP and ${hunt.gold.toLocaleString()} Gold. Your first daily Hunt win with each class also earns a skill point.`}</p>}
         </Entry>;
       });
       break;

@@ -4,6 +4,7 @@ import type {
   DungeonDef,
   EnemyArchetypeDef,
   ItemDef,
+  GearSetDef,
   HuntDef,
   RiftArtDef,
   LootTableDef,
@@ -50,6 +51,7 @@ export class ContentIndex {
   readonly classes = new Map<string, ClassDef>();
   readonly tracks = new Map<string, MasteryTrackDef>();
   readonly items = new Map<string, ItemDef>();
+  readonly gearSets = new Map<string, GearSetDef>();
   readonly enemies = new Map<string, EnemyArchetypeDef>();
   readonly zones = new Map<string, ZoneDef>();
   readonly lootTables = new Map<string, LootTableDef>();
@@ -62,6 +64,7 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousLootContent?: ContentIndex;
+  private previousChallengeContent?: ContentIndex;
   private previousCatalog?: ContentIndex;
   private previousSharedUniques?: ContentIndex;
   private previousPreparedClassUniques?: ContentIndex;
@@ -101,6 +104,10 @@ export class ContentIndex {
 
   forUniquePreparation(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousChallengeCatalog) {
+      this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
+      return this.previousChallengeContent.forUniquePreparation(version);
+    }
     if (version === this.snapshot.previousPreparedClassUniques?.contentVersion) return this.forFightVersion(version);
     if (this.snapshot.previousSharedUniqueCatalog) {
       const previous = this.forFightVersion(this.snapshot.previousSharedUniqueCatalog.contentVersion);
@@ -114,6 +121,11 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousChallengeCatalog) {
+      this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
+      const prior = this.previousChallengeContent.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const { previousLootCatalog, forgeConfig: _forge, ...base } = this.snapshot;
     if (previousLootCatalog) {
       this.previousLootContent ??= new ContentIndex({ ...base, ...previousLootCatalog });
@@ -243,7 +255,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousChallengeCatalog: _challenge, previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -252,6 +264,12 @@ export class ContentIndex {
     for (const c of snapshot.classes) addUnique(this.classes, c.id, c, "class");
     for (const t of snapshot.masteryTracks) addUnique(this.tracks, t.id, t, "mastery track");
     for (const i of snapshot.items) addUnique(this.items, i.id, i, "item");
+    for (const set of snapshot.gearSets ?? []) {
+      addUnique(this.gearSets, set.id, set, "equipment set");
+      for (const bonus of [set.four, set.six, set.complete]) {
+        for (const rule of bonus.mechanics) checkMechanic(rule, set.id);
+      }
+    }
     for (const e of snapshot.enemies) addUnique(this.enemies, e.id, e, "enemy");
     for (const b of soloBosses) addUnique(this.soloBosses, b.id, b, "solo boss");
     for (const hunt of snapshot.hunts ?? []) {
@@ -360,14 +378,15 @@ export class ContentIndex {
         checkMechanic(mechanic, art.id);
       }
     }
-    const riftHalves = new Set<number>();
+    const riftSlots = new Set<number>();
     for (const hunt of this.hunts.values()) {
       if (hunt.rift) {
         const { half, scaling, shards } = hunt.rift;
-        if ((half !== 0 && half !== 1) || riftHalves.has(half) || shards < 1 || !Number.isSafeInteger(shards) || scaling[0]?.level !== 1
+        const rotation = hunt.dailySlot ?? half;
+        if ((half !== 0 && half !== 1) || riftSlots.has(rotation) || shards < 1 || !Number.isSafeInteger(shards) || scaling[0]?.level !== 1
           || scaling.at(-1)?.level !== this.levelTotals.length || scaling.some((p, i) =>
             p.hpBudget < 1 || p.dpsBudget100 < 1 || (i > 0 && p.level <= scaling[i - 1]!.level))) throw new Error("Invalid Rift Hunt " + hunt.boss.id);
-        riftHalves.add(half);
+        riftSlots.add(rotation);
       }
       if (!hunt.boss.id.startsWith("hunt_") || hunt.boss.tiers.length !== 1
         || [hunt.xp, hunt.mastery, hunt.gold].some(value => !Number.isSafeInteger(value) || value < (hunt.rift ? 0 : 1))
@@ -376,7 +395,7 @@ export class ContentIndex {
           return reward?.classId !== cls.id || reward.huntId !== hunt.boss.id;
         })) throw new Error(`Invalid hunt ${hunt.boss.id}`);
     }
-    if (riftHalves.size === 1) throw new Error("The Rift rotation requires both halves of the week");
+    if (riftSlots.size === 1 || [...riftSlots].some(slot => !Number.isInteger(slot) || slot < 0 || slot >= riftSlots.size)) throw new Error("Invalid Rift rotation");
     for (const dungeon of this.dungeons.values()) {
       if (!this.zone(dungeon.unlockZoneId).implemented || !dungeon.waves.length || dungeon.rewardGold < 1 || dungeon.guildMarks < 0) {
         throw new Error(`Invalid dungeon ${dungeon.id}`);
@@ -479,6 +498,7 @@ export class ContentIndex {
     const activeUniqueNames = new Set<string>();
     const activeUniqueTraits = new Set<string>();
     for (const i of this.snapshot.items) {
+      if (i.gearSetId && (!this.gearSets.has(i.gearSetId) || !i.effect)) throw new Error("Invalid set piece " + i.id);
       if (i.uniqueEncounterId && !this.snapshot.zones.some(z => this.isUniqueEncounterReward(z.id, i.id))) {
         throw new Error("Unknown exclusive gear source for " + i.id);
       }

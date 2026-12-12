@@ -6,8 +6,39 @@ Browser verified; balance and human playtesting remain open.
 Introduced in `emberbound-content/0.11.0-level-skills`. The later `emberbound-content/0.13.0-build-progression` catalog staggers discovery of the Legendary armor and rings for all three styles. Gear shows the next slot and level. Players can try changes against a repeatable encounter in Sparring. [Current discovery levels and Sparring rules](GAMEPLAY_SYSTEMS.md#implemented--gear-and-loot)
 
 Every class has three additional gear choices in each of the six slots at Rare,
-Epic and Legendary. These 216 definitions supplement all existing gear. Players
-can mix individual pieces freely; there are no mandatory sets or set bonuses.
+Epic and Legendary. These 216 definitions, their promoted Mythic variants and
+the four class wardrobes support equipment sets.
+
+## Set bonuses and loadouts
+
+Each equipped piece contributes its base stats immediately. Any two pieces of the
+same set activate the individual traits on all matching equipped pieces. Four
+pieces unlock a combat bonus. Six pieces retain the four-piece bonus and unlock
+both the six-piece effect and the full-set talent. Rarities can be mixed. For
+example, four Precision and two Stillbell pieces activate both groups of item
+traits and Precision's True Aim. Adventure encounter uniques and signature gear
+carry their own independent powers.
+
+| Set | Four pieces | Six pieces | Full-set talent |
+|---|---|---|---|
+| Precision | True Aim | Weak Point | Last Word |
+| Tempo | Count In | Overtone | Final Measure |
+| Bulwark | Rampart | Iron Hide | Counterweight |
+| Stillbell (Monk) | Still Water | Bell Guard | Bell Peal |
+| Anvilwatch (Warrior) | Hard Temper | Hot Rivets | Hammer Fall |
+| Glassfire (Mage) | Glass Veil | Stray Spark | Kiln Bloom |
+| Thornrunner (Ranger) | Thorn Point | Briar Net | Greenflight |
+
+Inspect an item or open **Gear → Build summary → Effects** to see the thresholds
+and exact effects. The set structure draws on the incremental bonuses and
+completion talent in Ubisoft's gear design. [The Division 2 · The Pact](https://www.ubisoft.com/en-gb/game/the-division/the-division-2/news-updates/3DFEM2OnnbfRsDrQWXsbbO)
+
+**Gear → Build summary → Loadouts** stores three named builds per learned class.
+Saving captures the equipment currently worn, the allocated skill and stat tree,
+and the attuned Rift Art and rank. Restoring a build uses owned gear copies and
+applies the entire build after an active fight. Saved copies are reserved from
+salvage and fusion until the loadout is replaced or forgotten. A legacy saved
+outfit opens in slot one and restores equipment alone until the player replaces it.
 
 | Style | Gains | Gives up |
 |---|---|---|
@@ -15,8 +46,8 @@ can mix individual pieces freely; there are no mandatory sets or set bonuses.
 | Tempo | Attack speed, allowing more attacks and effect triggers | Critical-hit chance, gear defenses and some attack |
 | Bulwark | Health and armor | Gear attack speed, critical-hit chance and some attack |
 
-Each alternative retains the source weapon family, rarity and encounter-level
-gate and contributes its own combat effect. Precision weapons boost finishing
+Each alternative retains the source rarity and encounter-level
+gate and contributes its own linked trait. Precision weapons boost finishing
 damage, Tempo weapons grant haste, and Bulwark weapons retaliate. The other slots
 offer combinations of armor piercing, extra strikes, splash damage, healing, wards
 and damage over time. Effects have unique source IDs for deterministic event

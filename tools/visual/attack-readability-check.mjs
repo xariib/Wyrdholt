@@ -20,7 +20,7 @@ const looks = ['warrior', 'monk', 'mage', 'ranger'].map(cls => {
   }
   return look;
 });
-const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0 },
+const server = await createServer({ root: resolve('apps/mobile'), cacheDir: resolve(out, '.vite'), logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false },
   plugins: [{ name: 'attack-review', configureServer(s) { s.middlewares.use('/attack-review', (_req, res) => {
     res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><title>Attack animation review</title><body></body>');
   }); } }] });
@@ -88,7 +88,8 @@ try {
         result.weapons++;
         const dressed = { ...look, slots: { ...look.slots, weapon: gearSkin(item, look.classId) } };
         const atlas = refinedAtlas(a, dressed), weapon = refinedAtlas(a, dressed, 'weapon');
-        if (look.classId !== 'monk') {
+        const twoHands = ['greatsword', 'greataxe', 'quarterstaff'].includes(item.weaponForm);
+        if (look.classId !== 'monk' || twoHands) {
           // Read back the actual painted pixels. An icon merely touching the
           // body also overlaps this region, but cannot pass the finger test.
           const bare = { ...look, slots: { weapon: dressed.slots.weapon } };
@@ -97,43 +98,47 @@ try {
             const pixels = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
             const held = pixels(refinedAtlas(meta, bare)), skin = pixels(refinedAtlas(meta, bare, 'body'));
             const steel = pixels(refinedAtlas(meta, bare, 'weapon'));
-            const gloved = pixels(pose === 'attack' ? atlas : refinedAtlas(meta, dressed));
+            // The ring sits on the supporting hand. Isolate glove pixels here so a
+            // legitimately visible ring setting cannot count as a missing glove.
+            const gloved = pixels(refinedAtlas(meta, { ...bare, slots: { ...bare.slots, gloves: dressed.slots.gloves } }));
             const glove = pixels(refinedAtlas(meta, dressed, 'gloves'));
             for (const [key, f] of meta.frames.entries()) {
-              const grip = refinedBodySocket(bare, pose, key, look.classId === 'warrior' ? 'near' : 'far');
-              const cx = Math.round((f.x + meta.anchor.x + grip[0]) * 2), cy = Math.round((f.y + meta.anchor.y + grip[1]) * 2);
-              let fingers = 0, leather = 0;
-              for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
-                const at = y * meta.atlasWidth * 2 + x;
-                if (steel[at] && held[at] && held[at] === skin[at] && held[at] !== steel[at]) fingers++;
-                if (steel[at] && glove[at] && gloved[at] === glove[at] && gloved[at] !== steel[at]) leather++;
-              }
-              if (fingers < 2 || leather < 2) throw new Error(`${item.id}/${pose}/${key}: grip covers fingers (${fingers}) or glove (${leather})`);
-              result.grips++;
-              if (look.classId === 'ranger' && pose === 'attack' && key <= 1) {
-                const nock = refinedBodySocket(bare, pose, key, 'near');
-                const brow = refinedBodySocket(bare, pose, key, 'head');
-                const nx = Math.round((f.x + meta.anchor.x + nock[0]) * 2);
-                const ny = Math.round((f.y + meta.anchor.y + nock[1]) * 2);
-                let stringInHand = false;
-                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-                  const at = (ny + dy) * meta.atlasWidth * 2 + nx + dx;
-                  if (steel[at] && skin[at] && held[at] === skin[at]) stringInHand = true;
+              for (const socket of twoHands ? ['near', 'far'] : [look.classId === 'warrior' ? 'near' : 'far']) {
+                const grip = refinedBodySocket(bare, pose, key, socket);
+                const cx = Math.round((f.x + meta.anchor.x + grip[0]) * 2), cy = Math.round((f.y + meta.anchor.y + grip[1]) * 2);
+                let fingers = 0, leather = 0;
+                for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
+                  const at = y * meta.atlasWidth * 2 + x;
+                  if (steel[at] && held[at] && held[at] === skin[at] && held[at] !== steel[at]) fingers++;
+                  if (steel[at] && glove[at] && gloved[at] === glove[at] && gloved[at] !== steel[at]) leather++;
                 }
-                if (key === 0 && stringInHand) throw new Error(`${item.id}: string drawn during the gather`);
-                if (key === 1 && (!stringInHand || brow[0] - nock[0] > 8 || nock[1] - brow[1] > 6))
-                  throw new Error(`${item.id}: nock missed the draw hand at the cheek`);
-              }
-              if (look.classId === 'warrior') {
-                // The open left hand hangs at the belt even through contact.
-                const free = refinedBodySocket(bare, pose, key, 'far');
-                if (free[0] < 7 || free[1] < -22) throw new Error(`Warrior swapped arms in ${pose}/${key}`);
-              } else if (pose === 'idle' && look.classId === 'ranger') {
-                // Keep the bow hand outside the original torso silhouette.
-                if (grip[0] < 16) throw new Error(`${item.id}: bow carried against the torso`);
-                for (let y = -41; y <= -20; y++) for (let x = -5; x <= 5; x++) {
-                  const at = 2 * (f.y + meta.anchor.y + y) * meta.atlasWidth * 2 + 2 * (f.x + meta.anchor.x + x);
-                  if (steel[at]) throw new Error(`${item.id}: idle bow crosses the center of the outfit`);
+                if (fingers < 2 || leather < 2) throw new Error(`${item.id}/${pose}/${key}/${socket}: grip covers fingers (${fingers}) or glove (${leather})`);
+                result.grips++;
+                if (look.classId === 'ranger' && item.weaponForm !== 'crossbow' && pose === 'attack' && key <= 1) {
+                  const nock = refinedBodySocket(bare, pose, key, 'near');
+                  const brow = refinedBodySocket(bare, pose, key, 'head');
+                  const nx = Math.round((f.x + meta.anchor.x + nock[0]) * 2);
+                  const ny = Math.round((f.y + meta.anchor.y + nock[1]) * 2);
+                  let stringInHand = false;
+                  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                    const at = (ny + dy) * meta.atlasWidth * 2 + nx + dx;
+                    if (steel[at] && skin[at] && held[at] === skin[at]) stringInHand = true;
+                  }
+                  if (key === 0 && stringInHand) throw new Error(`${item.id}: string drawn during the gather`);
+                  if (key === 1 && (!stringInHand || brow[0] - nock[0] > 8 || nock[1] - brow[1] > 6))
+                    throw new Error(`${item.id}: nock missed the draw hand at the cheek`);
+                }
+                if (look.classId === 'warrior' && !twoHands) {
+                  // The open left hand hangs at the belt even through contact.
+                  const free = refinedBodySocket(bare, pose, key, 'far');
+                  if (free[0] < 7 || free[1] < -22) throw new Error(`Warrior swapped arms in ${pose}/${key}`);
+                } else if (pose === 'idle' && look.classId === 'ranger') {
+                  // Keep the bow hand outside the original torso silhouette.
+                  if (grip[0] < 16) throw new Error(`${item.id}: bow carried against the torso`);
+                  for (let y = -41; y <= -20; y++) for (let x = -5; x <= 5; x++) {
+                    const at = 2 * (f.y + meta.anchor.y + y) * meta.atlasWidth * 2 + 2 * (f.x + meta.anchor.x + x);
+                    if (steel[at]) throw new Error(`${item.id}: idle bow crosses the center of the outfit`);
+                  }
                 }
               }
             }
@@ -159,7 +164,7 @@ try {
       const release = refinedReleasePoint(look); if (release) result.releasePoints.push({ classId: look.classId, release });
     }
     return result;
-  }, { looks, items: CONTENT.items });
+  }, { looks, items: process.argv.includes('--armory') ? CONTENT.items.filter(item => item.weaponForm) : CONTENT.items });
   await page.screenshot({ path: resolve(out, 'attack-keys.png'), fullPage: true });
   writeFileSync(resolve(out, 'frames.json'), JSON.stringify(frames, null, 2));
   frames.clipped = [...new Set(frames.clipped)]; frames.faceOverlap = [...new Set(frames.faceOverlap)];
@@ -242,6 +247,35 @@ try {
     assert.equal(p.frames.length, 8, `${p.classId}: missing playback keys`);
     assert(p.decodedBytes < 32 * 1024 * 1024, `${p.classId}: texture memory budget`);
   }
+  const armory = await movie.evaluate(async items => {
+    const { gearSkin } = await import('/src/art/gearSkins.ts');
+    const results = [];
+    for (const item of items) {
+      const renderer = window.attackRenderers.find(r => r.heroAppearance.classId === item.classId);
+      const look = renderer.heroAppearance;
+      renderer.setHeroAppearance({ ...look, key: item.id, slots: { ...look.slots, weapon: gearSkin(item, item.classId) } });
+      renderer.renderPreview({ hero: item.classId, enemies: ['wolf'], pose: 'idle', effect: 'none', timeMs: 0 });
+      const deadline = performance.now() + 15000;
+      while ([...renderer.sprites.pending].some(id => !renderer.sprites.textures.get(id)?.asset)) {
+        if (performance.now() >= deadline) throw new Error('Weapon textures did not settle for ' + item.id);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      renderer.renderPreview({ hero: item.classId, enemies: ['wolf'], pose: 'attack', effect: 'none', timeMs: 0 });
+      const keys = new Set();
+      for (let t = 0; t <= 1800; t += 10) {
+        renderer.animate(10000 + t);
+        const actor = renderer.actors.get('hero');
+        if (actor.motion.pose === 'attack') keys.add(actor.tex.frames.findIndex(frame => frame.normal === actor.body.texture));
+      }
+      results.push({ weapon: item.weaponForm, keys: [...keys], decodedBytes: renderer.sprites.decodedBytes });
+    }
+    return results;
+  }, CONTENT.items.filter(item => item.weaponForm && !item.promotionBase));
+  assert.equal(armory.length, 9);
+  for (const item of armory) {
+    assert.deepEqual(item.keys, [0,1,2,3,4,5,6,7], item.weapon + ' playback');
+    assert(item.decodedBytes < 32 * 1024 * 1024, item.weapon + ' texture memory');
+  }
   assert.deepEqual(errors, []);
   await movie.evaluate(() => {
     const renderers = window.attackRenderers;
@@ -269,6 +303,6 @@ try {
   });
   await movie.waitForTimeout(6100);
   const video = movie.video(); await movie.close(); await video.saveAs(resolve(out, 'attack-preview.webm'));
-  writeFileSync(resolve(out, 'report.json'), JSON.stringify({ frames, playback }, null, 2));
+  writeFileSync(resolve(out, 'report.json'), JSON.stringify({ frames, playback, armory }, null, 2));
   console.log(`PASS: all eight keys, ${frames.weapons} weapons, ${frames.grips} bare/gloved grips, sword depth in single and three-enemy fights, and Pixi playback within budget.`);
 } finally { await browser?.close(); await server.close(); }

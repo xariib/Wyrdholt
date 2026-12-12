@@ -11,8 +11,8 @@ function ComparisonEffect({ label, effect }: { label: string; effect: ItemDef["e
   </section>;
 }
 
-export function EquipmentComparison({ current, item, currentOutfit, newOutfit }: {
-  current: ItemDef | null; item: ItemDef; currentOutfit: ReactNode; newOutfit: ReactNode;
+export function EquipmentComparison({ current, item, currentOutfit, newOutfit, setChanges, currentTraitActive = true, newTraitActive = true }: {
+  current: ItemDef | null; item: ItemDef; currentOutfit: ReactNode; newOutfit: ReactNode; setChanges?: ReactNode; currentTraitActive?: boolean; newTraitActive?: boolean;
 }) {
   const { stats, gainedEffect, lostEffect } = gearDifferences(current, item);
   const revised = gainedEffect && gainedEffect.name === lostEffect?.name;
@@ -57,8 +57,9 @@ export function EquipmentComparison({ current, item, currentOutfit, newOutfit }:
       </table>
     </div>
     {gainedEffect || lostEffect ? <div className="comparison-effects">
-      <ComparisonEffect label={revised ? "Current effect" : "Effect lost"} effect={current?.effect} />
-      <ComparisonEffect label={revised ? "Updated effect" : "Effect gained"} effect={item.effect} />
-    </div> : item.effect && <div className="comparison-effects kept"><ComparisonEffect label="Effect kept" effect={item.effect} /></div>}
+      <ComparisonEffect label={!currentTraitActive ? "Unlinked trait" : revised ? "Current effect" : "Effect lost"} effect={current?.effect} />
+      <ComparisonEffect label={!newTraitActive ? "Requires 2 pieces" : revised ? "Updated effect" : "Effect gained"} effect={item.effect} />
+    </div> : item.effect && <div className="comparison-effects kept"><ComparisonEffect label={newTraitActive ? "Effect kept" : "Requires 2 pieces"} effect={item.effect} /></div>}
+    {setChanges}
   </section></div>;
 }

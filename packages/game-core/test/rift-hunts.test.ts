@@ -8,7 +8,7 @@ import {
 import { canDiscoverItem } from "../src/items/inventory";
 import { content, newProfile, setLevel, setMastery } from "./helpers";
 
-const monday = Date.UTC(2026, 10, 23), thursday = Date.UTC(2026, 10, 26), nextMonday = Date.UTC(2026, 10, 30);
+const monday = Date.UTC(2026, 10, 23), tuesday = Date.UTC(2026, 10, 24), friday = Date.UTC(2026, 10, 27);
 const iron = "hunt_rift_ironroot", glass = "hunt_rift_glasswing";
 const enter = (p: Profile, bossId: string, at: number) =>
   applyCommand(p, content, { type: "startBoss", tier: 1, autoPush: false, bossId }, { contentTimeMs: at });
@@ -54,38 +54,40 @@ describe("Rift Hunts and zone guardians", () => {
     expect(content.zone(zone).stages[19]!.hpBudget).toBeGreaterThan(archived.zone(zone).stages[9]!.hpBudget);
   });
 
-  it("opens at stage six, reserves both halves at the UTC boundary and assigns a single drop to the entering class", () => {
-    expect(riftWindowAt(thursday - 1)).toMatchObject({ half: 0, endsAtMs: thursday });
-    expect(riftWindowAt(thursday)).toMatchObject({ half: 1, endsAtMs: nextMonday });
-    expect(riftWindowAt(nextMonday).index).toBe(riftWindowAt(thursday).index + 1);
+  it("opens at stage six, rotates the daily roster at the UTC boundary and assigns a single drop to the entering class", () => {
+    expect(riftWindowAt(tuesday - 1)).toMatchObject({ endsAtMs: tuesday });
+    expect(riftWindowAt(tuesday)).toMatchObject({ endsAtMs: tuesday + 86_400_000 });
+    expect(riftWindowAt(friday).index).toBe(riftWindowAt(tuesday).index + 3);
     const p = geared();
     p.adventure.zones.greenfields!.bestStage = 5;
     expect(riftUnlocked(p)).toBe(false);
     expect(enter(p, iron, monday).ok).toBe(false);
     p.adventure.zones.greenfields!.bestStage++;
-    expect(enter(p, glass, thursday - 1).ok).toBe(false);
-    expect(enter(p, iron, thursday - 1).ok).toBe(true);
+    expect(enter(p, glass, tuesday - 1).ok).toBe(false);
+    expect(enter(p, iron, tuesday - 1).ok).toBe(true);
     const actual = fight(p);
     expect(actual.summary.outcome).toBe("victory");
     const copy = reload(p);
-    expect(applyCommand(copy, content, { type: "setActiveClass", classId: "mage" }, { contentTimeMs: thursday }).ok).toBe(true);
-    expect(simulateOffline(copy, content, actual.summary.durationMs, thursday - 1).riftShards).toBe(3);
+    expect(applyCommand(copy, content, { type: "setActiveClass", classId: "mage" }, { contentTimeMs: tuesday }).ok).toBe(true);
+    expect(simulateOffline(copy, content, actual.summary.durationMs, tuesday - 1).riftShards).toBe(3);
     expect(copy.rift!.shards).toBe(3);
+    expect(copy.character.xp - p.character.xp).toBe(content.hunts.get(iron)!.xp);
+    expect(copy.character.masteryXp.monk! - p.character.masteryXp.monk!).toBe(content.hunts.get(iron)!.mastery);
     expect(copy.inventory.instances.at(-1)?.baseId).toBe(content.hunts.get(iron)!.rewards.monk);
     expect(copy.character.huntTalentClasses).toBeUndefined();
     expect(copy.character.activeClassId).toBe("mage");
     expect(bossProgress(reload(copy), iron)?.riftBests?.monk).toEqual({ level: 12, durationMs: actual.summary.durationMs });
-    expect(enter(copy, iron, thursday).ok).toBe(false);
-    expect(enter(copy, glass, thursday).ok).toBe(true);
-    expect(enter(copy, glass, thursday).ok).toBe(false);
+    expect(enter(copy, iron, tuesday).ok).toBe(false);
+    expect(enter(copy, glass, tuesday).ok).toBe(true);
+    expect(enter(copy, glass, tuesday).ok).toBe(false);
     advanceGame(p, content, actual.summary.durationMs, { contentTimeMs: monday, offline: false });
     expect(enter(reload(p), iron, monday).ok).toBe(false);
-    expect(enter(p, glass, thursday).ok).toBe(true);
-    simulateOffline(p, content, fight(p).summary.durationMs, thursday);
+    expect(enter(p, glass, tuesday).ok).toBe(true);
+    simulateOffline(p, content, fight(p).summary.durationMs, tuesday);
     expect(p.rift!.shards).toBe(6);
-    expect(enter(p, glass, thursday).ok).toBe(false);
+    expect(enter(p, glass, tuesday).ok).toBe(false);
     expect(enter(p, iron, monday).ok).toBe(false);
-    expect(enter(p, iron, nextMonday).ok).toBe(true);
+    expect(enter(p, iron, friday).ok).toBe(true);
   });
 
   it("leaves losses retryable and ordinary farming, forging and practice ineligible for exclusive rewards", () => {
@@ -103,7 +105,7 @@ describe("Rift Hunts and zone guardians", () => {
     expect(p.inventory.instances).toHaveLength(0);
     expect(enter(reload(p), iron, monday).ok).toBe(true);
     const items = content.snapshot.items.filter(item => !item.promotionBase && item.huntId && content.hunts.get(item.huntId)?.rift);
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(16);
     for (const item of items) expect(canDiscoverItem(item, item.classId!, 30)).toBe(false);
   });
 
@@ -143,7 +145,7 @@ describe("Rift Hunts and zone guardians", () => {
     expect(train(p, art, 3).ok).toBe(false);
     expect(train(p, art, 1).ok).toBe(true);
     applyPendingBuild(p, content);
-    expect(enter(p, glass, thursday).ok).toBe(true);
+    expect(enter(p, glass, tuesday).ok).toBe(true);
     const original = fight(p);
     expect(train(p, art, 2)).toMatchObject({ ok: true, queued: true });
     expect(currentBuild(p).riftArt).toEqual({ id: art, rank: 1 });
@@ -151,20 +153,20 @@ describe("Rift Hunts and zone guardians", () => {
     expect(p.rift!.shards).toBe(0);
     const loaded = reload(p);
     expect(fight(loaded).events).toEqual(original.events);
-    simulateOffline(loaded, content, original.summary.durationMs, thursday);
+    simulateOffline(loaded, content, original.summary.durationMs, tuesday);
     expect(currentBuild(loaded).riftArt).toEqual({ id: art, rank: 2 });
     const adventure = startRun(loaded, content, "greenfields", "trail", 0);
     adventure.phase = "fight";
     loaded.rift!.shards = 15;
     expect(train(loaded, art, 3)).toEqual({ ok: true, queued: true });
     expect(currentBuild(reload(loaded)).riftArt?.rank).toBe(2);
-    expect(applyCommand(loaded, content, { type: "setTalents", classId: "monk", talentIds: [] }, { contentTimeMs: thursday }).ok).toBe(true);
+    expect(applyCommand(loaded, content, { type: "setTalents", classId: "monk", talentIds: [] }, { contentTimeMs: tuesday }).ok).toBe(true);
     expect(reload(loaded).schema).toBe(8);
     const malformed = cloneProfile(loaded);
     malformed.schema = 7;
     expect(validateProfile(malformed)).toBeTruthy();
     malformed.schema = 8;
     malformed.rift!.shards = -1;
-    expect(parseSave(serializeSave(malformed, thursday)).ok).toBe(false);
+    expect(parseSave(serializeSave(malformed, tuesday)).ok).toBe(false);
   });
 });

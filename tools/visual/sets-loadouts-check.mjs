@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { chromium, expect } from 'playwright/test';
+import { ContentIndex, createInstance, createProfile } from '@emberbound/game-core';
+import { CONTENT } from '@emberbound/game-content';
+import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs';
+
+const site = await adventureTestSite(process.env.WYRDHOLT_SETS_TEST_DIST);
+const { base } = site;
+let browser;
+try {
+  const content = new ContentIndex(CONTENT);
+  const now = Date.now();
+  const p = createProfile(content, { name: 'Set review', activeClassId: 'warrior', alternateClassId: 'mage', nowWallMs: now, masterSeed: 42 });
+  const pieces = CONTENT.items.filter(item => item.gearSetId === 'anvilwatch');
+  for (const piece of pieces) p.equipment[piece.slot] = createInstance(p, piece.id, { isNew: false }).id;
+  const alt = createInstance(p, 'tempo_bloodletter', { isNew: false });
+  p.savedLoadouts = { warrior: { weapon: alt.id } };
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await openFixtureSave(page, base, p, now);
+  const gear = page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true });
+  const openBuilds = async () => {
+    await page.getByRole('button', { name: 'Build summary', exact: true }).click();
+    await page.getByRole('button', { name: 'Loadouts', exact: true }).click();
+  };
+  await gear.click();
+  await page.getByRole('button', { name: 'Build summary', exact: true }).click();
+  await page.getByRole('button', { name: 'Effects', exact: true }).click();
+  const set = page.getByRole('region', { name: 'Equipped sets' }).locator('details');
+  await set.locator('summary').click();
+  await expect(set.getByText('Full set · Hammer Fall')).toBeVisible();
+  await expect(set.locator('[data-active="true"]')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Loadouts', exact: true }).click();
+  await page.getByLabel('Build slot').selectOption('2');
+  await page.getByLabel('Build name').fill('Anvil wall');
+  await page.getByRole('button', { name: 'Save current loadout' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Build saved.' })).toBeVisible();
+  await page.getByLabel('Build slot').selectOption('1');
+  await page.getByRole('button', { name: 'Equip saved loadout' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Loadout equipped.' })).toBeVisible();
+  await page.reload();
+  await gear.click();
+  await expect(page.locator('[data-slot=weapon]')).toHaveAccessibleName(new RegExp(content.item(alt.baseId).name));
+  await openBuilds();
+  await page.getByLabel('Build slot').selectOption('2');
+  await expect(page.getByLabel('Build name')).toHaveValue('Anvil wall');
+  await page.getByRole('button', { name: 'Equip saved loadout' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Loadout equipped.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close build summary' }).click();
+  for (const piece of pieces) await expect(page.locator('[data-slot=' + piece.slot + ']')).toHaveAccessibleName(new RegExp(piece.name));
+  await page.locator('[data-slot=weapon]').click();
+  await page.locator('.slot-inventory .list-item').filter({ hasText: content.item(alt.baseId).name }).click();
+  await expect(page.getByLabel('Set changes')).toContainText('Anvilwatch · 6 → 5/6');
+  await expect(page.getByLabel('Set changes')).toContainText('Loses Hot Rivets and Hammer Fall');
+  await expect(page.getByLabel('Set changes')).toContainText('Tempo · 0 → 1/6');
+  await expect(page.getByRole('heading', { name: 'Requires 2 pieces' })).toBeVisible();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+  console.log('PASS: four active milestones, named build save, legacy equip, reload, six-slot restore and set losses before a swap.');
+} finally {
+  await browser?.close();
+  await site.close();
+}

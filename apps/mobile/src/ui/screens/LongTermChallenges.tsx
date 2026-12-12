@@ -1,4 +1,6 @@
 import { EncounterHeading } from "../components/MenuArt";
+import { FieldMissionBoard } from "../components/FieldMissionBoard";
+import { fieldMissionBoard, FIRST_FIELD_EVENT } from "@emberbound/game-core";
 import { RewardTarget } from "../components/RewardTarget";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { DetailPage } from "../components/Common";
@@ -76,7 +78,9 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
         })}
       </section>}
 
-      {section === "seasons" && <section className="panel stack" aria-label="Seasons">
+      {section === "seasons" && atMs >= FIRST_FIELD_EVENT && <FieldMissionBoard board={fieldMissionBoard(profile, atMs)} atMs={atMs} gold={profile.gold} submit={command => session.fieldMission(command)} />}
+      {section === "seasons" && <details className="panel season-ladder" open={atMs < FIRST_FIELD_EVENT || undefined}>
+        <summary>Seasonal boss ladder</summary><section className="stack" aria-label="Seasons">
         {season && isCleared(season.boss.unlockZoneId) ? (
           <>
             <EncounterHeading boss={season.boss} title={season.name} detail={season.boss.name} />
@@ -107,7 +111,7 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
           const cleared = bossProgress(profile, s.boss.id)?.highestClearedTier ?? 0;
           return cleared > 0 && <p className="small" key={s.boss.id}>{s.name} · {s.titles.slice(0, cleared).join(", ")}</p>;
         })}
-      </section>}
+      </section></details>}
       {error && <p className="small" role="alert">{error}</p>}
     </>
   );

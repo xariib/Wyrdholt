@@ -1,6 +1,7 @@
+import { useChallengeClock } from "../useChallengeClock";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { RewardTarget } from "../components/RewardTarget";
-import { activeBossAttempt, bossProgress, findInstance, huntResetAt, huntWeekAt, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
@@ -12,16 +13,17 @@ export function Hunts({ profile }: { profile: Profile }) {
   const [picked, setPicked] = useState<string>();
   const [error, setError] = useState("");
   const { content } = session;
-  const week = huntWeekAt(Math.max(Date.now(), profile.clock.lastSettledWallMs));
-  const reset = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(huntResetAt(week));
+  const now = useChallengeClock(profile.clock.lastSettledWallMs);
+  const { index: day, endsAtMs } = riftWindowAt(now);
+  const reset = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(endsAtMs);
   const classId = profile.pending?.activeClassId ?? profile.character.activeClassId;
-  const hunts = [...content.hunts.values()].filter(hunt => !hunt.rift);
+  const hunts = dailyHuntsAt(content, now).filter(hunt => !hunt.rift);
   const unlocked = hunts.filter(({ boss }) => profile.adventure.zones[boss.unlockZoneId]?.cleared);
   const selected = unlocked.find(({ boss }) => boss.id === picked) ?? unlocked.find(({ boss }) =>
-    (bossProgress(profile, boss.id)?.huntCompletedWeek ?? -1) < week) ?? unlocked[0];
+    (bossProgress(profile, boss.id)?.huntCompletedDay ?? -1) < day) ?? unlocked[0];
   const state = selected && bossProgress(profile, selected.boss.id);
-  const cleared = (state?.huntCompletedWeek ?? -1) >= week;
-  const latest = state?.huntWeek === week ? state.lastResult : null;
+  const cleared = (state?.huntCompletedDay ?? -1) >= day;
+  const latest = state?.huntDay === day ? state.lastResult : null;
   const won = latest?.huntRewardId === undefined ? undefined : findInstance(profile, latest.huntRewardId);
   const reward = won ? content.item(won.baseId) : selected && !cleared ? content.item(selected.rewards[classId]!) : undefined;
   async function start(id: string) {
@@ -36,22 +38,22 @@ export function Hunts({ profile }: { profile: Profile }) {
       setStarting(null);
     }
   }
-  return <section className="panel stack" aria-label="Weekly Hunts">
-    <div className="hunt-title"><h2>Weekly Hunts</h2>{selected && <span className="small muted">Resets {reset} · 00:00 UTC</span>}</div>
-    {selected && <div className="hunt-roster" role="group" aria-label="Choose a weekly hunt">{unlocked.map(({ boss }) => {
-      const claimed = (bossProgress(profile, boss.id)?.huntCompletedWeek ?? -1) >= week;
+  return <section className="panel stack" aria-label="Daily Hunts">
+    <div className="hunt-title"><h2>Daily Hunts</h2>{selected && <span className="small muted">Resets {reset} · 00:00 UTC</span>}</div>
+    {selected && <div className="hunt-roster" role="group" aria-label="Choose a daily hunt">{unlocked.map(({ boss }) => {
+      const claimed = (bossProgress(profile, boss.id)?.huntCompletedDay ?? -1) >= day;
       return <HuntPortrait key={boss.id} boss={boss} selected={selected.boss.id === boss.id}
         status={claimed ? "reward claimed" : undefined} badge={claimed ? "✓" : undefined} onSelect={() => setPicked(boss.id)} />;
     })}</div>}
     {selected && <article className="hunt-row stack" key={selected.boss.id}>
       <div className="row spread small"><strong>{content.zone(selected.boss.unlockZoneId).name}</strong>{latest && <span>{bossResultLabel(latest)}</span>}</div>
-      {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Weekly gear reward collected</p>}
+      {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Daily gear reward collected</p>}
       <div className="hunt-payout small"><span><b>{number(selected.xp)}</b> XP</span><span><b>{number(selected.mastery)}</b> Mastery XP</span>
         <span><i className="coin" aria-hidden="true" />{number(selected.gold)} Gold</span></div>
       {!profile.character.huntTalentClasses?.includes(classId) && <span className="small gold">First {content.classDef(classId).name} win · +1 skill point</span>}
       <RewardTarget profile={profile} source={selected.boss.id} />
       <button className="btn block" disabled={cleared || !!starting || !!activeBossAttempt(profile)} onClick={() => void start(selected.boss.id)}>
-        {cleared ? "Reward earned this week" : starting === selected.boss.id ? "Starting…" : latest ? "Retry Hunt" : "Start Hunt"}
+        {cleared ? "Reward earned today" : starting === selected.boss.id ? "Starting…" : latest ? "Retry Hunt" : "Start Hunt"}
       </button>
     </article>}
     {hunts.filter(({ boss }) => !profile.adventure.zones[boss.unlockZoneId]?.cleared).map(({ boss }) =>

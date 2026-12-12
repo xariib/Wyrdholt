@@ -124,6 +124,19 @@ hero. Archived production PNGs and their original metadata remain unchanged.
 The expanded geometry lives only in the composed hero texture bank.
 
 Run `node --import tsx tools/visual/attack-readability-check.mjs` for all eight keys,
-all 56 weapon variants, staff/face clearance, actual Pixi playback and the decoded
+the live class weapon catalog, staff/face clearance, actual Pixi playback and the decoded
 texture budget. The ignored `tools/smoke/out/attack-readability` directory contains
 the frame sheet, combat release screenshot, four-character animation video and reports.
+
+## Class weapons
+
+| Class | Held equipment | Visible action |
+| --- | --- | --- |
+| Warrior | Swords, hand axe, flanged mace, great axe, greatsword | The long haft and sword have two grips. Both wrists track the wind-up, contact and recovery of the heavier swing. |
+| Monk | Wraps, temple knuckles, quarterstaff | Knuckle plates follow the fists. The staff crosses both palms during a two-handed thrust. |
+| Mage | Staves, ember wand, ritual knife | The spell leaves the drawn tip of the equipped focus. |
+| Ranger | Bows, hand crossbow | Bows draw to the cheek. The crossbow rises from guard, aims and recoils from the bolt release. |
+
+The original weapon drawings in `apps/mobile/src/art/armory.ts` provide both the inventory icon and the wearable layer. The native grip and release point are measured on the same drawing. The current catalog maps these cuts onto named build items in `packages/game-content/src/weaponForms.ts`. Stored instance IDs survive a release update and Forge promotions preserve the weapon family.
+
+Class weapon references informed the selection of weapon types. [Warrior](https://worldofwarcraft.blizzard.com/en-gb/game/classes/warrior) · [Monk](https://worldofwarcraft.blizzard.com/en-gb/game/classes/monk) · [Mage](https://worldofwarcraft.blizzard.com/en-gb/game/classes/mage) · [Hunter](https://worldofwarcraft.blizzard.com/en-us/game/classes/hunter)

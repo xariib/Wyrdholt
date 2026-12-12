@@ -9,6 +9,10 @@ const GOLD_BY_RARITY: Readonly<Record<string, number>> = Object.freeze({
   common: 5, uncommon: 15, rare: 50, epic: 100, legendary: 200, mythic: 500,
 });
 
+export function salvageGoldForRarity(rarity: string): number | undefined {
+  return Object.hasOwn(GOLD_BY_RARITY, rarity) ? GOLD_BY_RARITY[rarity] : undefined;
+}
+
 export interface SalvageInput {
   instanceId: number;
   rulesVersion: string;
@@ -31,7 +35,7 @@ export function previewSalvage(profile: Profile, content: ContentIndex, instance
   if (isItemLocked(profile, instanceId)) return { ok: false, error: "Locked copies cannot be salvaged. Unlock this copy first." };
   if (reservedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped, queued and saved-loadout copies cannot be salvaged." };
   const rarity = content.item(instance.baseId).rarity;
-  const gold = Object.hasOwn(GOLD_BY_RARITY, rarity) ? GOLD_BY_RARITY[rarity] : undefined;
+  const gold = salvageGoldForRarity(rarity);
   if (gold === undefined) return { ok: false, error: "This rarity has no salvage reward." };
   const scrap = content.rarity(rarity).order + 1;
   if (!Number.isSafeInteger((profile.forgeScrap ?? 0) + scrap)) return { ok: false, error: "Scrap balance is full." };

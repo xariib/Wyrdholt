@@ -1,5 +1,17 @@
 # Promotions and seasons
 
+## Mission events and daily orders
+
+**Challenges → Seasons** opens a 14-day event. Everyone can participate from the first zone. Two missions open at 00:00 UTC on each of the first eight days. They stay available until the event ends. Channel Mana, salvage spare equipment, supply the camp or enter the indicated boss challenge. A successful manual action advances each matching open mission. Offline settlement, automatic salvage and automatic boss entries grant no mission credit.
+
+Claim each completed event mission for 12 Vigil Seals. The event market offers a rotating permanent relic for 48 Seals and a Pathfinder’s Tonic for 12. The relics grant 10% more base stage Gold, XP or Mastery. Each tonic adds 10 stage victories with 50% extra base XP and Mastery. Earned bonuses apply to Adventure stage wins, including offline wins. Charges carry over. Unspent Seals expire at the end of the event. The previous seasonal boss ladder and its earned titles remain accessible through **Seasonal boss ladder**.
+
+The **Daily** tab issues two orders at 00:00, 08:00 and 16:00 UTC. Each lasts 24 hours, up to the weekly reset on Monday at 00:00 UTC. A character can work on up to six orders at once. Each claimed order pays 30 Gold. Weekly chests open after 3, 8, 16 and 30 claims and pay Gold and Forge Scrap. The weekly counter resets independently from the event. Each account keeps its lifetime count of claimed daily orders.
+
+The cadence and market were informed by Tech Tree Games’ daily-mission announcement and rotating event relic shop. Wyrdholt uses its own mission objectives, currency, prices and rewards. [Daily mission announcement](https://www.reddit.com/r/TheTowerGame/comments/13lyis9/) · [Event store update](https://www.techtreegames.com/post/v28-patch-notes)
+
+## Promotions and seasonal boss ladders
+
 Both learned classes can promote independently after the character clears Ashen Mountains and reaches Level 25. The class entering the trial needs Mastery 20. Each trial is a single full-HP automatic fight. Victory awards the promotion and a permanent 10% Attack bonus to that class. Trial failure leaves the next attempt available. Adventure farming resumes when an attempt ends.
 
 | Base class | Promotion |

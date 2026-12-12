@@ -6,6 +6,7 @@ import { buildWaveEnemies } from "../encounter/budget";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { currentBuild, equippedInstances, upgradeClassGear } from "../items/inventory";
+import { mulDivRound } from "../math/fixed";
 import { deriveSeed } from "../math/prng";
 import { cloneProfile } from "../profile/clone";
 import type { Profile } from "../profile/types";
@@ -27,7 +28,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   // Party records predate the contentVersion field and pin the catalog by hash.
   if (record.contentHash !== content.socialHash) {
     const catalog = content.snapshot;
-    for (const version of [catalog.previousSharedUniqueCatalog?.contentVersion, catalog.previousEquipmentCatalog?.contentVersion,
+    for (const version of [catalog.previousChallengeCatalog?.contentVersion, catalog.previousLootCatalog?.contentVersion, catalog.previousPreparedClassUniques?.contentVersion, catalog.previousSharedUniqueCatalog?.contentVersion, catalog.previousEquipmentCatalog?.contentVersion,
       ...(catalog.previousEquipmentCatalog?.encounterVariants?.map(variant => variant.contentVersion) ?? []),
       catalog.previousUniquePools?.contentVersion, catalog.previousPreparedUniquePools?.contentVersion,
       catalog.previousOfflineUniquePools?.contentVersion, catalog.previousEncounterVersion, catalog.previousCatalog?.contentVersion,
@@ -45,13 +46,19 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
     throw new ReplayMismatchError("A party requires three distinct characters");
   }
   const { kind, id, wave } = record.encounter;
+  const training = record.guildTraining ?? 0;
+  if (!Number.isInteger(training) || training < 0 || training > 5 || (training > 0 && kind !== "raid")) {
+    throw new ReplayMismatchError("Invalid guild raid training");
+  }
   const definition = kind === "dungeon" ? content.dungeons.get(id)?.waves[wave]
     : kind === "raid" ? content.raids.get(id)?.phases[wave] : undefined;
   if (!definition) throw new ReplayMismatchError("Unknown party encounter");
   const [lead, first, second] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");
-    return resolveHeroStats(content, member.build, new Map(member.itemInstances.map(item => [item.id, item])));
+    const hero = resolveHeroStats(content, member.build, new Map(member.itemInstances.map(item => [item.id, item])));
+    if (training) hero.attack100 = mulDivRound(hero.attack100, 100 + 4 * training, 100);
+    return hero;
   };
   const effects = combineRuleEffects(content, definition.ruleIds ?? []);
   const sink = new ArraySink();

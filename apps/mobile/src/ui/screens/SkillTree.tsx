@@ -168,7 +168,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
         <h2>How points work</h2>
         <p>Each class has its own skill and stat points. Learn path skills in order. Their effects apply automatically in combat.</p>
         <p>Gain skill points at levels {TALENT_POINT_LEVELS.join(", ")}. {huntPoint ? "This class has earned its bonus Hunt skill point."
-          : `Your first weekly Hunt win as ${className} grants one bonus skill point.`}</p>
+          : `Your first daily Hunt win as ${className} grants one bonus skill point.`}</p>
         <p>Each character level grants one stat point per class. Each stat rank costs one point.</p>
         <button className="btn" onClick={() => setShowPoints(false)}>Done</button>
       </div>
@@ -246,7 +246,7 @@ function CombatPaths({ tree, ids, saved, level, progress, saving, stage, inspect
     : "Discard your changes to leave " + blockedPath.name + ".";
   else if (previous && !ids.includes(previous.id)) status = "Learn " + previous.name + " first";
   else if (selectedIndex === nextIndex && level >= selectedLevel) status = nextSkillPointLevel ? "Next skill point at level " + nextSkillPointLevel
-    : "Win your first weekly Hunt as this class for a bonus skill point";
+    : "Win your first daily Hunt as this class for a bonus skill point";
 
   function stageAndInspectNext(selection: string[]) {
     focusAfterChange.current = true;

@@ -14,7 +14,7 @@ function extendTrack(track: MasteryTrackDef): MasteryTrackDef {
     xp: { steps: [...track.xp.steps!, 690000, 790000, 890000, 990000, 1090000] } };
 }
 
-function promotedGear(item: ItemDef): ItemDef[] {
+export function promotedGear(item: ItemDef): ItemDef[] {
   if (!item.classId || (!item.signature && !item.huntId && item.rarity !== "legendary")) return [];
   const tiers = FORGE_V1.rarities.slice(FORGE_V1.rarities.indexOf(item.rarity) + 1);
   return tiers.map((rarity, index) => ({

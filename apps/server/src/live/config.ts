@@ -36,7 +36,9 @@ export function loadLiveConfig(input: unknown = { format, version: "bundled", ro
   });
   const longTerm = { ...base, seasons: [...base.seasons, ...rotations] };
   const previous = CONTENT.previousSharedUniqueCatalog!;
-  const content = new ContentIndex({ ...CONTENT, longTerm, previousSharedUniqueCatalog: { ...previous, longTerm } });
+  const previousSharedUniqueCatalog = { ...previous, longTerm };
+  const content = new ContentIndex({ ...CONTENT, longTerm, previousSharedUniqueCatalog,
+    previousChallengeCatalog: { ...CONTENT.previousChallengeCatalog!, longTerm, previousSharedUniqueCatalog } });
   const hash = sha256Hex(canonicalJson({ version: input.version, content: content.longTermHash }));
   return { version: input.version, hash, content };
 }

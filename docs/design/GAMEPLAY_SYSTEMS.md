@@ -48,7 +48,7 @@ Rare and Epic Precision, Tempo and Bulwark gear introduce all three styles in ev
 
 From the loot-rules catalog, ordinary stage, elite, boss and repeat-cache gear chances are 20% lower. A normal stage rolls up to 1.2% and a boss up to 3.2%. First-clear caches, milestone items and exclusive rewards keep their existing rules. Gear → Inventory → Loot rules sets each rarity to Keep, Auto-salvage, or Auto-merge where a recipe exists. Rules start on new ordinary drops and run during offline play. Preview inventory cleanup applies the same choices to existing ordinary gear for the active class. Forge outputs are kept.
 
-Adventure's sky tracker shows the ready Promotion Trial, first unclaimed Weekly Hunt and current open Rift. Tapping an available challenge enters it through the same save and entry flow as Challenges. An unfinished trial shows the active build's level and Mastery requirements. Completing a reward removes it from the available activities until its own reset.
+Adventure's sky tracker shows the ready Promotion Trial, first unclaimed daily Hunt and current open Rift. Tapping an available challenge enters it through the same save and entry flow as Challenges. An unfinished trial shows the active build's level and Mastery requirements. Completing a reward removes it from the available activities until its own reset.
 
 On Adventure victories, coins and XP sparks travel from the last defeated enemy to the run counters. Kept equipment flies to Gear. The green Gear badge counts slots with a wearable rarity upgrade over the equipped or queued piece. When those slots are covered, an amber forge mark appears if Auto forge can complete a protected recipe with the available Gold.
 
@@ -56,7 +56,7 @@ On Adventure victories, coins and XP sparks travel from the last defeated enemy 
 
 Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)
 
-## Skill trees and weekly Hunts
+## Skill trees and daily Hunts
 
 Character levels 2, 5, 8, 16, 23 and 30 each grant one skill point to each learned class. Each class keeps its own path, stat ranks and unspent points when switched out. Learning the first skill commits the class to that combat path until a full reset. The seven path nodes require levels 2, 8, 16, 30, 32, 36 and 40. Six level points plus one class Hunt point buy the complete path. Each learned class also receives one base-stat point per character level, up to 40.
 
@@ -71,23 +71,15 @@ Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus i
 
 Players preview allocations together and commit them in one save. During combat they take effect after the current fight. Refunding a skill below the path’s first skill also refunds its descendants. A free full reset refunds every skill and stat rank in that class and opens both paths. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
 
-Greenfields, Darkwood and Ashen Mountains each unlock a weekly Hunt on clear.
-Enter manually from Challenges. Combat is automatic and victories award XP,
-Mastery XP, gold and the participating class's exclusive drop. Each Hunt can pay
-once per character per week. A loss can be retried and a run that spans the
-Monday 00:00 UTC reset pays against its entry week. Forge and Adventure cannot
-award Hunt drops. The first Hunt victory fought by each learned class also
-awards one permanent point for its skill tree.
+Each clear of Greenfields, Darkwood or Ashen Mountains opens that region’s Hunt roster. At midnight UTC the two opponents in each unlocked region alternate. Greenfields has Brambleback and Mossfang, Darkwood has Gloamweaver and Barkbreaker, and Ashen Mountains has Cindermaw and Ashrunner. Victory after a manual entry pays once per region and UTC day, using the entering class and day even if the fight finishes after reset. Defeats can be retried. Victories grant three times the old Hunt XP, four times the Mastery XP, gold and class-exclusive gear. The first regional Hunt win for each learned class still grants a permanent skill point.
 
 The first skill edit or Hunt entry uses save schema 7. Older saves keep earned
 items and progression. The loader still accepts and retires the discontinued
 schema 6 Hunt state using the existing migration.
 
-### Twice-weekly Rift Hunts
+### Daily Rift Hunts
 
-Defeat the Greenfields stage 5 elite to open **Challenges → Rifts**. Ironroot Sentinel takes the Monday 00:00 UTC through Thursday 00:00 UTC window. Glasswing Wisp takes Thursday through the following Monday. Each opponent scales its health and damage to character level at entry. Ironroot has heavy armor and slow physical attacks. Glasswing uses rapid magic attacks. Enter from Challenges. A successful entry unlocks repeat clears for the selected signature.
-
-The first victory in each open window awards three Rift Shards and an Epic drop for the class that entered. Ironroot Mantle heals on the fifth hit. Glasswing Loop can echo a hit as magic damage. Each of the four base classes has its own copy of both pieces. These rewards come exclusively from the Rift. Defeats can be retried. A fight started before reset pays against the original window, including when settled offline. Each boss keeps the fastest rewarded clear per class at its highest winning level.
+Defeat the Greenfields stage 5 elite to open **Challenges → Rifts**. Ironroot Sentinel, Glasswing Wisp, Cairn Colossus and Emberveil Seer rotate over four UTC days. Preview tomorrow’s opponent and drop before committing. The opponents scale with character level at entry. Physical pressure, armor and attack speed vary by opponent. The first victory each day awards three Rift Shards, 1,500 XP, 240 Mastery XP and the entering class’s Epic drop. The drops are Ironroot Mantle, Glasswing Loop, Cairn Gauntlets and Emberveil Crown respectively. Defeats can be retried. In-flight fights keep their entry reward. The character retains its best rewarded clears by boss, class and level.
 
 The character shares Shards across its two learned classes. Each class has two arts and can equip one at a time. Ranks cost 6, 9 and 15 Shards. A purchase learns and selects the art. Switching owned arts is free. An in-flight build keeps its original art and rank until the fight ends. Learning all four arts at maximum rank on one character costs 120 Shards, or 40 rewarded victories.
 
@@ -100,17 +92,18 @@ The character shares Shards across its two learned classes. Each class has two a
 
 The first Rift entry promotes a save to schema 8. The previous catalog remains available to finish and replay an existing solo fight. Zone clears and owned items carry forward.
 
-Monks wield wraps, Mages wield staves, Warriors wield swords, and Rangers wield
-bows. All six slots, including rings, have class-specific gear at every rarity.
+Monks wield wraps, knuckles and quarterstaves. Mages wield staves, wands and ritual knives. Warriors wield swords, axes, maces, greataxes and greatswords. Rangers wield bows and crossbows. All six slots, including rings, have class-specific gear at every rarity.
 Formerly shared armor and rings have one version per class with identical stats
 and effects. Adventure drops and clear
 caches use the class that fought. Forge results use the active class. Encounter
 level gates and zone rarity ceilings still apply. [Effect contract](C3_ITEM_EFFECTS.md).
 
 From Rare onward, every class and slot also has Precision (attack/crit), Tempo
-(attack speed), and Bulwark (health/armor) alternatives. Pieces can be mixed;
-their stat tradeoffs retain the source item's effect behavior. This is provisional
-build-choice tuning, with human balance validation open. [Build options](GEAR_BUILD_OPTIONS.md).
+(attack speed), and Bulwark (health/armor) alternatives. Two matching pieces
+activate their traits. Four and six unlock further bonuses, with an additional
+named talent for the complete set. Rarities can be mixed. Gear stores three named
+builds per learned class with their equipment, skills, stat ranks and Rift Art.
+Human balance validation remains open. [Build options](GEAR_BUILD_OPTIONS.md).
 
 Stillbell, Anvilwatch, Glassfire and Thornrunner each add six mixable Rare and Epic pieces for one class. Their effects support ward-powered strikes, armor-scaled blows and attacks against afflicted targets. [Class wardrobes](GEAR_BUILD_OPTIONS.md#class-wardrobes)
 

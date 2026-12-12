@@ -58,7 +58,7 @@ const itemRows = CONTENT.items.map(item => {
   const classes = item.classId && isHeroClass(item.classId) ? [item.classId] : item.uniqueEncounterId ? HERO_CLASSES : [];
   const artwork = Object.fromEntries(classes.map(cls => {
     const skin = gearSkin(item, cls);
-    return [cls, (skin.nativeOverride ?? skin.illustration) + (skin.dyed ? ' (dye)' : '')];
+    return [cls, skin.weaponForm ? 'armory.ts/' + skin.weaponForm : (skin.nativeOverride ?? skin.illustration) + (skin.dyed ? ' (dye)' : '')];
   }));
   return [item.id, item.name, item.slot, item.rarity, item.icon, artwork, item.uniqueEncounterId ?? item.huntId ?? null];
 }).sort((a, b) => a[0].localeCompare(b[0], 'en'));
@@ -83,7 +83,7 @@ const sections = [
   ['rarityOrder', CONTENT.rarities.map(r => r.id)], ['zones', zones], ['runtimeCode', {
     heroFallback: 'apps/mobile/src/art/gearArt.ts',
     enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
-    classCutDrawings: ['apps/mobile/src/art/cocoonMitts.ts'],
+    classCutDrawings: ['apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
     effects: ['apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts'],
     ui: ['apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/placeholderIcons.ts'],

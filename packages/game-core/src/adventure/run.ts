@@ -12,6 +12,7 @@ import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
 import { grantRewards, stageReward } from "../progression/rewards";
+import { applyFieldReward } from "../progression/fieldMissions";
 import type { Profile, RewardTotals, RunMode, RunResult, RunState, UniqueEncounterResult, ZoneProgress } from "../profile/types";
 import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
@@ -279,7 +280,10 @@ export function applyPendingBuild(profile: Profile, content: ContentIndex): bool
   for (const [classId, ids] of Object.entries(pending.talents ?? {})) {
     (character.talents ??= {})[classId] = ids;
   }
-  if (profile.rift && pending.riftArts) Object.assign(profile.rift.equipped, pending.riftArts);
+  if (profile.rift) for (const [cls, art] of Object.entries(pending.riftArts ?? {})) {
+    if (art) profile.rift.equipped[cls] = art;
+    else delete profile.rift.equipped[cls];
+  }
   profile.pending = null;
   return true;
 }
@@ -449,6 +453,7 @@ function settleFight(
     const xpRate = lateXp && fight.record.build.characterLevel >= lateXp.fromLevel ? lateXp.rateBp : BP;
     const reward = stageReward(fightContent, zone, stage);
     reward.xp = applyBp(reward.xp, xpRate);
+    applyFieldReward(profile, reward);
     const goldBefore = profile.gold;
     const itemIds: number[] = [];
     if (zone.stages.length === 20 && stage.role === "elite" && (zp.milestone ?? 0) < stage.index + 1) {

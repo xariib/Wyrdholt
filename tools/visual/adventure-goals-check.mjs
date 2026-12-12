@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium, expect } from 'playwright/test';
 import { CONTENT } from '@emberbound/game-content';
-import { applyCommand, ContentIndex, createProfile, huntWeekAt } from '@emberbound/game-core';
+import { applyCommand, ContentIndex, createProfile, riftWindowAt } from '@emberbound/game-core';
 import { adventureGoals } from '../../apps/mobile/src/ui/adventureModel.ts';
 import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs';
 
@@ -45,7 +45,7 @@ try {
       await expect(page.getByRole('region', { name: goal.boss.name + ' combat', exact: true })).toBeVisible();
     } else await expect(page.getByRole('region', { name: 'Promotion trials' })).toBeVisible();
     if (mode === 'rifts') {
-      p.longTerm = { version: 1, ladders: { [goal.boss.id]: { huntCompletedWeek: huntWeekAt(now) } } };
+      p.longTerm = { version: 1, ladders: { [goal.boss.id]: { huntCompletedDay: riftWindowAt(now).index } } };
       assert(!adventureGoals(p, content, now).some(g => g.boss.id === goal.boss.id));
       const monday = adventureGoals(p, content, now + 3 * 86400000).find(g => g.section === 'rifts');
       assert(monday?.start && monday.boss.id !== goal.boss.id);

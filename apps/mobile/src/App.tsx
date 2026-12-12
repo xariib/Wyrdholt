@@ -27,7 +27,7 @@ import { ResetSave } from "./ui/screens/ResetSave";
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
 type Tab = NavTab | "encyclopedia" | "encounter";
 
-const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY === "true";
+const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
   { id: "gear", label: "Gear" },

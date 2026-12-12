@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { riftWindowAt, type Profile } from "@emberbound/game-core";
+import { useRef, useState } from "react";
+import { useChallengeClock } from "../useChallengeClock";
+import type { Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { adventureGoals, type AdventureGoal } from "../adventureModel";
 import { SpriteImage } from "./icons";
@@ -9,18 +10,9 @@ const shortName = { trials: "Trial", hunts: "Hunt", rifts: "Rift" };
 export function AdventureGoals({ profile, active, onOpen }: {
   profile: Profile; active: boolean; onOpen: (section: AdventureGoal["section"]) => void;
 }) {
-  const [now, setNow] = useState(Date.now);
+  const now = useChallengeClock(profile.clock.lastSettledWallMs, active);
   const [error, setError] = useState("");
   const starting = useRef(false);
-  const reset = riftWindowAt(Math.max(now, profile.clock.lastSettledWallMs)).endsAtMs;
-  useEffect(() => {
-    if (!active) return;
-    const refresh = () => setNow(Date.now());
-    refresh();
-    const timer = setTimeout(refresh, Math.max(1, reset - Date.now() + 1));
-    document.addEventListener("visibilitychange", refresh);
-    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", refresh); };
-  }, [active, reset]);
   const goals = adventureGoals(profile, session.content, now);
   async function open(goal: AdventureGoal) {
     if (starting.current) return;

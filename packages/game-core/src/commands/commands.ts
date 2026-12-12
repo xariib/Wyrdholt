@@ -13,6 +13,7 @@ import { leaveUniqueEncounter } from "../adventure/unique";
 import { startBossAttempt } from "../boss/ladder";
 import { activeBossAttempt } from "../boss/progress";
 import { MANA_SURGE } from "../combat/manaSurge";
+import { fieldCommand, recordFieldWork, type FieldCommand } from "../progression/fieldMissions";
 import { setTalents } from "../character/talents";
 import { attuneRiftArt } from "../character/riftArts";
 import type { ContentIndex } from "../content";
@@ -20,6 +21,7 @@ import { advanceGame, type AdvanceGameOptions } from "../game";
 import { fuse, forgeState } from "../items/forge";
 import { bindLegacyEncounterGear, canUseItem, createInstance, discardIncompatiblePendingGear, findInstance, reconcileEquipment, reservedInstanceIds, upgradeClassGear } from "../items/inventory";
 import { isItemLocked, setItemLock } from "../items/locks";
+import { changeLoadout } from "../items/loadouts";
 import { salvageItems, type BulkSalvageInput, type BulkSalvageReceipt } from "../items/bulkSalvage";
 import { salvageItem, type SalvageInput, type SalvageReceipt } from "../items/salvage";
 import type { Profile } from "../profile/types";
@@ -29,6 +31,7 @@ import type { Profile } from "../profile/types";
  * so a future server can validate a command log by replaying it.
  */
 export type Command =
+  | FieldCommand
   | { type: "channelMana"; runIndex: number; stageIndex: number }
   | { type: "setLootRule"; rarity: string; action: LootAction }
   | { type: "applyLootCleanup"; key: string }
@@ -41,7 +44,7 @@ export type Command =
   | { type: "startPush"; zoneId: string }
   | { type: "startFarm"; zoneId: string }
   | { type: "exchangeScrap"; amount: number }
-  | { type: "loadout"; action: "save" | "equip" | "forget" }
+  | { type: "loadout"; action: "save" | "equip" | "forget"; slot?: number; name?: string }
   | { type: "selectTarget"; source: string; itemId: string }
   | { type: "startBoss"; targetFarm?: string; tier: number; autoPush: boolean; bossId?: string }
   | { type: "equip"; slot: SlotId; instanceId: number }
@@ -68,7 +71,17 @@ export function applyCommand(
   options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
 ): CommandResult {
   bindLegacyEncounterGear(profile, content);
+  // Authority journals replayed against the pre-event catalog have no mission side effects.
+  const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "claimFieldMission":
+    case "claimFieldChest":
+    case "supplyFieldCamp":
+    case "buyFieldOffer": {
+      if (fieldTime === undefined) return { ok: false, error: "This catalog has no mission board." };
+      const error = fieldCommand(profile, command, options.contentTimeMs);
+      return error ? { ok: false, error } : OK;
+    }
     case "channelMana": {
       const { run, activity } = profile.adventure;
       if (!run || activity === "idle" || run.phase !== "fight" || activeBossAttempt(profile)
@@ -79,6 +92,7 @@ export function applyCommand(
       if (run.surgeAtMs !== undefined) return { ok: false, error: "Mana was already channeled this fight." };
       if (run.elapsedMs < MANA_SURGE.chargeMs) return { ok: false, error: "Mana is still charging." };
       run.surgeAtMs = run.elapsedMs;
+      if (fieldTime !== undefined) recordFieldWork(profile, fieldTime, "channel");
       return OK;
     }
     case "setLootRule": return setLootRule(profile, content, command.rarity, command.action);
@@ -100,23 +114,7 @@ export function applyCommand(
       profile.forgeScrap = 0;
       return OK;
     }
-    case "loadout": {
-      const cls = profile.character.activeClassId;
-      if (profile.pending?.activeClassId && !profile.uniqueEncounters?.preparation) return { ok:false, error:"Wait for the class switch to finish." };
-      if (command.action === "save") { (profile.savedLoadouts ??= {})[cls] = { ...profile.equipment }; return OK; }
-      const outfit = profile.savedLoadouts?.[cls];
-      if (!outfit) return { ok:false, error:"Save a loadout first." };
-      if (command.action === "forget") { delete profile.savedLoadouts![cls]; return OK; }
-      if (command.action !== "equip") return { ok:false, error:"Choose a loadout action." };
-      if (!Object.entries(outfit).every(([slot,id]) => { const instance = findInstance(profile,id); if (!instance) return false; const item = content.item(instance.baseId); return item.slot === slot && canUseItem(item,cls,instance); })) return {ok:false,error:"The saved equipment is unavailable."};
-      if (isFightActive(profile)) {
-        const slots = new Set([...Object.keys(profile.equipment), ...Object.keys(profile.pending?.equipment ?? {}), ...Object.keys(outfit)] as SlotId[]);
-        (profile.pending ??= {}).equipment = Object.fromEntries([...slots].map(slot => [slot, outfit[slot] ?? null]));
-        return QUEUED;
-      }
-      profile.equipment = { ...outfit };
-      return OK;
-    }
+    case "loadout": return changeLoadout(profile, content, command.action, command.slot, command.name);
     case "selectTarget": {
       if (activeBossAttempt(profile)?.record.encounter.bossId === command.source) return { ok: false, error: "Finish the current attempt before changing its target." };
       const cls = profile.pending?.activeClassId ?? profile.character.activeClassId;
@@ -124,10 +122,16 @@ export function applyCommand(
       (profile.targets ??= {})[command.source + "/" + cls] = command.itemId;
       return OK;
     }
-    case "bulkSalvage":
-      return salvageItems(profile, content, command.input);
-    case "salvage":
-      return salvageItem(profile, content, command.input);
+    case "bulkSalvage": {
+      const result = salvageItems(profile, content, command.input);
+      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage", result.bulkSalvage.copies.length);
+      return result;
+    }
+    case "salvage": {
+      const result = salvageItem(profile, content, command.input);
+      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage");
+      return result;
+    }
     case "setItemLock": {
       const error = setItemLock(profile, command.instanceId, command.locked);
       return error ? { ok: false, error } : OK;
@@ -163,6 +167,10 @@ export function applyCommand(
       return OK;
     case "startBoss": {
       const error = startBossAttempt(profile, content, command.tier, command.autoPush, command.bossId, options.contentTimeMs, command.targetFarm);
+      if (!error && fieldTime !== undefined) {
+        const hunt = command.bossId && content.hunts.get(command.bossId);
+        recordFieldWork(profile, options.contentTimeMs, hunt ? (hunt.rift ? "rift" : "hunt") : "challenge");
+      }
       return error ? { ok: false, error } : OK;
     }
     case "startPush":

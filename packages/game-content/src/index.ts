@@ -1,4 +1,7 @@
 import { FORGE_V1 } from "./forge";
+import { GEAR_SETS, withGearSets } from "./gearSets";
+import { withDailyChallenges } from "./dailyChallenges";
+import { withWeaponForms } from "./weaponForms";
 import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberbound/shared-types";
 import { extendProgression } from "./overhaul";
 import { withClassWardrobes } from "./classWardrobes";
@@ -34,7 +37,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.24.0-loot-rules";
+export const CONTENT_VERSION = "emberbound-content/0.25.0-sets-and-challenges";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -128,9 +131,9 @@ const sharedUniques: ContentSnapshot = {
 };
 const preparedClassUniques = withClassUniqueRewards(sharedUniques, "emberbound-content/0.22.0-class-unique-encounters");
 const { preparationMs: _preparation, ...uniqueTuning } = preparedClassUniques.config.uniqueEncounters!;
-export const CONTENT: ContentSnapshot = {
+const priorChallenges: ContentSnapshot = {
   ...preparedClassUniques,
-  contentVersion: CONTENT_VERSION,
+  contentVersion: "emberbound-content/0.24.0-loot-rules",
   forgeConfig: FORGE_V1,
   previousLootCatalog: { contentVersion: "emberbound-content/0.23.0-sudden-encounters",
     lootTables: preparedClassUniques.lootTables, zones: preparedClassUniques.zones },
@@ -146,3 +149,11 @@ export const CONTENT: ContentSnapshot = {
 };
 
 export { FORGE_V1 } from "./forge";
+
+export const CONTENT: ContentSnapshot = withDailyChallenges({
+  ...priorChallenges,
+  contentVersion: CONTENT_VERSION,
+  previousChallengeCatalog: priorChallenges,
+  gearSets: GEAR_SETS,
+  items: withWeaponForms(withGearSets(priorChallenges.items)),
+});

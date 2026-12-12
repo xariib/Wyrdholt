@@ -81,3 +81,11 @@ The class guide uses the Skill tree's ten-pixel glyphs for each path. Each tile 
 The Mage wears four runes below the combat health bar. The ten-pixel flame and mirror glyphs come from the corresponding Skill tree nodes. Amber notches follow the current Wildfire interval. Original grid-drawn cinders, Fire Ring, silver hit fragments and ward facets live in `apps/mobile/src/render/mageSpells.ts`. Burn numbers carry a small flame and use the existing damage glyph renderer.
 
 After a QA build, run `node --import tsx tools/visual/spell-charge-check.mjs` to sample both paths in the same Darkwood formation. The check covers target changes, Mastery 1/7/20/25, elapsed-log reconstruction, reduced motion and four viewport sizes. Disposable screenshots are in `tools/smoke/out/spell-charge`.
+
+## Class armory and fit
+
+The Warrior's axe, mace, great axe and greatsword, the Monk's knuckles and quarterstaff, the Mage's wand and ritual knife, and the Ranger's hand crossbow use nine original pixel drawings. Their source and native grip measurements are in `apps/mobile/src/art/armory.ts`. Combat, comparison portraits, inventory and the loading fallback share each weapon drawing. The Warrior's supporting hand follows the heavy weapon through its full arc. The Monk slides the staff through both palms during a thrust. The Ranger raises and lowers the crossbow in an eight-key aim and recoil cycle. The projectile starts at the mounted bolt.
+
+The [character contract](../design/REFINED_PIXEL_CHARACTERS.md#class-weapons) records the four reference class lists. Run `node --import tsx tools/visual/art-audit-gallery.mjs tools/smoke/out/weapon-fit-after` for the whole-game sheets and matched previous/current armory sheets at inventory and combat sizes. Run `tools/visual/gear-skins-check.mjs` and `tools/visual/attack-readability-check.mjs` with the same Node loader to verify individual slot attachment, both hands on the longer weapons, and Pixi playback using disposable browser fixtures.
+
+The five additional Hunt and Rift bosses each lend a material ramp and a small inlay to their exclusive drop. Mossfang's twin fangs, Barkbreaker's split grain, Ashrunner's rising cinder, Cairn Colossus's stone arch and Emberveil's flame sit inside the opaque surface of the corresponding class cut. Their promoted versions retain the same marks.

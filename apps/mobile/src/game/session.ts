@@ -814,9 +814,9 @@ export class GameSession {
     return this.saveItemCommand({ type: "bulkSalvage", input: input && { ...input, copies: Array.isArray(input.copies) ? input.copies.map(c => c && { ...c }) : input.copies } });
   }
 
-  saveLoadout(action: "save" | "equip" | "forget"): Promise<CommandResult> {
+  saveLoadout(action: "save" | "equip" | "forget", slot = 1, name?: string): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Loadout", busy: "Saving loadout…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type:"loadout", action }, {contentTimeMs:Date.now()}) });
+      apply: candidate => applyCommand(candidate, this.content, { type: "loadout", action, slot, name }, {contentTimeMs:Date.now()}) });
   }
 
   selectTarget(source: string, itemId: string): Promise<CommandResult> {
@@ -827,6 +827,11 @@ export class GameSession {
   channelMana(runIndex: number, stageIndex: number): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Channel Mana", preserveLiveTime: true,
       apply: candidate => applyCommand(candidate, this.content, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
+  }
+
+  fieldMission(command: import("@emberbound/game-core").FieldCommand): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Mission board", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, command, { contentTimeMs: Date.now() }) });
   }
 
   startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, targetFarm?: string): Promise<CommandResult> {
@@ -955,6 +960,7 @@ export class GameSession {
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };
     if (command.type === "channelMana") return { ok: false, error: "Channel Mana from the battlefield." };
+    if (command.type === "claimFieldMission" || command.type === "claimFieldChest" || command.type === "buyFieldOffer" || command.type === "supplyFieldCamp") return { ok: false, error: "Use the mission board for this action." };
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };

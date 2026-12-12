@@ -298,6 +298,15 @@ export interface ItemEffectDef {
   mechanics: MechanicDef[];
 }
 
+export interface GearSetDef {
+  id: Id;
+  name: string;
+  four: ItemEffectDef;
+  six: ItemEffectDef;
+  complete: ItemEffectDef;
+}
+
+export type WeaponForm = "axe" | "greataxe" | "greatsword" | "mace" | "knuckles" | "quarterstaff" | "wand" | "ritualKnife" | "crossbow";
 /** Catalog definition. Owned copies are ItemInstance records. */
 export interface ItemDef {
   id: Id;
@@ -310,6 +319,8 @@ export interface ItemDef {
   rarity: Id;
   stats: StatBlock;
   effect?: ItemEffectDef;
+  /** Two equipped pieces awaken the individual traits on all matching pieces. */
+  gearSetId?: Id;
   /** Minimum encounter level for an Adventure drop. */
   minEncounterLevel: number;
   /** Character level at which this item joins loot and Forge pools. Owned copies stay usable. */
@@ -320,6 +331,7 @@ export interface ItemDef {
   /** Original catalog identity for a promoted variant. */
   promotionBase?: Id;
   artworkBase?: Id;
+  weaponForm?: WeaponForm;
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
   huntId?: Id;
@@ -362,6 +374,8 @@ export interface SoloBossDef extends Omit<EnemyArchetypeDef, "hpWeight" | "damag
 }
 
 export interface HuntDef {
+  /** Daily roster position within the Rift or regional Hunt rotation. */
+  dailySlot?: number;
   boss: SoloBossDef;
   xp: number;
   mastery: number;
@@ -612,6 +626,9 @@ export interface ContentConfig {
 }
 
 export interface ContentSnapshot {
+  gearSets?: GearSetDef[];
+  /** Prior to set traits and daily challenge rotations, for pinned fights. */
+  previousChallengeCatalog?: ContentSnapshot;
   forgeConfig?: import("./forge").ForgeConfig;
   previousLootCatalog?: { contentVersion: string; lootTables: LootTableDef[]; zones: ZoneDef[] };
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
@@ -756,6 +773,8 @@ export interface PartyMemberSnapshot {
 }
 
 export interface PartyFightRecord {
+  /** Guild raid training captured at entry. Earlier records have no guild bonus. */
+  guildTraining?: number;
   format: "emberbound-party-fight-record/1";
   contentHash: string;
   seed: number;

@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { preview } from 'vite';
 import { chromium, expect } from 'playwright/test';
 import { CONTENT } from '@emberbound/game-content';
-import { applyCommand, ContentIndex, createInstance, createProfile, serializeSave, startRun } from '@emberbound/game-core';
+import { applyCommand, dailyHuntsAt, ContentIndex, createInstance, createProfile, serializeSave, startRun } from '@emberbound/game-core';
 
 const skillsOnly = process.argv.includes('--skills');
 const out = resolve(skillsOnly ? 'tools/smoke/out/skill-trees' : 'tools/smoke/out/menu-navigation');
@@ -703,13 +703,13 @@ try {
       await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toBeVisible();
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Hunts', exact: true }).click();
-      const hunts = page.getByRole('region', { name: 'Weekly Hunts', exact: true });
+      const hunts = page.getByRole('region', { name: 'Daily Hunts', exact: true });
       await expect(hunts).toContainText('Clear Greenfields.');
       await expect(hunts).not.toContainText('Brambleback Signet');
       const categories = page.getByRole('group', { name: 'Challenge categories' });
       assert.equal(await categories.locator('button').evaluateAll(buttons => new Set(buttons.map(b => b.offsetTop)).size), 1);
       await expect(hunts.getByRole('button', { name: 'Start Hunt', exact: true })).toHaveCount(0);
-      for (const name of ['Solo boss', 'Rifts', 'Trials', 'Seasons', 'Hunts']) {
+      for (const name of ['Solo boss', 'Rifts', 'Trials', 'Hunts']) {
         await categories.getByRole('button', { name, exact: true }).click();
         await expect(page.locator('main:visible .challenge-lock').first()).toBeVisible();
         await expect(page.locator('main:visible .enemy-portrait, main:visible .combat-host, .encounter-heading img:not(.menu-backdrop)')).toHaveCount(0);
@@ -718,6 +718,8 @@ try {
       await expect(page.getByRole('region', { name: 'Promotion trials', exact: true })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Ashen King ladder', exact: true })).toHaveCount(0);
       await page.getByRole('group', { name: 'Challenge categories' }).getByRole('button', { name: 'Seasons', exact: true }).click();
+      await expect(page.getByText('Seasonal boss ladder', { exact: true })).toBeVisible();
+      if (!await page.locator('.season-ladder').evaluate(el => el.open)) await page.locator('.season-ladder > summary').click();
       await expect(page.getByRole('region', { name: 'Seasons', exact: true })).toBeVisible();
       await nav.getByRole('button', { name: 'Menu', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Reset save', exact: true })).toBeVisible();
@@ -784,7 +786,9 @@ try {
         await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
         await expect(page.getByRole('region', { name: 'Ashen Crown Artifact' })).toBeVisible();
         await categories.getByRole('button', { name: 'Hunts', exact: true }).click();
-        await expect(hunts).toContainText('Brambleback Signet');
+        const huntTime = await page.evaluate(() => Date.now());
+        const greenfieldsHunt = dailyHuntsAt(content, Math.max(huntTime, profile.clock.lastSettledWallMs)).find(h => !h.rift && h.boss.unlockZoneId === 'greenfields');
+        await expect(hunts).toContainText(content.item(greenfieldsHunt.rewards[profile.character.activeClassId]).name);
         await categories.getByRole('button', { name: 'Rifts', exact: true }).click();
         const rift = page.getByRole('region', { name: 'Rift Hunt' });
         await expect(rift.getByRole('button', { name: 'Enter Rift Hunt' })).toBeInViewport({ ratio: 1 });

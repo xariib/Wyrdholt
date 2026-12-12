@@ -116,7 +116,7 @@ export interface UniqueEncounterState {
 }
 
 export interface PendingBuild {
-  riftArts?: Record<string, EquippedRiftArt>;
+  riftArts?: Record<string, EquippedRiftArt | null>;
   activeClassId?: string;
   equipment?: Partial<Record<SlotId, number | null>>;
   talents?: Record<string, string[]>;
@@ -169,8 +169,11 @@ export interface BossProgress {
   attemptCount: number;
   active: BossAttempt | null;
   lastResult: BossResult | null;
+  /** Weekly entries remain readable for pre-daily saves and unfinished fights. */
   huntWeek?: number;
   huntCompletedWeek?: number;
+  huntDay?: number;
+  huntCompletedDay?: number;
 }
 
 /**
@@ -181,8 +184,11 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  fieldMissions?: import("../progression/fieldMissions").FieldMissionState;
   uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
+  /** A missing entry denotes a legacy equipment-only loadout. */
+  loadoutBuilds?: Record<string, { name: string; talentIds: string[]; riftArt: EquippedRiftArt | null }>;
   forgeScrap?: number;
   lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;

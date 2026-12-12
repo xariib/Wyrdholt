@@ -43,6 +43,8 @@ export interface Guild {
   members: string[];
   invites: string[];
   marks: number;
+  training?: number;
+  renown?: { week: number; score: number };
   expeditionTable: boolean;
   raids: GuildRaid[];
 }
@@ -56,6 +58,7 @@ export interface SocialState {
   dailyDungeonRewards: Record<string, { day: number; count: number }>;
   guilds: Record<string, Guild>;
   memberships: Record<string, string>;
+  duties?: Record<string, { day: number; guildId: string; baseline: number; claimed: boolean }>;
 }
 
 export const emptySocialState = (): SocialState => ({

@@ -50,7 +50,7 @@ for (const id of DARKWOOD_WARRIOR_GEAR) {
   darkwood.slots[piece.slot] = gearSkin(piece, 'warrior');
 }
 looks.push({ label: 'warrior · Darkwood benchmark', look: darkwood });
-const server = await createServer({ root: resolve('apps/mobile'), logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr:false },
+const server = await createServer({ root: resolve('apps/mobile'), cacheDir: resolve(out, '.vite'), logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr:false },
   plugins: [{ name: 'gear-review-fixture', configureServer(s) { s.middlewares.use('/gear-review', (_req, res) => {
     res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><title>Gear skin review</title><body></body>');
   }); } }] });
@@ -115,6 +115,7 @@ try {
     const classIcons = new Map(), bodyAtlases = new Map();
     for (const cls of ['monk', 'mage', 'warrior', 'ranger']) for (const slot of slots) {
       const seen = new Map(), icons = new Map(), neutralIcons = new Map(), outlines = new Set(), illustrations = new Set();
+      const verifiedMasks = new Map();
       const starter = looks.find(l => l.label === `${cls} · common`).look;
       for (const item of items[cls].filter(i => i.slot === slot)) {
         classItemFits++;
@@ -124,8 +125,9 @@ try {
         const ih = hash(gearIcon(skin));
         // Check every attachment and compare one representative of each loaded
         // illustration. An alias can keep a base cell in use after an override.
-        const illustration = skin.nativeOverride ?? skin.illustration;
-        if (!illustrations.has(illustration)) {
+        const illustration = skin.weaponForm ?? skin.nativeOverride ?? skin.illustration;
+        const representative = !illustrations.has(illustration);
+        if (representative) {
           illustrations.add(illustration);
           if (seen.has(h)) duplicates.push([item.id, seen.get(h)]); seen.set(h, item.id);
           if (icons.has(ih)) iconDuplicates.push([item.id, icons.get(ih)]); icons.set(ih, item.id);
@@ -140,26 +142,44 @@ try {
           classIcons.set(familyKey, item.id);
         }
         const icon = gearIcon(skin), rgba = icon.getContext('2d').getImageData(0, 0, icon.width, icon.height).data;
-        outlines.add(rgba.filter((_, i) => i % 4 === 3).join(','));
+        if (representative) outlines.add(rgba.filter((_, i) => i % 4 === 3).join(','));
         if (rgba.some((n, i) => i % 4 === 3 && n !== 0 && n !== 255)) nonPixelAlpha.push(`${item.id}/icon`);
         // Inspect each connected equipment component against the posed anatomy.
         // Both layers are produced by the real renderer using identical joints.
         for (const pose of ['idle', 'attack', 'hit', 'death']) {
           const a = asset(`characters/${cls}${pose === 'idle' ? '' : '/' + pose}`);
-          const gear = gearAtlas(a, look, slot), bodyKey=cls+'/'+pose;
+          const gear = gearAtlas(a, look, slot), bodyKey=cls+'/'+pose+'/'+(look.slots.weapon?.weaponForm ?? 'base');
           if(!bodyAtlases.has(bodyKey))bodyAtlases.set(bodyKey,gearAtlas(a,look,'body'));
-          const body=bodyAtlases.get(bodyKey);
-          const gd = gear.getContext('2d').getImageData(0, 0, gear.width, gear.height).data;
+          const body=bodyAtlases.get(bodyKey), atlasWidth = gear.width;
+          const gd = gear.getContext('2d').getImageData(0, 0, atlasWidth, gear.height).data;
+          gear.width = 0;
+          // Promotions and dyes can yield identical worn cuts. Verify every rendered
+          // alpha pixel; identical masks on an identical posed body have identical
+          // connectivity, overlap, socket and clipping results.
+          const mask = new Uint8Array(Math.ceil(gd.length / 32));
+          for (let pixel = 0; pixel < gd.length / 4; pixel++) {
+            const alpha = gd[pixel * 4 + 3];
+            if (alpha) mask[pixel >> 3] |= 1 << (pixel & 7);
+            if (alpha !== 0 && alpha !== 255) nonPixelAlpha.push(item.id + '/' + pose);
+          }
+          const cutKey = illustration + '/' + bodyKey;
+          const previous = verifiedMasks.get(cutKey);
+          if (previous && mask.every((byte, i) => byte === previous[i])) {
+            attachmentFrames += a.frames.length;
+            continue;
+          }
+          verifiedMasks.set(cutKey, mask);
           const bd = body.getContext('2d').getImageData(0, 0, body.width, body.height).data;
           for (const [frameIndex, f] of a.frames.entries()) {
             attachmentFrames++;
             const fw=a.width*R,fh=a.height*R;
-            const visited = new Set(), alpha = (data, x, y) => data[((f.y*R + y) * gear.width + f.x*R + x) * 4 + 3];
+            const visited = new Set(), alpha = (data, x, y) => data[((f.y*R + y) * atlasWidth + f.x*R + x) * 4 + 3];
             const left = cls === 'ranger' || cls === 'mage';
-            const hands = cls === 'monk' ? ['near', 'far'] : [left ? 'far' : 'near'];
+            const form = look.slots.weapon?.weaponForm;
+            const hands = cls === 'monk' || form === 'greatsword' || form === 'greataxe' ? ['near', 'far'] : [left ? 'far' : 'near'];
             // Monk gloves sit behind their weapon wraps, so they attach at
             // the wrists while the wraps themselves cover the palms.
-            const gloves = cls === 'monk' && look.slots.weapon ? ['nearWrist', 'farWrist'] : ['near', 'far'];
+            const gloves = cls === 'monk' && look.slots.weapon && form !== 'quarterstaff' ? ['nearWrist', 'farWrist'] : ['near', 'far'];
             const mounts = { head: ['head'], chest: ['chest'], weapon: hands, gloves,
               ring: [left ? 'near' : 'far'], boots: [] };
             for (const socket of mounts[slot]) {
@@ -216,7 +236,6 @@ try {
               for (let n = 0; n < queue.length; n++) {
                 const [px, py] = queue[n];
                 if (alpha(bd, px, py)) overlap++;
-                if (alpha(gd, px, py) !== 255) nonPixelAlpha.push(`${item.id}/${pose}/${frameIndex}`);
                 if (!px || !py || px === fw - 1 || py === fh - 1) clipping.push(`${item.id}/${pose}/${frameIndex}`);
                 for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
                   const nx = px + dx, ny = py + dy, key = ny * fw + nx;

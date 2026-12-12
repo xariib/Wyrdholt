@@ -222,13 +222,14 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       setMastery(content, p, "monk", 10);
       equipNew(content, p, ["tempo_thunder_palm_wraps", "crown_of_thorns", "cinderweave", "venom_grips", "pilgrims_pace", "moonlit_loop"]);
       zoneProgress(p, "greenfields").bestStage = 6;
-      for (const [bossId, at] of [["hunt_rift_ironroot", 1_795_392_000_000], ["hunt_rift_glasswing", 1_795_651_200_000]] as const) {
+      const glasswingAt = content.hunts.get("hunt_rift_glasswing")?.dailySlot === undefined ? 1_795_651_200_000 : 1_795_478_400_000;
+      for (const [bossId, at] of [["hunt_rift_ironroot", 1_795_392_000_000], ["hunt_rift_glasswing", glasswingAt]] as const) {
         const entry = applyCommand(p, content, { type: "startBoss", bossId, tier: 1, autoPush: false }, { contentTimeMs: at });
         if (!entry.ok) throw new Error(entry.error);
         const fight = prepareBossFight(content, p.longTerm!.ladders[bossId]!.active!, false)!;
         simulateOffline(p, content, fight.summary.durationMs, at);
       }
-      const selection = applyCommand(p, content, { type: "attuneRiftArt", artId: "monk_rift_breath", rank: 1 }, { contentTimeMs: 1_795_651_200_000 });
+      const selection = applyCommand(p, content, { type: "attuneRiftArt", artId: "monk_rift_breath", rank: 1 }, { contentTimeMs: glasswingAt });
       if (!selection.ok) throw new Error(selection.error);
       const practice = prepareSparringFight(p, content, { bossId: "hunt_rift_ironroot", tier: 1 });
       return { hash: profileHash(p, { practice: replayCase(content, practice.record).hash }), detail: "Two Rift victories and a rank-one art" };

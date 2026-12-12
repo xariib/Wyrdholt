@@ -11,6 +11,8 @@ import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
 import { EmptySlotIcon, ItemIcon, SpriteImage } from "../components/icons";
 import { EquipmentComparison } from "../components/EquipmentComparison";
+import { BuildLoadouts } from "../components/BuildLoadouts";
+import { outfitSetCounts, SetComparison, SetTrack } from "../components/EquipmentSets";
 import { ItemCard, ItemPreviewButton } from "../components/ItemInspection";
 import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
 import { SLOT_LABELS, number, pct, rarityColor, rate } from "../format";
@@ -24,21 +26,16 @@ export interface GearFocus {
 export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
-  const [loadoutNotice, setLoadoutNotice] = useState("");
-  const loadout = profile.savedLoadouts?.[profile.character.activeClassId];
-  const changeLoadout = async (action: "save" | "equip" | "forget") => {
-    const result = await session.saveLoadout(action);
-    setLoadoutNotice(result.ok ? result.queued ? "Loadout queued for the next fight." : action === "forget" ? "Loadout forgotten." : action === "save" ? "Current equipment saved." : "Loadout equipped." : result.error);
-  };
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Saved loadout">("Stats");
+  const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Loadouts">("Stats");
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
   const [initialInstance, setInitialInstance] = useState<number | undefined>(undefined);
   const slots = slotViews(profile, content);
+  const setCounts = outfitSetCounts(profile, content.forFightVersion(profile.contentVersion));
   const className = content.classDef(profile.character.activeClassId).name;
   const summary = summaryOpen ? buildSummary(profile, content) : null;
   const inventoryCount = number(classInventory(profile, content).length);
@@ -107,7 +104,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                     : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
                   <span className="item-name">{shortName}</span>
                 </span>
-                {item?.effect && <span className="slot-effect">{item.effect.name}</span>}
+                {item?.effect && <span className="slot-effect">{item.gearSetId ? content.gearSets.get(item.gearSetId)?.name + " · " + (setCounts.get(item.gearSetId) ?? 0) + "/6" : item.effect.name}</span>}
                 {v.queued && <span className="queued-slot" title={v.queued.item.name}>Change queued</span>}
                 {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
               </ItemPreviewButton>
@@ -123,15 +120,10 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <span className="small muted">{content.classDef(profile.character.activeClassId).name} · Current loadout</span>
         </div>
         <div className="gear-shortcuts" role="group" aria-label="Build sections">
-          {(["Stats", "Effects", "Saved loadout"] as const).map(name => <button key={name} className="btn"
+          {(["Stats", "Effects", "Loadouts"] as const).map(name => <button key={name} className="btn"
             aria-pressed={summaryPage === name} onClick={() => setSummaryPage(name)}>{name}</button>)}
         </div>
-        {summaryPage === "Saved loadout" && <div className="stack">
-          <p className="small">{loadout ? Object.values(loadout).map(id => content.item(findInstance(profile,id)!.baseId).name).join(" · ") || "Empty loadout" : "Save the current equipment to protect these copies for this class."}</p>
-          <button className="btn" onClick={() => void changeLoadout("save")}>{loadout ? "Replace saved loadout" : "Save current loadout"}</button>
-          {loadout && <><button className="btn" onClick={() => void changeLoadout("equip")}>Equip saved loadout</button><button className="btn" onClick={() => void changeLoadout("forget")}>Forget saved loadout</button></>}
-          {loadoutNotice && <p role="status">{loadoutNotice}</p>}
-        </div>}
+        {summaryPage === "Loadouts" && <BuildLoadouts profile={profile} />}
         {summaryPage === "Stats" && <><div className="stat-grid">
           <Stat label="Health" value={number(summary.stats.display.hp)} />
           <Stat label="Attack" value={number(summary.stats.display.attack)} />
@@ -151,6 +143,9 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
         )}
         <p className="small muted">Precision improves critical hits, Tempo improves attack speed and Bulwark adds health and armor.</p></>}
         {summaryPage === "Effects" && <section className="active-effects" aria-label="Active effects">
+          {setCounts.size > 0 && <section aria-label="Equipped sets"><h3>Equipped sets</h3>
+            {[...setCounts].map(([id, count]) => <SetTrack key={id} set={content.gearSets.get(id)!} count={count} />)}
+          </section>}
           <h3>Class effects</h3>
           <ul className="active-effect-list class-effect-list" aria-label="Class effects">
             {summary.classEffects.map(effect => (
@@ -405,9 +400,14 @@ function Compare({ profile, slot, current, candidate, onDone, onCopies, onOther 
     applyPendingBuild(previewProfile, session.content);
   }
   const preview = canEquip ? { ...previewProfile.equipment, [slot]: pickInstance(profile, candidate, slot) } : undefined;
+  const before = outfitSetCounts(previewProfile, session.content);
+  const after = preview ? outfitSetCounts(previewProfile, session.content, preview) : before;
   return (
     <>
       <EquipmentComparison current={current} item={candidate.item}
+        currentTraitActive={!current?.gearSetId || (before.get(current.gearSetId) ?? 0) >= 2}
+        newTraitActive={!candidate.item.gearSetId || (after.get(candidate.item.gearSetId) ?? 0) >= 2}
+        setChanges={<SetComparison content={session.content} before={before} after={after} />}
         currentOutfit={<SpriteImage name={hero} profile={profile} className="compare-portrait" />}
         newOutfit={preview && <SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" />} />
       <div className="comparison-actions">

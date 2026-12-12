@@ -1,4 +1,4 @@
-import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemInstance, type MechanicDef } from "@emberbound/shared-types";
+import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemEffectDef, type ItemInstance, type MechanicDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
@@ -22,6 +22,20 @@ export interface HeroStats {
   /** Display-only totals (whole units). */
   display: { hp: number; attack: number; armor: number; attackRateMilli: number; critBp: number };
   activeEffects: { name: string; source: "class" | "item" }[];
+}
+
+export function equippedSetCounts(content: ContentIndex, build: Pick<BuildSnapshot, "equipment" | "classId">, instances: ReadonlyMap<number, ItemInstance>): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (!content.gearSets.size) return counts;
+  for (const slot of SLOT_ORDER) {
+    const copy = instances.get(build.equipment[slot] ?? 0);
+    if (!copy) continue;
+    const item = content.item(copy.baseId);
+    if (item.gearSetId && item.slot === slot && canUseItem(item, build.classId, copy)) {
+      counts.set(item.gearSetId, (counts.get(item.gearSetId) ?? 0) + 1);
+    }
+  }
+  return counts;
 }
 
 /**
@@ -78,6 +92,14 @@ export function resolveHeroStats(
     }
   }
 
+  const sets = equippedSetCounts(content, build, instances);
+  function addGearEffect(effect: ItemEffectDef) {
+    for (const mechanic of effect.mechanics) {
+      mechanics.push({ ...mechanic });
+      mechanicSources.push("item");
+    }
+    activeEffects.push({ name: effect.name, source: "item" });
+  }
   for (const slot of SLOT_ORDER) {
     const instanceId = build.equipment[slot];
     if (instanceId === undefined) continue;
@@ -91,12 +113,14 @@ export function resolveHeroStats(
     armor += item.stats.armor ?? 0;
     attackRateMilli += item.stats.attackRateMilli ?? 0;
     critBp += item.stats.critBp ?? 0;
-    if (item.effect) {
-      for (const m of item.effect.mechanics) {
-        mechanics.push({ ...m });
-        mechanicSources.push("item");
-      }
-      activeEffects.push({ name: item.effect.name, source: "item" });
+    if (item.effect && (!item.gearSetId || (sets.get(item.gearSetId) ?? 0) >= 2)) addGearEffect(item.effect);
+  }
+  for (const [id, count] of sets) {
+    const set = content.gearSets.get(id)!;
+    if (count >= 4) addGearEffect(set.four);
+    if (count === 6) {
+      addGearEffect(set.six);
+      addGearEffect(set.complete);
     }
   }
 

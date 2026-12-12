@@ -10,6 +10,7 @@
 export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seasonTierOpenAt } from "./boss/progress";
 export { MANA_SURGE } from "./combat/manaSurge";
+export { fieldMissionBoard, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, FIRST_FIELD_EVENT, type FieldCommand, type FieldOrder } from "./progression/fieldMissions";
 export { partySnapshot, replayPartyFight, runPartyDungeon } from "./replay/party";
 export { BP, HP_SCALE, mulDivRound, mulDivFloor, applyBp, geometricCurveTotals, stepTotals } from "./math/fixed";
 export { Prng, deriveSeed, fnv1a32, splitmix32 } from "./math/prng";
@@ -29,7 +30,8 @@ export {
   type CurveProgress,
   type TechniqueStatus,
 } from "./character/progression";
-export { resolveHeroStats, type HeroStats } from "./character/stats";
+export { resolveHeroStats, equippedSetCounts, type HeroStats } from "./character/stats";
+export { LOADOUT_SLOTS, loadoutKey, validLoadoutName, validLoadoutSlot } from "./items/loadouts";
 export {
   simulateFight,
   ArraySink,
@@ -125,13 +127,13 @@ export { default as GOLDEN } from "./selftest/golden.json";
 export { fuse, forgeCeiling, eligibleForgeIds, FORGE_RULES_VERSION } from "./items/forge";
 export { isItemLocked, setItemLock, ITEM_LOCK_SAVE_SCHEMA_VERSION } from "./items/locks";
 export type { ForgeResult } from "./items/forge";
-export { previewSalvage, salvageItem, SALVAGE_RULES_VERSION } from "./items/salvage";
+export { previewSalvage, salvageItem, salvageGoldForRarity, SALVAGE_RULES_VERSION } from "./items/salvage";
 export type { SalvageInput, SalvageReceipt, SalvageResult } from "./items/salvage";
 
 export { previewBulkSalvage, salvageItems, BULK_SALVAGE_RULES_VERSION } from "./items/bulkSalvage";
 export type { BulkSalvageInput, BulkSalvageReceipt, BulkSalvageResult } from "./items/bulkSalvage";
 export { TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, MAX_TALENT_POINTS, chosenTalentPath, plannedTalentIds, selectedTalents, talentPoints } from "./character/talents";
-export { huntResetAt, huntWeekAt, riftUnlocked, riftWindowAt } from "./boss/progress";
+export { dailyHuntsAt, huntResetAt, huntWeekAt, riftUnlocked, riftWindowAt } from "./boss/progress";
 
 export { previewForgeBatch, forgeBatch, autoForgeReady, type ForgeBatch, type ForgeSelection } from "./items/bulkForge";
 

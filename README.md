@@ -11,11 +11,13 @@ Open the downloaded APK on your Android device and follow the installation promp
 Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
 
 **Character** shows the active class, its Mastery progress and its techniques on one screen. Open **Skill tree** to train it or **Switch** to use your other class. Full technique descriptions are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
-clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
+clearing a region, open **Challenges → Hunts** for its daily boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
 
-Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. Ironroot Sentinel arrives on Monday and Glasswing Wisp on Thursday at 00:00 UTC. Each stays until the next change. Win for exclusive class gear and three Rift Shards. Spend Shards on either learned class's Rift Arts.
+Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. A different Rift opens at 00:00 UTC each day. Ironroot Sentinel, Glasswing Wisp, Cairn Colossus and Emberveil Seer rotate over four days. One victory pays 1,500 XP, 240 Mastery XP, three Shards and exclusive gear for the entering class.
+
+**Challenges → Seasons** opens the 14-day event, daily orders and market. New season missions arrive over the first eight days. Two daily orders arrive every eight hours. **Gear → Build summary → Loadouts** stores three named builds per class. Matching equipment activates bonuses at two, four and six pieces, with an additional talent for the complete set.
 
 Each Adventure zone has a rare unique enemy that starts fighting as soon as it appears. Its health and effective damage per second roll 50–75% above the zone boss formation. The class that triggered the encounter stays locked through the fight, which also runs during offline catch-up. A timely win awards one locked item from the zone’s ten-piece pool for that class, with an independent 10% chance per piece. Duplicates are possible. [Unique encounter rules](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
 
@@ -38,14 +40,14 @@ Run `npm run dev` for development or `npm run preview:web` to play the built gam
 
 ## Online play
 
-Online Play is disabled in the standard build. For local development, start the authority service and opt in when starting the browser app. Enable account creation before starting the service.
+Choose **Menu → Open online adventure** to connect to a Wyrdholt authority. Guild duties, raid training, weekly guild standings and the event leaderboard run on that server. Enter its HTTPS origin and your account key. For local browser development, enable registration and start a disposable authority service.
 
 ```powershell
 $env:WYRDHOLT_AUTHORITY_REGISTRATION = 'true'
 npm run authority
 ```
 
-In the browser app terminal, set `$env:VITE_WYRDHOLT_ONLINE_PLAY = 'true'` and run `npm run dev`. Choose **Open online adventure** and use `http://127.0.0.1:8787` as the server origin. Each account keeps one server-side character. The account key lets you reconnect. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
+In the browser app terminal, run `npm run dev`. Choose **Open online adventure** and use `http://127.0.0.1:8787` as the server origin. Each account keeps one server-side character. The account key lets you reconnect. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
 
 ## Browser save tests
 

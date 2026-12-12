@@ -1,5 +1,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { bossProgress, canonicalJson, createProfile, prepareUniqueEncounter, type ContentIndex, type Profile } from "@emberbound/game-core";
+import {
+  FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, dailyHuntsAt, fieldMissionBoard,
+  prepareUniqueEncounter, reservedInstanceIds, riftUnlocked, riftWindowAt, salvageGoldForRarity,
+  type ContentIndex, type Profile,
+} from "@emberbound/game-core";
 import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry } from "./commands";
 import type { SocialState } from "../social/state";
 
@@ -18,6 +22,7 @@ export interface LeaderboardEntry {
   displayName: string;
   seasonId: string;
   tier: number;
+  seals?: number;
   submittedAtMs: number;
 }
 
@@ -112,11 +117,18 @@ export class ProfileAuthority {
     if (profile.ashenKing) ladders.push({ id: "ashen_king", cleared: profile.ashenKing.highestClearedTier,
       active: profile.ashenKing.active?.record.encounter.tier ?? null, lastResult: profile.ashenKing.lastResult });
     const uniqueEncounter = visibleUniqueEncounter(profile, this.content);
+    const protectedCopies = reservedInstanceIds(profile);
+    for (const id of profile.itemLocks?.lockedInstanceIds ?? []) protectedCopies.add(id);
+    const atMs = this.now();
     return { ok: true as const, profileId: record.profileId, revision: record.revision,
+      dailyHunts: dailyHuntsAt(this.content, atMs).filter(h => h.rift ? riftUnlocked(profile) : profile.adventure.zones[h.boss.unlockZoneId]?.cleared)
+        .map(h => ({ id: h.boss.id, claimed: bossProgress(profile, h.boss.id)?.huntCompletedDay === riftWindowAt(atMs).index })),
       character: profile.character, gold: profile.gold, adventure: profile.adventure, ladders,
+      missionJournal: { createdAtWallMs: profile.createdAtWallMs, clock: profile.clock, fieldMissions: profile.fieldMissions },
       ...(uniqueEncounter ? { uniqueEncounter } : {}),
       equipment: profile.equipment, pendingClassId: profile.pending?.activeClassId ?? null,
-      inventory: profile.inventory.instances.map(item => ({ id: item.id, baseId: item.baseId, isNew: item.isNew, boundClassId: item.boundClassId })),
+      inventory: profile.inventory.instances.map(item => ({ id: item.id, baseId: item.baseId, isNew: item.isNew, boundClassId: item.boundClassId,
+        salvageGold: protectedCopies.has(item.id) ? undefined : salvageGoldForRarity(this.content.items.get(item.baseId)?.rarity ?? "") })),
       discoveries: Object.fromEntries(Object.entries(profile.discoveries ?? {}).filter(([id]) => this.content.items.get(id)?.uniqueZoneId)),
       lockedItems: profile.itemLocks?.lockedInstanceIds ?? [], forgeTransactionId: profile.forge?.nextTransactionId ?? 1,
     };
@@ -146,26 +158,32 @@ export class ProfileAuthority {
   }
 
   async submitLeaderboard(identity: AccountIdentity, input: LeaderboardSubmission) {
-    if (!identity.accountId || input?.format !== "wyrdholt-leaderboard-submission/1" || !this.content.seasons.has(input.seasonId)) {
+    if (!identity.accountId || input?.format !== "wyrdholt-leaderboard-submission/1" || typeof input.seasonId !== "string") {
       return refusal("Invalid leaderboard submission.");
     }
     const state = await this.store.read(identity.accountId);
     if (!state) return refusal("Create a character first.");
-    const tier = bossProgress(state.profile, input.seasonId)?.highestClearedTier ?? 0;
-    if (tier === 0) return refusal("Clear a tier on the authority profile first.");
-    const existing = state.leaderboard[input.seasonId];
-    if (existing && existing.tier >= tier) return { ok: true as const, entry: existing, revision: state.revision };
-    if (state.revision !== input.revision || state.revision === Number.MAX_SAFE_INTEGER) return refusal("Profile revision changed.");
     const submittedAtMs = this.now();
     if (!Number.isSafeInteger(submittedAtMs) || submittedAtMs < state.profile.clock.lastSettledWallMs) return refusal("Authority time unavailable.");
-    const entry: LeaderboardEntry = { profileId: state.profileId, displayName: state.profile.character.name, seasonId: input.seasonId, tier, submittedAtMs };
+    const board = fieldMissionBoard(state.profile, submittedAtMs);
+    const field = submittedAtMs >= FIRST_FIELD_EVENT && input.seasonId === "field_" + board.event;
+    if (!field && !this.content.seasons.has(input.seasonId)) return refusal("Unknown season.");
+    const tier = bossProgress(state.profile, input.seasonId)?.highestClearedTier ?? 0;
+    const seals = field ? board.orders.reduce((sum, order) => sum + (!order.daily && order.claimed ? order.reward : 0), 0) : undefined;
+    const score = seals ?? tier;
+    if (!score) return refusal(field ? "Claim an event mission first." : "Clear a tier on the authority profile first.");
+    const existing = state.leaderboard[input.seasonId];
+    if (existing && (existing.seals ?? existing.tier) >= score) return { ok: true as const, entry: existing, revision: state.revision };
+    if (state.revision !== input.revision || state.revision === Number.MAX_SAFE_INTEGER) return refusal("Profile revision changed.");
+    const entry: LeaderboardEntry = { profileId: state.profileId, displayName: state.profile.character.name, seasonId: input.seasonId, tier, submittedAtMs,
+      ...(seals !== undefined ? { seals } : {}) };
     const updated = { ...state, revision: state.revision + 1, leaderboard: { ...state.leaderboard, [input.seasonId]: entry } };
     return await this.store.commit(state.revision, updated) ? { ok: true as const, entry, revision: updated.revision } : refusal("Profile revision changed.");
   }
 
   async leaderboard(seasonId: string): Promise<LeaderboardEntry[]> {
-    if (!this.content.seasons.has(seasonId)) return [];
+    if (!this.content.seasons.has(seasonId) && !/^field_(0|[1-9][0-9]{0,8})$/.test(seasonId)) return [];
     const results = await this.store.rankings(seasonId);
-    return results.sort((a, b) => b.tier - a.tier || a.submittedAtMs - b.submittedAtMs || a.profileId.localeCompare(b.profileId));
+    return results.sort((a, b) => (b.seals ?? b.tier) - (a.seals ?? a.tier) || a.submittedAtMs - b.submittedAtMs || a.profileId.localeCompare(b.profileId));
   }
 }

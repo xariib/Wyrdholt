@@ -12,8 +12,8 @@ const web = await preview({ root: resolve("apps/mobile"), configFile: false, bui
 const appOrigin = `http://127.0.0.1:${web.httpServer.address().port}`;
 const store = new SqliteAuthorityStore(":memory:");
 const config = loadLiveConfig();
-const season = [...config.content.seasons.values()][0];
-const api = createAuthorityHttp(store, config, { origins: [appOrigin], allowRegistration: true, now: () => season.startMs + 600_000 });
+const eventStart = Date.UTC(2026, 11, 7);
+const api = createAuthorityHttp(store, config, { origins: [appOrigin], allowRegistration: true, now: () => eventStart + 600_000 });
 await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${api.address().port}`;
 let browser;
@@ -73,9 +73,20 @@ try {
   await page.getByRole("button", { name: "Create guild", exact: true }).tap();
   await page.getByRole("heading", { name: "QA Expedition", exact: true }).waitFor();
   assert(await page.getByRole("button", { name: "Build Expedition Table · 60 marks" }).isDisabled());
+  await page.getByRole("button", { name: "Accept daily duty" }).tap();
+  await page.getByRole("button", { name: "Online mission board" }).tap();
+  const board = page.getByRole("region", { name: "Season mission board" });
+  await board.getByRole("button", { name: "Daily", exact: true }).tap();
+  await board.getByRole("button", { name: /Deliver .*20 Gold/ }).tap();
+  await board.getByRole("button", { name: /Claim .*30 Gold/ }).tap();
+  await page.getByRole("dialog", { name: "Online mission board" }).getByRole("button", { name: "Back", exact: true }).tap();
+  await page.getByRole("button", { name: "Turn in daily duty" }).tap();
+  await page.getByText("1 member · 12 guild marks", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Guild standings", exact: true }).tap();
+  await page.getByRole("dialog", { name: "Guild standings" }).getByText("QA Expedition · 12").waitFor();
   assert.deepEqual(errors, []);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  console.log("PASS mobile Chromium online registration, reconnect, Push, friend borrowing, dungeon rewards, guild creation and project gate");
+  console.log("PASS mobile Chromium online registration, reconnect, Push, friend borrowing, dungeon rewards, guild creation, daily duty and guild standings");
 } finally {
   await browser?.close();
   await new Promise(resolve => api.close(resolve));

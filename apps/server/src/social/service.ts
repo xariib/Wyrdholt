@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
+import { huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildRaid, RaidReceipt, SocialState } from "./state";
@@ -53,12 +53,24 @@ export class SocialAuthority {
       const record = await this.store.readProfile(candidate);
       return record && { id: candidate, name: record.profile.character.name, classId: record.profile.character.activeClassId, level: record.profile.character.level };
     }));
+    const atMs = this.now();
+    const day = Math.floor(atMs / DAY);
+    const week = huntWeekAt(atMs);
+    const duty = state.duties?.[id];
+    const accepted = duty?.day === day && duty.guildId === guildId;
+    const goal = 1 + day % 2;
+    const guildDuty = { day, goal, accepted, closed: duty?.day === day && (duty.claimed || duty.guildId !== guildId),
+      progress: accepted ? Math.min(goal, Math.max(0, (profile.profile.fieldMissions?.totalDailyClaims ?? 0) - duty.baseline)) : 0 };
+    const standings = guilds.filter(g => g.members.length && g.renown?.week === week && g.renown.score > 0)
+      .sort((a, b) => b.renown!.score - a.renown!.score || a.id.localeCompare(b.id))
+      .map(g => ({ id: g.id, name: g.name, score: g.renown!.score }));
+    const myRank = standings.findIndex(entry => entry.id === guildId) + 1;
     const publicGuild = guild && { ...guild, raids: guild.raids.map(({ receipts: _receipts, claimed: _claimed, contentHash: _hash, ...raid }) => raid) };
     const claimableRaids = guilds.flatMap(g => g.raids.filter(raid => raid.complete && !raid.claimed.includes(id)
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
-      ...ok, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, borrowable: borrowable.filter(Boolean),
+      ...ok, guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, borrowable: borrowable.filter(Boolean),
       friendRequests: Object.entries(state.friendRequests).filter(([from, recipients]) => recipients.includes(id) && !areFriends(state, id, from)).map(([from]) => from),
       dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold, unlocked: profile.profile.adventure.zones[d.unlockZoneId]?.cleared === true })),
       raids: [...this.content.raids.values()].map(r => ({ id: r.id, name: r.name, phases: r.phases.map(p => ({ damageGoal100: p.damageGoal100, addGoal: p.addGoal })) })),
@@ -192,6 +204,48 @@ export class SocialAuthority {
     return guildId ? state.guilds[guildId] : undefined;
   }
 
+  async dailyDuty(identity: AccountIdentity, day: number, claim: boolean) {
+    const actor = await this.actor(identity);
+    const now = this.now();
+    if (!actor || !Number.isSafeInteger(now) || now < actor.profile.clock.lastSettledWallMs || day !== Math.floor(now / DAY)) return error("Refresh today's guild duty.");
+    const state = await this.store.readSocial();
+    const guild = this.guildFor(state, actor.profileId);
+    if (!guild) return error("Join a guild first.");
+    const duties = state.duties ??= {};
+    const previous = duties[actor.profileId];
+    if (previous && (previous.day > day || previous.day === day && previous.guildId !== guild.id)) return error("This duty belongs to another day or guild.");
+    const count = actor.profile.fieldMissions?.totalDailyClaims ?? 0;
+    if (claim) {
+      if (!previous || previous.day !== day) return error("Accept today's duty first.");
+      if (previous.claimed) return ok;
+      if (count - previous.baseline < 1 + day % 2) return error("Complete the daily orders first.");
+      const week = huntWeekAt(now);
+      previous.claimed = true;
+      guild.marks += 12;
+      guild.renown = { week, score: (guild.renown?.week === week ? guild.renown.score : 0) + 12 };
+    } else {
+      if (previous?.day === day) return ok;
+      duties[actor.profileId] = { day, guildId: guild.id, baseline: count, claimed: false };
+    }
+    return await this.commit(state, [{ accountId: actor.accountId, revision: actor.revision }]) ? ok : error("Progress changed. Retry.");
+  }
+
+  async trainGuild(identity: AccountIdentity, rank: number) {
+    const actor = await this.actor(identity);
+    if (!actor) return error("Create a character first.");
+    const state = await this.store.readSocial();
+    const guild = this.guildFor(state, actor.profileId);
+    if (!guild || guild.ownerId !== actor.profileId) return error("Only the guild leader can train the raid party.");
+    const owned = guild.training ?? 0;
+    if (!Number.isInteger(rank) || rank < 1 || rank > 5 || rank > owned + 1) return error("Choose the next training rank.");
+    if (rank <= owned) return ok;
+    const cost = rank * 36;
+    if (guild.marks < cost) return error("More guild marks needed.");
+    guild.marks -= cost;
+    guild.training = rank;
+    return await this.commit(state) ? ok : error("Guild progress changed. Retry.");
+  }
+
   async completeProject(identity: AccountIdentity) {
     const profile = await this.actor(identity);
     if (!profile) return error("Create a character first.");
@@ -246,6 +300,7 @@ export class SocialAuthority {
     const members = roster.map(p => partySnapshot(this.content, p.profileId, p.revision, p.profile)) as PartyFightRecord["members"];
     const record: PartyFightRecord = {
       format: "emberbound-party-fight-record/1", contentHash: raid.contentHash, members,
+      ...(guild?.training ? { guildTraining: guild.training } : {}),
       encounter: { kind: "raid", id: raid.raidId, wave: raid.phase }, seed: randomBytes(4).readUInt32LE(),
     };
     const fight = replayPartyFight(this.content, record);

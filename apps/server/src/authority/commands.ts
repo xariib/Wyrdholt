@@ -1,5 +1,5 @@
 import { FORGE_V1 } from "@emberbound/game-content";
-import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
@@ -16,6 +16,10 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
+    case "claimFieldMission": return id(value.id);
+    case "supplyFieldCamp": return id(value.id) && count(value.progress);
+    case "claimFieldChest": return count(value.week) && count(value.index);
+    case "buyFieldOffer": return count(value.event) && count(value.purchases) && (value.offer === "relic" || value.offer === "booster");
     case "channelMana": return positive(value.runIndex) && count(value.stageIndex);
     case "leaveUniqueEncounter": return positive(value.occurrenceId);
     case "startPush":
@@ -23,7 +27,8 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
     case "startBoss": return positive(value.tier) && typeof value.autoPush === "boolean" && (value.bossId === undefined || id(value.bossId))
       && (value.targetFarm === undefined || id(value.targetFarm));
     case "exchangeScrap": return positive(value.amount);
-    case "loadout": return value.action === "save" || value.action === "equip" || value.action === "forget";
+    case "loadout": return (value.action === "save" || value.action === "equip" || value.action === "forget")
+      && (value.slot === undefined || validLoadoutSlot(value.slot)) && (value.name === undefined || validLoadoutName(value.name));
     case "selectTarget": return id(value.source) && id(value.itemId);
     case "equip": return slot(value.slot) && positive(value.instanceId);
     case "setActiveClass": return id(value.classId);

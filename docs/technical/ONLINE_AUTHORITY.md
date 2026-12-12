@@ -20,6 +20,14 @@ Briar Vault opens after Greenfields. A character can lead one dungeon per UTC da
 
 The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder Breach. Each raid lasts three days and has three shared phases. Boss damage and defeated adds contribute separately, capped at the phase goals. Each member can lead one attempt per UTC day with two consenting guildmates. This limit follows the character across guilds. Members who took part in a positive contribution can claim the completion reward once. Existing reward entitlements survive guild departure.
 
+## Guild duties and standings
+
+Accept the guild duty, claim the indicated number of daily orders, then turn the duty in before midnight UTC. The authority records the member’s starting claim count and credits 12 marks and 12 weekly renown once. The duty follows the member across guild changes for the day. The leader can buy five raid-training ranks at 36 marks times the next rank. Each rank adds 4% party Attack in raids. Each fight record carries its training rank for replay.
+
+Guild standings rank the current week’s renown. They reset at Monday 00:00 UTC. In the 14-day field event, characters can submit their earned event Seals. Spending in the market preserves their ranking. Past standings remain available by event ID. The Android client accepts a server origin under Menu. A shared public service requires a deployed HTTPS authority with persistent storage.
+
+The shared contribution structure draws on the developers’ [Guilds update](https://www.reddit.com/r/TheTowerGame/comments/1j29m5i/).
+
 ## Scheduled rotations
 
 The server loads and validates the manifest at startup. A rotation names a bundled season template, a unique identifier, and a UTC start time. The service archives content by hash. Publish a rotation by adding a new entry and restarting the service with the validated manifest.

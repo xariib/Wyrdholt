@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  startRun, prepareFight, buildEncounter, combineRuleEffects, NULL_SINK, simulateFight, activeBossAttempt, applyCommand, bossProgress, cloneProfile, createInstance, currentBuild, fuse, huntResetAt, huntWeekAt,
+  startRun, prepareFight, buildEncounter, combineRuleEffects, NULL_SINK, simulateFight, activeBossAttempt, applyCommand, bossProgress, cloneProfile, createInstance, currentBuild, fuse, riftWindowAt, dailyHuntsAt,
   chosenTalentPath, plannedTalentIds, talentPoints, upgradeClassGearIfSafe, parseSave, prepareBossFight, replayFight, resolveHeroStats, rollLoot, serializeSave, simulateOffline,
 } from "@emberbound/game-core";
 import { content, newProfile, run, setLevel, setMastery } from "./helpers";
 
-const sunday = Date.UTC(2026, 10, 22, 23, 59, 59);
-const monday = Date.UTC(2026, 10, 23);
+const lastSecond = Date.UTC(2026, 10, 23, 23, 59, 59);
+const nextDay = Date.UTC(2026, 10, 24);
 const bramble = "hunt_brambleback";
 const start = (profile: ReturnType<typeof newProfile>, at: number, bossId = bramble) =>
   applyCommand(profile, content, { type: "startBoss", tier: 1, autoPush: false, bossId }, { contentTimeMs: at });
 
 function reload(profile: ReturnType<typeof newProfile>) {
-  const parsed = parseSave(serializeSave(profile, sunday));
+  const parsed = parseSave(serializeSave(profile, lastSecond));
   if (!parsed.ok) throw new Error(parsed.reason);
   return parsed.profile;
 }
 
-describe("weekly Hunts", () => {
+describe("daily Hunts", () => {
   it("reserves the final allocatable item ID for an active Hunt reward", () => {
     const p = newProfile(888, "warrior", "ranger");
     p.adventure.zones.greenfields!.cleared = true;
@@ -27,25 +27,25 @@ describe("weekly Hunts", () => {
     p.gold = 500;
     const instanceIds = Array.from({ length: 5 }, () => createInstance(p, "wayfarer_blade", { isNew: false }).id);
     p.inventory.nextInstanceId = Number.MAX_SAFE_INTEGER - 1;
-    expect(start(p, sunday).ok).toBe(true);
+    expect(start(p, lastSecond).ok).toBe(true);
     const before = cloneProfile(p);
     expect(fuse(p, content, FORGE_V1, { transactionId: 1, configVersion: FORGE_V1.version,
       slot: "weapon", rarity: "common", instanceIds }).ok).toBe(false);
     expect(p).toEqual(before);
     const fight = prepareBossFight(content, activeBossAttempt(p)!, false)!;
-    simulateOffline(p, content, fight.summary.durationMs, sunday);
+    simulateOffline(p, content, fight.summary.durationMs, lastSecond);
     expect(bossProgress(reload(p), bramble)?.lastResult?.huntRewardId).toBe(Number.MAX_SAFE_INTEGER - 1);
   });
-  it("unlocks by region and pays one exclusive drop at the entry week's reset boundary", () => {
+  it("unlocks by region and pays one exclusive drop at the entry day's reset boundary", () => {
     const p = newProfile(888, "warrior", "ranger");
-    expect(huntResetAt(huntWeekAt(sunday))).toBe(monday);
-    expect(huntWeekAt(monday)).toBe(huntWeekAt(sunday) + 1);
-    expect(start(p, sunday).ok).toBe(false);
+    expect(riftWindowAt(lastSecond).endsAtMs).toBe(nextDay);
+    expect(riftWindowAt(nextDay).index).toBe(riftWindowAt(lastSecond).index + 1);
+    expect(start(p, lastSecond).ok).toBe(false);
     p.adventure.zones.greenfields!.cleared = true;
     setLevel(p, 25);
     setMastery(p, "warrior", 12);
-    expect(start(p, sunday).ok).toBe(true);
-    expect(start(p, sunday, "hunt_gloamweaver").ok).toBe(false);
+    expect(start(p, lastSecond).ok).toBe(true);
+    expect(start(p, lastSecond, "hunt_gloamweaver").ok).toBe(false);
     const saved = reload(p);
     const offline = cloneProfile(saved);
     const attempt = activeBossAttempt(saved)!;
@@ -53,8 +53,8 @@ describe("weekly Hunts", () => {
     const { durationMs, outcome } = fight.summary;
     expect(outcome).toBe("victory");
     expect(run(saved, { type: "setActiveClass", classId: "ranger" })).toMatchObject({ ok: true, queued: true });
-    expect(applyCommand(saved, content, { type: "advance", ms: durationMs }, { contentTimeMs: monday }).ok).toBe(true);
-    const summary = simulateOffline(offline, content, durationMs, monday);
+    expect(applyCommand(saved, content, { type: "advance", ms: durationMs }, { contentTimeMs: nextDay }).ok).toBe(true);
+    const summary = simulateOffline(offline, content, durationMs, nextDay);
     const reward = content.hunts.get(bramble)!;
     expect(saved.character.xp - p.character.xp).toBe(reward.xp);
     expect(saved.character.masteryXp.warrior! - p.character.masteryXp.warrior!).toBe(reward.mastery);
@@ -66,9 +66,12 @@ describe("weekly Hunts", () => {
     expect(saved.character.activeClassId).toBe("ranger");
     expect(saved.character.huntTalentClasses).toEqual(["warrior"]);
     expect(offline.character.huntTalentClasses).toEqual(["warrior"]);
-    expect(bossProgress(reload(saved), bramble)?.huntCompletedWeek).toBe(huntWeekAt(sunday));
-    expect(start(saved, sunday).ok).toBe(false);
-    expect(start(saved, monday).ok).toBe(true);
+    expect(bossProgress(reload(saved), bramble)?.huntCompletedDay).toBe(riftWindowAt(lastSecond).index);
+    expect(start(saved, lastSecond).ok).toBe(false);
+    expect(start(saved, nextDay).ok).toBe(false);
+    const alternate = dailyHuntsAt(content, nextDay).find(h => !h.rift && h.boss.unlockZoneId === "greenfields")!;
+    expect(alternate.rewards.warrior).not.toBe(reward.rewards.warrior);
+    expect(start(saved, nextDay + 86_400_000).ok).toBe(true);
     expect(bossProgress(reload(saved), bramble)?.attemptCount).toBe(2);
     expect(activeBossAttempt(saved)?.record.seed).not.toBe(attempt.record.seed);
   });
@@ -76,13 +79,13 @@ describe("weekly Hunts", () => {
   it("lets a loss be retried and never drops Hunt gear from ordinary encounters", () => {
     const profile = newProfile(1);
     profile.adventure.zones.greenfields!.cleared = true;
-    expect(start(profile, monday).ok).toBe(true);
+    expect(start(profile, lastSecond).ok).toBe(true);
     const fight = prepareBossFight(content, activeBossAttempt(profile)!, false)!;
     expect(fight.summary.outcome).not.toBe("victory");
-    expect(applyCommand(profile, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: monday }).ok).toBe(true);
+    expect(applyCommand(profile, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: nextDay }).ok).toBe(true);
     expect(profile.inventory.instances).toHaveLength(0);
     expect(profile.gold).toBe(0);
-    expect(start(reload(profile), monday).ok).toBe(true);
+    expect(start(reload(profile), lastSecond).ok).toBe(true);
     for (let seed = 1; seed <= 768; seed++) {
       const drop = rollLoot(profile, content, "ashen_cache", 20, seed, { source: "test" });
       expect(drop).toBeTruthy();
@@ -246,7 +249,7 @@ describe("class skill trees", () => {
     setMastery(p, "warrior", 12);
     p.character.talents = { warrior: ["warrior_honed_edge"], mage: ["mage_hot_coals"] };
     p.adventure.zones.greenfields!.cleared = true;
-    expect(applyCommand(p, legacy, { type: "startBoss", tier: 1, autoPush: false, bossId: bramble }, { contentTimeMs: sunday }).ok).toBe(true);
+    expect(applyCommand(p, legacy, { type: "startBoss", tier: 1, autoPush: false, bossId: bramble }, { contentTimeMs: lastSecond }).ok).toBe(true);
     const record = activeBossAttempt(p)!.record;
     const original = replayFight(legacy, record);
     expect(replayFight(content, record).hash).toBe(original.hash);
@@ -254,7 +257,7 @@ describe("class skill trees", () => {
     upgradeClassGearIfSafe(saved, content);
     expect(saved.contentVersion).toBe(legacy.snapshot.contentVersion);
     expect(run(saved, { type: "setTalents", classId: "mage", talentIds: ["mage_cinder_spark"] })).toMatchObject({ ok: true, queued: true });
-    simulateOffline(saved, content, original.summary.durationMs, sunday);
+    simulateOffline(saved, content, original.summary.durationMs, lastSecond);
     expect(saved.contentVersion).toBe(content.snapshot.contentVersion);
     expect(saved.character.talents).toEqual({ mage: ["mage_cinder_spark"] });
     expect(reload(saved).character.huntTalentClasses).toEqual(["warrior"]);
@@ -267,7 +270,7 @@ describe("class skill trees", () => {
     setMastery(profile, "warrior", 9);
     const spend = (p: typeof profile, ...talentIds: string[]) => run(p, { type: "setTalents", classId: "warrior", talentIds });
     expect(spend(profile, "warrior_notch").ok).toBe(true);
-    expect(start(profile, monday).ok).toBe(true);
+    expect(start(profile, lastSecond).ok).toBe(true);
     expect(spend(profile, "warrior_riposte").ok).toBe(false);
     expect(spend(profile)).toEqual({ ok: true, queued: true });
     const saved = reload(profile);
@@ -279,7 +282,7 @@ describe("class skill trees", () => {
     expect(attempt.record.build.talentIds).toEqual(["warrior_notch"]);
     expect(currentBuild(saved).talentIds).toEqual(["warrior_notch"]);
     const fight = prepareBossFight(content, attempt, false)!;
-    applyCommand(saved, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: monday });
+    applyCommand(saved, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: nextDay });
     expect(currentBuild(reload(saved)).talentIds).toEqual(ids);
   });
 
@@ -350,19 +353,19 @@ describe("class skill trees", () => {
       applyCommand(p, content, { type: "advance", ms: fight.summary.durationMs }, { contentTimeMs: at });
     }
     expect(spend(profile).ok).toBe(false);
-    expect(start(profile, sunday).ok).toBe(true);
+    expect(start(profile, lastSecond).ok).toBe(true);
     expect(activeBossAttempt(profile)!.record.build.huntTalentPoint).toBeUndefined();
     const restored = reload(profile);
-    win(restored, sunday);
+    win(restored, lastSecond);
     expect(spend(restored).ok).toBe(true);
     expect(currentBuild(reload(restored))).toMatchObject({ talentIds: [...ids].sort(), huntTalentPoint: true });
-    expect(start(restored, monday).ok).toBe(true);
+    expect(start(restored, nextDay, "hunt_mossfang").ok).toBe(true);
     const second = reload(restored);
     const record = activeBossAttempt(second)!.record;
     expect(record.build.huntTalentPoint).toBe(true);
     const { huntTalentPoint: _point, ...withoutPoint } = record.build;
     expect(() => replayFight(content, { ...record, build: withoutPoint })).toThrow("Invalid talent selection");
-    win(second, monday);
+    win(second, nextDay);
     expect(second.character.huntTalentClasses).toEqual(["warrior"]);
     setMastery(second, "mage", 12);
     const mageIds = fullBuild("mage");
