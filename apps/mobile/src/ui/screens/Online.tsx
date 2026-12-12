@@ -2,6 +2,11 @@ import { canUseItem, masteryRank, type Profile } from "@emberbound/game-core";
 import type { ItemInstance } from "@emberbound/shared-types";
 import { useEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
+import { authorityRequest as request, authorityOrigin, keyPattern, saveConnection, savedConnection, type OnlineAccount as Account } from "../../platform/onlineAccount";
+import { MenuBackdrop, SheetBack } from "../components/MenuArt";
+import { NavIcon } from "../components/icons";
+import { ClanDirectory, WorldStandings } from "../components/WorldStandings";
+import "../../styles/world.css";
 import { ItemCard } from "../components/ItemInspection";
 import { UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
 import { FieldMissionBoard } from "../components/FieldMissionBoard";
@@ -50,89 +55,104 @@ interface EventsView {
     rule: string; relic: string; relicAttackBp: number[]; rewards: string[] }[];
 }
 
-interface Account { origin: string; key: string }
 interface OnlineState { profile: OnlineProfile; social: SocialView; events: EventsView }
-type Action = (path: string, payload: Record<string, unknown>) => Promise<void>;
+type ActionResult = { ok: true } | { ok: false; error: string };
+type Action = (path: string, payload: Record<string, unknown>) => Promise<ActionResult>;
+type Command = (value: Record<string, unknown> | null) => Promise<ActionResult>;
 
-async function request<T>(account: Account, path: string, payload?: Record<string, unknown>): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (account.key) headers.Authorization = `Bearer ${account.key}`;
-  if (payload) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${account.origin}/v1/${path}`, {
-    method: payload ? "POST" : "GET", headers, redirect: "error", credentials: "omit",
-    ...(payload ? { body: JSON.stringify(payload) } : {}),
-  });
-  const data = await response.json();
-  if (!response.ok || data.ok === false) throw new Error(typeof data.error === "string" ? data.error : "The game server refused this action.");
-  return data as T;
+async function loadWorld(connection: Account): Promise<OnlineState> {
+  const [profile, social, events] = await Promise.all([
+    request<OnlineProfile>(connection, "profile"), request<SocialView>(connection, "social"), request<EventsView>(connection, "events"),
+  ]);
+  return { profile, social, events };
 }
 
-function authorityOrigin(value: string): string {
-  const url = new URL(value.trim());
-  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash
-    || (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))) {
-    throw new Error("Enter an HTTPS server origin or a local development server.");
-  }
-  return url.origin;
+export type OnlineSection = "clan" | "leaderboard" | "adventure";
+const sectionLabels = { clan: "Clan", leaderboard: "Leaderboard", adventure: "Online adventure" } as const;
+
+export function SocialLinks({ onOpen }: { onOpen: (section: OnlineSection) => void }) {
+  return <div className="world-links" role="group" aria-label="Community">
+    {(["clan", "leaderboard"] as const).map(section => <button key={section} onClick={() => onOpen(section)}>
+      <NavIcon name={section} />{sectionLabels[section]}
+    </button>)}
+  </div>;
 }
 
-const keyPattern = /^[A-Za-z0-9_-]{43}$/;
-
-export function OnlineScreen({ onBack }: { onBack: () => void }) {
+export function OnlineScreen({ onBack, section, onSection, localCharacter }: {
+  onBack: () => void; section: OnlineSection; onSection: (section: OnlineSection) => void; localCharacter?: Profile["character"];
+}) {
   const classes = session.content.snapshot.classes.filter(c => c.implemented && c.tier === 1);
-  const [origin, setOrigin] = useState(import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8787" : ""));
+  const [initial] = useState(savedConnection);
+  const [server, setServer] = useState(initial.origin);
+  const [origin, setOrigin] = useState(initial.origin);
   const [key, setKey] = useState("");
-  const [name, setName] = useState("");
-  const [active, setActive] = useState("monk");
-  const [alternate, setAlternate] = useState("mage");
-  const [account, setAccount] = useState<Account | null>(null);
+  const [name, setName] = useState(localCharacter?.name ?? "");
+  const [active, setActive] = useState(localCharacter?.activeClassId ?? "monk");
+  const [alternate, setAlternate] = useState(localCharacter?.alternateClassId ?? "mage");
+  const [account, setAccount] = useState<Account | null>(initial.key ? initial : null);
   const [online, setOnline] = useState<OnlineState | null>(null);
-  const [newKey, setNewKey] = useState<string | null>(null);
+  const [showKey, setShowKey] = useState(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
-  const pendingPoll = useRef<Promise<void> | null>(null);
+  const pendingPoll = useRef<Promise<ActionResult> | null>(null);
   const latest = useRef<OnlineState | null>(null);
+  const activeAccount = useRef(account);
 
   async function refresh(connection: Account): Promise<void> {
-    const [profile, social, events] = await Promise.all([
-      request<OnlineProfile>(connection, "profile"), request<SocialView>(connection, "social"), request<EventsView>(connection, "events"),
-    ]);
-    latest.current = { profile, social, events };
-    setOnline(latest.current);
+    const updated = await loadWorld(connection);
+    if (activeAccount.current === connection) { latest.current = updated; setOnline(updated); }
   }
 
-  async function perform(work: () => Promise<void>, foreground = true): Promise<void> {
-    if (running.current) return;
+  async function perform(work: () => Promise<void>, foreground = true): Promise<ActionResult> {
+    if (running.current) return { ok: false, error: "Another action is finishing. Try again." };
     running.current = true;
     if (foreground) {
       setBusy(true);
       setMessage("");
       setResult("");
     }
-    try { await work(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Online action failed."); }
+    try { await work(); return { ok: true }; }
+    catch (error) {
+      const description = error instanceof Error ? error.message : "Online action failed.";
+      setMessage(description); return { ok: false, error: description };
+    }
     finally { running.current = false; if (foreground) setBusy(false); }
   }
 
   async function connect(register: boolean): Promise<void> {
     await perform(async () => {
-      const server = authorityOrigin(origin);
+      // Registration always uses the selected world. A recovery key goes only to the explicitly entered origin.
+      const selectedOrigin = authorityOrigin(register ? server : origin);
       const existing = key.trim();
       if (!register && !keyPattern.test(existing)) throw new Error("Enter your online account key.");
-      const registered = register && await request<{ token: string }>({ origin: server, key: "" }, "register", { name, activeClassId: active, alternateClassId: alternate });
-      const connection = { origin: server, key: registered ? registered.token : existing };
-      if (registered) { setNewKey(connection.key); setKey(connection.key); }
-      await refresh(connection);
-      setAccount(connection);
+      const registered = register && await request<{ token: string }>({ origin: selectedOrigin, key: "" }, "register", { name, activeClassId: active, alternateClassId: alternate });
+      const connection = { origin: selectedOrigin, key: registered ? registered.token : existing };
+      const restored = registered ? null : await loadWorld(connection);
+      activeAccount.current = connection;
+      setAccount(connection); setServer(selectedOrigin); setOrigin(selectedOrigin); setKey("");
+      if (!saveConnection(connection)) {
+        setShowKey(true); setMessage("This device could not save your login. Keep your recovery key to return.");
+      }
+      if (restored) { latest.current = restored; setOnline(restored); }
+      else await refresh(connection);
     });
   }
 
-  const mutate = async (path: string, payload: Record<string, unknown> | (() => Record<string, unknown>)) => {
-    if (!account) return;
+  useEffect(() => {
+    if (!initial.key) return;
+    let mounted = true;
+    void loadWorld(initial).then(updated => {
+      if (mounted && activeAccount.current === initial) { latest.current = updated; setOnline(updated); }
+    }).catch(error => { if (mounted && activeAccount.current === initial) setMessage(error.message); });
+    return () => { mounted = false; };
+  }, [initial]);
+
+  const mutate = async (path: string, payload: Record<string, unknown> | (() => Record<string, unknown>)): Promise<ActionResult> => {
+    if (!account) return { ok: false, error: "Reconnect your online character." };
     if (pendingPoll.current) await pendingPoll.current;
-    await perform(async () => {
+    return perform(async () => {
       try {
         const body = typeof payload === "function" ? payload() : payload;
         const response = await request<{ receipt?: { won?: boolean; damage100?: number; adds?: number; fights?: { outcome: string }[] }; gold?: number }>(account, path, body);
@@ -146,8 +166,8 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     });
   };
 
-  const command = (value: Record<string, unknown> | null) => {
-    if (!latest.current) return Promise.resolve();
+  const command: Command = async value => {
+    if (!latest.current) return { ok: false, error: "Reconnect your online character." };
     // Build the command after any in-flight clock sync returns its new revision.
     return mutate("commands", () => ({ format: "wyrdholt-command/1", requestId: crypto.randomUUID(), revision: latest.current!.profile.revision, command: value }));
   };
@@ -155,7 +175,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
   const [returned, setReturned] = useState<number | null>(null);
   const encounter = online?.profile.uniqueEncounter;
   const watchUnique = Boolean(encounter?.active);
-  const encounterScene = watchUnique || Boolean(encounter?.lastResult && returned !== encounter.lastResult.occurrenceId);
+  const encounterScene = section === "adventure" && (watchUnique || Boolean(encounter?.lastResult && returned !== encounter.lastResult.occurrenceId));
   useEffect(() => {
     if (!account) return;
     const sync = () => {
@@ -168,8 +188,10 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
         } finally {
           if (watchUnique && latest.current) {
             const profile = await request<OnlineProfile>(account, "profile");
-            latest.current = { ...latest.current, profile };
-            setOnline(latest.current);
+            if (activeAccount.current === account && latest.current) {
+              latest.current = { ...latest.current, profile };
+              setOnline(latest.current);
+            }
           } else await refresh(account);
         }
       }, false).finally(() => { pendingPoll.current = null; });
@@ -179,44 +201,86 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", sync); };
   }, [account, watchUnique]);
 
+  const missionBoard = online?.profile.missionJournal && online.events.atMs >= FIRST_FIELD_EVENT
+    ? fieldMissionBoard(online.profile.missionJournal, online.events.atMs) : undefined;
+  const submitted = () => mutate("leaderboard", () => ({ format: "wyrdholt-leaderboard-submission/1",
+    seasonId: "field_" + missionBoard!.event, revision: latest.current!.profile.revision }));
+
   return (
-    <main className={`screen online-screen stack${encounterScene ? " unique-scene" : ""}${encounter?.active ? " unique-battle" : ""}`} aria-label={encounterScene ? "Online unique encounter scene" : "Online adventure"}>
-      {!encounterScene && <><button className="btn block" onClick={onBack}>Back to Wyrdholt</button>
-      <h1>Online adventure</h1></>}
-      {newKey && <section className="panel stack" aria-label="Save online credentials">
-        <p className="small">Save this account key privately. It opens your online character on another device.</p>
-        <input aria-label="New account key" readOnly value={newKey} onFocus={event => event.target.select()} />
-        <button className="btn block" onClick={() => setNewKey(null)}>Hide account key</button>
-      </section>}
+    <main className={`screen online-screen stack${encounterScene ? " unique-scene" : ""}${encounter?.active && encounterScene ? " unique-battle" : ""}`} aria-label={encounterScene ? "Online unique encounter scene" : sectionLabels[section]}>
+      {!encounterScene && <>
+        <header className="world-heading">
+          <MenuBackdrop scene={section === "clan" ? "armory" : section === "leaderboard" ? "archive" : "darkwood"} />
+          <SheetBack label="Back to Wyrdholt" onBack={onBack} /><h1>{sectionLabels[section]}</h1>
+          <NavIcon name={section === "adventure" ? "adventure" : section} />
+        </header>
+        <nav className="world-tabs" aria-label="Online navigation">{(["clan","leaderboard","adventure"] as const).map(value =>
+          <button key={value} aria-current={section === value ? "page" : undefined} onClick={() => onSection(value)}>
+            {value === "adventure" ? "Character" : sectionLabels[value]}</button>)}</nav>
+      </>}
       {message && <p className="panel small" role="alert">{message}</p>}
       {result && <p className="panel small" role="status">{result}</p>}
+      {server && section === "leaderboard" && <WorldStandings origin={server} profileId={online?.profile.profileId} guildId={online?.social.guild?.id}
+        busy={busy} canSubmit={Boolean(missionBoard && missionBoard.earnedSeals > 0)} onSubmit={submitted} />}
+      {!server && <section className="panel stack" aria-label="World server unavailable">
+        <h2>{section === "clan" ? "The clan hall is offline" : section === "leaderboard" ? "Standings are offline" : "Online play is offline"}</h2>
+        <p className="small muted">This build has no shared world connected. Your adventure on this device is available.</p>
+      </section>}
       {account && online ? <>
-        <OnlineAdventure profile={online.profile} events={online.events} account={account} busy={busy} command={command} mutate={mutate}
-          encounterScene={encounterScene} onReturn={setReturned} />
-        {!encounterScene && <><OnlineSocial profileId={online.profile.profileId} social={online.social} busy={busy} mutate={mutate} />
-        <button className="btn block" disabled={busy} onClick={() => { setAccount(null); setOnline(null); latest.current = null; setKey(""); setNewKey(null); setReturned(null); }}>Disconnect online account</button></>}
-      </> : <>
-        <section className="panel stack" aria-label="Connect online account">
-          <p className="small muted">The server stores one character per account. Online progress and the save on this device are separate.</p>
-          <label>Server origin<input placeholder="https://…" value={origin} onChange={e => setOrigin(e.target.value)} /></label>
-          <label>Account key<input type="password" value={key} autoComplete="off" onChange={e => setKey(e.target.value)} /></label>
-          <button className="btn primary block" disabled={busy || !origin.trim() || !key.trim()} onClick={() => void connect(false)}>Connect</button>
-        </section>
-        <section className="panel stack" aria-label="Create online character">
-          <h2>Create an online character</h2>
-          <label>Character name<input value={name} maxLength={16} onChange={e => setName(e.target.value)} /></label>
-          <label>Active class<select value={active} onChange={e => setActive(e.target.value)}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>Alternate class<select value={alternate} onChange={e => setAlternate(e.target.value)}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <button className="btn block" disabled={busy || !origin.trim() || active === alternate || name.trim().length < 2} onClick={() => void connect(true)}>Create online character</button>
-        </section>
+        {section === "adventure" && <OnlineAdventure profile={online.profile} events={online.events} account={account} busy={busy} command={command} mutate={mutate}
+          encounterScene={encounterScene} onReturn={setReturned} />}
+        {section === "clan" && <OnlineSocial profileId={online.profile.profileId} social={online.social} busy={busy} mutate={mutate}
+          missionBoard={missionBoard} now={online.events.atMs} gold={online.profile.gold} command={command} origin={server} />}
+      </> : account ? <section className="panel stack" aria-label="Restore online character">
+        {message ? <button className="btn" disabled={busy} onClick={() => void perform(() => refresh(account))}>Reconnect character</button>
+          : <p className="small" role="status">Opening your online character…</p>}
+      </section> : <>
+        {server && <section className="panel stack world-registration" aria-label="Create online character">
+          <h2>{localCharacter ? "Play as " + localCharacter.name : "Create an online character"}</h2>
+          <p className="small muted">Your online character starts at level 1. This device keeps your current adventure.</p>
+          {localCharacter ? <p className="small">{session.content.classDef(active).name} · {session.content.classDef(alternate).name}</p> : <>
+            <label>Character name<input value={name} maxLength={16} onChange={e => setName(e.target.value)} /></label>
+            <label>Active class<select value={active} onChange={e => setActive(e.target.value)}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label>Alternate class<select value={alternate} onChange={e => setAlternate(e.target.value)}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          </>}
+          <button className="btn primary block" disabled={busy || active === alternate || name.trim().length < 2}
+            onClick={() => void connect(true)}>{localCharacter ? "Start online character" : "Create online character"}</button>
+        </section>}
+        {server && section === "clan" && <ClanDirectory origin={server} busy={busy} />}
       </>}
+      {!encounterScene && <details key={(account?.origin ?? "guest") + section} className="panel world-settings">
+        <summary>{account ? "Account & recovery" : "World settings & account recovery"}</summary>
+        <div className="stack">
+          {account ? <>
+            <p className="small muted">Keep your recovery key private. It opens your online character on another device.</p>
+            <button className="btn" onClick={() => setShowKey(!showKey)}>{showKey ? "Hide recovery key" : "Show recovery key"}</button>
+            {showKey && <input aria-label="Recovery key" readOnly value={account.key} onFocus={event => event.target.select()} />}
+            <p className="small muted">Save the key before disconnecting this device.</p>
+            <button className="btn" disabled={busy} onClick={() => {
+              activeAccount.current = null; setAccount(null); setOnline(null); latest.current = null;
+              setShowKey(false); setReturned(null); setMessage(""); setResult("");
+              saveConnection({ origin: server, key: "" });
+            }}>Disconnect online account</button>
+          </> : <>
+            <label>Server origin<input placeholder="https://…" value={origin} onChange={e => setOrigin(e.target.value)} autoCapitalize="none" /></label>
+            <button className="btn" disabled={busy || !origin.trim()} onClick={() => {
+              try {
+                const selected = authorityOrigin(origin);
+                setServer(selected); setOrigin(selected); setMessage(""); saveConnection({ origin: selected, key: "" });
+              } catch (error) { setMessage(error instanceof Error ? error.message : "Invalid server address."); }
+            }}>Use this world</button>
+            <label>Account key<input type="password" value={key} autoComplete="off" autoCapitalize="none" onChange={e => setKey(e.target.value)} /></label>
+            <button className="btn" disabled={busy || !origin.trim() || !key.trim()} onClick={() => void connect(false)}>Connect</button>
+          </>}
+        </div>
+      </details>}
     </main>
   );
 }
 
 function OnlineAdventure({ profile, events, account, busy, command, mutate, encounterScene, onReturn }: {
   profile: OnlineProfile; events: EventsView; account: Account; busy: boolean;
-  command: (value: Record<string, unknown> | null) => Promise<void>; mutate: Action;
+  command: Command; mutate: Action;
   encounterScene: boolean; onReturn: (id: number) => void;
 }) {
   const content = session.content;
@@ -231,7 +295,6 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
   const zone = content.zone(profile.adventure.zoneId);
   const fighting = profile.ladders.some(value => value.active !== null);
   const [rankings, setRankings] = useState<{ displayName: string; profileId: string; tier: number }[]>([]);
-  const [fieldEntries, setFieldEntries] = useState<{ seasonId: string; displayName: string; profileId: string; seals: number }[] | null>(null);
   const board = profile.missionJournal && events.atMs >= FIRST_FIELD_EVENT ? fieldMissionBoard(profile.missionJournal, events.atMs) : undefined;
   const [rankingError, setRankingError] = useState("");
   const [slot, setSlot] = useState("weapon");
@@ -335,22 +398,6 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
         {profile.adventure.run?.phase === "fight" && <button className="btn" disabled={busy || profile.adventure.run.surgeAtMs !== undefined || profile.adventure.run.elapsedMs < MANA_SURGE.chargeMs}
           onClick={() => void command({ type: "channelMana", runIndex: profile.adventure.run!.runIndex, stageIndex: profile.adventure.run!.stageIndex })}>Channel Mana</button>}
       </DetailPage>}
-      {board && <DetailPage title="Event leaderboard">
-        <h3>{board.theme.name}</h3>
-        <p className="small">Ranked by event Seals earned, including Seals spent in the shop.</p>
-        <button className="btn" disabled={busy || !board.orders.some(o => !o.daily && o.claimed)} onClick={() => void mutate("leaderboard",
-          { format: "wyrdholt-leaderboard-submission/1", seasonId: "field_" + board.event, revision: profile.revision })}>Submit event score</button>
-        <button className="btn" onClick={async () => {
-          try {
-            setRankingError("");
-            const result = await request<{ entries: NonNullable<typeof fieldEntries> }>(account, "leaderboard?season=field_" + board.event);
-            setFieldEntries(result.entries);
-          } catch { setRankingError("Event standings unavailable."); }
-        }}>View event standings</button>
-        {fieldEntries?.filter(e => e.seasonId === "field_" + board.event).map((e, i) => <p key={e.profileId}>{i + 1}. {e.displayName} · {e.seals} Seals</p>)}
-        {fieldEntries?.length === 0 && <p className="small">No scores submitted yet.</p>}
-        {rankingError && <p role="alert">{rankingError}</p>}
-      </DetailPage>}
       <h2>{season?.name ?? "Seasons"}</h2>
       {season ? <>
         <p className="small muted">{season.boss} · {season.rule}</p>
@@ -366,7 +413,11 @@ function OnlineAdventure({ profile, events, account, busy, command, mutate, enco
   </>;
 }
 
-function OnlineSocial({ profileId, social, busy, mutate }: { profileId: string; social: SocialView; busy: boolean; mutate: Action }) {
+function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold, command, origin }: {
+  profileId: string; social: SocialView; busy: boolean; mutate: Action; missionBoard?: ReturnType<typeof fieldMissionBoard>; now: number;
+  gold: number; command: Command; origin: string;
+}) {
+  const [openClan, setOpenClan] = useState(true);
   const [friend, setFriend] = useState("");
   const [guildName, setGuildName] = useState("");
   const [invite, setInvite] = useState("");
@@ -381,37 +432,30 @@ function OnlineSocial({ profileId, social, busy, mutate }: { profileId: string; 
   const definition = raid && social.raids.find(value => value.id === raid.raidId);
   const phase = raid && definition?.phases[raid.phase];
   return <>
-    <section className="panel stack" aria-label="Friends and party">
-      <h2>Friends and party</h2>
-      <label className="row"><input type="checkbox" checked={social.borrowing} disabled={busy} onChange={e => void mutate("borrowing", { enabled: e.target.checked })} />Allow friends and guildmates to borrow my build</label>
-      <label>Friend character code<input value={friend} onChange={e => setFriend(e.target.value)} /></label>
-      <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: true })}>Send friend request</button>
-      <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: false })}>Remove friend or request</button>
-      {social.friendRequests.map(id => <button className="btn block" key={id} disabled={busy} onClick={() => void mutate("friends", { profileId: id, add: true })}>Accept {id.slice(0, 8)}…</button>)}
-      {[{ value: first, set: setFirst }, { value: second, set: setSecond }].map(({ value, set }, index) => <label key={index}>Companion {index + 1}<select value={value} onChange={e => set(e.target.value)}>
-        <option value="">Choose companion</option>{social.borrowable.map(person => <option key={person.id} value={person.id}>{person.name} · L{person.level} {person.classId}</option>)}
-      </select></label>)}
-      {social.dungeons.map(dungeon => <button key={dungeon.id} className="btn block" disabled={busy || !partyReady || !dungeon.unlocked} onClick={() => void mutate("dungeons", { dungeonId: dungeon.id, requestId: crypto.randomUUID(), allies })}>{dungeon.unlocked ? `Enter ${dungeon.name}` : `${dungeon.name} · Clear Greenfields`}</button>)}
-    </section>
-    <section className="panel stack" aria-label="Guild and raids">
-      <h2>{guild?.name ?? "Guild"}</h2>
-      {guild ? <>
-        <p className="small">{guild.members.length} {guild.members.length === 1 ? "member" : "members"} · {number(guild.marks)} guild marks</p>
+    {guild ? <section className="panel stack" aria-label="Clan and raids">
+        <h2>{guild.name}</h2>
+        <p className="small">{guild.members.length} {guild.members.length === 1 ? "member" : "members"} · {number(guild.marks)} clan marks</p>
         {social.guildDuty && <article className="hunt-row stack">
-          <h3>Daily guild duty</h3>
-          <p className="small">Claim {social.guildDuty.goal} daily {social.guildDuty.goal === 1 ? "order" : "orders"} after accepting. Earn 12 guild marks and 12 renown before 00:00 UTC.</p>
+          <h3>Daily clan duty</h3>
+          <p className="small">{social.guildDuty.closed
+            ? social.guildDuty.accepted ? "Completed today · 12 clan marks and 12 renown" : "Today’s duty belongs to your previous clan. A new duty opens at 00:00 UTC."
+            : <>Claim {social.guildDuty.goal} daily {social.guildDuty.goal === 1 ? "order" : "orders"} after accepting. Earn 12 clan marks and 12 renown before 00:00 UTC.</>}</p>
           <progress aria-label="Guild duty progress" value={social.guildDuty.progress} max={social.guildDuty.goal} />
-          <button className="btn" disabled={busy || social.guildDuty.closed || social.guildDuty.accepted && social.guildDuty.progress < social.guildDuty.goal}
+          {!social.guildDuty.closed && <button className="btn" disabled={busy || social.guildDuty.accepted && social.guildDuty.progress < social.guildDuty.goal}
             onClick={() => void mutate("guilds/duty", { day: social.guildDuty.day, claim: social.guildDuty.accepted })}>
-            {social.guildDuty.closed ? "Duty closed for today" : social.guildDuty.accepted ? "Turn in daily duty" : "Accept daily duty"}</button>
+            {social.guildDuty.accepted ? "Turn in daily duty" : "Accept daily duty"}</button>}
+          {missionBoard && <DetailPage title="Daily orders">
+            <FieldMissionBoard initialTab="Daily" board={missionBoard} atMs={now} gold={gold} busy={busy} submit={command} />
+          </DetailPage>}
         </article>}
-        <p className="small">Raid training {guild.training ?? 0}/5 · +{4 * (guild.training ?? 0)}% party Attack in raids</p>
+        <details className="world-settings"><summary>Clan hall · Raid training {guild.training ?? 0}/5</summary><div className="stack">
+        <p className="small">+{4 * (guild.training ?? 0)}% party Attack in raids</p>
         {leader && (guild.training ?? 0) < 5 && <button className="btn" disabled={busy || guild.marks < 36 * (1 + (guild.training ?? 0))}
           onClick={() => void mutate("guilds/training", { rank: 1 + (guild.training ?? 0) })}>Train raid party · {36 * (1 + (guild.training ?? 0))} marks</button>}
         <p className="small muted">Dungeon victories also earn marks. Build an Expedition Table to open raids.</p>
         {leader && <>
           <label>Invite character code<input value={invite} onChange={e => setInvite(e.target.value)} /></label>
-          <button className="btn block" disabled={busy || !invite.trim()} onClick={() => void mutate("guilds/invite", { profileId: invite.trim() })}>Invite to guild</button>
+          <button className="btn block" disabled={busy || !invite.trim()} onClick={() => void mutate("guilds/invite", { profileId: invite.trim() })}>Invite to clan</button>
           {!guild.expeditionTable && <button className="btn block" disabled={busy || guild.marks < 60} onClick={() => void mutate("guilds/project", {})}>Build Expedition Table · 60 marks</button>}
           {guild.expeditionTable && !raid && social.raids.map(value => <button className="btn block" key={value.id} disabled={busy} onClick={() => void mutate("raids", { raidId: value.id })}>Open {value.name}</button>)}
         </>}
@@ -421,18 +465,31 @@ function OnlineSocial({ profileId, social, busy, mutate }: { profileId: string; 
           <button className="btn primary block" disabled={busy || !guildParty} onClick={() => void mutate("raids/contribute", { raidId: raid.id, requestId: crypto.randomUUID(), allies })}>Lead raid attempt</button>
         </div>}
         {raid?.complete && <p className="small">Raid complete. The current window ends {new Date(raid.endsAtMs).toLocaleDateString()}.</p>}
-        <button className="btn block" disabled={busy} onClick={() => void mutate("guilds/leave", {})}>Leave guild</button>
-      </> : <>
-        <label>Guild name<input value={guildName} maxLength={24} onChange={e => setGuildName(e.target.value)} /></label>
-        <button className="btn block" disabled={busy || guildName.trim().length < 3} onClick={() => void mutate("guilds", { name: guildName })}>Create guild</button>
-        {social.invitations.map(guild => <button className="btn block" key={guild.id} disabled={busy} onClick={() => void mutate("guilds/join", { guildId: guild.id })}>Join {guild.name}</button>)}
-      </>}
-      {social.guildRankings && <DetailPage title="Guild standings">
-        <p className="small">Weekly renown · Resets Monday at 00:00 UTC</p>
-        {social.myGuildRank > 0 && <b>Your guild · #{social.myGuildRank}</b>}
-        {social.guildRankings.length ? <ol>{social.guildRankings.map(g => <li key={g.id}>{g.name} · {g.score}</li>)}</ol> : <p>No guild has earned renown this week.</p>}
-      </DetailPage>}
+        <button className="btn block" disabled={busy} onClick={() => void mutate("guilds/leave", {})}>Leave clan</button>
+        </div></details>
       {social.claimableRaids.map(raid => <button className="btn primary block" key={raid.id} disabled={busy} onClick={() => void mutate("raids/claim", { raidId: raid.id })}>Claim {raid.name} reward</button>)}
-    </section>
+    </section> : <>
+      {social.invitations.length > 0 && <section className="panel stack"><h2>Invitations</h2>
+        {social.invitations.map(guild => <button className="btn block" key={guild.id} disabled={busy} onClick={() => void mutate("guilds/join", { guildId: guild.id })}>Accept invitation to {guild.name}</button>)}
+      </section>}
+      <details className="panel world-settings"><summary>Start a clan</summary><div className="stack">
+        <label>Clan name<input value={guildName} maxLength={24} onChange={e => setGuildName(e.target.value)} /></label>
+        <label className="row"><input type="checkbox" checked={openClan} onChange={e => setOpenClan(e.target.checked)} />Open to anyone</label>
+        <button className="btn primary block" disabled={busy || guildName.trim().length < 3} onClick={() => void mutate("guilds", { name: guildName, open: openClan })}>Create clan</button>
+      </div></details>
+      <ClanDirectory origin={origin} busy={busy} onJoin={guildId => void mutate("guilds/join", { guildId })} />
+    </>}
+    <details className="panel world-settings"><summary>Friends and party</summary><div className="stack">
+      <label>Your character code<input value={profileId} readOnly onFocus={e => e.target.select()} /></label>
+      <label className="row"><input type="checkbox" checked={social.borrowing} disabled={busy} onChange={e => void mutate("borrowing", { enabled: e.target.checked })} />Allow friends and guildmates to borrow my build</label>
+      <label>Friend character code<input value={friend} onChange={e => setFriend(e.target.value)} /></label>
+      <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: true })}>Send friend request</button>
+      <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: false })}>Remove friend or request</button>
+      {social.friendRequests.map(id => <button className="btn block" key={id} disabled={busy} onClick={() => void mutate("friends", { profileId: id, add: true })}>Accept {id.slice(0, 8)}…</button>)}
+      {[{ value: first, set: setFirst }, { value: second, set: setSecond }].map(({ value, set }, index) => <label key={index}>Companion {index + 1}<select value={value} onChange={e => set(e.target.value)}>
+        <option value="">Choose companion</option>{social.borrowable.map(person => <option key={person.id} value={person.id}>{person.name} · L{person.level} {person.classId}</option>)}
+      </select></label>)}
+      {social.dungeons.map(dungeon => <button key={dungeon.id} className="btn block" disabled={busy || !partyReady || !dungeon.unlocked} onClick={() => void mutate("dungeons", { dungeonId: dungeon.id, requestId: crypto.randomUUID(), allies })}>{dungeon.unlocked ? `Enter ${dungeon.name}` : `${dungeon.name} · Clear Greenfields`}</button>)}
+    </div></details>
   </>;
 }

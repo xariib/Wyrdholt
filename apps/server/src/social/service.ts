@@ -1,8 +1,7 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import { huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
-import type { DungeonReceipt, Guild, GuildRaid, RaidReceipt, SocialState } from "./state";
+import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const PROJECT_COST = 60;
@@ -28,6 +27,28 @@ function credit(profile: AuthorityProfile, gold: number): ProfileChange {
 
 export class SocialAuthority {
   constructor(private readonly content: ContentIndex, private readonly store: AuthorityStore, private readonly now = Date.now) {}
+
+  private guildDirectory(state: SocialState): GuildDirectoryRecord[] {
+    return Object.values(state.guilds)
+      .map(({ id, name, open, members, renown }) => ({ id, name, open, renown, memberCount: members.length }));
+  }
+
+  private guildStandings(guilds: GuildDirectoryRecord[], week: number) {
+    return guilds.filter(guild => guild.memberCount > 0)
+      .map(guild => ({ id: guild.id, name: guild.name, memberCount: guild.memberCount, open: guild.open === true,
+        score: guild.renown?.week === week ? guild.renown.score : 0 }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      .map((guild, index) => ({ ...guild, rank: guild.score > 0 ? index + 1 : 0 }));
+  }
+
+  async directory(name: string, offset: number) {
+    const guilds = this.store.readGuildDirectory ? await this.store.readGuildDirectory() : this.guildDirectory(await this.store.readSocial());
+    const standings = this.guildStandings(guilds, huntWeekAt(this.now()));
+    const search = name.trim().slice(0, 24).toLowerCase();
+    const matches = standings.filter(guild => guild.name.toLowerCase().includes(search));
+    const start = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
+    return { guilds: matches.slice(start, start + 20), nextOffset: start + 20 < matches.length ? start + 20 : null };
+  }
 
   private commit(state: SocialState, profiles: ProfileChange[] = []) {
     return this.store.commitSocial(state.revision, { ...state, revision: state.revision + 1 }, profiles);
@@ -61,9 +82,7 @@ export class SocialAuthority {
     const goal = 1 + day % 2;
     const guildDuty = { day, goal, accepted, closed: duty?.day === day && (duty.claimed || duty.guildId !== guildId),
       progress: accepted ? Math.min(goal, Math.max(0, (profile.profile.fieldMissions?.totalDailyClaims ?? 0) - duty.baseline)) : 0 };
-    const standings = guilds.filter(g => g.members.length && g.renown?.week === week && g.renown.score > 0)
-      .sort((a, b) => b.renown!.score - a.renown!.score || a.id.localeCompare(b.id))
-      .map(g => ({ id: g.id, name: g.name, score: g.renown!.score }));
+    const standings = this.guildStandings(this.guildDirectory(state), week).filter(g => g.rank > 0);
     const myRank = standings.findIndex(entry => entry.id === guildId) + 1;
     const publicGuild = guild && { ...guild, raids: guild.raids.map(({ receipts: _receipts, claimed: _claimed, contentHash: _hash, ...raid }) => raid) };
     const claimableRaids = guilds.flatMap(g => g.raids.filter(raid => raid.complete && !raid.claimed.includes(id)
@@ -123,7 +142,7 @@ export class SocialAuthority {
     const roster = await this.roster(state, leader, allies, false);
     if (!roster) return error("Choose two different opted-in friends or guildmates.");
     const members = roster.map(p => partySnapshot(this.content, p.profileId, p.revision, p.profile)) as PartyFightRecord["members"];
-    const result = runPartyDungeon(this.content, dungeonId, members, randomBytes(4).readUInt32LE());
+    const result = runPartyDungeon(this.content, dungeonId, members, crypto.getRandomValues(new Uint32Array(1))[0]!);
     const party: DungeonReceipt["party"] = [roster[0].profileId, roster[1].profileId, roster[2].profileId];
     const receipt: DungeonReceipt = {
       requestId, dungeonId, party, won: result.won, atMs, rewards: [],
@@ -149,13 +168,13 @@ export class SocialAuthority {
     return saved?.dungeonId === dungeonId && saved.party.every((id, i) => id === party[i]) ? { ...ok, receipt: saved } : error("Party or profile changed. Retry.");
   }
 
-  async createGuild(identity: AccountIdentity, name: string) {
+  async createGuild(identity: AccountIdentity, name: string, open = false) {
     const profile = await this.actor(identity);
     const trimmed = typeof name === "string" ? name.trim() : "";
     if (!profile || trimmed.length < 3 || trimmed.length > 24) return error("Guild names must be 3–24 characters.");
     const state = await this.store.readSocial();
     if (state.memberships[profile.profileId]) return error("Leave your current guild first.");
-    const guild: Guild = { id: randomUUID(), name: trimmed, ownerId: profile.profileId, members: [profile.profileId], invites: [], marks: 0, expeditionTable: false, raids: [] };
+    const guild: Guild = { id: crypto.randomUUID(), name: trimmed, open, ownerId: profile.profileId, members: [profile.profileId], invites: [], marks: 0, expeditionTable: false, raids: [] };
     state.guilds[guild.id] = guild;
     state.memberships[profile.profileId] = guild.id;
     return await this.commit(state) ? { ...ok, guild } : error("Guild membership changed. Retry.");
@@ -176,9 +195,10 @@ export class SocialAuthority {
     if (!profile || !PROFILE_ID.test(guildId)) return error("Unknown guild.");
     const state = await this.store.readSocial();
     const guild = state.guilds[guildId];
-    if (!guild || state.memberships[profile.profileId] || !guild.invites.includes(profile.profileId) || guild.members.length >= 20) {
-      return error("An invitation and a free guild slot are required.");
+    if (!guild?.members.length || state.memberships[profile.profileId] || guild.members.length >= 20) {
+      return error("A free character and an available clan slot are required.");
     }
+    if (!guild.open && !guild.invites.includes(profile.profileId)) return error("This clan requires an invitation.");
     guild.members.push(profile.profileId);
     guild.invites = guild.invites.filter(id => id !== profile.profileId);
     state.memberships[profile.profileId] = guildId;
@@ -269,7 +289,7 @@ export class SocialAuthority {
     const guild = this.guildFor(state, profile.profileId);
     if (!guild || guild.ownerId !== profile.profileId || !guild.expeditionTable) return error("The guild leader needs a completed Expedition Table.");
     if (guild.raids.some(raid => raid.endsAtMs > atMs)) return error("The current raid window is still open.");
-    const raid: GuildRaid = { id: randomUUID(), raidId, contentHash: this.content.socialHash, startsAtMs: atMs,
+    const raid: GuildRaid = { id: crypto.randomUUID(), raidId, contentHash: this.content.socialHash, startsAtMs: atMs,
       endsAtMs: atMs + definition.durationMs, phase: 0, damage100: 0, adds: 0, complete: false, receipts: [], claimed: [] };
     guild.raids.push(raid);
     return await this.commit(state) ? { ...ok, raid } : error("Raid state changed. Retry.");
@@ -301,7 +321,7 @@ export class SocialAuthority {
     const record: PartyFightRecord = {
       format: "emberbound-party-fight-record/1", contentHash: raid.contentHash, members,
       ...(guild?.training ? { guildTraining: guild.training } : {}),
-      encounter: { kind: "raid", id: raid.raidId, wave: raid.phase }, seed: randomBytes(4).readUInt32LE(),
+      encounter: { kind: "raid", id: raid.raidId, wave: raid.phase }, seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
     };
     const fight = replayPartyFight(this.content, record);
     const [boss, ...adds] = fight.summary.enemies;

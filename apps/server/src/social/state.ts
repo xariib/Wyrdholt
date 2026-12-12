@@ -39,6 +39,7 @@ export interface GuildRaid {
 export interface Guild {
   id: string;
   name: string;
+  open?: boolean;
   ownerId: string;
   members: string[];
   invites: string[];
@@ -48,6 +49,8 @@ export interface Guild {
   expeditionTable: boolean;
   raids: GuildRaid[];
 }
+
+export type GuildDirectoryRecord = Pick<Guild, "id" | "name" | "open" | "renown"> & { memberCount: number };
 
 export interface SocialState {
   revision: number;

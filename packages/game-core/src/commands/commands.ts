@@ -68,18 +68,19 @@ export function applyCommand(
   profile: Profile,
   content: ContentIndex,
   command: Command,
-  options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
+  options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number; fieldMissionRules?: 1 | 2 },
 ): CommandResult {
   bindLegacyEncounterGear(profile, content);
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
     case "claimFieldMission":
+    case "claimFieldRewards":
     case "claimFieldChest":
     case "supplyFieldCamp":
     case "buyFieldOffer": {
       if (fieldTime === undefined) return { ok: false, error: "This catalog has no mission board." };
-      const error = fieldCommand(profile, command, options.contentTimeMs);
+      const error = fieldCommand(profile, command, options.contentTimeMs, options.fieldMissionRules);
       return error ? { ok: false, error } : OK;
     }
     case "channelMana": {
@@ -92,7 +93,7 @@ export function applyCommand(
       if (run.surgeAtMs !== undefined) return { ok: false, error: "Mana was already channeled this fight." };
       if (run.elapsedMs < MANA_SURGE.chargeMs) return { ok: false, error: "Mana is still charging." };
       run.surgeAtMs = run.elapsedMs;
-      if (fieldTime !== undefined) recordFieldWork(profile, fieldTime, "channel");
+      if (fieldTime !== undefined) recordFieldWork(profile, fieldTime, "channel", 1, options.fieldMissionRules);
       return OK;
     }
     case "setLootRule": return setLootRule(profile, content, command.rarity, command.action);
@@ -124,12 +125,12 @@ export function applyCommand(
     }
     case "bulkSalvage": {
       const result = salvageItems(profile, content, command.input);
-      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage", result.bulkSalvage.copies.length);
+      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage", result.bulkSalvage.copies.length, options.fieldMissionRules);
       return result;
     }
     case "salvage": {
       const result = salvageItem(profile, content, command.input);
-      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage");
+      if (result.ok && fieldTime !== undefined) recordFieldWork(profile, fieldTime, "salvage", 1, options.fieldMissionRules);
       return result;
     }
     case "setItemLock": {
@@ -169,7 +170,7 @@ export function applyCommand(
       const error = startBossAttempt(profile, content, command.tier, command.autoPush, command.bossId, options.contentTimeMs, command.targetFarm);
       if (!error && fieldTime !== undefined) {
         const hunt = command.bossId && content.hunts.get(command.bossId);
-        recordFieldWork(profile, options.contentTimeMs, hunt ? (hunt.rift ? "rift" : "hunt") : "challenge");
+        recordFieldWork(profile, options.contentTimeMs, hunt ? (hunt.rift ? "rift" : "hunt") : "challenge", 1, options.fieldMissionRules);
       }
       return error ? { ok: false, error } : OK;
     }

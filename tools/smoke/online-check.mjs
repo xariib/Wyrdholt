@@ -2,20 +2,29 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
-import { preview } from "vite";
+import { createServer, preview } from "vite";
+import { mkdir } from "node:fs/promises";
 import { SqliteAuthorityStore } from "../../apps/server/src/authority/sqlite.ts";
 import { createAuthorityHttp } from "../../apps/server/src/http.ts";
 import { loadLiveConfig } from "../../apps/server/src/live/config.ts";
 
-const dist = resolve(process.argv[2] ?? "apps/mobile/dist");
-const web = await preview({ root: resolve("apps/mobile"), configFile: false, build: { outDir: dist }, preview: { host: "127.0.0.1", port: 0 } });
-const appOrigin = `http://127.0.0.1:${web.httpServer.address().port}`;
 const store = new SqliteAuthorityStore(":memory:");
 const config = loadLiveConfig();
 const eventStart = Date.UTC(2026, 11, 7);
-const api = createAuthorityHttp(store, config, { origins: [appOrigin], allowRegistration: true, now: () => eventStart + 600_000 });
+const origins = [];
+const api = createAuthorityHttp(store, config, { origins, allowRegistration: true, now: () => eventStart + 600_000 });
 await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${api.address().port}`;
+const root = resolve("apps/mobile");
+const dist = process.argv[2] && resolve(process.argv[2]);
+const web = dist
+  ? await preview({ root, configFile: false, build: { outDir: dist }, preview: { host: "127.0.0.1", port: 0 } })
+  : await createServer({ root, define: { "import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL": JSON.stringify(origin) }, server: { host: "127.0.0.1", port: 0 } });
+if (!dist) await web.listen();
+const appOrigin = `http://127.0.0.1:${web.httpServer.address().port}`;
+origins.push(appOrigin);
+const out = resolve("tools/smoke/out/world");
+await mkdir(out, { recursive: true });
 let browser;
 
 async function call(path, payload, token) {
@@ -29,20 +38,53 @@ async function call(path, payload, token) {
 
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  await page.route(/^https?:/, route => [appOrigin, origin].includes(new URL(route.request().url()).origin)
+    ? route.continue() : route.abort());
   await page.goto(appOrigin);
-  await page.getByRole("button", { name: "Open online adventure" }).tap();
-  await page.getByLabel("Server origin").fill(origin);
-  await page.getByLabel("Character name").fill("Online QA");
-  await page.getByRole("button", { name: "Create online character", exact: true }).tap();
+  await page.getByLabel("Character name", { exact: true }).fill("Online QA");
+  await page.getByRole("button", { name: "Begin in Greenfields" }).tap();
+  const community = page.getByRole("group", { name: "Community" });
+  await community.waitFor();
+  await page.locator(".combat-host canvas").first().waitFor();
+  await page.screenshot({ path: resolve(out, "adventure-links.png") });
+  await community.getByRole("button", { name: "Leaderboard", exact: true }).tap();
+  assert.equal(await page.getByLabel("Server origin").isVisible(), false);
+  assert.equal(await page.getByLabel("Account key", { exact: true }).isVisible(), false);
+  // A prebuilt client may point to a real world. Use only our disposable service.
+  if (dist) {
+    await page.getByText("World settings & account recovery", { exact: true }).tap();
+    await page.getByLabel("Server origin").fill(origin);
+    await page.getByRole("button", { name: "Use this world" }).tap();
+    await page.getByText("World settings & account recovery", { exact: true }).tap();
+  }
+  await page.getByText("No player has submitted a score this event.").waitFor();
+  await page.getByRole("button", { name: "Clans", exact: true }).tap();
+  await page.getByText("No clan has earned renown this week.").waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Back to Wyrdholt" }).tap();
+  await community.getByRole("button", { name: "Clan", exact: true }).tap();
+  await page.getByRole("button", { name: "Start online character" }).tap();
+  await page.getByText("Start a clan", { exact: true }).waitFor();
+  const nav = page.getByRole("navigation", { name: "Online navigation" });
+  await nav.getByRole("button", { name: "Character", exact: true }).tap();
   await page.getByRole("heading", { name: "Online QA", exact: true }).waitFor();
-  const key = await page.getByRole("textbox", { name: "New account key", exact: true }).inputValue();
+  const settings = page.getByText("Account & recovery", { exact: true });
+  await settings.tap();
+  await page.getByRole("button", { name: "Show recovery key" }).tap();
+  const key = await page.getByRole("textbox", { name: "Recovery key", exact: true }).inputValue();
   const profileId = await page.getByLabel("Character code", { exact: true }).inputValue();
-  await page.getByRole("button", { name: "Hide account key" }).tap();
+  await page.getByRole("button", { name: "Hide recovery key" }).tap();
+  await settings.tap();
   await page.getByRole("button", { name: "Push", exact: true }).tap();
   await page.getByText("push · Greenfields · Stage 1", { exact: true }).waitFor();
+  await page.reload();
+  await community.getByRole("button", { name: "Clan", exact: true }).tap();
+  await page.getByText("Start a clan", { exact: true }).waitFor();
+  await settings.tap();
   await page.getByRole("button", { name: "Disconnect online account" }).tap();
 
   // Controlled late-game fixtures through the test store. Browser actions use normal APIs.
@@ -60,33 +102,57 @@ try {
     await call("friends", { profileId, add: true }, ally.token);
   }
 
+  // Directory joins use a separate fixture guild, before registering our own clan.
+  await call("guilds", { name: "QA Visitors", open: true }, allies[0].token);
+  const oldSettings = page.getByText("World settings & account recovery", { exact: true });
+  if (!await page.getByLabel("Account key", { exact: true }).isVisible()) await oldSettings.tap();
   await page.getByLabel("Account key", { exact: true }).fill(key);
   await page.getByRole("button", { name: "Connect", exact: true }).tap();
-  await page.getByRole("heading", { name: "Online QA", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Join QA Visitors" }).tap();
+  await page.getByRole("heading", { name: "QA Visitors", exact: true }).waitFor();
+  await page.getByText(/Clan hall · Raid training/).tap();
+  await page.getByRole("button", { name: "Leave clan", exact: true }).tap();
+  await page.getByText("Start a clan", { exact: true }).tap();
+  await page.getByLabel("Clan name", { exact: true }).fill("QA Expedition");
+  await page.getByRole("button", { name: "Create clan", exact: true }).tap();
+  await page.getByRole("heading", { name: "QA Expedition", exact: true }).waitFor();
+  await page.getByText("Friends and party", { exact: true }).tap();
   for (const ally of allies) await page.getByRole("button", { name: `Accept ${ally.profileId.slice(0, 8)}…` }).tap();
   await page.getByLabel("Companion 1").selectOption(allies[0].profileId);
   await page.getByLabel("Companion 2").selectOption(allies[1].profileId);
   await page.getByRole("button", { name: "Enter Briar Vault" }).tap();
   await page.getByText("Dungeon cleared · 3 waves won", { exact: true }).waitFor();
-  await page.getByRole("region", { name: "Online character" }).getByText(/75 Gold/).waitFor();
-  await page.getByLabel("Guild name").fill("QA Expedition");
-  await page.getByRole("button", { name: "Create guild", exact: true }).tap();
-  await page.getByRole("heading", { name: "QA Expedition", exact: true }).waitFor();
+  await page.getByText(/Clan hall · Raid training/).tap();
   assert(await page.getByRole("button", { name: "Build Expedition Table · 60 marks" }).isDisabled());
+  await page.getByText(/Clan hall · Raid training/).tap();
   await page.getByRole("button", { name: "Accept daily duty" }).tap();
-  await page.getByRole("button", { name: "Online mission board" }).tap();
-  const board = page.getByRole("region", { name: "Season mission board" });
-  await board.getByRole("button", { name: "Daily", exact: true }).tap();
-  await board.getByRole("button", { name: /Deliver .*20 Gold/ }).tap();
-  await board.getByRole("button", { name: /Claim .*30 Gold/ }).tap();
-  await page.getByRole("dialog", { name: "Online mission board" }).getByRole("button", { name: "Back", exact: true }).tap();
+  await page.getByRole("button", { name: "Daily orders", exact: true }).tap();
+  const dialog = page.getByRole("dialog", { name: "Daily orders" });
+  await dialog.getByRole("button", { name: /Deliver .*20 Gold/ }).tap();
+  await dialog.getByRole("button", { name: "Claim 30 Gold" }).tap();
+  await dialog.getByRole("button", { name: "Missions", exact: true }).tap();
+  await dialog.getByRole("button", { name: "Deliver · 20 Gold" }).tap();
+  await dialog.getByRole("button", { name: "Deliver · 20 Gold" }).tap();
+  await dialog.getByRole("button", { name: "Claim all · 12 Seals" }).tap();
+  await dialog.getByRole("button", { name: "Back", exact: true }).tap();
   await page.getByRole("button", { name: "Turn in daily duty" }).tap();
-  await page.getByText("1 member · 12 guild marks", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Guild standings", exact: true }).tap();
-  await page.getByRole("dialog", { name: "Guild standings" }).getByText("QA Expedition · 12").waitFor();
+  await page.getByText("1 member · 32 clan marks", { exact: true }).waitFor();
+  await page.getByText("Friends and party", { exact: true }).tap();
+  await page.getByRole("heading", { name: "Clan", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: resolve(out, "clan.png") });
+  await nav.getByRole("button", { name: "Leaderboard", exact: true }).tap();
+  await page.getByRole("button", { name: "Submit my score" }).tap();
+  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("12 Seals").waitFor();
+  await page.getByRole("button", { name: "Clans", exact: true }).tap();
+  await page.getByRole("listitem").filter({ hasText: "QA Expedition" }).getByText("12 renown").waitFor();
+  await page.screenshot({ path: resolve(out, "leaderboard.png") });
+  await page.getByRole("button", { name: "Back to Wyrdholt" }).tap();
+  await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Menu", exact: true }).tap();
+  await community.getByRole("button", { name: "Leaderboard", exact: true }).tap();
+  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("12 Seals").waitFor();
   assert.deepEqual(errors, []);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  console.log("PASS mobile Chromium online registration, reconnect, Push, friend borrowing, dungeon rewards, guild creation, daily duty and guild standings");
+  console.log("PASS mobile direct clan and leaderboard, anonymous standings, local character preserved, private registration, persistent reconnect, recovery, open clan join, party, dungeon, clan duties and weekly standings");
 } finally {
   await browser?.close();
   await new Promise(resolve => api.close(resolve));

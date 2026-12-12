@@ -1,6 +1,6 @@
 # Online authority and seasonal configuration
 
-`npm run authority` starts the Node 24 service on loopback with SQLite storage. Run the browser app in a second terminal. It opens an online account through the **Open online adventure** entry. Each account has one persistent character. The authority assigns the seed and stores a hash of the generated bearer key. Existing offline characters remain in their device saves. An online account starts its own authority-owned character.
+`npm run authority` starts the Node 24 service on loopback with SQLite storage. Open **Clan** or **Leaderboard** from Adventure or the menu. The server address and account recovery controls live in **World settings & account recovery**. Each online account has one persistent character. The authority assigns the seed and stores a hash of the generated bearer key. Device characters keep their own progress. An online character earns its own standings.
 
 | Variable | Purpose |
 | --- | --- |
@@ -24,7 +24,13 @@ The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder B
 
 Accept the guild duty, claim the indicated number of daily orders, then turn the duty in before midnight UTC. The authority records the member’s starting claim count and credits 12 marks and 12 weekly renown once. The duty follows the member across guild changes for the day. The leader can buy five raid-training ranks at 36 marks times the next rank. Each rank adds 4% party Attack in raids. Each fight record carries its training rank for replay.
 
-Guild standings rank the current week’s renown. They reset at Monday 00:00 UTC. In the 14-day field event, characters can submit their earned event Seals. Spending in the market preserves their ranking. Past standings remain available by event ID. The Android client accepts a server origin under Menu. A shared public service requires a deployed HTTPS authority with persistent storage.
+Guild standings rank the current week’s renown. They reset at Monday 00:00 UTC. In the 14-day field event, characters can submit their earned event Seals. Spending in the market preserves their ranking. Past standings remain available by event ID. Guests can browse the public clan directory using `GET /v1/guilds` with optional name and offset parameters. The response includes the next offset, weekly rank and current membership count. A founder can open a clan to joining. Existing clans retain invitation-only membership.
+
+## Hosted Android world
+
+The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. A player presents the game-issued bearer credential for changes to their online character. Directory and standings reads require no game credential.
+
+For a server release, open the registered Wyrdholt Realms Site source checkout, run `node tools/deploy/build-realms.mjs <checkout>` from this repository, then package the checkout and publish its verified commit through Sites. The bundle includes the current simulation and the ordered database migrations in `apps/server/realms/drizzle`. Verify public reads from the Android origin `https://localhost` and use a disposable test instance for gameplay checks.
 
 The shared contribution structure draws on the developers’ [Guilds update](https://www.reddit.com/r/TheTowerGame/comments/1j29m5i/).
 

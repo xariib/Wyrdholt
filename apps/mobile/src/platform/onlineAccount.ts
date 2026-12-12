@@ -1,0 +1,58 @@
+import { Capacitor } from "@capacitor/core";
+
+export interface OnlineAccount { origin: string; key: string }
+
+const storageKey = "wyrdholt.online.account.v1";
+export const keyPattern = /^[A-Za-z0-9_-]{43}$/;
+
+export function authorityOrigin(value: string): string {
+  let url: URL;
+  try { url = new URL(value.trim()); } catch { throw new Error("Enter a complete server address."); }
+  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash
+    || (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))) {
+    throw new Error("Use an HTTPS server address or a local test server.");
+  }
+  return url.origin;
+}
+
+export function savedConnection(): OnlineAccount {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (typeof saved?.origin === "string" && (saved.key === "" || keyPattern.test(saved.key))) {
+      return { origin: authorityOrigin(saved.origin), key: saved.key };
+    }
+  } catch { /* An invalid preference cannot select an authority. */ }
+  const configured = import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL
+    ?? (Capacitor.getPlatform() === "android" ? "https://wyrdholt-realms.xarib.chatgpt.site" : "");
+  if (configured) {
+    try { return { origin: authorityOrigin(configured), key: "" }; } catch { /* Show the unconfigured state. */ }
+  }
+  return { origin: "", key: "" };
+}
+
+export function saveConnection(connection: OnlineAccount): boolean {
+  try { localStorage.setItem(storageKey, JSON.stringify(connection)); return true; }
+  catch { return false; }
+}
+
+export async function authorityRequest<T>(account: OnlineAccount, path: string, payload?: Record<string, unknown>): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (account.key) headers.Authorization = "Bearer " + account.key;
+  if (payload) headers["Content-Type"] = "application/json";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(account.origin + "/v1/" + path, {
+      method: payload ? "POST" : "GET", headers, redirect: "error", credentials: "omit", signal: controller.signal,
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+    });
+    const data = await response.json();
+    if (!response.ok || data.ok === false) throw new Error(typeof data.error === "string" ? data.error : "The game server refused this action.");
+    return data as T;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof SyntaxError || controller.signal.aborted) {
+      throw new Error("Couldn’t reach the world server. Check your connection and try again.");
+    }
+    throw error;
+  } finally { clearTimeout(timeout); }
+}

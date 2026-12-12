@@ -33,6 +33,7 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
   if (/art\/scenery\/.*-combat\.png$|\/enemies\/(?:wisp_fen|cinder_spire)-/.test(file)) return 'tools/art/draw-regional-art.py';
   if (file.startsWith('art/darkwood/')) return 'docs/art/darkwood-production-v1/MANIFEST.json';

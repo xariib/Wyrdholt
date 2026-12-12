@@ -194,8 +194,16 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" }) {
+export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" | "clan" | "leaderboard" }) {
   switch (name) {
+    case "clan":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M4 3h2v18H4zM7 4h13l-3 4 3 4H7z" /><path opacity=".6" d="M8 14h9l-3 5-6-2z" />
+      </svg>;
+    case "leaderboard":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M9 10h6v11H9zM2 14h6v7H2zm14 3h6v4h-6zM12 1l1.5 2.5 3 .5-2.1 2.1.3 2.8-2.7-1.3-2.7 1.3.3-2.8L7.5 4l3-.5z"/>
+      </svg>;
     case "adventure":
       return (
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">

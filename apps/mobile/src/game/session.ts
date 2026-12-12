@@ -960,7 +960,7 @@ export class GameSession {
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };
     if (command.type === "channelMana") return { ok: false, error: "Channel Mana from the battlefield." };
-    if (command.type === "claimFieldMission" || command.type === "claimFieldChest" || command.type === "buyFieldOffer" || command.type === "supplyFieldCamp") return { ok: false, error: "Use the mission board for this action." };
+    if (command.type === "claimFieldMission" || command.type === "claimFieldRewards" || command.type === "claimFieldChest" || command.type === "buyFieldOffer" || command.type === "supplyFieldCamp") return { ok: false, error: "Use the mission board for this action." };
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };

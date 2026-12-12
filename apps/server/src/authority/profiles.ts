@@ -1,11 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import {
   FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, dailyHuntsAt, fieldMissionBoard,
   prepareUniqueEncounter, reservedInstanceIds, riftUnlocked, riftWindowAt, salvageGoldForRarity,
   type ContentIndex, type Profile,
 } from "@emberbound/game-core";
 import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry } from "./commands";
-import type { SocialState } from "../social/state";
+import type { GuildDirectoryRecord, SocialState } from "../social/state";
 
 /** The transport supplies the authenticated account id. Requests carry no owner id. */
 export interface AccountIdentity { accountId: string }
@@ -43,6 +42,7 @@ export interface AuthorityStore {
   commit(expectedRevision: number, record: AuthorityProfile, journal?: CommandJournalEntry): Promise<boolean>;
   rankings(seasonId: string): Promise<LeaderboardEntry[]>;
   readSocial(): Promise<SocialState>;
+  readGuildDirectory?(): Promise<GuildDirectoryRecord[]>;
   commitSocial(expectedRevision: number, state: SocialState, profiles: ProfileChange[]): Promise<boolean>;
 }
 
@@ -98,12 +98,12 @@ export class ProfileAuthority {
     try {
       profile = createProfile(this.content, {
         name: choice.name, activeClassId: choice.activeClassId, alternateClassId: choice.alternateClassId,
-        nowWallMs: atMs, masterSeed: randomBytes(4).readUInt32LE(),
+        nowWallMs: atMs, masterSeed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       });
     } catch (error) {
       return refusal(error instanceof Error ? error.message : "Invalid character request.");
     }
-    const record: AuthorityProfile = { accountId: identity.accountId, profileId: randomUUID(), profile, revision: 0, leaderboard: {} };
+    const record: AuthorityProfile = { accountId: identity.accountId, profileId: crypto.randomUUID(), profile, revision: 0, leaderboard: {} };
     return await this.store.insert(record, credentialHash) ? receipt(record) : refusal("This account already has a character.");
   }
 
@@ -147,7 +147,7 @@ export class ProfileAuthority {
     const atMs = this.now();
     if (!Number.isSafeInteger(atMs) || atMs < state.profile.clock.lastSettledWallMs) return refusal("Authority time unavailable.");
     const forgeSeed = request.command?.type === "forge" && request.command.input.transactionId === (state.profile.forge?.nextTransactionId ?? 1)
-      ? randomBytes(4).readUInt32LE() : undefined;
+      ? crypto.getRandomValues(new Uint32Array(1))[0]! : undefined;
     const next = executeAuthorityCommand(this.content, state.profile, request, atMs, forgeSeed);
     if (!next.ok) return next;
     const updated = { ...state, profile: next.profile, revision: state.revision + 1, lastCommand: next.entry };
@@ -169,7 +169,7 @@ export class ProfileAuthority {
     const field = submittedAtMs >= FIRST_FIELD_EVENT && input.seasonId === "field_" + board.event;
     if (!field && !this.content.seasons.has(input.seasonId)) return refusal("Unknown season.");
     const tier = bossProgress(state.profile, input.seasonId)?.highestClearedTier ?? 0;
-    const seals = field ? board.orders.reduce((sum, order) => sum + (!order.daily && order.claimed ? order.reward : 0), 0) : undefined;
+    const seals = field ? board.earnedSeals : undefined;
     const score = seals ?? tier;
     if (!score) return refusal(field ? "Claim an event mission first." : "Clear a tier on the authority profile first.");
     const existing = state.leaderboard[input.seasonId];

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTENT, FORGE_V1 } from "@emberbound/game-content";
-import { activeBossAttempt, advanceAdventure, ContentIndex, createBossFightRecord, createInstance, createProfile, deriveSeed, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
+import { activeBossAttempt, advanceAdventure, ContentIndex, createBossFightRecord, createInstance, createProfile, deriveSeed, fieldMissionBoard, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import { executeAuthorityCommand, parseCommandEnvelope, verifyAuthorityReplay } from "../src/authority/commands";
 import { ProfileAuthority } from "../src/authority/profiles";
@@ -17,6 +17,25 @@ const DAY = 86_400_000;
 const command = (requestId: string, revision: number, value: unknown) => ({ format: "wyrdholt-command/1", requestId, revision, command: value });
 
 describe("authoritative profiles", () => {
+  it("replays both the original single-payout mission journal and new tiered claims", () => {
+    const { content } = loadLiveConfig();
+    const at = FIRST_FIELD_EVENT;
+    const before = createProfile(content, { name: "Scout", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: at });
+    before.fieldMissions = { ...fieldMissionBoard(before, at).state, orders: { e0_0_1: 3 } };
+    const legacy = parseCommandEnvelope(command("old_claim", 0, { type: "claimFieldMission", id: "e0_0_1" }))!;
+    const paid = executeAuthorityCommand(content, before, legacy, at, undefined, 1);
+    if (!paid.ok) throw Error(paid.error);
+    expect(paid.entry.fieldMissionRules).toBeUndefined();
+    expect(paid.profile.fieldMissions).toEqual({ ...before.fieldMissions, seals: 12, orders: { e0_0_1: -1 } });
+    expect(verifyAuthorityReplay(content, before, paid.entry)).toEqual(paid.profile);
+    const request = parseCommandEnvelope(command("collect", 0, { type: "claimFieldRewards", event: 0, earned: 0 }))!;
+    const current = executeAuthorityCommand(content, before, request, at);
+    if (!current.ok) throw Error(current.error);
+    expect(current.entry.fieldMissionRules).toBe(2);
+    expect(current.profile.fieldMissions).toMatchObject({ seals: 12, orders: { e0_0_1: 3 }, claimedTiers: { e0_0_1: 1 } });
+    expect(verifyAuthorityReplay(content, before, current.entry)).toEqual(current.profile);
+  });
+
   it("shows elapsed unique combat without revealing the future reward, and settles one copy across a retried sync", async () => {
     const content = new ContentIndex({ ...CONTENT, config: { ...CONTENT.config,
       uniqueEncounters: { ...CONTENT.config.uniqueEncounters!, intervalMs: 100, chanceBp: 10_000 } } });

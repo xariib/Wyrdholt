@@ -1,95 +1,199 @@
 import { useState } from "react";
-import { FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, type fieldMissionBoard, type FieldCommand } from "@emberbound/game-core";
+import { FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, type fieldMissionBoard, type FieldCommand, type FieldOrder } from "@emberbound/game-core";
 import { duration } from "../format";
-import { DetailPage, MenuPages } from "./Common";
-import { ItemIcon } from "./icons";
 import { MenuBackdrop } from "./MenuArt";
+import "../../styles/season-event.css";
 
 type Board = ReturnType<typeof fieldMissionBoard>;
 type Tab = "Missions" | "Daily" | "Market";
 const STAT = { xp: "XP", gold: "Gold", mastery: "Mastery" };
-function remaining(ms: number) {
-  const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 24 * 60) return duration(minutes * 60_000);
-  return `${Math.floor(minutes / 1440)}d ${Math.floor(minutes % 1440 / 60)}h`;
+const THEMES = [
+  { scene: "wisp_fen", icon: "lantern" },
+  { scene: "greenfields", icon: "compass" },
+  { scene: "darkwood", icon: "bead" },
+] as const;
+const TOKENS = ["lantern", "compass", "bead", "seal", "chest", "tonic", "supplies", "mana", "hammer", "blade", "track", "rift"] as const;
+type Token = typeof TOKENS[number];
+const WORK_TOKENS: Record<FieldOrder["work"], Token> = {
+  channel: "mana", supply: "supplies", salvage: "hammer", challenge: "blade", hunt: "track", rift: "rift",
+};
+
+function Treasure({ token, size = 32 }: { token: Token; size?: number }) {
+  const index = TOKENS.indexOf(token);
+  return <span aria-hidden="true" className="event-treasure" style={{
+    width: size, height: size, backgroundSize: (size * TOKENS.length) + "px " + size + "px",
+    backgroundPositionX: -(index * size), backgroundImage: "url(" + import.meta.env.BASE_URL + "art/events/vigil-treasures.png)",
+  }} />;
 }
 
-export function FieldMissionBoard({ board, atMs, gold, submit, busy = false }: {
-  board: Board; atMs: number; gold: number; busy?: boolean;
+function remaining(ms: number) {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return minutes + "m";
+  if (minutes < 1440) return duration(minutes * 60_000);
+  return Math.floor(minutes / 1440) + "d " + Math.floor(minutes % 1440 / 60) + "h";
+}
+
+function RewardTrack({ board, relicIcon }: { board: Board; relicIcon: Token }) {
+  const milestones = board.milestones;
+  const next = milestones.find(m => !m.claimed && board.earnedSeals < m.required);
+  const tokens: Token[] = ["chest", "tonic", milestones[2]?.name === "Reserve Tonics" ? "tonic" : relicIcon];
+  return <details className="event-track">
+    <summary aria-label="Event reward milestones">
+      <div className="event-track-title"><h3>Reward trail</h3><span>{board.earnedSeals} earned</span><i className="event-chevron" /></div>
+      <div className="event-track-stops">
+        {milestones.map((m, i) => <div key={m.required} className="event-stop"
+          data-state={m.claimed ? "collected" : m.ready ? "ready" : m === next ? "next" : "later"}>
+          <Treasure token={tokens[i]!} size={32} />
+          <span>{m.claimed ? "✓ " : ""}{m.required}</span>
+          <progress aria-label={m.name + " progress"} value={Math.max(0, board.earnedSeals - (milestones[i - 1]?.required ?? 0))}
+            max={m.required - (milestones[i - 1]?.required ?? 0)}/>
+        </div>)}
+      </div>
+    </summary>
+    <div className="event-track-detail">
+      <p>Every Seal you earn counts here, including Seals spent in the market.</p>
+      {milestones.map(m => <div key={m.required}><strong>{m.required} · {m.name}</strong><span>{m.detail}{m.claimed ? " · Collected" : ""}</span></div>)}
+    </div>
+  </details>;
+}
+
+function OrderArt({ order }: { order: FieldOrder }) {
+  return <span className="event-order-art"><Treasure token={WORK_TOKENS[order.work]} size={36}/></span>;
+}
+
+function Progress({ order }: { order: FieldOrder }) {
+  return <span className="event-progress"><progress aria-label={order.label + " progress"} value={order.progress} max={order.target}/>
+    <span>{order.progress}/{order.target}</span></span>;
+}
+
+function MissionGroup({ orders, board, gold, locked, act }: {
+  orders: FieldOrder[]; board: Board; gold: number; locked: boolean; act: (command: FieldCommand) => void;
+}) {
+  const closest = [...orders].sort((a, b) => Number(a.claimed) - Number(b.claimed)
+    || (a.target - a.progress) - (b.target - b.progress) || a.issuedAt - b.issuedAt)[0]!;
+  const deliver = orders.find(o => o.work === "supply" && o.totalProgress < o.tiers[o.tiers.length - 1]!.target);
+  const ready = orders.flatMap(o => o.tiers).filter(t => t.ready).length;
+  return <article className={"event-order" + (deliver ? " event-order-delivery" : "")} aria-label={closest.label} data-ready={ready > 0}>
+    <details>
+      <summary aria-label={closest.label + " tier details"}>
+        <OrderArt order={closest}/>
+        <div className="event-order-info"><strong>{closest.label}</strong><Progress order={closest}/></div>
+        <span className="event-order-side">{closest.claimed ? "Complete" : ready ? ready + " ready" : "+" + closest.reward + " Seals"}<i className="event-chevron"/></span>
+      </summary>
+      <div className="event-tier-list">
+        {orders.map(o => <div key={o.id}><strong>Day {Math.floor((o.issuedAt - board.eventStart) / 86_400_000) + 1}</strong>
+          <ol>{o.tiers.map((t, i) => <li key={t.target}><span>Tier {i + 1} · {Math.min(o.totalProgress, t.target)}/{t.target}</span>
+            <span>{t.claimed ? "Collected" : t.ready ? "Ready · " + t.reward + " Seals" : t.reward + " Seals"}</span></li>)}</ol>
+        </div>)}
+      </div>
+    </details>
+    {deliver && <button className="event-inline-btn" disabled={locked || gold < SUPPLY_COST}
+      onClick={() => act({ type: "supplyFieldCamp", id: deliver.id, progress: deliver.totalProgress })}>Deliver · {SUPPLY_COST} Gold</button>}
+  </article>;
+}
+
+function DailyOrders({ board, atMs, gold, locked, act }: {
+  board: Board; atMs: number; gold: number; locked: boolean; act: (command: FieldCommand) => void;
+}) {
+  const { state } = board;
+  const chest = FIELD_CHESTS[state.openedChests];
+  const orders = board.orders.filter(o => o.daily).sort((a, b) => Number(a.claimed) - Number(b.claimed)
+    || Number(b.progress === b.target) - Number(a.progress === a.target) || a.expiresAt - b.expiresAt);
+  return <>
+    <div className="event-weekly">
+      <Treasure token="chest" size={48}/>
+      <details><summary aria-label="Weekly chest rewards"><strong>Weekly chests</strong><span>{chest ? state.weekClaims + "/" + chest.required + " orders" : "All opened"}<i className="event-chevron"/></span></summary>
+        <div className="event-track-detail"><p>Resets in {remaining(board.weekEnd - atMs)}. Orders expire after 24 hours or at the weekly reset.</p>
+          {FIELD_CHESTS.map(c => <div key={c.required}><strong>{c.required} orders</strong><span>{c.gold} Gold · {c.scrap} Scrap</span></div>)}</div>
+      </details>
+      {chest && <progress aria-label="Weekly chest progress" value={Math.min(chest.required, state.weekClaims)} max={chest.required}/>}
+      {chest && state.weekClaims >= chest.required && <button className="event-claim" disabled={locked}
+        onClick={() => act({ type: "claimFieldChest", week: board.week, index: state.openedChests })}>Open chest · {chest.gold} Gold + {chest.scrap} Scrap</button>}
+    </div>
+    <div className="event-section-heading"><h3>Daily orders</h3><span>Next pair in {remaining(board.waveEnd - atMs)}</span></div>
+    <div className="event-list">{orders.map(o => <article key={o.id} aria-label={o.label} className="event-order event-daily">
+      <div className="event-daily-main"><OrderArt order={o}/><div className="event-order-info"><strong>{o.label}</strong>
+        <span className="event-order-note">{o.claimed ? "Collected" : "Expires in " + remaining(o.expiresAt - atMs)} · {o.reward} Gold</span></div></div>
+      {o.claimed ? null : o.progress === o.target ? <button className="event-inline-btn" disabled={locked}
+        onClick={() => act({ type: "claimFieldMission", id: o.id })}>Claim {o.reward} Gold</button> : <>
+        <Progress order={o}/>{o.work === "supply" && <button className="event-inline-btn" disabled={locked || gold < SUPPLY_COST}
+          onClick={() => act({ type: "supplyFieldCamp", id: o.id, progress: o.totalProgress })}>Deliver · {SUPPLY_COST} Gold</button>}</>}
+    </article>)}</div>
+  </>;
+}
+
+function Market({ board, relicIcon, locked, act }: { board: Board; relicIcon: Token; locked: boolean; act: (command: FieldCommand) => void }) {
+  const { state, theme } = board;
+  const owned = state.relics.includes(board.themeId);
+  function buy(offer: "relic" | "booster") { act({ type: "buyFieldOffer", event: board.event, purchases: state.purchases, offer }); }
+  return <>
+    <div className="event-section-heading"><h3>Season market</h3></div>
+    <div className="event-market-list">
+      <article className="event-offer"><div className="event-offer-art"><Treasure token={relicIcon} size={64}/></div>
+        <div><small>Permanent relic</small><h4>{theme.relic}</h4>
+          <p>+10% base {STAT[theme.stat]} on Adventure stage wins.</p>
+          <button className="event-buy" disabled={locked || owned || state.seals < FIELD_PRICES.relic} onClick={() => buy("relic")}>
+            {owned ? "Relic owned" : "Buy relic · " + FIELD_PRICES.relic + " Seals"}</button></div></article>
+      <article className="event-offer"><div className="event-offer-art"><Treasure token="tonic" size={64}/></div>
+        <div><small>{state.boostStages} boosted wins left</small><h4>Pathfinder’s Tonic</h4>
+          <p>+50% base XP and Mastery for 10 Adventure stage wins.</p>
+          <button className="event-buy" disabled={locked || state.seals < FIELD_PRICES.booster} onClick={() => buy("booster")}>Buy tonic · {FIELD_PRICES.booster} Seals</button></div></article>
+    </div>
+    <p className="event-footnote">Spend your Vigil Seals before the event ends. Purchased relics and tonic charges carry over.</p>
+    {(board.relics.length > 0 || state.charms?.length) ? <details className="event-collection"><summary>Owned relics and charms<i className="event-chevron"/></summary>
+      {board.relics.map(relic => <p key={relic.relic}>{relic.relic} · +10% base {STAT[relic.stat]}</p>)}
+      {board.charms.map(charm => <p key={charm.charm}>{charm.charm} · +3% base {STAT[charm.stat]}</p>)}
+    </details> : null}
+  </>;
+}
+
+export function FieldMissionBoard({ board, atMs, gold, submit, busy = false, initialTab = "Missions" }: {
+  board: Board; atMs: number; gold: number; busy?: boolean; initialTab?: Tab;
   submit: (command: FieldCommand) => Promise<void | { ok: true } | { ok: false; error: string }>;
 }) {
-  const [tab, setTab] = useState<Tab>("Missions");
-  const [page, setPage] = useState(0);
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const { state, theme } = board;
   const locked = busy || saving;
-  const daily = tab === "Daily";
-  const chest = FIELD_CHESTS[state.openedChests];
-  const orders = board.orders.filter(o => o.daily === daily).sort((a, b) =>
-    Number(a.claimed) - Number(b.claimed) || Number(b.progress === b.target) - Number(a.progress === a.target)
-    || b.issuedAt - a.issuedAt);
-  const pages = Math.ceil(orders.length / 3), shown = Math.min(page, Math.max(0, pages - 1));
+  const themeArt = THEMES[board.themeId]!;
+  const groups = new Map<FieldOrder["work"], FieldOrder[]>();
+  for (const order of board.orders.filter(o => !o.daily)) {
+    const group = groups.get(order.work);
+    if (group) group.push(order); else groups.set(order.work, [order]);
+  }
+  const pending = board.claimableSeals > 0 || board.milestones.some(m => m.ready);
   async function act(command: FieldCommand) {
     setSaving(true);
     setMessage("");
     try {
       const result = await submit(command);
       if (result && !result.ok) setMessage(result.error);
-    } finally { setSaving(false); }
+      else if (command.type === "claimFieldRewards") {
+        const acquired = board.milestones.filter(m => !m.claimed && board.earnedSeals + board.claimableSeals >= m.required).map(m => m.name);
+        if (board.claimableSeals) acquired.unshift(board.claimableSeals + " Vigil Seals");
+        setMessage(acquired.join(" · ") + " collected.");
+      }
+    } catch { setMessage("The board could not be updated. Try again."); }
+    finally { setSaving(false); }
   }
-  return <section className="panel stack field-board" aria-label="Season mission board">
-    <header className="encounter-heading">
-      <MenuBackdrop scene={(["wisp_fen", "greenfields", "darkwood"] as const)[board.themeId]!} />
-      <div><h2>{theme.name}</h2><span className="encounter-detail">Day {board.eventDay + 1} / 14 · Ends in {remaining(board.eventEnd - atMs)}</span></div>
+  return <section className="event-board" aria-label="Season mission board">
+    <header className="event-hero">
+      <MenuBackdrop scene={themeArt.scene}/>
+      <div className="event-hero-copy"><span>Season · Day {board.eventDay + 1} of 14</span><h2>{board.theme.name}</h2><p>Ends in {remaining(board.eventEnd - atMs)}</p></div>
+      <Treasure token={themeArt.icon} size={72}/>
     </header>
-    <div className="menu-sections" role="group" aria-label="Event sections">
-      {(["Missions", "Daily", "Market"] as const).map(t => <button className="btn" key={t} aria-pressed={tab === t}
-        onClick={() => { setTab(t); setPage(0); setMessage(""); }}>{t}</button>)}
-    </div>
-    {tab === "Market" ? <>
-      <div className="row spread"><h3>Season market</h3><span className="tag gold">{state.seals} Seals</span></div>
-      <p className="small muted">Vigil Seals expire when this event ends.</p>
-      <div className="list-item stack">
-        <div className="row"><ItemIcon icon="ring" rarityColor="#e4b85d" size={36} /><strong>{theme.relic}</strong></div>
-        <span className="small">Permanent · +10% base {STAT[theme.stat]} for Adventure stage victories.</span>
-        <button className="btn block" disabled={locked || state.relics.includes(board.themeId) || state.seals < FIELD_PRICES.relic}
-          onClick={() => void act({ type: "buyFieldOffer", event: board.event, purchases: state.purchases, offer: "relic" })}>
-          {state.relics.includes(board.themeId) ? "Relic owned" : `Buy relic · ${FIELD_PRICES.relic} Seals`}</button>
-      </div>
-      <div className="list-item stack">
-        <strong>Pathfinder’s Tonic</strong><span className="small">+50% base XP and Mastery for 10 Adventure stage victories. {state.boostStages} charges left.</span>
-        <button className="btn block" disabled={locked || state.seals < FIELD_PRICES.booster}
-          onClick={() => void act({ type: "buyFieldOffer", event: board.event, purchases: state.purchases, offer: "booster" })}>Buy tonic · {FIELD_PRICES.booster} Seals</button>
-      </div>
-      {board.relics.length > 0 && <DetailPage title="Owned relics">{board.relics.map(relic => <p className="small" key={relic.stat}>{relic.relic} · +10% base {STAT[relic.stat]} on Adventure stage wins</p>)}</DetailPage>}
-    </> : <>
-      <div className="row spread"><h3>{daily ? "Daily orders" : "Season missions"}</h3>
-        {daily ? <DetailPage title="Weekly rewards" className="btn small" trigger={chest ? `Chest ${state.weekClaims}/${chest.required}` : "Chests opened"}>
-          <p className="small">Two daily orders arrive every eight hours. Each lasts 24 hours or until the week ends. Claim orders and open chests before Monday at 00:00 UTC.</p>
-          <div className="small">Resets in {remaining(board.weekEnd - atMs)}</div>
-          {FIELD_CHESTS.map(c => <div key={c.required} className="row spread small"><strong>{c.required} claims</strong><span>{c.gold} Gold · {c.scrap} Scrap</span></div>)}
-        </DetailPage> : <span className="tag gold">{state.seals} Seals</span>}</div>
-      <div className="small muted">{daily ? `Two more orders in ${remaining(board.waveEnd - atMs)}` : board.nextMissions
-        ? `Next missions in ${remaining(board.nextMissions - atMs)}` : "All event missions are open."}</div>
-      {daily && chest && <>
-        <progress aria-label="Weekly chest progress" value={Math.min(chest.required, state.weekClaims)} max={chest.required}/>
-        {state.weekClaims >= chest.required && <button className="btn block" disabled={locked}
-          onClick={() => void act({ type: "claimFieldChest", week: board.week, index: state.openedChests })}>Open chest · {chest.gold} Gold + {chest.scrap} Scrap</button>}
-      </>}
-      <MenuPages page={shown} pages={pages} onChange={setPage} noun="missions" />
-      {orders.slice(shown * 3, (shown + 1) * 3).map(o => <article key={o.id} className="list-item stack" aria-label={o.label}>
-        <div className="row"><ItemIcon icon={o.icon} rarityColor={daily ? "#92bcbd" : "#cbaa6a"} size={30}/><div>
-          <strong>{o.label}</strong><div className="small muted">{daily ? `Expires in ${remaining(o.expiresAt - atMs)}` : `Day ${Math.floor((o.issuedAt - board.eventStart) / 86_400_000) + 1}`}
-            {" · "}{o.reward} {daily ? "Gold" : "Seals"}</div></div></div>
-        <div className="row"><progress aria-label={o.label + " progress"} value={o.progress} max={o.target}/><span className="small">{o.progress}/{o.target}</span></div>
-        {o.claimed ? <span className="small">Claimed</span> : o.progress === o.target ?
-          <button className="btn primary block" disabled={locked} onClick={() => void act({ type: "claimFieldMission", id: o.id })}>Claim {o.reward} {daily ? "Gold" : "Seals"}</button> :
-          o.work === "supply" && <button className="btn block" disabled={locked || gold < SUPPLY_COST}
-            onClick={() => void act({ type: "supplyFieldCamp", id: o.id, progress: o.progress })}>Deliver · {SUPPLY_COST} Gold</button>}
-      </article>)}
-    </>}
-    {message && <p role="alert" className="small">{message}</p>}
+    <div className="event-tools"><div className="event-tabs" role="group" aria-label="Event sections">
+      {(["Missions", "Daily", "Market"] as const).map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setMessage(""); }}>{t}</button>)}
+    </div><span className="event-wallet" aria-label={board.state.seals + " Vigil Seals"}><Treasure token="seal" size={26}/>{board.state.seals}<span> Seals</span></span></div>
+    {message && <p className="event-message" role="status">{message}</p>}
+    {tab === "Missions" ? <>
+      <RewardTrack board={board} relicIcon={themeArt.icon}/>
+      <div className="event-section-heading"><h3>Missions</h3><span>{board.nextMissions ? "New in " + remaining(board.nextMissions - atMs) : "All missions open"}</span></div>
+      {pending && <button className="event-claim" disabled={locked}
+        onClick={() => void act({ type: "claimFieldRewards", event: board.event, earned: board.earnedSeals })}>
+        <Treasure token="seal" size={26}/>{board.claimableSeals ? "Claim all · " + board.claimableSeals + " Seals" : "Claim milestone rewards"}</button>}
+      <div className="event-list">{[...groups].map(([key, orders]) => <MissionGroup key={key} orders={orders} board={board} gold={gold} locked={locked} act={act}/>)}</div>
+    </> : tab === "Daily" ? <DailyOrders board={board} atMs={atMs} gold={gold} locked={locked} act={act}/>
+      : <Market board={board} relicIcon={themeArt.icon} locked={locked} act={act}/>}
   </section>;
 }

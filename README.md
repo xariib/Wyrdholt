@@ -40,14 +40,14 @@ Run `npm run dev` for development or `npm run preview:web` to play the built gam
 
 ## Online play
 
-Choose **Menu → Open online adventure** to connect to a Wyrdholt authority. Guild duties, raid training, weekly guild standings and the event leaderboard run on that server. Enter its HTTPS origin and your account key. For local browser development, enable registration and start a disposable authority service.
+Open **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Create an online character to join an open clan, accept an invitation or submit an earned score. The signed Android build connects to Wyrdholt Realms. For local browser development, enable registration and start a disposable authority service.
 
 ```powershell
 $env:WYRDHOLT_AUTHORITY_REGISTRATION = 'true'
 npm run authority
 ```
 
-In the browser app terminal, run `npm run dev`. Choose **Open online adventure** and use `http://127.0.0.1:8787` as the server origin. Each account keeps one server-side character. The account key lets you reconnect. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
+In the browser app terminal, set `VITE_WYRDHOLT_AUTHORITY_URL=http://127.0.0.1:8787` before starting Vite, or select a test server under **World settings & account recovery**. Each account keeps one server-side character. Its recovery key restores that character on another installation. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
 
 ## Browser save tests
 

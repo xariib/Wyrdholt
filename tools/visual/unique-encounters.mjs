@@ -66,6 +66,7 @@ async function checkAuthorityScene(browser, appOrigin) {
     assert.ok(await store.commit(row.revision, { ...row, profile:farming, revision:row.revision + 1 }));
     await page.goto(appOrigin);
     await page.getByRole("button", {name:"Open online adventure"}).click();
+    await page.getByText("World settings & account recovery", { exact: true }).click();
     await page.getByLabel("Server origin").fill(origin);
     await page.getByLabel("Account key", {exact:true}).fill(account.token);
     await page.getByRole("button", {name:"Connect",exact:true}).click();

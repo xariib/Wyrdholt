@@ -1,5 +1,5 @@
 import { FORGE_V1 } from "@emberbound/game-content";
-import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
@@ -16,7 +16,8 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
-    case "claimFieldMission": return id(value.id);
+    case "claimFieldMission": return id(value.id) && (value.tier === undefined || (positive(value.tier) && value.tier <= 3));
+    case "claimFieldRewards": return count(value.event) && count(value.earned);
     case "supplyFieldCamp": return id(value.id) && count(value.progress);
     case "claimFieldChest": return count(value.week) && count(value.index);
     case "buyFieldOffer": return count(value.event) && count(value.purchases) && (value.offer === "relic" || value.offer === "booster");
@@ -74,10 +75,12 @@ export interface CommandJournalEntry {
   afterHash: string;
   /** Server entropy for new Forge actions. Older journal entries derive the seed in game-core. */
   forgeSeed?: number;
+  /** Unmarked historical entries used one payout per event order. */
+  fieldMissionRules?: 2;
   result: Extract<CommandResult, { ok: true }>;
 }
 
-export function executeAuthorityCommand(content: ContentIndex, before: Profile, request: CommandEnvelope, atMs: number, forgeSeed?: number) {
+export function executeAuthorityCommand(content: ContentIndex, before: Profile, request: CommandEnvelope, atMs: number, forgeSeed?: number, fieldMissionRules: 1 | 2 = 2) {
   if (!Number.isSafeInteger(atMs) || atMs < before.clock.lastSettledWallMs) throw new Error("Authority time moved backwards");
   const profile = cloneProfile(before);
   if (atMs > profile.clock.lastSettledWallMs) settleOffline(profile, content, atMs);
@@ -90,12 +93,13 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile, 
     draw = deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${FORGE_V1.version}|${input.transactionId}|${input.slot}|${input.rarity}|${ids.join(",")}`);
   }
   const result: CommandResult = request.command === null ? { ok: true, queued: false }
-    : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: draw });
+    : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: draw, fieldMissionRules });
   if (!result.ok) return result;
   const entry: CommandJournalEntry = {
     request, atMs, contentHash: content.longTermHash,
     beforeHash: sha256Hex(canonicalJson(before)), afterHash: sha256Hex(canonicalJson(profile)), result,
     ...(forgeSeed === undefined ? {} : { forgeSeed }),
+    ...(atMs >= FIRST_FIELD_EVENT && content.snapshot.previousChallengeCatalog && fieldMissionRules === 2 ? { fieldMissionRules: 2 } : {}),
   };
   return { ok: true as const, profile, entry };
 }
@@ -108,6 +112,7 @@ export function verifyAuthorityReplay(content: ContentIndex, before: Profile, en
   const { forgeSeed } = entry;
   if (forgeSeed !== undefined && (request.command?.type !== "forge" || !Number.isInteger(forgeSeed)
     || forgeSeed < 0 || forgeSeed > 0xffffffff)) return null;
-  const replayed = executeAuthorityCommand(content, before, request, entry.atMs, forgeSeed);
+  if (entry.fieldMissionRules !== undefined && entry.fieldMissionRules !== 2) return null;
+  const replayed = executeAuthorityCommand(content, before, request, entry.atMs, forgeSeed, entry.fieldMissionRules ?? 1);
   return replayed.ok && canonicalJson(replayed.entry) === canonicalJson(entry) ? replayed.profile : null;
 }

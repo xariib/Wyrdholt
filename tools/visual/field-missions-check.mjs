@@ -13,7 +13,7 @@ hero.clock.lastSettledWallMs = now;
 hero.gold = 200;
 hero.fieldMissions = { ...fieldMissionBoard(hero, now).state, weekClaims: 2, totalDailyClaims: 2, seals: 36,
   orders: { e0_0_0: -1, e0_1_0: -1, e0_1_1: -1, e0_0_1: 2, d1_0: -1, d1_1: -1 } };
-const out = resolve("tools/smoke/out/field-missions");
+const out = resolve("tools/smoke/out/season-event-board");
 mkdirSync(out, { recursive: true });
 const site = await adventureTestSite(process.argv[2] ?? "dist");
 let browser;
@@ -32,26 +32,47 @@ try {
     const board = page.getByRole("region", { name: "Season mission board" });
     await expect(board.getByRole("heading", { name: "The Lantern Vigil" })).toBeVisible();
     await board.getByRole("button", { name: "Deliver · 20 Gold" }).tap();
-    await board.getByRole("button", { name: "Claim 12 Seals" }).tap();
+    await expect(board.getByRole("navigation", { name: "missions pages" })).toHaveCount(0);
+    await board.getByLabel("Channel Mana in Adventure tier details").tap();
+    await expect(board.getByRole("article", { name: "Channel Mana in Adventure" })).toContainText("Tier 3");
+    await board.getByLabel("Channel Mana in Adventure tier details").tap();
+    await board.getByRole("button", { name: "Claim all · 12 Seals" }).tap();
+    await expect(board.getByRole("status")).toHaveText("12 Vigil Seals collected.");
     await board.getByRole("button", { name: "Market", exact: true }).tap();
     await board.getByRole("button", { name: "Buy relic · 48 Seals" }).tap();
     await expect(board.getByRole("button", { name: "Relic owned" })).toBeDisabled();
     await board.getByRole("button", { name: "Daily", exact: true }).tap();
     await board.getByRole("button", { name: "Claim 30 Gold" }).first().tap();
     await board.getByRole("button", { name: "Open chest · 80 Gold + 4 Scrap" }).tap();
-    await expect(board.getByRole("button", { name: "Chest 3/8" })).toBeVisible();
+    await expect(board.getByLabel("Weekly chest rewards")).toHaveText(/3\/8 orders/);
     await page.screenshot({ path: resolve(out, "daily-" + width + ".png") });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.reload();
     await open();
     await board.getByRole("button", { name: "Market", exact: true }).tap();
     await expect(board.getByRole("button", { name: "Relic owned" })).toBeDisabled();
-    await expect(board).toContainText("0 Seals");
+    await expect(board.getByLabel("0 Vigil Seals")).toBeVisible();
     await page.screenshot({ path: resolve(out, "market-" + width + ".png") });
+    const late = structuredClone(hero);
+    const lastDay = FIRST_FIELD_EVENT + 13 * 86_400_000;
+    late.clock.lastSettledWallMs = lastDay;
+    const lateBoard = fieldMissionBoard(late, lastDay);
+    late.fieldMissions = { ...lateBoard.state, seals: 24, purchases: 3, boostStages: 30,
+      orders: { e0_0_0: 9, e0_0_1: 5, e0_1_0: 4, e0_1_1: 5, e0_2_0: 4, e0_3_0: 2, e0_6_1: 1 },
+      claimedTiers: { e0_0_0: 1, e0_0_1: 1, e0_1_0: 1, e0_1_1: 1, e0_2_0: 1 } };
+    await openFixtureSave(page, site.base, late, lastDay);
+    await open();
+    await expect(board.getByRole("article")).toHaveCount(6);
+    await expect(board.getByText("All missions open")).toBeVisible();
+    await expect(board.getByRole("button", { name: /Claim all/ })).toBeVisible();
+    await page.screenshot({ path: resolve(out, "missions-" + width + ".png") });
+    await board.getByRole("button", { name: /Claim all/ }).tap();
+    await expect(board.getByRole("status")).toContainText("Smith’s Cache");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: supply, mission claims, weekly chest, relic purchase and reload at 320px and 390px.");
+  console.log("PASS: grouped missions, three tiers, collecting, delivery, weekly chest, purchasing and save reload at 320px and 390px.");
 } finally {
   await browser?.close();
   await site.close();

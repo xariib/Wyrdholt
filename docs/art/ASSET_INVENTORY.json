@@ -191,6 +191,7 @@
     ["art/darkwood/vfx/wolf_bite_00.png","legacy",[20,20],110,"191c2289871f3d862a91f30ab5a393d7ae98e33edbd72d5507d57d6fab5b804c",[],"docs/art/darkwood-production-v1/MANIFEST.json"],
     ["art/darkwood/vfx/wolf_bite_01.png","legacy",[20,20],132,"0484c851283094eaca4ef41067c5f122154b6f067527dbd48d0d358dee34b28b",[],"docs/art/darkwood-production-v1/MANIFEST.json"],
     ["art/darkwood/vfx/wolf_bite_02.png","legacy",[20,20],98,"8cf37eed01fedc5692b9a9011dcf70889e5a40e89c27484d0e438904701eaab2",[],"docs/art/darkwood-production-v1/MANIFEST.json"],
+    ["art/events/vigil-treasures.png","active",[288,24],3060,"c90a8e3862e168211e8e42be9405da880e72476074cc8049401529eb31c271a5",[],"tools/art/draw-event-treasures.py"],
     ["art/interiors/archive.png","active",[480,200],22273,"abf4063d2799c17ff4672ad9b7ec1ba4bb0d7131ad081fa1e9dab3d9d18422ea",[],"docs/art/menu-art-prompts.json"],
     ["art/interiors/armory.png","active",[480,200],16720,"92f3924d904c1b159bad6e01841f55ecaef1463bee3a26553923b3f73fe823b3",[],"docs/art/menu-art-prompts.json"],
     ["art/painted/headgear-v1.png","legacy",[512,128],50490,"60f0de7d240ae0b010615a052d460d3819e265c423f16b82d8abc90f76b88d9a",[],"docs/art/painted-character-prompts.json"],

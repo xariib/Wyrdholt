@@ -1,5 +1,11 @@
 # Art progress
 
+## 2026-12-12 — Seasonal mission board
+
+The board uses the existing Wisp Fen, Greenfields and Darkwood regional paintings behind each event title. Twelve original 24-pixel tokens distinguish the three rotating relics, Seal, chest, tonic and six kinds of field work. The lantern's warm glass, the compass needle and the cool bead keep distinct silhouettes in both the market and the smaller reward trail. The drawing source is `tools/art/draw-event-treasures.py` and the packaged atlas is `art/events/vigil-treasures.png`.
+
+The disposable-browser check `tools/visual/field-missions-check.mjs` opens Seasons at 320×568 and 390×844, checks all released objectives on one board, expands a tier ledger, collects a milestone and buys a relic. The screenshots in `tools/smoke/out/season-event-board` cover missions, daily orders and the market.
+
 ## 2026-12-02 — Darkwood benchmark
 
 Branch `art/pixel-art-overhaul` in the sibling `Wyrdholt-pixel-art` worktree. Baseline `b05175862c04eb4ed1f6c0ad7bf3f65841e18ebc` from fetched `origin/main`. The original integration checkout contained local art and regression edits and was left in place.

@@ -499,10 +499,16 @@ try {
   const navigation = menuPage.getByRole("navigation", { name: "Game navigation" });
   await navigation.waitFor();
   assert.deepEqual(await navigation.getByRole("button").allTextContents(), ["Character", "Gear", "Adventure", "Challenges", "Menu"]);
+  const clan = menuPage.getByRole("button", { name: "Clan", exact: true });
+  const leaderboard = menuPage.getByRole("button", { name: "Leaderboard", exact: true });
+  await clan.waitFor(); await leaderboard.waitFor();
   await navigation.getByRole("button", { name: "Character", exact: true }).tap();
   assert.equal(await menuPage.getByRole("button", { name: "Open online adventure" }).count(), 0);
+  assert.equal(await clan.count(), 0);
+  assert.equal(await leaderboard.count(), 0);
   await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
   await menuPage.getByRole("button", { name: "Open online adventure", exact: true }).waitFor();
+  await clan.waitFor(); await leaderboard.waitFor();
   assert.equal(await navigation.getByRole("button", { name: "Menu", exact: true }).getAttribute("aria-current"), "page");
   assert.equal(await menuPage.getByRole("button", { name: /save management|back up save|restore backup|restart save/i }).count(), 0);
   await menuPage.getByRole("button", { name: /^Encyclopedia/ }).tap();

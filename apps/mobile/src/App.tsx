@@ -17,7 +17,7 @@ import { ChallengesScreen, sectionForBoss, type ChallengeSection } from "./ui/sc
 import { CharacterScreen } from "./ui/screens/Character";
 import { CreateCharacterScreen } from "./ui/screens/CreateCharacter";
 import { GearScreen, type GearFocus } from "./ui/screens/Gear";
-import { OnlineScreen } from "./ui/screens/Online";
+import { OnlineScreen, SocialLinks, type OnlineSection } from "./ui/screens/Online";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
 import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
@@ -73,7 +73,7 @@ export function App() {
   useLayoutEffect(() => {
     shell.current?.querySelector("main.screen:not([hidden])")?.scrollTo(0, scrollPositions.current.get(tab) ?? 0);
   }, [tab]);
-  const [onlineOpen, setOnlineOpen] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState<OnlineSection | null>(null);
   const [debugOpen, setDebugOpen] = useState(false);
   const [challengeSections, setChallengeSections] = useState<ChallengeSection[]>(["boss"]);
   const [overlay, setOverlayState] = useState(readOverlayPref);
@@ -104,7 +104,7 @@ export function App() {
 
   useEffect(() => registerBackAction(() => {
     if (onlineOpen) {
-      setOnlineOpen(false);
+      setOnlineOpen(null);
       return true;
     }
     if (fighting) return true;
@@ -147,14 +147,15 @@ export function App() {
       </div>
     );
   }
-  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className="app immersive"><OnlineScreen onBack={() => setOnlineOpen(false)} /></div>;
+  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className="app immersive"><OnlineScreen section={onlineOpen}
+    onSection={setOnlineOpen} localCharacter={liveProfile?.character} onBack={() => setOnlineOpen(null)} /></div>;
   if (ui.phase === "create" || !ui.profile) {
     if (ui.save.gate.mode !== "verified-empty" || !ui.save.gate.canCreate) {
       return <div className="app immersive"><SaveRecoveryScreen /></div>;
     }
     return (
       <div className="app immersive">
-        <CreateCharacterScreen onOnline={ONLINE_PLAY_ENABLED ? () => setOnlineOpen(true) : undefined} />
+        <CreateCharacterScreen onOnline={ONLINE_PLAY_ENABLED ? () => setOnlineOpen("adventure") : undefined} />
       </div>
     );
   }
@@ -192,6 +193,7 @@ export function App() {
   return (
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
+      {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
@@ -221,6 +223,7 @@ export function App() {
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2>
+          {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
           <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
@@ -232,7 +235,7 @@ export function App() {
           <AppUpdates menuOpen={tab === "menu"} />
           <p className="small">Your adventure saves automatically on this device.{ui.save.lastSavedWallMs != null &&
             <> Last saved <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time>.</>}</p>
-          {ONLINE_PLAY_ENABLED ? <button className="btn block" onClick={() => setOnlineOpen(true)}>Open online adventure</button>
+          {ONLINE_PLAY_ENABLED ? <button className="btn block" onClick={() => setOnlineOpen("adventure")}>Open online adventure</button>
             : <p className="small muted">Cloud saves are unavailable.</p>}
         </section>
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
