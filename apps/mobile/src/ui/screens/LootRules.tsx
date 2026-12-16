@@ -27,7 +27,7 @@ export function LootRules({ profile }: { profile: Profile }) {
   }
   return <details className="menu-disclosure loot-rules">
     <summary>Loot rules</summary>
-    <p className="small muted">Choose how to handle new Adventure drops, including offline finds. Keep turns a rule off.</p>
+    <p className="small muted">New drops · Includes offline loot · Keep turns a rule off.</p>
     <div className="loot-rule-list">{content.raritiesByOrder.map(rarity => {
       const recipe = config.recipes[rarity.id];
       const action = profile.lootRules?.[rarity.id]?.action ?? "keep";
@@ -42,7 +42,10 @@ export function LootRules({ profile }: { profile: Profile }) {
         {action === "merge" && recipe && <small>{recipe.count} of one slot · {number(recipe.gold)} Gold per merge</small>}
       </div>;
     })}</div>
-    <p className="small muted">Salvage pays Gold and Forge Scrap. Merge uses unlocked Forge recipes and keeps the result. Equipped, queued, saved-loadout, locked, crafted and special rewards are protected.</p>
+    <details className="guide-note small"><summary>Rewards &amp; protected gear</summary>
+      <p>Salvage grants Gold and Forge Scrap. Merge uses unlocked recipes and keeps the result.</p>
+      <p>Protected gear includes equipped, queued, saved, locked and crafted items, plus special rewards.</p>
+    </details>
     <button className="btn block" disabled={saving || !profile.lootRules} onClick={() => {
       const next = previewLootCleanup(profile, content);
       setQuote(next.salvaged || next.merges ? next : null);

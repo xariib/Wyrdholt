@@ -522,7 +522,9 @@
 .comparison-gain { color:#acdbad; }
 .comparison-loss { color:#f0b1a2; }
 .comparison-effects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
-.comparison-effects section { padding:8px 10px; border-top:2px solid #f0b1a2; background:#3a2c2d; overflow-wrap:anywhere; }
+.comparison-effects section { padding:6px; border-top:2px solid #f0b1a2; background:#3a2c2d; overflow-wrap:anywhere; }
+.comparison-effects button { display:grid; align-content:center; width:100%; min-height:44px; gap:3px; text-align:left; color:inherit; background:none; padding:0; border:0; }
+.comparison-effects button span { color:var(--text-dim); font-size:13px; }
 .comparison-effects section + section { border-color:#acdbad; background:#243831; }
 .comparison-effects.kept { grid-template-columns:1fr; }
 .comparison-effects.kept section { border-color:var(--line-strong); background:var(--panel-2); }
@@ -1183,7 +1185,9 @@
   .equipment-comparison tbody td { line-height:1.2; }
   .gear-comparison-sheet .comparison-actions { grid-column:2; grid-row:2; }
   .gear-comparison-sheet .comparison-space { grid-column:1 / -1; grid-row:3; }
-  .gear-comparison-sheet .equipment-comparison { grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); }
+  .gear-comparison-sheet .equipment-comparison { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+  .gear-comparison-sheet .comparison-effects { grid-template-columns:1fr; }
+  .gear-comparison-sheet .comparison-items > div { padding:1px 3px; }
 }
 .gear-appearance .portrait-window {
   background: radial-gradient(ellipse 43px 5px at var(--foot-x) var(--foot-y),

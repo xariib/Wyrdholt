@@ -72,6 +72,12 @@ try {
   const nav = page.getByRole("navigation", { name: "Online navigation" });
   await nav.getByRole("button", { name: "Character", exact: true }).tap();
   await page.getByRole("heading", { name: "Online QA", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Skill tree", exact: true }).tap();
+  await page.getByRole("button", { name: "Upgrade Attack", exact: true }).tap();
+  await page.getByRole("button", { name: "Save changes", exact: true }).tap();
+  await page.getByText("Build saved.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Close skill tree" }).tap();
+  await page.getByText("Character code", { exact: true }).tap();
   const settings = page.getByText("Account & recovery", { exact: true });
   await settings.tap();
   await page.getByRole("button", { name: "Show recovery key" }).tap();
@@ -116,12 +122,15 @@ try {
   await page.getByLabel("Clan name", { exact: true }).fill("QA Expedition");
   await page.getByRole("button", { name: "Create clan", exact: true }).tap();
   await page.getByRole("heading", { name: "QA Expedition", exact: true }).waitFor();
-  await page.getByText("Friends and party", { exact: true }).tap();
+  await page.getByRole("button", { name: "Dungeon & raid" }).tap();
+  await page.getByRole("button", { name: /^Friends/ }).tap();
   for (const ally of allies) await page.getByRole("button", { name: `Accept ${ally.profileId.slice(0, 8)}…` }).tap();
+  await page.getByRole("button", { name: "Dungeon", exact: true }).tap();
   await page.getByLabel("Companion 1").selectOption(allies[0].profileId);
   await page.getByLabel("Companion 2").selectOption(allies[1].profileId);
   await page.getByRole("button", { name: "Enter Briar Vault" }).tap();
   await page.getByText("Dungeon cleared · 3 waves won", { exact: true }).waitFor();
+  await nav.getByRole("button", { name: "Clan", exact: true }).tap();
   await page.getByText(/Clan hall · Raid training/).tap();
   assert(await page.getByRole("button", { name: "Build Expedition Table · 60 marks" }).isDisabled());
   await page.getByText(/Clan hall · Raid training/).tap();
@@ -137,7 +146,6 @@ try {
   await dialog.getByRole("button", { name: "Back", exact: true }).tap();
   await page.getByRole("button", { name: "Turn in daily duty" }).tap();
   await page.getByText("1 member · 32 clan marks", { exact: true }).waitFor();
-  await page.getByText("Friends and party", { exact: true }).tap();
   await page.getByRole("heading", { name: "Clan", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: resolve(out, "clan.png") });
   await nav.getByRole("button", { name: "Leaderboard", exact: true }).tap();

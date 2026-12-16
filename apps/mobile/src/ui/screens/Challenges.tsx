@@ -114,7 +114,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         </div>
         {!complete && <div className="small">{attempt ? "Fighting" : "Next opponent"} · {boss.name} · Tier {nextTier}</div>}
         {boss.endless && nextTier > boss.tiers.length && <p>Tier {nextTier} · {["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold on clear</p>}
-        {!attempt && pressure > 0 && <p className="small muted">The King deals {pct(pressure)} extra damage at your level. This falls to zero at level {nextBudget!.levelPressure!.level}.</p>}
+        {!attempt && pressure > 0 && <p className="small muted">+{pct(pressure)} boss damage · No penalty at Lv {nextBudget!.levelPressure!.level}</p>}
       </section>
 
       {attempt && (
@@ -124,7 +124,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
             <div className="combat-banner boss">ASHEN KING · TIER {nextTier}</div>
           </div>
           <div className="combat-names"><span className="hero-name">{profile.character.name}</span><span>{boss.name}</span></div>
-          <p className="small muted">Combat runs automatically.{attempt.autoPush ? " Auto-push continues after a win while the game is open." : ""}</p>
+          <p className="small muted">{attempt.autoPush ? "Auto-push while open" : "Auto combat"}</p>
         </section>
       )}
 
@@ -144,7 +144,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
 
       {!currentAttempt && !complete && (
         <section className="panel stack" aria-label="Start Ashen King attempt">
-          <p className="small muted">Start at full HP with your current build. Adventure farming resumes after your attempt.</p>
+          <p className="small muted">Full HP · Farm resumes after combat</p>
           {(boss.endless || nextTier < boss.tiers.length) && (
             <label className="row boss-auto-push">
               <input type="checkbox" checked={autoPush} disabled={starting} onChange={event => setAutoPush(event.target.checked)} />
@@ -160,7 +160,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       <section className="panel stack" aria-label="Ashen Crown Artifact">
         <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Artifact</span></div>
         <div className="small">{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : "Unlocks at Tier 1"}</div>
-        <div className="small muted">A permanent Attack bonus for both classes. Its rank increases as you clear the ladder.</div>
+        <div className="small muted">Permanent · Both classes</div>
         <DetailPage title="Artifact milestones"><div className="list">
           {ASHEN_CROWN.milestones.map(m => (
             <div key={m.tier} className="list-item row spread small">

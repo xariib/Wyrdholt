@@ -4,7 +4,7 @@ import {
 } from "@emberbound/game-core";
 import type { TalentTreeDef } from "@emberbound/shared-types";
 
-export function skillTreeProgress(profile: Profile, tree: TalentTreeDef, ids: string[]) {
+export function skillTreeProgress(profile: Pick<Profile, "character">, tree: TalentTreeDef, ids: string[]) {
   const { level, huntTalentClasses } = profile.character;
   const huntPoint = huntTalentClasses?.includes(tree.classId);
   const path = chosenTalentPath(tree, ids);

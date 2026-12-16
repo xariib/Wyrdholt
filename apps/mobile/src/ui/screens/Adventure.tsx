@@ -72,7 +72,7 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
           </div>
           <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />
-            <span className="zone-stage">Stage {stageIndex + 1} / {zone.stages.length}{stageRole && <b> · {stageRole}</b>}</span>
+            <span className="zone-stage">{stageRole ? <b>{stageRole}</b> : "Stage"} {stageIndex + 1} / {zone.stages.length}</span>
           </div>
         </div>
         <div className="combat-frame" data-background={scenery}>
@@ -100,11 +100,12 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
           </span>
           <span className="muted">Best {zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
-        {showHpHint && !pending && <div className="small faint">HP carries over and recovers after wins.</div>}
-        {!cleared && (zp?.bestStage ?? 0) >= 5 && <p className="small muted">{zone.description}</p>}
+        {showHpHint && !pending && <div className="small faint">{adv.activity === "farm"
+          ? "Train in Character · Push to retry" : "Auto combat · Keep loot on defeat"}</div>}
+        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">Recommended · Lv {stage.levelPressure.level}</p>}
         {pending && (
           <div className="row spread">
-            <span className="tag queued">{queuedSkills ? "Skill tree saved for the next fight" : "Build change queued for after this fight"}</span>
+            <span className="tag queued">{queuedSkills ? "Skills · Next fight" : "Build · Next fight"}</span>
             {(!queuedSkills || !!otherChanges) && <button className="btn small ghost" onClick={() => session.dispatch({ type: "cancelPending" })}>
               {queuedSkills ? "Cancel other changes" : "Cancel"}
             </button>}

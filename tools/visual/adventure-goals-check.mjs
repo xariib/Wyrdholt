@@ -36,14 +36,16 @@ try {
     const bounds = await bar.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
     await page.screenshot({ path: resolve(out, mode + '.png') });
-    const action = bar.getByRole('button', { name: new RegExp('^' + (goal.start ? 'Enter ' : 'View ') + goal.boss.name) });
+    const action = bar.getByRole('button', { name: new RegExp('^' + (goal.start ? 'Enter ' : 'View ') + (goal.title ?? goal.boss.name)) });
     await action.tap();
     if (goal.start) {
       await expect(page.getByRole('region', { name: goal.boss.name + ' combat', exact: true })).toBeVisible();
       await page.reload();
       await page.getByRole('button', { name: /Watch Tier/ }).click();
       await expect(page.getByRole('region', { name: goal.boss.name + ' combat', exact: true })).toBeVisible();
-    } else await expect(page.getByRole('region', { name: 'Promotion trials' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('region', { name: 'Rift Hunt' })).toContainText('Defeat the Greenfields stage 5 elite.');
+    }
     if (mode === 'rifts') {
       p.longTerm = { version: 1, ladders: { [goal.boss.id]: { huntCompletedDay: riftWindowAt(now).index } } };
       assert(!adventureGoals(p, content, now).some(g => g.boss.id === goal.boss.id));

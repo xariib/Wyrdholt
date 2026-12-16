@@ -33,7 +33,7 @@ export function CopyControls({ profile, slot, group, selectedInstance, onSelect,
   return <details className="gear-copies" open={expanded} onToggle={e => setExpanded(e.currentTarget.open)}>
     <summary>Manage copies · {group.ids.length.toLocaleString()} {group.item.name}</summary>
     {expanded && <section className="stack" aria-label="Item copies" aria-busy={saving !== null}>
-      <p className="small muted">Lock a copy to keep it. Select spare copies for bulk salvage.</p>
+      <p className="small muted">Lock to keep · Select to salvage</p>
       <MenuPages page={currentPage} pages={Math.ceil(group.ids.length / pageSize)} onChange={next => { if (!working.current) setPage(next); }} noun="copies" />
       {copies.map(id => {
         const instance = findInstance(profile, id)!;

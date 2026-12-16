@@ -2,6 +2,7 @@ import { huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type Cont
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
+import { alreadyLed, PRESENCE_MS, pruneLobby, publicRaid } from "./lobby";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const PROJECT_COST = 60;
@@ -84,15 +85,18 @@ export class SocialAuthority {
       progress: accepted ? Math.min(goal, Math.max(0, (profile.profile.fieldMissions?.totalDailyClaims ?? 0) - duty.baseline)) : 0 };
     const standings = this.guildStandings(this.guildDirectory(state), week).filter(g => g.rank > 0);
     const myRank = standings.findIndex(entry => entry.id === guildId) + 1;
-    const publicGuild = guild && { ...guild, raids: guild.raids.map(({ receipts: _receipts, claimed: _claimed, contentHash: _hash, ...raid }) => raid) };
+    const publicGuild = guild && { ...guild, raids: guild.raids.filter(raid => raid.endsAtMs > atMs)
+      .map(raid => publicRaid(raid, state, id, atMs)) };
     const claimableRaids = guilds.flatMap(g => g.raids.filter(raid => raid.complete && !raid.claimed.includes(id)
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
       ...ok, guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, borrowable: borrowable.filter(Boolean),
       friendRequests: Object.entries(state.friendRequests).filter(([from, recipients]) => recipients.includes(id) && !areFriends(state, id, from)).map(([from]) => from),
-      dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold, unlocked: profile.profile.adventure.zones[d.unlockZoneId]?.cleared === true })),
-      raids: [...this.content.raids.values()].map(r => ({ id: r.id, name: r.name, phases: r.phases.map(p => ({ damageGoal100: p.damageGoal100, addGoal: p.addGoal })) })),
+      dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold,
+        guildMarks: d.guildMarks, ledToday: (state.lastDungeonStart[id] ?? -1) >= day,
+        unlocked: profile.profile.adventure.zones[d.unlockZoneId]?.cleared === true })),
+      raids: [...this.content.raids.values()].map(r => ({ id: r.id, name: r.name, rewardGold: r.rewardGold, phases: r.phases.map(p => ({ damageGoal100: p.damageGoal100, addGoal: p.addGoal })) })),
     };
   }
 
@@ -115,11 +119,11 @@ export class SocialAuthority {
     return await this.commit(state) ? ok : error("Social state changed. Retry.");
   }
 
-  private async roster(state: SocialState, leader: AuthorityProfile, allies: unknown, guildOnly: boolean): Promise<Roster | null> {
+  private async dungeonRoster(state: SocialState, leader: AuthorityProfile, allies: unknown): Promise<Roster | null> {
     if (!Array.isArray(allies) || allies.length !== 2 || allies.some(id => typeof id !== "string" || !PROFILE_ID.test(id))
       || new Set([leader.profileId, ...allies]).size !== 3) return null;
     const available = (id: string) => state.borrowing[id] === true
-      && (shareGuild(state, leader.profileId, id) || (!guildOnly && areFriends(state, leader.profileId, id)));
+      && (shareGuild(state, leader.profileId, id) || areFriends(state, leader.profileId, id));
     if (!allies.every(available)) return null;
     const [first, second] = await Promise.all(allies.map(id => this.store.readProfile(id)));
     return first && second ? [leader, first, second] : null;
@@ -139,7 +143,7 @@ export class SocialAuthority {
     const day = Math.floor(atMs / DAY);
     if (!Number.isSafeInteger(atMs) || atMs < leader.profile.clock.lastSettledWallMs) return error("Authority time unavailable.");
     if ((state.lastDungeonStart[leader.profileId] ?? -1) >= day) return error("This character already led a dungeon today.");
-    const roster = await this.roster(state, leader, allies, false);
+    const roster = await this.dungeonRoster(state, leader, allies);
     if (!roster) return error("Choose two different opted-in friends or guildmates.");
     const members = roster.map(p => partySnapshot(this.content, p.profileId, p.revision, p.profile)) as PartyFightRecord["members"];
     const result = runPartyDungeon(this.content, dungeonId, members, crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -212,6 +216,7 @@ export class SocialAuthority {
     const guild = this.guildFor(state, profile.profileId);
     if (!guild) return ok;
     guild.members = guild.members.filter(id => id !== profile.profileId);
+    for (const raid of guild.raids) pruneLobby(raid, this.now(), profile.profileId);
     delete state.memberships[profile.profileId];
     const successor = guild.members[0];
     if (!successor) guild.invites = [];
@@ -295,28 +300,95 @@ export class SocialAuthority {
     return await this.commit(state) ? { ...ok, raid } : error("Raid state changed. Retry.");
   }
 
-  async contribute(identity: AccountIdentity, raidId: string, requestId: string, allies: unknown) {
+  async lobby(identity: AccountIdentity, raidId: string, action: string, input: Record<string, unknown>) {
     const profile = await this.actor(identity);
-    if (!profile || !PROFILE_ID.test(raidId) || typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return error("Invalid raid entry.");
-    const state = await this.store.readSocial();
-    const guild = this.guildFor(state, profile.profileId);
-    const raid = guild?.raids.find(candidate => candidate.id === raidId);
-    if (!raid) return error("This raid is unavailable.");
-    const previous = raid.receipts.find(r => r.profileId === profile.profileId && r.requestId === requestId);
-    if (previous) return Array.isArray(allies) && allies.length === 2 && allies.every((id, i) => id === previous.party[i + 1])
-      ? { ...ok, receipt: previous } : error("Request ID was already used.");
-    const atMs = this.now();
-    if (!Number.isSafeInteger(atMs) || atMs < raid.startsAtMs || atMs >= raid.endsAtMs || raid.complete || raid.contentHash !== this.content.socialHash) {
-      return error("This raid is unavailable.");
+    if (!profile || !PROFILE_ID.test(raidId)) return error("Invalid raid entry.");
+    const id = profile.profileId;
+    // Simultaneous heartbeats may race the same social revision. Re-read all
+    // guards on conflict, including membership, round, presence and daily limit.
+    for (let retry = 0; retry < 6; retry++) {
+      const state = await this.store.readSocial();
+      const guild = this.guildFor(state, id);
+      const raid = guild?.raids.find(candidate => candidate.id === raidId);
+      const now = this.now();
+      if (!guild || !raid || !Number.isSafeInteger(now) || now < raid.startsAtMs || now >= raid.endsAtMs
+        || raid.contentHash !== this.content.socialHash) return error("This raid is unavailable.");
+      const response = () => ({ ...ok, raid: publicRaid(raid, state, id, now) });
+      if (action === "start") {
+        const previous = raid.receipts.find(r => r.profileId === id && r.requestId === input.requestId);
+        if (previous) return Array.isArray(input.allies) && input.allies.length === previous.party.length - 1
+          && input.allies.every((ally, i) => ally === previous.party[i + 1]) ? { ...response(), receipt: previous } : error("Request ID was already used.");
+      }
+      if (action === "watch" || raid.complete || (action === "pulse" && input.round !== raid.receipts.length)) return response();
+      if (input.round !== raid.receipts.length) return error("Reopen the live raid lobby to join this attempt.");
+      const wasChecking = !!raid.check;
+      const previousSize = raid.lobby?.length;
+      pruneLobby(raid, now, action === "leave" ? id : undefined);
+      const players = raid.lobby ??= [];
+      const player = players.find(p => p.id === id);
+      if (action === "join") {
+        if (player) {
+          player.ready = false;
+          player.seenAt = now;
+          delete raid.check;
+          if (await this.commit(state)) return response();
+          continue;
+        }
+        if (raid.check || players.length >= 6) return error("Raid party full or starting.");
+        const { name, activeClassId, level } = profile.profile.character;
+        players.push({ id, name, classId: activeClassId, level, ready: false, seenAt: now });
+      } else if (action !== "leave") {
+        if (!player) return action === "pulse" ? response() : error("Join the raid lobby first.");
+        // Avoid committing the entire social snapshot on every refresh.
+        // A pending connection check always gets an immediate response.
+        if (action === "pulse" && !wasChecking && previousSize === players.length && now - player.seenAt < PRESENCE_MS / 3) return response();
+        player.seenAt = now;
+        if (action === "ready" || action === "unready") {
+          if (action === "unready") delete raid.check;
+          player.ready = action === "ready";
+        } else if (action === "start") {
+          const { requestId, allies } = input;
+          if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return error("Invalid raid entry.");
+          if (alreadyLed(state, id, now)) return error("You already led a raid attempt today.");
+          const expected = players.filter(p => p.id !== id);
+          if (players.length < 3 || players.length > 6 || !players.every(p => p.ready)
+            || !Array.isArray(allies) || allies.length !== expected.length || !expected.every((p, i) => p.id === allies[i])) {
+            return error("Wait for all 3–6 clanmates to be ready.");
+          }
+          if (raid.check) return raid.check.leader === id && raid.check.requestId === requestId
+            ? response() : error("The party is already starting.");
+          raid.check = { id: crypto.randomUUID(), leader: id, requestId, expires: now + PRESENCE_MS, confirmed: [] };
+        } else if (action === "pulse") {
+          const check = raid.check;
+          // Each foreground client must echo THIS start's fresh challenge,
+          // including the leader. A stored ready flag alone never launches.
+          if (check && input.checkId === check.id && !check.confirmed.includes(id)) {
+            check.confirmed.push(id);
+            if (check.confirmed.length === players.length) {
+              const ids = [check.leader, ...players.filter(p => p.id !== check.leader).map(p => p.id)];
+              if (!players.every(p => p.ready && guild.members.includes(p.id)) || alreadyLed(state, check.leader, now)) {
+                return error("The raid party changed.");
+              }
+              const roster = await Promise.all(ids.map(member => this.store.readProfile(member)));
+              if (!roster.every((p): p is AuthorityProfile => !!p) || this.now() >= check.expires) return error("Ready check expired.");
+              const receipt = this.resolveRaid(guild, raid, roster, check.requestId, now);
+              delete raid.check;
+              delete raid.lobby;
+              if (await this.commit(state, roster.map(p => ({ accountId: p.accountId, revision: p.revision })))) {
+                return { ...response(), receipt };
+              }
+              continue;
+            }
+          }
+        } else return error("Unknown lobby action.");
+      }
+      if (await this.commit(state)) return response();
     }
-    const day = Math.floor(atMs / DAY);
-    const dayStart = day * DAY;
-    const alreadyLed = Object.values(state.guilds).some(g => g.raids.some(candidate => candidate.endsAtMs > dayStart
-      && candidate.receipts.some(r => r.profileId === profile.profileId && r.atMs >= dayStart)));
-    if (alreadyLed) return error("You already led a raid attempt today.");
-    const goal = this.content.raids.get(raid.raidId)?.phases[raid.phase];
-    const roster = await this.roster(state, profile, allies, true);
-    if (!goal || !roster) return error("Choose two different opted-in guildmates.");
+    return error("Party changed. Try again.");
+  }
+
+  private resolveRaid(guild: Guild, raid: GuildRaid, roster: AuthorityProfile[], requestId: string, atMs: number) {
+    const goal = this.content.raids.get(raid.raidId)!.phases[raid.phase]!;
     const members = roster.map(p => partySnapshot(this.content, p.profileId, p.revision, p.profile)) as PartyFightRecord["members"];
     const record: PartyFightRecord = {
       format: "emberbound-party-fight-record/1", contentHash: raid.contentHash, members,
@@ -327,7 +399,7 @@ export class SocialAuthority {
     const [boss, ...adds] = fight.summary.enemies;
     const damage100 = Math.min(goal.damageGoal100 - raid.damage100, boss ? boss.maxHp100 - boss.hp100 : 0);
     const defeatedAdds = Math.min(goal.addGoal - raid.adds, adds.filter(add => !add.alive).length);
-    const receipt: RaidReceipt = { requestId, profileId: profile.profileId, party: [members[0].profileId, members[1].profileId, members[2].profileId],
+    const receipt: RaidReceipt = { requestId, profileId: members[0].profileId, party: members.map(m => m.profileId),
       phase: raid.phase, record, hash: fight.hash, damage100, adds: defeatedAdds, atMs };
     raid.receipts.push(receipt);
     raid.damage100 += damage100;
@@ -338,8 +410,7 @@ export class SocialAuthority {
       raid.adds = 0;
       raid.complete = raid.phase === this.content.raids.get(raid.raidId)?.phases.length;
     }
-    const changes = roster.map(p => ({ accountId: p.accountId, revision: p.revision }));
-    return await this.commit(state, changes) ? { ...ok, receipt } : error("Raid phase or profile changed. Retry.");
+    return receipt;
   }
 
   async claimRaid(identity: AccountIdentity, raidId: string) {

@@ -1,6 +1,6 @@
 .world-links {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr 1.4fr;
   flex: none;
   border-block-end: 1px solid var(--line);
   background: #19292b;
@@ -41,7 +41,33 @@
 .world-heading h1 { margin: 0; align-self: end; font: 700 clamp(25px, 7vw, 36px)/1.1 var(--font-display); color: #f4e3ba; }
 .world-heading > svg { width: 28px; height: 28px; margin-inline-start: auto; color: #e6c88b; }
 .world-heading .sheet-back { flex: none; align-self: end; }
-.world-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block-end: 1px solid var(--line); }
+.world-tabs { display:grid; grid-template-columns:1fr 1fr 1.7fr 1.45fr; border-block-end:1px solid var(--line); }
+.world-tabs button, .world-links button { padding:2px; min-height:44px; }
+.raid-progress { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+.raid-progress label { font-size:12px; }
+.raid-roster { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; list-style:none; margin:0; padding:0; }
+.raid-roster li { display:flex; gap:4px; align-items:center; min-height:52px; border:1px solid var(--line); background:#142126; border-radius:3px; padding:3px; }
+.raid-roster li:not([data-ready]) { justify-content:center; border-style:dashed; }
+.raid-roster li[data-ready=true] { border-color:#75885f; background:#24382e; }
+.raid-roster li[data-ready=true] small { color:var(--green-bright); }
+.raid-roster li > img { width:38px; height:44px; object-fit:contain; }
+.raid-roster li b { font-size:13px; overflow-wrap:anywhere; }
+.raid-roster li small { display:block; font-size:12px; color:var(--text-dim); }
+.online-screen .world-segments .btn { padding-inline:4px; font-size:14px; }
+@media (max-width:374px) {
+  .world-links button, .world-tabs button { font-size:13px; gap:3px; }
+  .world-links svg { width:17px; }
+  .online-screen .world-segments { gap:4px; }
+  .online-screen .world-segments .btn { font-size:13px; }
+}
+@media (max-height:680px) {
+  .online-screen.stack { gap:6px; padding-top:5px; }
+  .online-screen .world-heading { min-height:60px; padding:6px 9px; }
+  .online-screen .raid-party { gap:6px; padding:7px; }
+  .raid-party .journal-heading { padding-block:6px; }
+  .raid-roster li { min-height:43px; }
+  .menu-screen .panel.stack { padding:7px; gap:6px; }
+}
 .world-tabs button[aria-current="page"] { color: #ffdd90; box-shadow: inset 0 -2px #dbb26e; background: #302f26; }
 .world-search, .world-segments { display: flex; align-items: stretch; gap: 7px; }
 .world-search input { min-width: 0; flex: 1; }

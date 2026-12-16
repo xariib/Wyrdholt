@@ -61,7 +61,7 @@ export function Rifts({ profile }: { profile: Profile }) {
   const fightingRift = active && content.hunts.get(active.record.encounter.bossId)?.rift;
   const arts = <DetailPage title="Rift Arts" className="btn rift-arts-button"
     trigger={<><span>Rift Arts</span><small>{balance} Shards</small></>}>
-      <p className="small"><strong>{balance} Rift Shards</strong> · Shared by both classes. Equip one art per class. Switching learned arts is free.</p>
+      <p className="small"><strong>{balance} Rift Shards</strong> · Shared · One art per class · Free swaps</p>
       <label>Class <select aria-label="Rift Arts class" value={chosenClass} onChange={e => setClass(e.target.value)}>
         {[profile.character.activeClassId, profile.character.alternateClassId].map(id => <option key={id} value={id}>{content.classDef(id).name}</option>)}
       </select></label>

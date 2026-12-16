@@ -42,10 +42,11 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   if (record.format !== "emberbound-party-fight-record/1" || record.contentHash !== content.socialHash) {
     throw new ReplayMismatchError("Party fight content mismatch");
   }
-  if (record.members.length !== 3 || new Set(record.members.map(m => m.profileId)).size !== 3) {
-    throw new ReplayMismatchError("A party requires three distinct characters");
-  }
   const { kind, id, wave } = record.encounter;
+  const size = record.members.length;
+  if (size < 3 || size > (kind === "raid" ? 6 : 3) || new Set(record.members.map(m => m.profileId)).size !== size) {
+    throw new ReplayMismatchError("Invalid party size or duplicate character");
+  }
   const training = record.guildTraining ?? 0;
   if (!Number.isInteger(training) || training < 0 || training > 5 || (training > 0 && kind !== "raid")) {
     throw new ReplayMismatchError("Invalid guild raid training");
@@ -53,7 +54,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   const definition = kind === "dungeon" ? content.dungeons.get(id)?.waves[wave]
     : kind === "raid" ? content.raids.get(id)?.phases[wave] : undefined;
   if (!definition) throw new ReplayMismatchError("Unknown party encounter");
-  const [lead, first, second] = record.members;
+  const [lead, ...companions] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");
     const hero = resolveHeroStats(content, member.build, new Map(member.itemInstances.map(item => [item.id, item])));
@@ -63,7 +64,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   const effects = combineRuleEffects(content, definition.ruleIds ?? []);
   const sink = new ArraySink();
   const summary = simulateFight({
-    hero: statsFor(lead), companions: [statsFor(first), statsFor(second)], startHp100: null,
+    hero: statsFor(lead), companions: companions.map(statsFor), startHp100: null,
     enemies: buildWaveEnemies(content, definition, effects), effects, config: content.snapshot.config, seed: record.seed,
   }, sink);
   const events = sink.events;

@@ -412,7 +412,7 @@ try {
   const trials = c5Page.getByRole("region", { name: "Promotion trials" });
   await c5Page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Trials", exact: true }).tap();
   const lockedTrial = trials.locator(".locked-challenge").filter({ hasText: "Monk · Ascendant" });
-  await lockedTrial.getByText("Clear Ashen Mountains, reach Level 25 and Mastery 20, and make this class active.", { exact: true }).waitFor();
+  await lockedTrial.getByText("Clear Ashen Mountains · Lv 25 · Mastery 20 · Active class", { exact: true }).waitFor();
   assert.equal(await trials.getByRole("button", { name: "Enter Ascendant Trial" }).count(), 0);
   await trials.getByRole("button", { name: "Enter Arcanist Trial" }).tap();
   await c5Page.getByRole("region", { name: "Arcanist Trial combat" }).waitFor();
@@ -434,7 +434,9 @@ try {
   await c5Page.getByRole("region", { name: "Arcanist Trial combat" }).waitFor();
   await c5Page.getByRole("button", { name: "Character", exact: true }).tap();
   await c5Page.clock.runFor(trialDuration + 1000);
-  await c5Page.getByText("Arcanist promotion · +10% Attack", { exact: true }).waitFor();
+  await c5Page.getByRole("button", { name: "Bonuses", exact: true }).tap();
+  await c5Page.getByText("Arcanist · +10% Attack", { exact: true }).waitFor();
+  await c5Page.getByRole("dialog", { name: "Attack bonuses" }).getByRole("button", { name: "Done" }).tap();
   assert.equal((await readC5()).longTerm.ladders.trial_mage.highestClearedTier, 1);
 
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();

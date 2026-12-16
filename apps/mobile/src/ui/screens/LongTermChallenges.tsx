@@ -65,11 +65,11 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
             && (profile.pending?.activeClassId ?? profile.character.activeClassId) === classId;
           const title = content.classDef(classId).name + " · " + path.name;
           if (!complete && !ready) return <LockedChallenge key={classId} title={title}
-            requirement={`Clear ${content.zone(path.boss.unlockZoneId).name}, reach Level ${path.level} and Mastery ${path.mastery}, and make this class active.`} />;
+            requirement={`Clear ${content.zone(path.boss.unlockZoneId).name} · Lv ${path.level} · Mastery ${path.mastery} · Active class`} />;
           return (
             <div className="list-item stack" key={classId}>
               <EncounterHeading minor boss={path.boss} title={title} detail={complete ? "Promoted" : path.boss.name} />
-              <p className="small muted">+{pct(path.attackBp)} Attack for this class after victory.</p>
+              <p className="small muted">+{pct(path.attackBp)} Attack on victory</p>
               <RewardTarget profile={profile} source={path.boss.id} />
               <Result result={progress?.lastResult} />
               {!complete && <button className="btn block" disabled={busy} onClick={() => void start(path.boss.id, 1)}>{progress?.active ? "Trial in progress" : `${progress?.lastResult ? "Retry" : "Enter"} ${path.boss.name}`}</button>}
@@ -87,7 +87,7 @@ export function LongTermChallenges({ profile, active, section }: { profile: Prof
             <p className="small muted">Ends {utcDate(season.endMs)} at 00:00 UTC</p>
             <p className="small">{season.rule.name}</p>
             <p className="small">{season.relicName} · Rank {rank} · +{pct(season.relicAttackBp[rank - 1] ?? 0)} Attack in this ladder</p>
-            <p className="small muted">The Relic expires at season end. Earned titles remain in your season history.</p>
+            <p className="small muted">Seasonal relic · Permanent titles</p>
             <DetailPage title="Season rewards"><div className="list" aria-label="Season rewards">
               {season.titles.map((title, index) => (
                 <div className="list-item row spread small" key={title}>

@@ -227,14 +227,14 @@ export function App() {
           <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
-            <span><b>Encyclopedia</b><small>Game rules, classes, gear and enemies</small></span>
+            <span><b>Encyclopedia</b><small>Rules · Classes · Gear · Enemies</small></span>
           </button>
         </section>
         <section className="panel stack" aria-label="Save settings">
           <h3>Save &amp; updates</h3>
           <AppUpdates menuOpen={tab === "menu"} />
-          <p className="small">Your adventure saves automatically on this device.{ui.save.lastSavedWallMs != null &&
-            <> Last saved <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time>.</>}</p>
+          <p className="small">Autosave · This device{ui.save.lastSavedWallMs != null &&
+            <> · <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time></>}</p>
           {ONLINE_PLAY_ENABLED ? <button className="btn block" onClick={() => setOnlineOpen("adventure")}>Open online adventure</button>
             : <p className="small muted">Cloud saves are unavailable.</p>}
         </section>

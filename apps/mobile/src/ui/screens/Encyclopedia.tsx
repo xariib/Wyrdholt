@@ -63,8 +63,9 @@ function ClassGuide({ classId }: { classId: string }) {
     </label>
     {chapter === "Mastery" && <>
       <TechniqueList classId={cls.id} rank={content.track(cls.masteryTrackId).maxRank} nextId={null} />
-      <p className="small muted">{COMBAT_CUES[classId]}</p>
-      {promotion && <p className="small"><b>{promotion.name}</b> · Clear {content.zone(promotion.boss.unlockZoneId).name}, reach level {promotion.level} and Mastery {promotion.mastery}, then win the trial for +{pct(promotion.attackBp)} Attack.</p>}
+      <details className="guide-note"><summary>Combat cues</summary><p className="small muted">{COMBAT_CUES[classId]}</p></details>
+      {promotion && <details className="guide-note"><summary>{promotion.name} · +{pct(promotion.attackBp)} Attack</summary>
+        <p className="small">Clear {content.zone(promotion.boss.unlockZoneId).name} · Lv {promotion.level} · Mastery {promotion.mastery} · Win the trial</p></details>}
     </>}
     {branch && <CombatPathGuide key={branch.name} branch={branch} />}
     {chapter === "Stats" && <><p>{cls.base.hp} base HP · {cls.base.attack} Attack · {cls.base.armor} Armor</p>
@@ -89,12 +90,13 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
   switch (section) {
     case "Guide": {
       const topics = [
-        ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm to repeat fights for gear and XP. You keep rewards earned before a defeat."],
+        ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm for gear and XP. HP carries over and recovers after wins. Defeat keeps earned rewards."],
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
         ["Skills and stats", "Character", "The first combat skill you learn chooses that class’s path. The Character badge appears when a combat skill can be learned. Stat points are separate. A free tree reset refunds both for that class."],
         ["Target rewards", "Gear collection", "Choose a region’s signature in Encyclopedia → Regions, or a challenge’s signature in Challenges. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
         ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four pieces unlock another bonus. Six unlock both the six-piece bonus and a full-set talent. Open a set in Build summary → Effects for its exact rules."],
         ["Loadouts and salvage", "Gear", "Save three named builds per class in Build summary → Loadouts, including gear, skills, stat ranks and Rift Art. Locked, equipped, queued and saved copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
+        ["Party and raids", "Clan", "Online progress is separate. Clear Greenfields online, then choose two friends or clanmates who share their builds. For raids, join the same clan and stay in the raid lobby. Everyone must ready up again for each attempt."],
         ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
       entries = topics.filter(row => matches(...row)).map(([title, detail, body]) =>

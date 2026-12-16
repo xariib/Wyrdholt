@@ -75,7 +75,10 @@ try{
   await expect(effectCard.getByRole('button',{name:`Manage copies of ${content.item(effect.baseId).name}`,exact:true})).toBeVisible();
   await effectCard.getByRole('button',{name:`Compare ${content.item(effect.baseId).name}`,exact:true}).click();
   const compare=page.getByRole('dialog',{name:'Equipment',exact:true});
-  await expect(compare.getByRole('region', { name: 'Effect gained', exact: true }).getByText(item.effect.description, { exact: true })).toBeVisible();
+  await compare.getByRole('region', { name: 'Effect gained', exact: true }).getByRole('button').tap();
+  const effects = page.getByRole('dialog', { name: 'Compare effects' });
+  await expect(effects.getByRole('region', { name: 'Effect gained', exact: true }).getByText(item.effect.description, { exact: true })).toBeVisible();
+  await effects.getByRole('button', { name:'Done', exact:true }).tap();
   const reviewed=await profile();assert(!reviewed.inventory.instances.find(i=>i.id===effect.id).isNew);assert(reviewed.inventory.instances.find(i=>i.id===effectPeer.id).isNew);
   assert.deepEqual(reviewed.equipment, initial.equipment);assert.deepEqual(reviewed.pending, initial.pending);
   await compare.getByRole('button',{name:`Equip ${content.item(effect.baseId).name}`,exact:true}).click();

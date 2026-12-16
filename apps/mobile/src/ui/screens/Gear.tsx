@@ -297,7 +297,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       }} /> : <>
       {!managingCopies && (
         <div className="stack">
-          <div className="small muted">Equipped: {equipped?.item.name ?? "Nothing"}. Tap an alternative to compare.</div>
+          <div className="small muted">Equipped · {equipped?.item.name ?? "Nothing"}</div>
           {candidate?.equippedHere && (
             <section aria-label="Equipped item">
               <ItemCard item={candidate.item} />
@@ -306,7 +306,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         </div>
       )}
       {bulkIds.size > 0 && <section className="stack" aria-label="Bulk salvage selection">
-        <p className="small">{bulkIds.size.toLocaleString()} copies selected for salvage. Select copies manually in Manage copies; selection stays across pages and item types{selection ? " and slots in Inventory" : " in this slot"}.</p>
+        <p className="small">{bulkIds.size.toLocaleString()} selected · Manage copies to edit</p>
         {selection && <p className="small">{selection.hiddenCount.toLocaleString()} selected copies outside current Inventory filters.</p>}
         <button className="btn gold block" disabled={!bulkIds.size} onClick={() => {
           const result = previewBulkSalvage(profile, content, [...bulkIds]);
@@ -349,7 +349,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
           <GroupRow key={g.baseId} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => setInspection({ baseId: g.baseId, fromSlotList: true })} />
         ))}
         {groups.length === 0 && <div className="small muted">No items for this slot yet.</div>}
-        {groups.length > 0 && visibleGroups.length === 0 && <div className="small muted gear-empty">No gear matches these filters. Clear filters to see all owned items.</div>}
+        {groups.length > 0 && visibleGroups.length === 0 && <div className="small muted gear-empty">No gear matches these filters.</div>}
       </div>
       </div>
       {managingCopies && <button className="btn ghost block" onClick={() => { setInspection(null); setManagingCopies(false); }}>Other {(SLOT_LABELS[slot] ?? slot).toLowerCase()}</button>}

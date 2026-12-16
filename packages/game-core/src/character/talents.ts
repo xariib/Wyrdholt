@@ -38,7 +38,7 @@ export function chosenTalentPath(tree: TalentTreeDef, ids: readonly string[]) {
 }
 
 /** What the next fight will use, including a saved reset or the refund of an old mixed tree. */
-export function plannedTalentIds(profile: Profile, tree: TalentTreeDef): string[] {
+export function plannedTalentIds(profile: Pick<Profile, "character" | "pending">, tree: TalentTreeDef): string[] {
   const classId = tree.classId;
   const ids = profile.pending?.talents?.[classId] ?? profile.character.talents?.[classId] ?? [];
   const { level, huntTalentClasses } = profile.character;

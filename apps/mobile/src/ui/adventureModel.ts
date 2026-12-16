@@ -20,6 +20,7 @@ export interface AdventureGoal {
   boss: SoloBossDef;
   start: boolean;
   detail: string;
+  title?: string;
   requirement?: string;
 }
 
@@ -47,6 +48,9 @@ export function adventureGoals(profile: Profile, content: ContentIndex, now: num
   const hunt = hunts.find(h => !h.rift && profile.adventure.zones[h.boss.unlockZoneId]?.cleared && unclaimed(h.boss.id));
   if (hunt) goals.push({ section: "hunts", boss: hunt.boss, start: true, detail: "Daily Hunt available" });
   const rift = hunts.find(h => h.rift);
+  if (rift && !riftUnlocked(profile) && !goals.length && profile.adventure.zoneId === "greenfields") {
+    return [{ section: "rifts", boss: rift.boss, title: "Unlock Rifts", start: false, detail: "Defeat the stage 5 elite" }];
+  }
   if (rift && riftUnlocked(profile) && window.index >= (profile.rift?.latestWindow ?? -1) && unclaimed(rift.boss.id)) {
     goals.push({ section: "rifts", boss: rift.boss, start: true, detail: "Rift open" });
   }

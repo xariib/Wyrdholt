@@ -49,7 +49,7 @@ export interface FightInput {
   seed: number;
   hero: HeroStats;
   /** Optional companions act after the lead, in snapshot order. */
-  companions?: readonly [HeroStats, HeroStats];
+  companions?: readonly HeroStats[];
   /** HP at fight start (x100). null = full. Clamped to [1, max]. */
   startHp100: number | null;
   enemies: EnemyInit[];

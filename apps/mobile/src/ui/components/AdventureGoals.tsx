@@ -32,10 +32,10 @@ export function AdventureGoals({ profile, active, onOpen }: {
   if (!goals.length) return null;
   return <div className="adventure-goals" role="group" aria-label="Adventure goals and activities">
     {goals.map((goal, i) => <button key={goal.boss.id} type="button" className={i === 0 ? "goal-primary" : "goal-shortcut"}
-      aria-label={`${goal.start ? "Enter" : "View"} ${goal.boss.name} · ${goal.detail}${goal.requirement && goal.requirement !== goal.detail ? " · " + goal.requirement : ""}`}
+      aria-label={`${goal.start ? "Enter" : "View"} ${goal.title ?? goal.boss.name} · ${goal.detail}${goal.requirement && goal.requirement !== goal.detail ? " · " + goal.requirement : ""}`}
       onClick={() => void open(goal)}>
       <span className="goal-portrait" aria-hidden="true"><SpriteImage name={goal.boss.sprite} /></span>
-      {i === 0 ? <span className="goal-copy"><strong>{goal.boss.name}</strong><small>{goal.detail}</small></span> : <small>{shortName[goal.section]}</small>}
+      {i === 0 ? <span className="goal-copy"><strong>{goal.title ?? goal.boss.name}</strong><small>{goal.detail}</small></span> : <small>{shortName[goal.section]}</small>}
       {i === 0 && <span className="goal-arrow" aria-hidden="true">›</span>}
     </button>)}
     {error && <span className="goal-error small" role="alert">{error}</span>}

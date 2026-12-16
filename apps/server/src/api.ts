@@ -97,7 +97,8 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
         case "/v1/guilds/training": result = await social.trainGuild(identity, input.rank as number); break;
         case "/v1/guilds/project": result = await social.completeProject(identity); break;
         case "/v1/raids": result = await social.openRaid(identity, field("raidId")); break;
-        case "/v1/raids/contribute": result = await social.contribute(identity, field("raidId"), field("requestId"), input.allies); break;
+        case "/v1/raids/lobby": result = await social.lobby(identity, field("raidId"), field("action"), input); break;
+        case "/v1/raids/contribute": result = await social.lobby(identity, field("raidId"), "start", input); break;
         case "/v1/raids/claim": result = await social.claimRaid(identity, field("raidId")); break;
         default: return respond(404, invalid("Unknown route."));
       }

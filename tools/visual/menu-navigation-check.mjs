@@ -211,7 +211,7 @@ async function checkSkillTree(page, nav, width) {
   if (width === 360) {
     await page.reload();
     const trainedHealth = await buildHealth(page, nav);
-    await expect(page.locator('[data-class="monk"]')).toContainText('Chosen path · Gale Fist');
+    await expect(page.locator('[data-class="monk"] .class-head')).toContainText('Gale Fist');
     await expect(page.getByRole('button', { name: 'Mage skill tree', exact: true })).toHaveCount(0);
     await expect(skillBadge).toHaveCount(0);
     await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
@@ -426,7 +426,7 @@ async function checkComparisonFit(page, sheet, name) {
         clearOfActions: Math.max(table.bottom, effects.bottom) <= actions.top + 1 || Math.min(table.top, effects.top) >= actions.bottom - 1,
         insideSheet: Math.max(table.bottom, effects.bottom, actions.bottom) <= el.getBoundingClientRect().bottom + 1,
         belowHeader: Math.min(table.top, effects.top) >= box('.row.spread').bottom - 1,
-        readable: parseFloat(getComputedStyle(el.querySelector('.comparison-effects p')).fontSize) * table.width / el.querySelector('.comparison-numbers').offsetWidth >= 11.9,
+        readable: parseFloat(getComputedStyle(el.querySelector('.comparison-effects button span')).fontSize) * table.width / el.querySelector('.comparison-numbers').offsetWidth >= 11.9,
       };
     }), { message: `${name} at ${width}×${height}` }).toEqual({ fits:true, overlap:false, clearOfActions:true, insideSheet:true, belowHeader:true, readable:true });
     await expect(sheet.locator('.equip-cta')).toBeInViewport({ ratio: 1 });
@@ -446,7 +446,9 @@ async function checkLongComparison(browser) {
     await page.locator('[data-slot="weapon"]').tap();
     const sheet = page.getByRole('dialog', { name:'Equipment', exact:true });
     await sheet.locator('.slot-inventory .list-item').filter({ hasText:item.name }).tap();
-    await expect(sheet.getByText(item.effect.description, { exact:true })).toBeVisible();
+    await sheet.locator('.comparison-effects button').last().tap();
+    await expect(page.getByRole('dialog', { name:'Compare effects' }).getByText(item.effect.description, { exact:true })).toBeVisible();
+    await page.getByRole('button', { name:'Done', exact:true }).tap();
     await checkComparisonFit(page, sheet, item.name);
   } finally { await page.close(); }
 }
@@ -460,6 +462,8 @@ async function checkLiveComparison(browser) {
     const profile = createProfile(content, { name: 'Compare', activeClassId: 'monk', alternateClassId: 'mage', masterSeed: 42, nowWallMs: now });
     const worn = content.item('bulwark_cinderweave_monk');
     const candidate = content.item('unique_darkwood_monk_hush');
+    // Two pieces activate Bulwark. A lone chest is correctly marked as an unlinked trait.
+    profile.equipment.boots = createInstance(profile, 'bulwark_huntsmans_stride_monk', { isNew: false }).id;
     profile.equipment.chest = createInstance(profile, worn.id, { isNew: false }).id;
     createInstance(profile, candidate.id, { isNew: true });
     const stronger = content.item('bulwark_last_light_vest_monk');
@@ -483,10 +487,13 @@ async function checkLiveComparison(browser) {
       await expect(row.getByRole('cell')).toHaveText([before, after]);
       await expect(row.getByRole('rowheader')).toContainText(change);
     }
-    const leftEffect = sheet.getByRole('region', { name: 'Effect lost' });
-    const rightEffect = sheet.getByRole('region', { name: 'Effect gained' });
+    const effects = page.getByRole('dialog', { name:'Compare effects' });
+    await sheet.locator('.comparison-effects button').first().tap();
+    const leftEffect = effects.getByRole('region', { name: 'Effect lost' });
+    const rightEffect = effects.getByRole('region', { name: 'Effect gained' });
     await expect(leftEffect.getByText(worn.effect.description)).toBeInViewport({ ratio: 1 });
     await expect(rightEffect.getByText(candidate.effect.description)).toBeInViewport({ ratio: 1 });
+    await effects.getByRole('button', { name:'Done' }).tap();
     await checkComparisonFit(page, sheet, candidate.name);
     await expect(sheet.locator('details')).toHaveCount(0);
     await expect(sheet.locator('.equip-cta')).toBeInViewport({ ratio: 1 });
@@ -513,10 +520,13 @@ async function checkLiveComparison(browser) {
     await sheet.getByRole('button', { name:'Manage copies', exact:true }).tap();
     await expect(sheet.getByRole('region', { name:'Item copies' })).toBeVisible();
     await sheet.getByRole('button', { name:'Back to comparison' }).tap();
+    await sheet.locator('.comparison-effects button').last().tap();
     await expect(rightEffect.getByText(candidate.effect.description)).toBeVisible();
+    assert.equal(await page.evaluate(() => window.__ember.back()), true);
     await sheet.getByRole('button', { name: 'Back to Chest', exact: true }).tap();
     await sheet.locator('.slot-inventory .list-item').filter({ hasText: stronger.name }).tap();
-    const changes = sheet.getByRole('region', { name: 'Differences from equipped gear' });
+    await sheet.locator('.comparison-effects button').first().tap();
+    const changes = effects;
     await expect(changes.getByRole('region', { name: 'Current effect' })).toContainText(worn.effect.description);
     await expect(changes.getByRole('region', { name: 'Updated effect' })).toContainText(stronger.effect.description);
     console.log('PASS Hushsilk Vest gains, losses and detailed reading position across live fights.');

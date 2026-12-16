@@ -138,9 +138,21 @@ try {
         await expect(page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`)).toBeVisible();
         const masteryCard = page.getByRole('region', { name: 'Mastery techniques' });
         const techniques = content.track(content.classDef(classId).masteryTrackId).techniques;
-        await expect(masteryCard.locator('.technique')).toHaveCount(techniques.length);
+        await expect(masteryCard.locator('[data-technique]')).toHaveCount(techniques.length);
+        if (rank === 20) {
+          await masteryCard.getByRole('button', { name: 'Bonuses' }).click();
+          await expect(page.getByRole('dialog', { name: 'Attack bonuses' })).toContainText('Ashen Crown');
+          await page.keyboard.press('Escape');
+        }
         await expect(masteryCard.locator('.technique.unlocked')).toHaveCount(techniques.filter(t => t.unlockRank <= rank).length);
-        await expect(masteryCard.locator('.technique .small.muted')).toHaveText(techniques.map(t => t.description));
+        for (const t of techniques) {
+          await expect(masteryCard.getByText(t.description, { exact: true })).toHaveCount(0);
+          await masteryCard.locator(`[data-technique="${t.id}"]`).click();
+          const detail = page.getByRole('dialog', { name: t.name, exact: true });
+          await expect(detail.getByText(t.description, { exact: true })).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(detail).toHaveCount(0);
+        }
         for (const [width, height] of [[320,568], [640,360], [390,844]]) {
           await page.setViewportSize({ width, height });
           const layout = await page.locator('.character-screen').evaluate(el => ({

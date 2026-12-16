@@ -245,16 +245,51 @@ describe("party and live authority over HTTP", () => {
       const opened = await call("raids", leader!.token, { raidId: "cinder_breach" });
       expect(opened.ok).toBe(true);
       const raidId = opened.raid.id;
+      const lobby = (actor: Api, id: string, round: number, action: string, checkId?: string) =>
+        call("raids/lobby", actor.token, { raidId: id, round, action, checkId });
+      async function assemble(team: Api[], id: string, round: number) {
+        for (const actor of team) {
+          expect((await lobby(actor, id, round, "join")).ok).toBe(true);
+          expect((await lobby(actor, id, round, "ready")).ok).toBe(true);
+        }
+      }
+      async function confirm(team: Api[], id: string, round: number, checkId: string) {
+        expect(checkId).toBeTruthy();
+        let result: Api = {};
+        for (const actor of team) result = await lobby(actor, id, round, "pulse", checkId);
+        expect(result.receipt).toBeDefined();
+        const replay = replayPartyFight(content, result.receipt.record);
+        expect(replay.hash).toEqual(result.receipt.hash);
+        expect(replay.summary.party).toHaveLength(team.length);
+        return result;
+      }
+      // Borrowing permission only works for dungeons. The old raid request must fail closed.
+      expect((await call("raids/contribute", leader!.token, { raidId, requestId: "old", allies: alliesFor(leader!) })).ok).toBe(false);
+      await assemble(accounts, raidId, 0);
+      const early = { raidId, round: 0, requestId: "early", allies: alliesFor(leader!) };
+      await lobby(first!, raidId, 0, "unready");
+      expect((await call("raids/contribute", leader!.token, early)).ok).toBe(false);
+      await lobby(first!, raidId, 0, "ready");
+      const check = (await call("raids/contribute", leader!.token, early)).raid.lobby.checkId;
+      await lobby(first!, raidId, 0, "pulse", check);
+      await lobby(leader!, raidId, 0, "pulse", check);
+      now += 16_000;
+      const expired = await lobby(second!, raidId, 0, "pulse", check);
+      expect(expired.raid.lobby).toMatchObject({ round: 0, players: [], canLead: true });
+      expect(expired.receipt).toBeUndefined();
       let complete = false;
+      let round = 0;
       let firstReceipt: Api | undefined;
       for (let day = 0; day < 3 && !complete; day += 1) {
         for (const [index, account] of accounts.entries()) {
-          const payload = { raidId, requestId: `raid-${day}-${index}`, allies: alliesFor(account) };
-          const result = await call("raids/contribute", account.token, payload);
+          await assemble(accounts, raidId, round);
+          const payload = { raidId, round, requestId: `raid-${day}-${index}`, allies: alliesFor(account) };
+          const launch = await call("raids/contribute", account.token, payload);
+          const result = await confirm(accounts, raidId, round++, launch.raid.lobby.checkId);
           expect(result.ok, String(result.error)).toBe(true);
           if (!firstReceipt) {
             firstReceipt = result;
-            expect(await call("raids/contribute", account.token, payload)).toEqual(firstReceipt);
+            expect((await call("raids/contribute", account.token, payload)).receipt).toEqual(firstReceipt.receipt);
           }
           const social = await call("social", leader!.token);
           complete = social.guild.raids.find((raid: Api) => raid.id === raidId).complete;
@@ -279,10 +314,29 @@ describe("party and live authority over HTTP", () => {
       expect(await store.commitSocial(socialState.revision, { ...socialState, revision: socialState.revision + 1 }, [])).toBe(true);
       const secondRaid = await call("raids", leader!.token, { raidId: "cinder_breach" });
       expect(secondRaid.ok).toBe(true);
-      const nextAttempt = { raidId: secondRaid.raid.id, requestId: "other-guild", allies: alliesFor(leader!) };
+      const team = [...accounts];
+      for (let i = 0; i < 4; i++) {
+        const ally = await call("register", undefined, { name: "Scout" + i, activeClassId: "mage", alternateClassId: "monk" });
+        expect((await lobby(ally, secondRaid.raid.id, 0, "join")).ok).toBe(false);
+        await call("guilds/invite", leader!.token, { profileId: ally.profileId });
+        await call("guilds/join", ally.token, { guildId: secondGuild.id });
+        if (i < 3) team.push(ally);
+        else {
+          await assemble(team, secondRaid.raid.id, 0);
+          expect((await lobby(ally, secondRaid.raid.id, 0, "join")).ok).toBe(false);
+        }
+      }
+      const nextAttempt = { raidId: secondRaid.raid.id, round: 0, requestId: "other-guild", allies: team.slice(1).map(a => a.profileId) };
       expect(await call("raids/contribute", leader!.token, nextAttempt)).toMatchObject({ ok: false, error: "You already led a raid attempt today." });
       now += DAY;
-      expect((await call("raids/contribute", leader!.token, nextAttempt)).ok).toBe(true);
+      await assemble(team, secondRaid.raid.id, 0);
+      const launch = await call("raids/contribute", leader!.token, nextAttempt);
+      expect(launch.ok).toBe(true);
+      const full = await confirm(team, secondRaid.raid.id, 0, launch.raid.lobby.checkId);
+      expect(full.receipt.party).toEqual(team.map(a => a.profileId));
+      expect(full.raid.lobby.players).toEqual([]);
+      expect(() => replayPartyFight(content, { ...fight.record, members: full.receipt.record.members })).toThrow();
+      expect(() => replayPartyFight(content, { ...full.receipt.record, members: [...full.receipt.record.members, ...fight.record.members] })).toThrow();
 
       const view = await call("profile", leader!.token);
       const event = await call("events");

@@ -10,7 +10,7 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
 
-**Character** shows the active class, its Mastery progress and its techniques on one screen. Open **Skill tree** to train it or **Switch** to use your other class. Full technique descriptions are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
+**Character** shows the active class, its Mastery progress and its techniques on one screen. Tap a technique to see its exact effect, including locked ranks. **Bonuses** shows earned crown and promotion benefits. Open **Skill tree** to train or **Switch** to use the other class. Technique details are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its daily boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
@@ -40,7 +40,12 @@ Run `npm run dev` for development or `npm run preview:web` to play the built gam
 
 ## Online play
 
-Open **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Create an online character to join an open clan, accept an invitation or submit an earned score. The signed Android build connects to Wyrdholt Realms. For local browser development, enable registration and start a disposable authority service.
+Open **Party**, **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Create an online character to join an open clan, accept an invitation or submit an earned score. The signed Android build uses Wyrdholt Realms. In online Adventure, use **Skill tree** to spend points on your online character.
+
+- **Party → Dungeon** · After Greenfields, take two friends or clanmates who shared their builds into Briar Vault. They can be offline.
+- **Party → Raid** · The clan leader opens Cinder Breach after building the Expedition Table. Three to six clanmates join the same lobby. Everyone taps **Ready** and stays there. One eligible player taps **Start raid**. The server checks every connection and shows everyone the same automatic combat result.
+
+For local browser development, enable registration and start a disposable authority service.
 
 ```powershell
 $env:WYRDHOLT_AUTHORITY_REGISTRATION = 'true'
@@ -59,7 +64,7 @@ npm run test:save:web
 
 The tests serve the built game locally and use disposable browser contexts. They cover save recovery, offline catch-up, the C3 inventory, Forge, and salvage flow, and C4 boss entry and settlement across reloads. To use an installed Chromium-based browser, set `CHROMIUM_EXECUTABLE_PATH` to its executable. Reports go to `tools/smoke/out` by default.
 
-Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `VITE_WYRDHOLT_ONLINE_PLAY=true` to check the local authority flow.
+Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `VITE_WYRDHOLT_ONLINE_PLAY=true` to check the local authority flow. Run `node --import tsx tools/smoke/raid-party-check.mjs` for six independent browser sessions against a disposable local world.
 
 ## Visual regression checks
 
@@ -183,4 +188,5 @@ Browser throttling is a comparison tool, not an older-phone guarantee. Validate 
 - [C5 promotions and seasons](docs/design/C5_LONG_TERM.md)
 - [Architecture](docs/ARCHITECTURE.md) and [save and lifecycle behavior](docs/technical/CLIENT_RUNTIME.md)
 - [Build and Android update requirements](docs/technical/BUILD_AND_DEPLOY.md)
+- [First-session simulation and browser checks (Danish)](docs/playtests/FIRST_SESSION_DA.md)
 - [C1–C3 human playtest guide](docs/playtests/C3_HUMAN_GUIDE_DA.md)

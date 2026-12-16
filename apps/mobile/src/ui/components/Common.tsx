@@ -5,10 +5,12 @@ import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core"
 import { SpriteImage } from "./icons";
 import { compactNumber, number } from "../format";
 
-export function Bar({ value, max, kind }: { value: number; max: number; kind?: "mastery" | "hp" }) {
+export function Bar({ value, max, kind, label }: { value: number; max: number; kind?: "mastery" | "hp"; label?: string }) {
   const width = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 100;
   return (
-    <div className={`bar ${kind ?? ""}`}>
+    <div className={`bar ${kind ?? ""}`} role="progressbar"
+      aria-label={label ?? (kind === "hp" ? "Health" : kind === "mastery" ? "Mastery XP" : "Level XP")}
+      aria-valuenow={Math.round(width)} aria-valuemax={100}>
       <span style={{ width: `${width}%` }} />
     </div>
   );

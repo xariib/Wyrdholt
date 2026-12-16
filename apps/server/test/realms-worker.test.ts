@@ -75,6 +75,56 @@ describe("hosted clan and rankings service", () => {
     expect(await (await call("leaderboard?season=field_0")).json()).toEqual({ entries: [] });
   });
 
+  it("requires a fresh response from every client before a shared D1 raid attack", async () => {
+    const db = fixture();
+    const store = new RealmsStore(db);
+    async function post(path: string, data: object, token = "") {
+      const response = await worker.fetch(new Request("https://wyrdholt.test/v1/" + path, {
+        method: "POST", headers: { Origin: "https://localhost", "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}) }, body: JSON.stringify(data),
+      }), { DB: db });
+      expect(response.ok).toBe(true);
+      return await response.json() as Record<string, any>;
+    }
+    const team = [];
+    for (let i = 1; i <= 6; i++) team.push(await post("register", { name: "Team " + i, activeClassId: "monk", alternateClassId: "mage" }));
+    const leader = team[0]!;
+    const { guild } = await post("guilds", { name: "Oak", open: true }, leader.token);
+    for (const ally of team.slice(1)) await post("guilds/join", { guildId: guild.id }, ally.token);
+    const state = await store.readSocial();
+    state.guilds[guild.id]!.expeditionTable = true;
+    expect(await store.commitSocial(state.revision, { ...state, revision: state.revision + 1 }, [])).toBe(true);
+    const raidId = (await post("raids", { raidId: "cinder_breach" }, leader.token)).raid.id;
+    const call = (token: string, action: string, checkId?: string) =>
+      post("raids/lobby", { raidId, round: 0, action, checkId }, token);
+    for (const member of team) {
+      await call(member.token, "join");
+      await call(member.token, "ready");
+    }
+    const attack = { raidId, round: 0, requestId: "wave", allies: team.slice(1).map(a => a.profileId) };
+    const launch = () => post("raids/contribute", attack, leader.token);
+    const first = await launch();
+    const old = first.raid.lobby.checkId;
+    await call(team[2]!.token, "leave");
+    expect((await call(leader.token, "watch")).raid.lobby.checkId).toBeUndefined();
+    await call(team[2]!.token, "join");
+    for (const member of team) await call(member.token, "ready");
+    const second = await post("raids/contribute", {
+      ...attack, allies: (await call(leader.token, "watch")).raid.lobby.players.slice(1).map((p: { id: string }) => p.id),
+    }, leader.token);
+    const checkId = second.raid.lobby.checkId;
+    expect(checkId).not.toEqual(old);
+    for (const member of team.slice(1)) await call(member.token, "pulse", checkId);
+    const stale = await call(leader.token, "pulse", old);
+    expect(stale.raid.lobby.round).toBe(0);
+    const finished = await call(leader.token, "pulse", checkId);
+    expect(finished.receipt.party).toHaveLength(6);
+    const duplicate = await call(leader.token, "pulse", checkId);
+    expect(duplicate.raid.lobby).toMatchObject({ round: 1, canLead: false, players: [] });
+    expect(duplicate.raid).not.toHaveProperty("receipts");
+    expect((await store.readSocial()).guilds[guild.id]!.raids[0]!.receipts).toHaveLength(1);
+  });
+
   it("rolls back stale social and profile revisions on the hosted database", async () => {
     const store = new RealmsStore(fixture());
     const updated = { ...emptySocialState(), revision: 1 };

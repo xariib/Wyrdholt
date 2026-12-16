@@ -1,9 +1,9 @@
 import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { session } from "../../game/session";
-import { Bar } from "../components/Common";
-import { SpriteImage } from "../components/icons";
+import { Bar, Modal } from "../components/Common";
+import { NavIcon, SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
 import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
 import { SkillTree } from "./SkillTree";
@@ -26,14 +26,25 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
   const queued = profile.pending?.activeClassId === alternate.id;
   const classLocked = Boolean(profile.uniqueEncounters?.active || profile.uniqueEncounters?.preparation);
   const crown = ashenCrownAt(profile.ashenKing?.highestClearedTier ?? 0);
+  const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
+  const [bonuses, setBonuses] = useState(false);
   return (
     <>
       <ClassCard key={classId} profile={profile} classId={classId} progress={progress} />
       <div className="character-actions stack">
         <section className="character-mastery" aria-label="Mastery techniques">
           <h3>Mastery techniques</h3>
-          <TechniqueList classId={classId} rank={rank} nextId={next?.id ?? null} showState />
-          {crown && <p className="small gold">{ASHEN_CROWN.name} · Rank {crown.rank} · +{pct(crown.attackBp)} Attack</p>}
+          <TechniqueList key={classId} classId={classId} rank={rank} nextId={next?.id ?? null} showState>
+            {(crown || promotion) && <button className="technique gold" aria-haspopup="dialog" onClick={() => setBonuses(true)}>
+              <span className="rank" aria-hidden="true">◆</span><strong>Bonuses</strong><span className="technique-mark" aria-hidden="true">›</span>
+            </button>}
+          </TechniqueList>
+          {bonuses && <Modal label="Attack bonuses" onClose={() => setBonuses(false)}>
+            <h2>Attack bonuses</h2>
+            {promotion && <p>{promotion.name} · +{pct(promotion.attackBp)} Attack</p>}
+            {crown && <p>{ASHEN_CROWN.name} · Rank {crown.rank} · +{pct(crown.attackBp)} Attack</p>}
+            <button className="btn" onClick={() => setBonuses(false)}>Done</button>
+          </Modal>}
         </section>
         <button className="btn block" disabled={queued || classLocked}
           onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
@@ -44,26 +55,35 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
   );
 }
 
-export function TechniqueList({ classId, rank, nextId, showState }: { classId: string; rank: number; nextId: string | null; showState?: boolean }) {
+export function TechniqueList({ classId, rank, nextId, showState, children }: { classId: string; rank: number; nextId: string | null; showState?: boolean; children?: ReactNode }) {
   const techniques = techniqueStatuses(session.content, classId, rank);
+  const [selected, select] = useState<string>();
+  const detail = techniques.find(t => t.technique.id === selected);
   return (
     <div className="technique-list">
       {techniques.map(({ technique, unlocked }) => (
-        <div
+        <button type="button" aria-haspopup="dialog" onClick={() => select(technique.id)}
           key={technique.id}
+          aria-label={`${technique.name}, Mastery ${technique.unlockRank}` + (!showState ? "" : unlocked ? ", learned" : nextId === technique.id ? ", next" : ", locked")}
           className={`technique ${unlocked ? "unlocked" : nextId === technique.id ? "next" : "locked"}`}
           data-technique={technique.id}
           data-state={unlocked ? "unlocked" : nextId === technique.id ? "next" : "locked"}
         >
           <span className="rank" aria-label={`Mastery ${technique.unlockRank}`}>M{technique.unlockRank}</span>
-          <div>
-            <div className="name" style={{ fontWeight: 700 }}>
-              {technique.name}{showState && <span className="technique-state">{unlocked ? " ✓" : nextId === technique.id ? " · Next" : ""}</span>}
-            </div>
-            <div className="small muted">{technique.description}</div>
-          </div>
-        </div>
+          <strong className="name">{technique.name}{showState && nextId === technique.id && <span className="technique-state"> · Next</span>}</strong>
+          <span className="technique-mark" aria-hidden="true">{!showState || nextId === technique.id ? "›" : unlocked ? "✓" : <NavIcon name="lock" />}</span>
+        </button>
       ))}
+      {children}
+      {detail && <Modal label={detail.technique.name} onClose={() => select(undefined)}>
+        <header className="journal-heading">
+          <MenuBackdrop scene={classScene(classId)} />
+          <div className="small gold">Mastery {detail.technique.unlockRank}{showState && (detail.unlocked ? " · Learned" : " · Locked")}</div>
+          <h2>{detail.technique.name}</h2>
+        </header>
+        <p>{detail.technique.description}</p>
+        <button className="btn block" onClick={() => select(undefined)}>Done</button>
+      </Modal>}
     </div>
   );
 }
@@ -76,7 +96,6 @@ function ClassCard({ profile, classId, progress }: {
   const content = session.content;
   const cls = content.classDef(classId);
   const rank = progress.level;
-  const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
   const tree = content.talentTrees.get(classId);
   const skills = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
   const path = skills?.path;
@@ -95,7 +114,7 @@ function ClassCard({ profile, classId, progress }: {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="row spread">
             <h2 style={{ fontSize: 20 }}>{cls.name}</h2>
-            <span className="tag gold">Active</span>
+            {path && <span className="tag gold">{path.name}</span>}
           </div>
           <div className="row small" style={{ marginTop: 4, color: "var(--green-bright)", fontWeight: 700 }}>
             Mastery {rank} / {progress.maxLevel}
@@ -106,11 +125,7 @@ function ClassCard({ profile, classId, progress }: {
           </div>
         </div>
       </div>
-      {promotion && <div className="small gold">{promotion.name} promotion · +{pct(promotion.attackBp)} Attack</div>}
-      {tree && <div className="small class-skill-path">
-        {path ? <>Chosen path · <strong>{path.name}</strong></> : "No combat path chosen"}
-        {profile.pending?.talents?.[classId] && " · Next fight"}
-      </div>}
+      {profile.pending?.talents?.[classId] && <div className="small class-skill-path">Changes apply next fight</div>}
       {skills && <button className="btn block class-skill-entry" aria-label={`${cls.name} skill tree`}
         aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen(true)}>
         <strong>Skill tree <span aria-hidden="true">›</span></strong>

@@ -1,21 +1,20 @@
 import type { ItemDef } from "@emberbound/shared-types";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gearDifferences, statRows } from "../gearModel";
 import { ItemHeading } from "./ItemInspection";
 import { session } from "../../game/session";
-
-function ComparisonEffect({ label, effect }: { label: string; effect: ItemDef["effect"] }) {
-  return <section aria-label={label}>
-    <h3>{label}</h3>
-    {effect ? <><strong>{effect.name}</strong><p>{effect.description}</p></> : <p>None</p>}
-  </section>;
-}
+import { Modal } from "./Common";
 
 export function EquipmentComparison({ current, item, currentOutfit, newOutfit, setChanges, currentTraitActive = true, newTraitActive = true }: {
   current: ItemDef | null; item: ItemDef; currentOutfit: ReactNode; newOutfit: ReactNode; setChanges?: ReactNode; currentTraitActive?: boolean; newTraitActive?: boolean;
 }) {
   const { stats, gainedEffect, lostEffect } = gearDifferences(current, item);
   const revised = gainedEffect && gainedEffect.name === lostEffect?.name;
+  const [reading, setReading] = useState(false);
+  const effects = gainedEffect || lostEffect ? [
+    { label: !currentTraitActive ? "Unlinked trait" : revised ? "Current effect" : "Effect lost", effect: current?.effect },
+    { label: !newTraitActive ? "Requires 2 pieces" : revised ? "Updated effect" : "Effect gained", effect: item.effect },
+  ] : item.effect ? [{ label: newTraitActive ? "Effect kept" : "Requires 2 pieces", effect: item.effect }] : [];
   const space = useRef<HTMLDivElement>(null);
   const comparison = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -32,7 +31,7 @@ export function EquipmentComparison({ current, item, currentOutfit, newOutfit, s
     observer.observe(content);
     return () => observer.disconnect();
   }, []);
-  return <div ref={space} className="comparison-space"><section ref={comparison} className="equipment-comparison" aria-label="Differences from equipped gear">
+  return <><div ref={space} className="comparison-space"><section ref={comparison} className="equipment-comparison" aria-label="Differences from equipped gear">
     <div className="comparison-numbers">
       <div className="comparison-items">
         <div><span className="comparison-label">Equipped{current && ` · ${session.content.rarity(current.rarity).name}`}</span>
@@ -56,10 +55,23 @@ export function EquipmentComparison({ current, item, currentOutfit, newOutfit, s
         })}</tbody>
       </table>
     </div>
-    {gainedEffect || lostEffect ? <div className="comparison-effects">
-      <ComparisonEffect label={!currentTraitActive ? "Unlinked trait" : revised ? "Current effect" : "Effect lost"} effect={current?.effect} />
-      <ComparisonEffect label={!newTraitActive ? "Requires 2 pieces" : revised ? "Updated effect" : "Effect gained"} effect={item.effect} />
-    </div> : item.effect && <div className="comparison-effects kept"><ComparisonEffect label={newTraitActive ? "Effect kept" : "Requires 2 pieces"} effect={item.effect} /></div>}
-    {setChanges}
-  </section></div>;
+    <div className="comparison-notes">
+      {effects.length > 0 && <div className={`comparison-effects${effects.length === 1 ? " kept" : ""}`}>
+        {effects.map(({ label, effect }) => <section key={label} aria-label={label}>
+          {effect ? <button type="button" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            <span>{label} ›</span><strong>{effect.name}</strong>
+          </button> : <><h3>{label}</h3><p>None</p></>}
+        </section>)}
+      </div>}
+      {setChanges}
+    </div>
+  </section></div>
+  {reading && <Modal label="Compare effects" onClose={() => setReading(false)}>
+    <h2>Compare effects</h2>
+    {effects.map(({ label, effect }) => <section key={label} aria-label={label}>
+      <div className="small gold">{label}</div><h3>{effect?.name ?? "None"}</h3>
+      {effect && <p>{effect.description}</p>}
+    </section>)}
+    <button className="btn block" onClick={() => setReading(false)}>Done</button>
+  </Modal>}</>;
 }

@@ -168,7 +168,7 @@ export function AppUpdates({ menuOpen }: { menuOpen: boolean }) {
         <button className="btn small ghost sheet-close" aria-label="Close app updates" onClick={() => setOpen(false)}>×</button>
       </div>
       <UpdateActions {...controls} />
-      {controls.state?.supported && <p className="small muted">Wyrdholt checks at startup. When an update is available, download it and confirm the installation in Android to continue your adventure.</p>}
+      {controls.state?.supported && <p className="small muted">Checks at startup. Confirm installation in Android.</p>}
     </Sheet>}
   </>;
 }

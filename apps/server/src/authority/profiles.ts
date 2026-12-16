@@ -1,5 +1,5 @@
 import {
-  FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, dailyHuntsAt, fieldMissionBoard,
+  FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, currentBuild, dailyHuntsAt, equippedInstances, fieldMissionBoard,
   prepareUniqueEncounter, reservedInstanceIds, riftUnlocked, riftWindowAt, salvageGoldForRarity,
   type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -117,6 +117,7 @@ export class ProfileAuthority {
     if (profile.ashenKing) ladders.push({ id: "ashen_king", cleared: profile.ashenKing.highestClearedTier,
       active: profile.ashenKing.active?.record.encounter.tier ?? null, lastResult: profile.ashenKing.lastResult });
     const uniqueEncounter = visibleUniqueEncounter(profile, this.content);
+    const build = currentBuild(profile);
     const protectedCopies = reservedInstanceIds(profile);
     for (const id of profile.itemLocks?.lockedInstanceIds ?? []) protectedCopies.add(id);
     const atMs = this.now();
@@ -124,6 +125,7 @@ export class ProfileAuthority {
       dailyHunts: dailyHuntsAt(this.content, atMs).filter(h => h.rift ? riftUnlocked(profile) : profile.adventure.zones[h.boss.unlockZoneId]?.cleared)
         .map(h => ({ id: h.boss.id, claimed: bossProgress(profile, h.boss.id)?.huntCompletedDay === riftWindowAt(atMs).index })),
       character: profile.character, gold: profile.gold, adventure: profile.adventure, ladders,
+      training: { build, items: [...equippedInstances(profile, build).values()], talents: profile.pending?.talents },
       missionJournal: { createdAtWallMs: profile.createdAtWallMs, clock: profile.clock, fieldMissions: profile.fieldMissions },
       ...(uniqueEncounter ? { uniqueEncounter } : {}),
       equipment: profile.equipment, pendingClassId: profile.pending?.activeClassId ?? null,

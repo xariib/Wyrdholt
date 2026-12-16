@@ -5,6 +5,10 @@ import { useUi } from "../hooks";
 import { SpriteImage } from "../components/icons";
 import { actionFailureText } from "./SaveRecovery";
 
+const strengths: Record<string, string> = {
+  monk: "Combos · Healing", mage: "Burn · Shields", warrior: "Bleed · Counters", ranger: "Poison · Crits",
+};
+
 export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
   const content = session.content;
   const classes = content.snapshot.classes.filter((c) => c.tier === 1);
@@ -45,10 +49,8 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
           </div>
         )}
       </div>
-      <section className="panel stack">
-        <label className="small muted" htmlFor="hero-name">
-          Character name
-        </label>
+      <section className="create-name">
+        <label className="small muted" htmlFor="hero-name">Character name</label>
         <input
           id="hero-name"
           className="text-input"
@@ -59,11 +61,8 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </section>
-      <section className="panel stack">
-        <div className="panel-title">Choose your two classes</div>
-        <div className="small muted">
-          Choose your alternate first, then your active class. You can switch between them during your adventure.
-        </div>
+      <section className="stack create-classes">
+        <div className="small muted">Pick your alternate, then your active class. Switch anytime.</div>
         <div className="class-pick">
           {classes.map((c) => {
             const role = c.id === active ? "active" : c.id === alternate ? "alt" : "";
@@ -74,7 +73,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
                   <SpriteImage name={c.sprite} portrait />
                 </span>
                 <b style={{ fontFamily: "var(--font-display)" }}>{c.name}</b>
-                <span className="small muted">{c.implemented ? c.identity.join(" · ") : "Later build"}</span>
+                <span className="small muted">{c.implemented ? strengths[c.id] ?? c.identity.join(" · ") : "Later build"}</span>
                 {role && <span className={`tag ${role === "active" ? "gold" : "queued"}`}>{role === "active" ? "Active" : "Alternate"}</span>}
               </button>
             );
@@ -89,7 +88,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
       >
         Begin in Greenfields
       </button>
-      {onOnline && <button className="btn block" disabled={pending} onClick={onOnline}>Open online adventure</button>}
+      {onOnline && <button className="btn block ghost" disabled={pending} onClick={onOnline}>Open online adventure</button>}
     </div>
   );
 }

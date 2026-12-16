@@ -1,4 +1,4 @@
-import type { FightOutcome, PartyFightRecord } from "@emberbound/shared-types";
+import type { FightOutcome, PartyFightRecord, RaidLobbyView } from "@emberbound/shared-types";
 
 export interface DungeonReceipt {
   requestId: string;
@@ -13,7 +13,7 @@ export interface DungeonReceipt {
 export interface RaidReceipt {
   requestId: string;
   profileId: string;
-  party: [string, string, string];
+  party: string[];
   phase: number;
   record: PartyFightRecord;
   hash: string;
@@ -34,6 +34,8 @@ export interface GuildRaid {
   complete: boolean;
   receipts: RaidReceipt[];
   claimed: string[];
+  lobby?: (RaidLobbyView["players"][number] & { seenAt: number })[];
+  check?: { id: string; leader: string; requestId: string; expires: number; confirmed: string[] };
 }
 
 export interface Guild {

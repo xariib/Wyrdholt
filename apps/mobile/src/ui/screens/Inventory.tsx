@@ -151,7 +151,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
       {managed && <section className="inventory-managed stack" aria-label="Manage inventory copies">
         <InventoryItem group={managed} />
         <button className="btn ghost" onClick={() => setManage(null)}>Back to inventory list</button>
-        <p className="small muted">Showing copies matching the current filters. Comparing a copy follows the existing NEW review rule.</p>
+        <p className="small muted">Compare to mark this group reviewed.</p>
         <CopyControls key={`${managed.baseId}-${JSON.stringify(filters)}`} profile={profile} slot={managed.item.slot} group={managed}
           initiallyExpanded selectedInstance={manage?.instanceId} bulkIds={ids} onToggleSalvage={toggle}
           onSelect={id => {
@@ -178,8 +178,8 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
             </section>;
           })}
         </div>
-        {groups.length === 0 && <p className="small muted gear-empty">No gear owned yet. Gear you earn will appear here across all six slots.</p>}
-        {groups.length > 0 && visible.length === 0 && <p className="small muted gear-empty">No gear matches these filters. Change or clear filters to see your owned copies. Your selection is kept.</p>}
+        {groups.length === 0 && <p className="small muted gear-empty">Find your first gear in Adventure.</p>}
+        {groups.length > 0 && visible.length === 0 && <p className="small muted gear-empty">No gear matches these filters. Selection kept.</p>}
       </>}
       <div className="stack inventory-bulk-actions">
         <label><input type="checkbox" checked={duplicates} onChange={e => setDuplicates(e.target.checked)} /> Duplicates only</label>

@@ -102,12 +102,13 @@ await page.getByText(/Defeated|Out of time/).first().waitFor({ timeout: 90_000 }
 await shot("04-failed");
 const modal = (await page.locator(".modal").innerText()).replace(/\s+/g, " ");
 const hasRetry = modal.includes("Retry Ashen Mountains");
-const recommendsFarm = modal.includes("What to do next") && /Farm the Greenfields trail to gain levels/.test(modal);
+const recommendsFarm = modal.includes("Farming XP and gear, even offline.") && modal.includes("Kept");
 const noEmptyBuildReview = !modal.includes("Change build");
 // Since the C1 hotfix the safe Farm is already running while the result is shown ("Keep farming …").
 const hasFarm = /(Keep farming|Farm) (the Greenfields trail|Greenfields)/.test(modal);
 // Validate the level comparison and class context, not the obsolete sentence prefix.
-const hasHint = /enemies are level \d+/.test(modal) && /level 1 Monk/.test(modal) && /Mastery M1/.test(modal);
+await page.locator(".modal summary").tap();
+const hasHint = /Lv 1 Monk · M1 vs\. \d+ enem.* · Lv \d+/.test(await page.locator(".modal details").innerText());
 await page.locator(".modal").getByRole("button", { name: /(Keep farming|Farm) (the Greenfields trail|Greenfields)/ }).tap();
 await page.waitForTimeout(800);
 const afterFarm = await page.locator(".zone-name").innerText();

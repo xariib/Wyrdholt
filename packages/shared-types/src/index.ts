@@ -778,8 +778,16 @@ export interface PartyFightRecord {
   format: "emberbound-party-fight-record/1";
   contentHash: string;
   seed: number;
-  members: [PartyMemberSnapshot, PartyMemberSnapshot, PartyMemberSnapshot];
+  members: [PartyMemberSnapshot, PartyMemberSnapshot, PartyMemberSnapshot, ...PartyMemberSnapshot[]];
   encounter: { kind: "dungeon" | "raid"; id: Id; wave: number };
+}
+
+export interface RaidLobbyView {
+  round: number;
+  players: { id: string; name: string; level: number; classId: string; ready: boolean }[];
+  checkId?: string;
+  canLead: boolean;
+  last?: { damage100: number; adds: number; size: number; phase: number };
 }
 
 export type FightOutcome = "victory" | "defeat" | "timeout";

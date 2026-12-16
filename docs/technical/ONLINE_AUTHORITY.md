@@ -1,6 +1,6 @@
 # Online authority and seasonal configuration
 
-`npm run authority` starts the Node 24 service on loopback with SQLite storage. Open **Clan** or **Leaderboard** from Adventure or the menu. The server address and account recovery controls live in **World settings & account recovery**. Each online account has one persistent character. The authority assigns the seed and stores a hash of the generated bearer key. Device characters keep their own progress. An online character earns its own standings.
+`npm run authority` starts the Node 24 service on loopback with SQLite storage. Open **Clan**, **Party** or **Leaderboard** from Adventure or the menu. The server address and account recovery controls live in **World settings & account recovery**. Each online account has one persistent character. The authority assigns the seed and stores a hash of the generated bearer key. Device characters keep their own progress. An online character earns its own standings.
 
 | Variable | Purpose |
 | --- | --- |
@@ -14,11 +14,17 @@ An online command includes the expected profile revision and a request ID. The s
 
 ## Friends, dungeons and raids
 
-Players share their character codes to form mutual friendships or join an invited guild. A player can opt in to let those friends and guildmates borrow their build. An attempt captures the three distinct characters' current revisions and equipped gear. Each character attacks, uses mechanics and takes damage independently in game-core. The party starts each wave at full HP. The stored snapshots, server-generated fight seeds and content hash reproduce the fight after equipment or membership changes.
+Players share their character codes to form mutual friendships or join an invited guild. A player can opt in to let friends and guildmates borrow their build for dungeons only. A dungeon records the leader and two distinct borrowed characters. A raid records three to six distinct online clanmates. Both capture the current profile revisions and equipped gear. Each character attacks, uses mechanics and takes damage independently in game-core. The party starts each wave at full HP. The stored snapshots, server-generated fight seeds and content hash reproduce the fight after equipment or membership changes.
 
 Briar Vault opens after Greenfields. A character can lead one dungeon per UTC day. Victories grant up to three Gold rewards per participant per day, including borrowed characters. A victory also grants 20 marks to the leader's guild. The database commits all eligible rewards with the attempt receipt.
 
-The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder Breach. Each raid lasts three days and has three shared phases. Boss damage and defeated adds contribute separately, capped at the phase goals. Each member can lead one attempt per UTC day with two consenting guildmates. This limit follows the character across guilds. Members who took part in a positive contribution can claim the completion reward once. Existing reward entitlements survive guild departure.
+The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder Breach. Each raid lasts three days and has three shared phases. Boss damage and defeated adds contribute separately, capped at the phase goals. Each member can lead one attempt per UTC day and help others regardless of borrowing settings. This limit follows the character across guilds. Members who took part in a positive contribution can claim the completion reward once. Existing reward entitlements survive guild departure.
+
+### Live raid lobby
+
+**Party → Raid** uses the active raid ID and the round number (number of committed attempts). Authenticated clients join and ready up individually at `POST /v1/raids/lobby`. A visible joined client sends a pulse every 2.5 seconds. Watching the lobby never establishes presence. Leaving or hiding it sends a leave request. The server expires missing players after 15 seconds.
+
+`POST /v1/raids/contribute` accepts a ready member's start request only for the exact ready roster. It creates a fresh check valid for 15 seconds. Every participant, including the leader, must echo that check from the active lobby. Loss of readiness or a departure cancels the start. Only the last confirmation triggers the deterministic simulation. The authority checks membership, revisions and limits again, commits one receipt and clears the lobby. A failed check spends no attempt. The next attack requires a new join and ready action from each participant.
 
 ## Guild duties and standings
 
