@@ -2,6 +2,7 @@ import { sha256Hex } from "@emberbound/game-core";
 import { ProfileAuthority, type AuthorityStore } from "./authority/profiles";
 import { liveEvents, type loadLiveConfig } from "./live/config";
 import { SocialAuthority } from "./social/service";
+import { CloudSaves } from "./authority/cloud";
 
 export interface HttpOptions {
   origins: readonly string[];
@@ -23,6 +24,10 @@ interface ApiStore extends AuthorityStore {
 
 const invalid = (error: string) => ({ ok: false as const, error });
 
+export function bodyLimit(path: string) {
+  return path === "/v1/cloud/link" || path === "/v1/cloud/sync" ? 2_500_000 : 65_536;
+}
+
 function newAccountKey(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -38,6 +43,7 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
   const now = options.now ?? Date.now;
   const profiles = new ProfileAuthority(config.content, store, now);
   const social = new SocialAuthority(config.content, store, now);
+  const cloud = new CloudSaves(config.content, store, now);
   return async function handle(req: ApiRequest): Promise<Response> {
     const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     const respond = (status: number, value: unknown) => Response.json(value, { status, headers });
@@ -72,9 +78,19 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
       }
 
       const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.authorization ?? "")?.[1];
+      if (req.method === "POST" && path === "/v1/cloud/salt") {
+        return respond(200, await cloud.salt((await req.readBody()).username));
+      }
+      if (req.method === "POST" && path === "/v1/cloud/link") {
+        if (!options.allowRegistration) return respond(403, invalid("Registration is closed."));
+        if (!token) return respond(400, invalid("A login key is required."));
+        const result = await cloud.link(await req.readBody(), token);
+        return respond(result.ok ? 201 : 409, result);
+      }
       const accountId = token ? await store.authenticate(sha256Hex(token)) : null;
       if (!accountId) return respond(401, invalid("A valid account key is required."));
       const identity = { accountId };
+      if (req.method === "GET" && path === "/v1/cloud") return respond(200, await cloud.download(accountId));
       if (req.method === "GET" && path === "/v1/profile") return respond(200, await profiles.view(identity));
       if (req.method === "GET" && path === "/v1/social") return respond(200, await social.view(identity));
       if (req.method !== "POST") return respond(404, invalid("Unknown route."));
@@ -82,6 +98,7 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
       const field = (key: string) => typeof input[key] === "string" ? input[key] as string : "";
       let result: { ok: boolean };
       switch (path) {
+        case "/v1/cloud/sync": result = await cloud.sync(accountId, input); break;
         case "/v1/commands": result = await profiles.submit(identity, input); break;
         case "/v1/leaderboard": result = await profiles.submitLeaderboard(identity, {
           format: input.format as "wyrdholt-leaderboard-submission/1", seasonId: field("seasonId"), revision: input.revision as number,

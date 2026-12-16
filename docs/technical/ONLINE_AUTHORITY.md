@@ -1,6 +1,6 @@
 # Online authority and seasonal configuration
 
-`npm run authority` starts the Node 24 service on loopback with SQLite storage. Open **Clan**, **Party** or **Leaderboard** from Adventure or the menu. The server address and account recovery controls live in **World settings & account recovery**. Each online account has one persistent character. The authority assigns the seed and stores a hash of the generated bearer key. Device characters keep their own progress. An online character earns its own standings.
+`npm run authority` starts the Node 24 service on loopback with SQLite storage. **Menu → Cloud save & login** links the current adventure to a login. The start screen can restore the same character on a new installation. **World settings** selects a test server while signed out.
 
 | Variable | Purpose |
 | --- | --- |
@@ -10,7 +10,15 @@
 | `WYRDHOLT_AUTHORITY_ORIGINS` | Comma-separated browser or Capacitor origins allowed by CORS. |
 | `WYRDHOLT_LIVE_CONFIG` | Path to an optional versioned JSON rotation manifest. |
 
-An online command includes the expected profile revision and a request ID. The server settles elapsed time using its own clock and applies the same deterministic game core as the device. The database commits the new revision and journal entry together. A duplicate current command returns its receipt. A stale revision refuses the action. Journal entries contain input, content identity and before and after hashes so the server can replay them against a trusted prior profile. New online Forge actions also record a server-generated seed so material selection cannot predict the roll. The public leaderboard accepts a season and revision. It derives the rank from verified server progress.
+## Linking, sync and recovery
+
+`POST /v1/cloud/link` enrolls a checked Emberbound save once. The seed, creation time, two classes, inventory, clocks and progression carry over. Imported history has no server command log. Its earned Seals and cleared seasonal tiers are recorded as the starting point for public scores. The client derives a bearer key with Web Crypto PBKDF2-SHA256 using 600,000 iterations, the world origin, normalized username and a random 128-bit salt. The server stores the salt and credential hash. Only the derived key is sent to the world over HTTPS. `POST /v1/cloud/salt` supplies the salt for login. Treat the recovery key as a password.
+
+`GET /v1/cloud` requires the bearer key. Restore uses the local save guard, offline settlement and verified readback. With a local character, the player confirms replacement after reviewing the saves. A prior installation’s key opens its existing server adventure. A different local adventure stays untouched until the player chooses. Log out to keep the local adventure and link it separately. Keep the old recovery key before logging out.
+
+For linked saves the device records elapsed play, offline intervals and player inputs alongside the local save. `POST /v1/cloud/sync` sends the portion covered by a verified local write. The server replays it in game-core, bounds time against its clock and compares the resulting save checksum. It commits the new cursor with a profile revision check. The same request can be retried after a lost response. Stale devices must review the newer cloud save. Dungeon and raid credits waiting for delivery stay in the server balance until the replay includes the device’s receipt. The game uses the same deterministic Forge rolls offline and online.
+
+Existing clients can still use `/v1/register` and the revisioned `/v1/commands` route for legacy accounts. Their command journal includes content identity, before and after hashes and server Forge seeds. Once the account syncs through the unified client, the server refuses legacy commands so two clocks cannot advance the same character.
 
 ## Friends, dungeons and raids
 
@@ -34,7 +42,7 @@ Guild standings rank the current week’s renown. They reset at Monday 00:00 UTC
 
 ## Hosted Android world
 
-The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. A player presents the game-issued bearer credential for changes to their online character. Directory and standings reads require no game credential.
+The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. Directory and standings reads require no game credential.
 
 For a server release, open the registered Wyrdholt Realms Site source checkout, run `node tools/deploy/build-realms.mjs <checkout>` from this repository, then package the checkout and publish its verified commit through Sites. The bundle includes the current simulation and the ordered database migrations in `apps/server/realms/drizzle`. Verify public reads from the Android origin `https://localhost` and use a disposable test instance for gameplay checks.
 

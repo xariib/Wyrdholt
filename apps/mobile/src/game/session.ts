@@ -1,3 +1,4 @@
+import { CloudSync, type CloudPreview, type Step } from "./cloudSync";
 import { CONTENT, DEV_SAMPLE_ITEMS, FORGE_V1 } from "@emberbound/game-content";
 import {
   ContentIndex,
@@ -13,6 +14,7 @@ import {
   canonicalJson,
   createProfile,
   findInstance,
+  grantPartyGold,
   heroStatsFor,
   parseSave,
   prepareBossFight,
@@ -129,6 +131,7 @@ const MAIN_THREAD_CATCH_UP_MS = 30 * 60_000;
 const MAX_FRAME_STEP_MS = 5_000;
 
 export class GameSession {
+  readonly cloud = new CloudSync(this);
   readonly content = new ContentIndex(CONTENT);
   readonly rulesVersion = RULES_VERSION;
   private readonly fs: SaveFileAdapter;
@@ -319,6 +322,7 @@ export class GameSession {
           this.guard.block("profile");
           return;
         }
+        this.cloud.resume(profile, loaded.result.envelope.checksum);
         this.bump({
           profile,
           save: { ...this.ui.save, loadedFrom: loaded.source, problems: loaded.problems },
@@ -452,7 +456,10 @@ export class GameSession {
     // A character left standing after a defeat (e.g. the app was closed on the result
     // screen, or a save from the C1 playtest build) farms safely instead of idling.
     const failed = profile.adventure.lastResult;
+    const at = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
+    this.cloud.record({ kind: "prepare", at });
     const resumed = resumeAfterDefeat(working, this.content, nowWallMs);
+    if (resumed) this.cloud.record({ kind: "command", at, command: { type: "startFarm", zoneId: resumed.zoneId } });
     const resumedFrom =
       resumed && failed
         ? `${failed.mode} ${this.content.zone(failed.zoneId).name} failed at stage ${failed.stage}; started ${resumed.mode} ${this.content.zone(resumed.zoneId).name}`
@@ -461,6 +468,7 @@ export class GameSession {
     if (elapsed === 0 || !activeBossAttempt(working) && !working.uniqueEncounters?.active && !working.uniqueEncounters?.preparation && (elapsed < 1_000 || working.adventure.activity === "idle")) {
       if (resumedRetry) setRetryTarget(working, resumedRetry);
       working.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
+      this.cloud.record({ kind: "resume", at });
       this.bump({ profile: working, phase: "playing" });
       return;
     }
@@ -491,6 +499,8 @@ export class GameSession {
         isCurrent: () => epoch === this.ownerEpoch && this.profile === profile,
       }));
       if (receipt.status !== "saved" || epoch !== this.ownerEpoch || this.profile !== profile) return;
+      this.cloud.record({ kind: "offline", at });
+      this.cloud.checkpoint()?.(this.guard.observed("main"));
       this.acknowledge(receipt);
       this.lastSettlement = telemetry;
       if (resumedRetry) setRetryTarget(result.profile, resumedRetry);
@@ -628,6 +638,7 @@ export class GameSession {
       onEvent: (e) => events.push(e),
     });
     profile.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, wallNow);
+    this.cloud.record({ kind: "live", ms: step, at: profile.clock.lastSettledWallMs }, events.length === 0);
   }
 
   private saveBossBoundary(step: number, wallNow: number, bossId: string): void {
@@ -762,6 +773,7 @@ export class GameSession {
       // Never stand still after a defeat: farm safe content while the player decides.
       const resumed = resumeAfterDefeat(profile, this.content, Date.now());
       if (resumed) {
+        this.cloud.record({ kind: "command", at: Math.max(Date.now(), profile.clock.lastSettledWallMs), command: { type: "startFarm", zoneId: resumed.zoneId } });
         const name = this.content.zone(resumed.zoneId).name;
         toast = this.makeToast(resumed.mode === "trail" ? `Farming the ${name} trail while you decide` : `Farming ${name} while you decide`, "info");
       }
@@ -779,20 +791,38 @@ export class GameSession {
 
   // --------------------------------------------------------------- commands
 
+  private playCommand(profile: Profile, command: Command, options: Parameters<typeof applyCommand>[3]) {
+    const result = applyCommand(profile, this.content, command, options);
+    if (result.ok) this.cloud.record({ kind: "command", command, at: Math.max(options.contentTimeMs, profile.clock.lastSettledWallMs) });
+    return result;
+  }
+
+  receivePartyGold(gold: number): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Party reward", preserveLiveTime: true, apply: candidate => {
+      if (!grantPartyGold(candidate, gold)) return { ok: false, error: "Invalid party reward." };
+      this.cloud.record({ kind: "reward", gold, at: candidate.clock.lastSettledWallMs });
+      return { ok: true, queued: false };
+    } });
+  }
+
   /** Stage the entire fusion; publish only after guarded main-file readback. */
   exchangeScrap(amount: number): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Scrap exchange", busy: "Exchanging scrap…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "exchangeScrap", amount }, { contentTimeMs: Date.now() }) });
+      apply: candidate => this.playCommand(candidate, { type: "exchangeScrap", amount }, { contentTimeMs: Date.now() }) });
   }
 
   saveLootRule(command: Extract<Command, { type: "setLootRule" | "applyLootCleanup" }>): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Loot rules", busy: "Saving loot rules…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, command, { contentTimeMs: Date.now() }) });
+      apply: candidate => this.playCommand(candidate, command, { contentTimeMs: Date.now() }) });
   }
 
   bulkForge(quote: ForgeBatch): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Bulk Forge", busy: "Forging…", preserveLiveTime: true,
-      apply: candidate => forgeBatch(candidate, this.content, FORGE_V1, quote.selection, quote.key, DEV_TOOLS) });
+      apply: candidate => {
+        const result = forgeBatch(candidate, this.content, FORGE_V1, quote.selection, quote.key, DEV_TOOLS);
+        if (result.ok) this.cloud.record({ kind: "batch", ...quote.selection, key: quote.key, at: candidate.clock.lastSettledWallMs });
+        return result;
+      } });
   }
 
   forge(input: ForgeInput): Promise<CommandResult> {
@@ -816,22 +846,22 @@ export class GameSession {
 
   saveLoadout(action: "save" | "equip" | "forget", slot = 1, name?: string): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Loadout", busy: "Saving loadout…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "loadout", action, slot, name }, {contentTimeMs:Date.now()}) });
+      apply: candidate => this.playCommand(candidate, { type: "loadout", action, slot, name }, {contentTimeMs:Date.now()}) });
   }
 
   selectTarget(source: string, itemId: string): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Reward target", busy: "Saving target…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "selectTarget", source, itemId }, { contentTimeMs: Date.now() }) });
+      apply: candidate => this.playCommand(candidate, { type: "selectTarget", source, itemId }, { contentTimeMs: Date.now() }) });
   }
 
   channelMana(runIndex: number, stageIndex: number): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Channel Mana", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
+      apply: candidate => this.playCommand(candidate, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
   }
 
   fieldMission(command: import("@emberbound/game-core").FieldCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Mission board", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, command, { contentTimeMs: Date.now() }) });
+      apply: candidate => this.playCommand(candidate, command, { contentTimeMs: Date.now() }) });
   }
 
   startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID, targetFarm?: string): Promise<CommandResult> {
@@ -842,7 +872,7 @@ export class GameSession {
       preserveLiveTime: false,
       apply: (candidate) => {
         const now = Date.now();
-        const result = applyCommand(candidate, this.content, { type: "startBoss", tier, autoPush, bossId, ...(targetFarm ? { targetFarm } : {}) }, { contentTimeMs: now });
+        const result = this.playCommand(candidate, { type: "startBoss", tier, autoPush, bossId, ...(targetFarm ? { targetFarm } : {}) }, { contentTimeMs: now });
         if (result.ok) candidate.clock.lastSettledWallMs = Math.max(candidate.clock.lastSettledWallMs, now);
         return result;
       },
@@ -860,14 +890,14 @@ export class GameSession {
       name: "Skill selection",
       busy: "Saving skills…",
       preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "setTalents", classId, talentIds: selection }, { contentTimeMs: Date.now() }),
+      apply: candidate => this.playCommand(candidate, { type: "setTalents", classId, talentIds: selection }, { contentTimeMs: Date.now() }),
     });
   }
 
   attuneRiftArt(artId: string, rank: number): Promise<CommandResult> {
     return this.saveProfileAction({
       name: "Rift Art", busy: "Saving Rift Art…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "attuneRiftArt", artId, rank }, { contentTimeMs: Date.now() }),
+      apply: candidate => this.playCommand(candidate, { type: "attuneRiftArt", artId, rank }, { contentTimeMs: Date.now() }),
     });
   }
 
@@ -875,7 +905,7 @@ export class GameSession {
     if (!this.profile?.uniqueEncounters?.active && !this.profile?.uniqueEncounters?.preparation) return Promise.resolve(this.dispatch({ type, zoneId }));
     return this.saveProfileAction({
       name: "Activity change", busy: "Saving activity…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type, zoneId }, { contentTimeMs: Date.now() }),
+      apply: candidate => this.playCommand(candidate, { type, zoneId }, { contentTimeMs: Date.now() }),
       onSaved: candidate => {
         if (type === "startPush") setRetryTarget(candidate, null);
         this.bump({ runResult: null });
@@ -886,7 +916,7 @@ export class GameSession {
   leaveUniqueEncounter(occurrenceId: number): Promise<CommandResult> {
     return this.saveProfileAction({
       name: "Leave encounter", busy: "Leaving encounter…", preserveLiveTime: true,
-      apply: candidate => applyCommand(candidate, this.content, { type: "leaveUniqueEncounter", occurrenceId }, { contentTimeMs: Date.now() }),
+      apply: candidate => this.playCommand(candidate, { type: "leaveUniqueEncounter", occurrenceId }, { contentTimeMs: Date.now() }),
     });
   }
 
@@ -897,7 +927,7 @@ export class GameSession {
       name: forging ? "Fusion" : salvaging ? "Salvage" : "Item lock",
       busy: forging ? "Forging…" : salvaging ? "Saving salvage…" : "Saving item lock…",
       preserveLiveTime: !forging,
-      apply: (candidate) => applyCommand(candidate, this.content, command, {
+      apply: (candidate) => this.playCommand(candidate, command, {
         contentTimeMs: Date.now(), forgeConfig: FORGE_V1, allowDevForge: DEV_TOOLS,
       }),
     });
@@ -928,6 +958,7 @@ export class GameSession {
         if (receipt.status !== "saved" || epoch !== this.ownerEpoch || this.profile !== profile) {
           return { ok: false, error: `${action.name} was not confirmed saved. Use save recovery before retrying.` };
         }
+        this.cloud.checkpoint()?.(this.guard.observed("main"));
         this.acknowledge(receipt);
         if (epoch !== this.ownerEpoch || this.profile !== profile) return { ok: false, error: "The save owner changed. Reload your saved adventure." };
         this.bump({ profile: candidate });
@@ -969,7 +1000,7 @@ export class GameSession {
     const profile = this.profile;
     if (!profile) return { ok: false, error: "No character." };
     if (command.type === "advance" && (activeBossAttempt(profile) || profile.uniqueEncounters?.active || profile.uniqueEncounters?.preparation)) return { ok: false, error: "The session clock advances timed encounters." };
-    const result = applyCommand(profile, this.content, command, { contentTimeMs: Date.now(), forgeConfig: FORGE_V1, allowDevForge: DEV_TOOLS });
+    const result = this.playCommand(profile, command, { contentTimeMs: Date.now(), forgeConfig: FORGE_V1, allowDevForge: DEV_TOOLS });
     const patch: Partial<UiState> = {};
     if (!result.ok) {
       patch.toast = this.makeToast(result.error, "warning");
@@ -1018,9 +1049,13 @@ export class GameSession {
       this.guard.block("profile");
       return Promise.resolve({ status: "failed", stage: "serialize", storageMayHaveChanged: false });
     }
+    const checkpoint = this.cloud.checkpoint();
     return this.track(this.guard.write(() => serializeSave(copy, now), { isCurrent: () => epoch === this.ownerEpoch }))
       .then(receipt => {
-        if (receipt.status === "saved" && epoch === this.ownerEpoch) this.acknowledge(receipt);
+        if (receipt.status === "saved" && epoch === this.ownerEpoch) {
+          checkpoint?.(this.guard.observed("main"), !this.foreground);
+          this.acknowledge(receipt);
+        }
         if (receipt.status === "failed") this.bump({ toast: this.makeToast(`Save failed (${receipt.stage}).`, "warning") });
         return receipt;
       });
@@ -1122,7 +1157,7 @@ export class GameSession {
     } catch { return { status: "rejected", reason: "invalid", message: "Import could not be decoded." }; }
   }
 
-  async importSave(text: string, replaceIntent?: SaveIntent): Promise<ActionOutcome> {
+  async importSave(text: string, replaceIntent?: SaveIntent, cloud?: CloudPreview): Promise<ActionOutcome> {
     if (!this.guard.gate.canImport) return this.blockedResult();
     if (this.actionOwner !== null || this.catchingUp || this.ui.phase === "loading") return { status: "rejected", reason: "busy", message: "Another character operation is pending." };
     if (!this.guard.acceptsIntent(replaceIntent, "import", text)) return { status: "rejected", reason: "confirmation", message: "Preview and confirm this exact import first." };
@@ -1133,7 +1168,7 @@ export class GameSession {
       const candidate = cloneProfile(parsed.profile);
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
-      resumeAfterDefeat(candidate, this.content, now);
+      const resumed = resumeAfterDefeat(candidate, this.content, now);
       const elapsed = Math.max(0, now - candidate.clock.lastSettledWallMs);
       // Stage even a zero-duration simulation: consumer exceptions stop the import.
       // This delegates to existing simulation; it is not a new Profile validator.
@@ -1152,6 +1187,12 @@ export class GameSession {
       this.lastFight = null;
       this.lastSettlement = null;
       this.acknowledge(receipt);
+      if (cloud && cloud.save === text) {
+        const at = result.profile.clock.lastSettledWallMs;
+        const steps: Step[] = resumed ? [{ kind: "command", at, command: { type: "startFarm", zoneId: resumed.zoneId } }] : [];
+        steps.push({ kind: "offline", at });
+        this.cloud.restored(cloud, steps, this.guard.observed("main")!);
+      } else if (this.cloud.snapshot().linked) this.cloud.disconnect();
       this.bump({ profile: result.profile, phase: "playing", runResult: null, offline: null, notice: null, error: null });
       return { status: "imported", receipt };
     } catch {
@@ -1190,6 +1231,7 @@ export class GameSession {
       this.cache.clearFights();
       this.lastFight = null;
       this.lastSettlement = null;
+      if (this.cloud.snapshot().linked) this.cloud.disconnect();
       this.bump({ profile: null, phase: "create", offline: null, runResult: null, error: null, notice: null,
         save: { ...this.ui.save, lastSavedWallMs: null, bytes: 0, mainHash: null, loadedFrom: "none" } });
       return result;

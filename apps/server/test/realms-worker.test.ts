@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
+import { applyCommand, createInstance, createProfile, parseSave, serializeSave } from "@emberbound/game-core";
+import { loadLiveConfig } from "../src/live/config";
 import worker from "../src/realms-worker";
 import { RealmsStore } from "../src/authority/d1";
 import { emptySocialState } from "../src/social/state";
@@ -43,6 +45,71 @@ describe("hosted clan and rankings service", () => {
   const databases: TestDatabase[] = [];
   function fixture() { const db = new TestDatabase(); databases.push(db); return db; }
   afterEach(() => { for (const db of databases.splice(0)) db.db.close(); });
+
+  it("links a device save once, replays offline commands and refuses stale devices and forged progress", async () => {
+    const db = fixture();
+    const { content } = loadLiveConfig();
+    const at = Date.now();
+    const profile = createProfile(content, { name: "Rowan", activeClassId: "mage", alternateClassId: "warrior", masterSeed: 11, nowWallMs: at });
+    profile.character.xp = content.levelTotals[6]!;
+    profile.character.level = 7;
+    profile.gold = 765;
+    const item = content.snapshot.items[0]!;
+    for (let i = 0; i < 15_000; i++) createInstance(profile, item.id, { isNew: false });
+    const key = createHash("sha256").update(crypto.randomUUID()).digest("base64url");
+    const call = (path: string, payload?: object, token = key) => worker.fetch(new Request("https://wyrdholt.test/v1/cloud" + path, {
+      method: payload ? "POST" : "GET",
+      headers: { Origin: "https://localhost", "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: payload ? JSON.stringify(payload) : undefined,
+    }), { DB: db });
+    const link = { username: "adventurer", salt: "11223344556677889900aabbccddeeff", save: serializeSave(profile, at) };
+    expect(link.save.length).toBeGreaterThan(65_536);
+    expect((await call("/link", { ...link, save: "invalid" })).status).toBe(409);
+    const wrong = { ...profile, character: { ...profile.character, alternateClassId: "mage" } };
+    expect((await call("/link", { ...link, save: serializeSave(wrong, at) })).status).toBe(409);
+    const linked = await call("/link", link);
+    expect(linked.status).toBe(201);
+    const { profileId, cursor } = await linked.json() as { profileId: string; cursor: string };
+    expect((await call("/link", link)).status).toBe(409);
+    expect((await call("", undefined, "a".repeat(43))).status).toBe(401);
+    expect(await (await call("/salt", { username: link.username })).json()).toEqual({ ok: true, salt: link.salt });
+    const read = async () => {
+      const snapshot = await (await call("")).json() as { save: string; profileId: string };
+      expect(snapshot.profileId).toBe(profileId);
+      const parsed = parseSave(snapshot.save);
+      if (!parsed.ok) throw new Error(parsed.reason);
+      return parsed.profile;
+    };
+    expect((await read()).inventory.instances).toHaveLength(15_000);
+    const command = { type: "setActiveClass", classId: "warrior" } as const;
+    expect(applyCommand(profile, content, command, { contentTimeMs: at }).ok).toBe(true);
+    const checksum = JSON.parse(serializeSave(profile, at)).checksum;
+    const batch = { cursor, requestId: "first", steps: [{ kind: "command", at, command }], checksum };
+    expect((await call("/sync", { ...batch, checksum: "bad" })).status).toBe(409);
+    expect((await call("/sync", { ...batch, steps: [{ kind: "reward", gold: 900, at }] })).status).toBe(409);
+    expect((await call("/sync", { ...batch, steps: [{ kind: "command", at, command: { type: "devUnlockZones" } }] })).status).toBe(409);
+    expect((await call("/sync", batch)).status).toBe(200);
+    expect((await call("/sync", batch)).status).toBe(200);
+    expect((await call("/sync", { ...batch, checksum: "other" })).status).toBe(409);
+    expect((await call("/sync", { ...batch, requestId: "other" })).status).toBe(409);
+    const saved = await read();
+    expect(saved.character).toEqual(profile.character);
+    expect(saved.gold).toBe(765);
+    expect(saved.masterSeed).toBe(11);
+    expect(db.db.prepare("SELECT revision FROM profiles").get()?.revision).toBe(1);
+    // A dungeon leader can earn Gold for this character while its device is offline.
+    const store = new RealmsStore(db);
+    const ally = (await store.readProfile(profileId))!;
+    ally.profile.gold += 75;
+    ally.cloud!.pendingGold = 75;
+    expect(await store.commit(1, { ...ally, revision: 2 })).toBe(true);
+    const rewarded = { cursor: "first", requestId: "credit", steps: [{ kind: "reward", gold: 75, at }],
+      checksum: JSON.parse(serializeSave({ ...profile, gold: 840 }, at)).checksum };
+    expect((await call("/sync", rewarded)).status).toBe(200);
+    expect((await call("/sync", rewarded)).status).toBe(200);
+    expect((await call("/sync", { ...rewarded, cursor: "credit", requestId: "duplicate" })).status).toBe(409);
+    expect((await read()).gold).toBe(840);
+  });
 
   it("serves the Android origin, lists clans before signup and enforces each clan's entry rules", async () => {
     const db = fixture();

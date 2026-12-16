@@ -59,7 +59,7 @@ export {
   buildKey,
 } from "./items/inventory";
 export { rollLoot } from "./loot/loot";
-export { stageReward, grantRewards, type StageReward } from "./progression/rewards";
+export { stageReward, grantRewards, grantPartyGold, type StageReward } from "./progression/rewards";
 export {
   advanceAdventure,
   prepareFight,

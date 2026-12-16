@@ -12,10 +12,12 @@ const positive = (value: unknown): value is number => count(value) && value > 0;
 const slot = (value: unknown) => (SLOT_ORDER as readonly unknown[]).includes(value);
 const ids = (value: unknown) => Array.isArray(value) && value.length <= 500 && value.every(positive);
 
-export function isPlayerCommand(value: unknown): value is PlayerCommand {
+export function isPlayerCommand(value: unknown, cloud = false): value is PlayerCommand {
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
+    case "setLootRule": return id(value.rarity) && typeof value.action === "string" && ["keep", "merge", "salvage"].includes(value.action);
+    case "applyLootCleanup": return id(value.key);
     case "claimFieldMission": return id(value.id) && (value.tier === undefined || (positive(value.tier) && value.tier <= 3));
     case "claimFieldRewards": return count(value.event) && count(value.earned);
     case "supplyFieldCamp": return id(value.id) && count(value.progress);
@@ -34,16 +36,16 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
     case "equip": return slot(value.slot) && positive(value.instanceId);
     case "setActiveClass": return id(value.classId);
     case "attuneRiftArt": return id(value.artId) && positive(value.rank) && value.rank <= 3;
-    case "setTalents": return id(value.classId) && Array.isArray(value.talentIds) && value.talentIds.length <= MAX_TALENT_POINTS && value.talentIds.every(id);
+    case "setTalents": return id(value.classId) && Array.isArray(value.talentIds) && value.talentIds.length <= MAX_TALENT_POINTS + 100 && value.talentIds.every(id);
     case "cancelPending": return true;
-    case "markReviewed": return ids(value.instanceIds);
+    case "markReviewed": return cloud ? Array.isArray(value.instanceIds) && value.instanceIds.every(positive) : ids(value.instanceIds);
     case "setItemLock": return positive(value.instanceId) && typeof value.locked === "boolean";
     case "forge": return record(input) && positive(input.transactionId) && typeof input.configVersion === "string"
       && slot(input.slot) && id(input.rarity) && ids(input.instanceIds) && (input.mode === undefined || input.mode === "configured")
       && (input.consumeLastEffects === undefined || typeof input.consumeLastEffects === "boolean");
     case "salvage": return record(input) && positive(input.instanceId) && typeof input.rulesVersion === "string" && count(input.expectedGold);
     case "bulkSalvage": return record(input) && count(input.expectedGold) && typeof input.rulesVersion === "string"
-      && Array.isArray(input.copies) && input.copies.length <= 500 && input.copies.every(copy => record(copy)
+      && Array.isArray(input.copies) && (cloud || input.copies.length <= 500) && input.copies.every(copy => record(copy)
         && positive(copy.instanceId) && id(copy.baseId) && typeof copy.rulesVersion === "string" && count(copy.gold));
     default: return false;
   }

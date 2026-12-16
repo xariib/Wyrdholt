@@ -96,7 +96,7 @@ See [technical/CLIENT_RUNTIME.md](technical/CLIENT_RUNTIME.md). In short:
 
 ## Online authority
 
-The server assigns account identities and owns the command clock, profile revisions and party snapshots. SQLite commits party and raid rewards with their receipts. The same game-core engine simulates each member of a party. The client renders server state and sends commands. [Online authority](technical/ONLINE_AUTHORITY.md)
+One device session runs Adventure both online and offline. A linked account stores a checkpoint for that character. The server replays the device’s committed inputs, checks the clock and checksum, and owns profile revisions and party snapshots. SQLite commits party and raid rewards with their receipts. The same game-core engine simulates each member of a party. [Online authority](technical/ONLINE_AUTHORITY.md)
 
 ## Extension points
 

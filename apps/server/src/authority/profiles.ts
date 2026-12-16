@@ -1,5 +1,5 @@
 import {
-  FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, currentBuild, dailyHuntsAt, equippedInstances, fieldMissionBoard,
+  FIRST_FIELD_EVENT, bossProgress, canonicalJson, createProfile, currentBuild, dailyHuntsAt, encodeProfile, equippedInstances, fieldMissionBoard,
   prepareUniqueEncounter, reservedInstanceIds, riftUnlocked, riftWindowAt, salvageGoldForRarity,
   type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -32,6 +32,15 @@ export interface AuthorityProfile {
   profile: Profile;
   lastCommand?: CommandJournalEntry;
   leaderboard: Record<string, LeaderboardEntry>;
+  cloud?: {
+    salt?: string;
+    cursor: string;
+    requestHash?: string;
+    pendingGold: number;
+    leadMs: number;
+    // Imported claims never enter public standings as verified progress.
+    imported?: { event: number; seals: number; tiers: Record<string, number> };
+  };
 }
 
 /** Store implementations atomically commit a revision and its journal entry. */
@@ -47,6 +56,11 @@ export interface AuthorityStore {
 }
 
 export interface ProfileChange { accountId: string; revision: number; update?: AuthorityProfile }
+
+// Keep long-running idle inventories compact in the hosted database as on device.
+export function hostedBody(record: AuthorityProfile) {
+  return JSON.stringify(record.cloud ? { ...record, profile: encodeProfile(record.profile) } : record);
+}
 
 const refusal = (error: string) => ({ ok: false as const, error });
 const receipt = (record: AuthorityProfile) => ({
@@ -141,6 +155,7 @@ export class ProfileAuthority {
     if (!identity.accountId || !request) return refusal("Invalid command request.");
     const state = await this.store.read(identity.accountId);
     if (!state) return refusal("Create a character first.");
+    if (state.cloud) return refusal("Update the game to continue this linked save.");
     const previous = state.lastCommand;
     if (previous?.request.requestId === request.requestId) {
       return canonicalJson(previous.request) === canonicalJson(request) ? receipt(state) : refusal("Request ID was already used.");
@@ -171,9 +186,11 @@ export class ProfileAuthority {
     const field = submittedAtMs >= FIRST_FIELD_EVENT && input.seasonId === "field_" + board.event;
     if (!field && !this.content.seasons.has(input.seasonId)) return refusal("Unknown season.");
     const tier = bossProgress(state.profile, input.seasonId)?.highestClearedTier ?? 0;
-    const seals = field ? board.earnedSeals : undefined;
+    const imported = state.cloud?.imported;
+    if (imported && !field && tier <= (imported.tiers[input.seasonId] ?? 0)) return refusal("Clear a new tier after linking.");
+    const seals = field ? Math.max(0, board.earnedSeals - (imported?.event === board.event ? imported.seals : 0)) : undefined;
     const score = seals ?? tier;
-    if (!score) return refusal(field ? "Claim an event mission first." : "Clear a tier on the authority profile first.");
+    if (!score) return refusal(field ? imported ? "Claim an event mission after linking." : "Claim an event mission first." : "Clear a tier first.");
     const existing = state.leaderboard[input.seasonId];
     if (existing && (existing.seals ?? existing.tier) >= score) return { ok: true as const, entry: existing, revision: state.revision };
     if (state.revision !== input.revision || state.revision === Number.MAX_SAFE_INTEGER) return refusal("Profile revision changed.");

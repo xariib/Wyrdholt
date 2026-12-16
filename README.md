@@ -8,7 +8,7 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 Open the downloaded APK on your Android device and follow the installation prompts. Wyrdholt checks for updates before play. Starting with 0.17.1, tap **Download update** to download inside the game and open Android’s installation prompt. Confirm **Update** to keep your adventure. When updating from 0.16.0 or 0.17.0, open the finished browser download for this upgrade. You can also check from **Menu → App updates**.
 
-Progress saves automatically on this device. **Menu** shows local save status, Android updates and the encyclopedia. **Reset save** asks for confirmation before deleting the character and the local backup.
+Progress saves automatically on this device. **Menu → Cloud save & login** links your current character and both classes to a username and password. **Reset save** asks for confirmation before deleting this device’s save and local backup. Your last synced cloud save stays on the server.
 
 **Character** shows the active class, its Mastery progress and its techniques on one screen. Tap a technique to see its exact effect, including locked ranks. **Bonuses** shows earned crown and promotion benefits. Open **Skill tree** to train or **Switch** to use the other class. Technique details are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its daily boss and exclusive
@@ -40,7 +40,11 @@ Run `npm run dev` for development or `npm run preview:web` to play the built gam
 
 ## Online play
 
-Open **Party**, **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Create an online character to join an open clan, accept an invitation or submit an earned score. The signed Android build uses Wyrdholt Realms. In online Adventure, use **Skill tree** to spend points on your online character.
+Play one character with two classes, online and offline. Open **Menu → Cloud save & login → Link save** to create a login for the adventure already on your phone. The signed Android build uses Wyrdholt Realms. Play continues without a network connection. The game syncs again when you reconnect.
+
+Before switching phones, tap **Sync now** and check the last sync time. On the new phone, choose **Log in to restore** on the first screen. A private recovery key also works, including keys issued before cloud saves. If a local adventure exists, review both saves before choosing one. Saves cannot be combined. If two devices play independently, the first sync wins and the other phone keeps its local progress for review.
+
+Open **Party**, **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Link your save to join a clan, borrow builds or submit a score. Rankings count Seals earned after linking. All earlier rewards remain in your save.
 
 - **Party → Dungeon** · After Greenfields, take two friends or clanmates who shared their builds into Briar Vault. They can be offline.
 - **Party → Raid** · The clan leader opens Cinder Breach after building the Expedition Table. Three to six clanmates join the same lobby. Everyone taps **Ready** and stays there. One eligible player taps **Start raid**. The server checks every connection and shows everyone the same automatic combat result.
@@ -52,7 +56,7 @@ $env:WYRDHOLT_AUTHORITY_REGISTRATION = 'true'
 npm run authority
 ```
 
-In the browser app terminal, set `VITE_WYRDHOLT_AUTHORITY_URL=http://127.0.0.1:8787` before starting Vite, or select a test server under **World settings & account recovery**. Each account keeps one server-side character. Its recovery key restores that character on another installation. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
+In the browser app terminal, set `VITE_WYRDHOLT_AUTHORITY_URL=http://127.0.0.1:8787` before starting Vite, or select a test server under **World settings** on the login screen. [Authority and live configuration](docs/technical/ONLINE_AUTHORITY.md)
 
 ## Browser save tests
 
@@ -64,7 +68,7 @@ npm run test:save:web
 
 The tests serve the built game locally and use disposable browser contexts. They cover save recovery, offline catch-up, the C3 inventory, Forge, and salvage flow, and C4 boss entry and settlement across reloads. To use an installed Chromium-based browser, set `CHROMIUM_EXECUTABLE_PATH` to its executable. Reports go to `tools/smoke/out` by default.
 
-Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `VITE_WYRDHOLT_ONLINE_PLAY=true` to check the local authority flow. Run `node --import tsx tools/smoke/raid-party-check.mjs` for six independent browser sessions against a disposable local world.
+After the QA build, run `node --import tsx tools/smoke/cloud-save-check.mjs` to check offline play, login on a fresh device and stale-device protection. Run `node --import tsx tools/smoke/online-check.mjs apps/mobile/dist` for social play and `node --import tsx tools/smoke/raid-party-check.mjs` for six independent browser sessions against a disposable local world.
 
 ## Visual regression checks
 

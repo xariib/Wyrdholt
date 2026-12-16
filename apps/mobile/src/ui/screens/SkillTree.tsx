@@ -2,7 +2,7 @@ import {
   currentBuild, equippedInstances, plannedTalentIds, promotionCleared, resolveHeroStats,
   TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, type Profile,
 } from "@emberbound/game-core";
-import type { BuildSnapshot, ItemInstance, StatTrackDef, TalentTreeDef } from "@emberbound/shared-types";
+import type { StatTrackDef, TalentTreeDef } from "@emberbound/shared-types";
 import { useLayoutEffect, useRef, useState } from "react";
 import { skillArt } from "../../art/skillArt";
 import { session } from "../../game/session";
@@ -41,16 +41,7 @@ function statValue(result: BuildStats, track: StatTrackDef): string | undefined 
   return result.display[key] + " " + statNames[key];
 }
 
-interface OnlineTraining {
-  build: BuildSnapshot;
-  items: ItemInstance[];
-  submit: (talentIds: string[]) => Promise<{ ok: true } | { ok: false; error: string }>;
-}
-
-type TrainingSource = { profile: Profile; online?: never }
-  | { profile: Pick<Profile, "character" | "pending">; online: OnlineTraining };
-
-export function SkillTree({ profile, tree, onClose, online }: TrainingSource & { tree: TalentTreeDef; onClose: () => void }) {
+export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: TalentTreeDef; onClose: () => void }) {
   const { classId } = tree;
   const className = session.content.classDef(classId).name;
   const { level } = profile.character;
@@ -87,10 +78,9 @@ export function SkillTree({ profile, tree, onClose, online }: TrainingSource & {
   }
 
   function previewBuild(selection: string[]) {
-    const build = { ...(online ? online.build : currentBuild(profile)), classId, masteryXp: profile.character.masteryXp[classId] ?? 0, talentIds: selection };
+    const build = { ...currentBuild(profile), classId, masteryXp: profile.character.masteryXp[classId] ?? 0, talentIds: selection };
     if (huntPoint) build.huntTalentPoint = true;
     else delete build.huntTalentPoint;
-    if (online) return resolveHeroStats(session.content, build, new Map(online.items.map(item => [item.id, item])));
     if (classId !== profile.character.activeClassId) {
       build.equipment = {};
       delete build.riftArt;
@@ -104,7 +94,7 @@ export function SkillTree({ profile, tree, onClose, online }: TrainingSource & {
     setSaving(true);
     setNotice("");
     try {
-      const result = online ? await online.submit(selection) : await session.saveTalents(classId, selection);
+      const result = await session.saveTalents(classId, selection);
       if (result.ok) setDraft(null);
       setNotice(result.ok ? message : result.error);
     } finally {

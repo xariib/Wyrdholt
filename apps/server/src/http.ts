@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { SqliteAuthorityStore } from "./authority/sqlite";
 import type { loadLiveConfig } from "./live/config";
-import { authorityApi, parseBody, type HttpOptions } from "./api";
+import { authorityApi, bodyLimit, parseBody, type HttpOptions } from "./api";
 
 export function createAuthorityHttp(store: SqliteAuthorityStore, config: ReturnType<typeof loadLiveConfig>, options: HttpOptions) {
   const handle = authorityApi(store, config, options);
@@ -21,7 +21,7 @@ export function createAuthorityHttp(store: SqliteAuthorityStore, config: ReturnT
         for await (const chunk of req) {
           const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
           size += bytes.length;
-          if (size > 65_536) throw new SyntaxError("Request too large");
+          if (size > bodyLimit(req.url ?? "")) throw new SyntaxError("Request too large");
           chunks.push(bytes);
         }
         return parseBody(Buffer.concat(chunks));

@@ -18,6 +18,7 @@ import { CharacterScreen } from "./ui/screens/Character";
 import { CreateCharacterScreen } from "./ui/screens/CreateCharacter";
 import { GearScreen, type GearFocus } from "./ui/screens/Gear";
 import { OnlineScreen, SocialLinks, type OnlineSection } from "./ui/screens/Online";
+import { CloudMenuButton } from "./ui/screens/CloudSave";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
 import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
@@ -148,14 +149,21 @@ export function App() {
     );
   }
   if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className="app immersive"><OnlineScreen section={onlineOpen}
-    onSection={setOnlineOpen} localCharacter={liveProfile?.character} onBack={() => setOnlineOpen(null)} /></div>;
+    onSection={setOnlineOpen} profile={liveProfile ?? undefined} onBack={() => setOnlineOpen(null)}
+    onRestored={() => {
+      scrollPositions.current.clear();
+      setGearFocus(null);
+      setChallengeSections(["boss"]);
+      returnToAdventure();
+      setOnlineOpen(null);
+    }} /></div>;
   if (ui.phase === "create" || !ui.profile) {
     if (ui.save.gate.mode !== "verified-empty" || !ui.save.gate.canCreate) {
       return <div className="app immersive"><SaveRecoveryScreen /></div>;
     }
     return (
       <div className="app immersive">
-        <CreateCharacterScreen onOnline={ONLINE_PLAY_ENABLED ? () => setOnlineOpen("adventure") : undefined} />
+        <CreateCharacterScreen onOnline={ONLINE_PLAY_ENABLED ? () => setOnlineOpen("account") : undefined} />
       </div>
     );
   }
@@ -235,7 +243,7 @@ export function App() {
           <AppUpdates menuOpen={tab === "menu"} />
           <p className="small">Autosave · This device{ui.save.lastSavedWallMs != null &&
             <> · <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time></>}</p>
-          {ONLINE_PLAY_ENABLED ? <button className="btn block" onClick={() => setOnlineOpen("adventure")}>Open online adventure</button>
+          {ONLINE_PLAY_ENABLED ? <CloudMenuButton open={() => setOnlineOpen("account")} />
             : <p className="small muted">Cloud saves are unavailable.</p>}
         </section>
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {

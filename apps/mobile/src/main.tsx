@@ -40,6 +40,9 @@ watchLifecycle({
   onBackground: () => session.handleBackground(),
   onForeground: () => void session.handleForeground(),
 });
+window.addEventListener("online", () => {
+  if (session.cloud.snapshot().linked) void session.cloud.sync().catch(() => undefined);
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

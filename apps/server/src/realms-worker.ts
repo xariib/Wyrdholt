@@ -1,4 +1,4 @@
-import { authorityApi, parseBody } from "./api";
+import { authorityApi, bodyLimit, parseBody } from "./api";
 import { RealmsStore, type RealmsDatabase } from "./authority/d1";
 import { loadLiveConfig } from "./live/config";
 
@@ -7,13 +7,14 @@ let config: ReturnType<typeof loadLiveConfig> | undefined;
 async function readJson(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json" || !request.body) throw new SyntaxError("JSON required");
   const reader = request.body.getReader();
+  const limit = bodyLimit(new URL(request.url).pathname);
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 65_536) {
+    if (size > limit) {
       await reader.cancel();
       throw new SyntaxError("Request too large");
     }

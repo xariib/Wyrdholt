@@ -1,5 +1,6 @@
 import type { CommandJournalEntry } from "./commands";
-import type { AuthorityProfile, AuthorityStore, LeaderboardEntry, ProfileChange } from "./profiles";
+import { decodeProfile } from "@emberbound/game-core";
+import { hostedBody, type AuthorityProfile, type AuthorityStore, type LeaderboardEntry, type ProfileChange } from "./profiles";
 import { emptySocialState, type GuildDirectoryRecord, type SocialState } from "../social/state";
 
 type BoundValue = string | number | null;
@@ -45,22 +46,25 @@ export class RealmsStore implements AuthorityStore {
   constructor(private readonly db: RealmsDatabase) {}
   private priorSocial?: { revision: number; state: string[]; guilds: string[] };
 
-  private async json<T>(query: string, ...args: BoundValue[]): Promise<T | null> {
+  private async profile(query: string, ...args: BoundValue[]): Promise<AuthorityProfile | null> {
     const row = await this.db.prepare(query).bind(...args).first<{ body: string }>();
-    return row ? JSON.parse(row.body) as T : null;
+    if (!row) return null;
+    const record = JSON.parse(row.body);
+    if (record.cloud) record.profile = decodeProfile(record.profile);
+    return record;
   }
 
   async authenticate(hash: string) {
     const row = await this.db.prepare("SELECT account_id FROM profiles WHERE credential_hash = ?").bind(hash).first<{account_id: string}>();
     return row?.account_id ?? null;
   }
-  read(accountId: string) { return this.json<AuthorityProfile>("SELECT body FROM profiles WHERE account_id = ?", accountId); }
-  readProfile(profileId: string) { return this.json<AuthorityProfile>("SELECT body FROM profiles WHERE profile_id = ?", profileId); }
+  read(accountId: string) { return this.profile("SELECT body FROM profiles WHERE account_id = ?", accountId); }
+  readProfile(profileId: string) { return this.profile("SELECT body FROM profiles WHERE profile_id = ?", profileId); }
 
   async insert(record: AuthorityProfile, credentialHash?: string) {
     if (!credentialHash) return false;
     const query = this.db.prepare("INSERT OR IGNORE INTO profiles (account_id, profile_id, credential_hash, revision, body) VALUES (?, ?, ?, ?, ?)");
-    return (await query.bind(record.accountId, record.profileId, credentialHash, record.revision, JSON.stringify(record)).run()).meta.changes === 1;
+    return (await query.bind(record.accountId, record.profileId, credentialHash, record.revision, hostedBody(record)).run()).meta.changes === 1;
   }
 
   // A failed guard aborts the D1 batch, including profile rewards and journal entries.
@@ -71,7 +75,7 @@ export class RealmsStore implements AuthorityStore {
 
   private replace(record: AuthorityProfile) {
     return this.db.prepare("UPDATE profiles SET revision = ?, body = ? WHERE account_id = ? AND profile_id = ?")
-      .bind(record.revision, JSON.stringify(record), record.accountId, record.profileId);
+      .bind(record.revision, hostedBody(record), record.accountId, record.profileId);
   }
 
   private async checkedBatch(statements: Statement[]) {

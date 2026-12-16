@@ -10,6 +10,13 @@ export interface StageReward {
   mastery: number;
 }
 
+/** Apply a server-issued dungeon or raid credit without changing XP or Mastery. */
+export function grantPartyGold(profile: Profile, gold: number): boolean {
+  if (!Number.isSafeInteger(gold) || gold <= 0 || !Number.isSafeInteger(profile.gold + gold)) return false;
+  profile.gold += gold;
+  return true;
+}
+
 export function stageReward(content: ContentIndex, zone: ZoneDef, stage: StageDef): StageReward {
   const cfg = content.snapshot.config;
   const r = zone.stageRewards;

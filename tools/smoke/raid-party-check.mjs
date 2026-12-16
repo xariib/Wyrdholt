@@ -45,8 +45,9 @@ try {
     await page.route(/^https?:/, route => [base, origin].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await page.addInitScript(data => localStorage.setItem("wyrdholt.online.account.v1", JSON.stringify(data)), { origin, key: player.token });
     await page.goto(base);
-    await button(page, "Open online adventure").tap();
-    await button(page, "Party").tap();
+    await button(page, "Log in to restore").tap();
+    await button(page, "Restore saved login").tap();
+    await page.getByRole("group", { name: "Community" }).getByRole("button", { name: "Party" }).tap();
     await button(page, "Join raid").tap();
     await button(page, "Ready").waitFor();
     return page;

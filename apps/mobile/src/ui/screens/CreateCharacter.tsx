@@ -62,7 +62,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
         />
       </section>
       <section className="stack create-classes">
-        <div className="small muted">Pick your alternate, then your active class. Switch anytime.</div>
+        <div className="small muted">One character, two classes. Pick your alternate first, then your active class.</div>
         <div className="class-pick">
           {classes.map((c) => {
             const role = c.id === active ? "active" : c.id === alternate ? "alt" : "";
@@ -88,7 +88,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
       >
         Begin in Greenfields
       </button>
-      {onOnline && <button className="btn block ghost" disabled={pending} onClick={onOnline}>Open online adventure</button>}
+      {onOnline && <button className="btn block ghost" disabled={pending} onClick={onOnline}>Log in to restore</button>}
     </div>
   );
 }

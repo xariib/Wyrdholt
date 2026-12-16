@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 
-export interface OnlineAccount { origin: string; key: string }
+export interface OnlineAccount { origin: string; key: string; username?: string }
 
 const storageKey = "wyrdholt.online.account.v1";
 export const keyPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -19,7 +19,8 @@ export function savedConnection(): OnlineAccount {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (typeof saved?.origin === "string" && (saved.key === "" || keyPattern.test(saved.key))) {
-      return { origin: authorityOrigin(saved.origin), key: saved.key };
+      return { origin: authorityOrigin(saved.origin), key: saved.key,
+        ...(typeof saved.username === "string" ? { username: saved.username } : {}) };
     }
   } catch { /* An invalid preference cannot select an authority. */ }
   const configured = import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL
@@ -28,6 +29,17 @@ export function savedConnection(): OnlineAccount {
     try { return { origin: authorityOrigin(configured), key: "" }; } catch { /* Show the unconfigured state. */ }
   }
   return { origin: "", key: "" };
+}
+
+export async function loginKey(origin: string, username: string, password: string, salt: string) {
+  if (!/^[a-z0-9_-]{3,32}$/.test(username) || !/^[a-f0-9]{32}$/.test(salt)) throw new Error("Check your username and password.");
+  const encoder = new TextEncoder();
+  const secret = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", iterations: 600_000,
+    salt: encoder.encode(["wyrdholt.login.v1", origin, username, salt].join("|")),
+  }, secret, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 export function saveConnection(connection: OnlineAccount): boolean {

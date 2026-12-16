@@ -1,4 +1,4 @@
-import { huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
+import { grantPartyGold, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
@@ -21,8 +21,10 @@ function shareGuild(state: SocialState, a: string, b: string): boolean {
 }
 
 function credit(profile: AuthorityProfile, gold: number): ProfileChange {
-  if (!Number.isSafeInteger(profile.profile.gold + gold) || !Number.isSafeInteger(profile.revision + 1)) throw new Error("Profile counter exhausted");
-  const update = { ...profile, profile: { ...profile.profile, gold: profile.profile.gold + gold }, revision: profile.revision + 1 };
+  const update = { ...profile, profile: { ...profile.profile }, revision: profile.revision + 1 };
+  if (!Number.isSafeInteger(update.revision) || !grantPartyGold(update.profile, gold)) throw new Error("Profile counter exhausted");
+  // The next device replay consumes this credit once, in the order it reached the player.
+  if (profile.cloud) update.cloud = { ...profile.cloud, pendingGold: profile.cloud.pendingGold + gold };
   return { accountId: profile.accountId, revision: profile.revision, update };
 }
 
