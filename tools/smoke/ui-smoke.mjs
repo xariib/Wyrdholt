@@ -100,21 +100,28 @@ for (const size of sizes) {
     for (let i = 1; i <= 8; i += 1) {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 12 }] });
     }
+    // Lift after the drag comes to rest. A fling consumes the next tap to stop scrolling.
+    await page.waitForTimeout(180);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
   await page.waitForTimeout(300);
   const selectedAfterDrag = (await page.locator(".list-item.selected").allInnerTexts()).join("\n");
-  const scrollDidNotSelect = before === selectedAfterDrag;
+  const scrollDidNotSelect = Boolean(box) && before === selectedAfterDrag && await page.locator(".slot-inventory").isVisible();
   await page.getByRole("button", { name: "Close equipment" }).tap();
+
+  await page.getByRole("dialog", { name: "Equipment", exact: true }).waitFor({ state: "hidden", timeout: 5000 });
 
   // Offline benchmark
   await page.getByRole("button", { name: /Adventure/ }).last().tap();
   await page.getByRole("button", { name: "Developer tools" }).tap();
   await page.getByText("Benchmark 8-hour catch-up").tap();
   await page.getByText("While you were away").waitFor({ timeout: 60_000 });
-  const benchText = await page.locator(".modal .mono").filter({ hasText: "catch-up" }).last().innerText().catch(() => "");
   await shot("08-offline-summary");
   await page.getByRole("button", { name: "Continue" }).tap();
+
+  await page.getByRole("button", { name: "Developer tools" }).tap();
+  const benchText = await page.getByText(/Last 8-hour benchmark: \d+ ms total/).innerText();
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
 
   // Persistence across reload
   const goldBefore = await page.locator(".gold-chip").innerText();

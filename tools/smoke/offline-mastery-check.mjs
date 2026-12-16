@@ -101,6 +101,7 @@ const h1 = await header();
 await startZoneFixture(page, "ashen_mountains");
 const defeated = await page.getByText("Defeated").waitFor({ timeout: 90_000 }).then(() => true).catch(() => false);
 await page.waitForTimeout(500);
+if (defeated) await page.getByText("Battle details", { exact: true }).tap();
 const resultText = defeated ? (await page.locator(".modal, [role=dialog]").filter({ hasText: "Defeated" }).first().innerText().catch(() => "")).replace(/\s+/g, " ") : "";
 const modeTag = (await page.locator(".zone-card .tag").first().innerText().catch(() => "")).trim();
 await page.screenshot({ path: join(out, "offline-mastery-defeat.png") });
