@@ -39,7 +39,8 @@ try {
   await post("guilds/project", {}, players[0].token);
   await post("raids", { raidId: "cinder_breach" }, players[0].token);
   const pages = await Promise.all(players.map(async (player, index) => {
-    const page = await browser.newPage({ viewport: index === 1 ? { width: 320, height: 568 } : { width: 390, height: 844 },
+    const shortScreen = index === 1;
+    const page = await browser.newPage({ viewport: shortScreen ? { width: 320, height: 568 } : { width: 390, height: 844 },
       isMobile: true, hasTouch: true, reducedMotion: "reduce" });
     page.on("pageerror", e => errors.push(e.message));
     await page.route(/^https?:/, route => [base, origin].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
@@ -47,6 +48,7 @@ try {
     await page.goto(base);
     await button(page, "Log in to restore").tap();
     await button(page, "Restore saved login").tap();
+    if (shortScreen) await button(page.getByRole("navigation", { name: "Game navigation" }), "Menu").tap();
     await page.getByRole("group", { name: "Community" }).getByRole("button", { name: "Party" }).tap();
     await button(page, "Join raid").tap();
     await button(page, "Ready").waitFor();

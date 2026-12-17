@@ -46,7 +46,7 @@ Play one character with two classes, online and offline. Open **Menu → Cloud s
 
 Before switching phones, tap **Sync now** and check the last sync time. On the new phone, choose **Log in to restore** on the first screen. A private recovery key also works, including keys issued before cloud saves. If a local adventure exists, review both saves before choosing one. Saves cannot be combined. If two devices play independently, the first sync wins and the other phone keeps its local progress for review.
 
-Open **Party**, **Clan** or **Leaderboard** directly from Adventure or the menu. Browse clans, weekly clan standings and event rankings as a guest. Link your save to join a clan, borrow builds or submit a score. Rankings count Seals earned after linking. All earlier rewards remain in your save.
+Open **Party**, **Clan** or **Leaderboard** in **Menu**. Taller screens also show these shortcuts above Adventure. Browse clans, weekly clan standings and event rankings as a guest. Link your save to join a clan, borrow builds or submit a score. Rankings count Seals earned after linking. All earlier rewards remain in your save.
 
 - **Party → Dungeon** · After Greenfields, take two friends or clanmates who shared their builds into Briar Vault. They can be offline.
 - **Party → Raid** · The clan leader opens Cinder Breach after building the Expedition Table. Three to six clanmates join the same lobby. Everyone taps **Ready** and stays there. One eligible player taps **Start raid**. The server checks every connection and shows everyone the same automatic combat result.
