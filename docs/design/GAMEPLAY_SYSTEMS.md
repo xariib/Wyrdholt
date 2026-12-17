@@ -32,7 +32,7 @@ Four fresh characters starting November 28, 2026, checked in at 08:00 and 19:00 
 
 On the Rift catalog, the four twice-daily starters cleared Ashen in 24–31 days and finished permanent progression in 134.54 days. Two new characters on the Monday/Thursday schedule cleared Greenfields on day 2 and Darkwood on day 19. The Mage/Warrior cleared Ashen on day 75 and the Ranger/Monk on day 107. Both bought their first Rift Art on their first return. Starting the same characters on July 25 let them finish both dated seasons and every permanent solo goal in 355 and 348 days respectively, with 34.17 and 33.51 hours of scheduled play. These are deterministic campaign runs.
 
-Run `node --import tsx tools/sim/completion.mjs warrior 1 200 twice 2026-11-28` for two daily check-ins. Use `mage 2 380 twoweekly 2026-11-28` for a 30-minute install followed by 20 minutes every Monday and Thursday at 19:00 UTC. Use `ranger` for the complementary Ranger and Monk collection. The simulator checks every wearable item, every Forge recipe tier, both Masteries and promotions, all skill choices through respecs, every class Hunt reward, all learned-class Rift Arts at rank three, the Crown, and both scheduled seasons. Its report lists missed goals when a season expires or the day limit runs out.
+Run `node --import tsx tools/sim/completion.mjs warrior 1 200 twice 2026-11-28` for two daily check-ins. Use `mage 2 380 twoweekly 2026-11-28` for a 30-minute install followed by 20 minutes every Monday and Thursday at 19:00 UTC. Use `ranger` for the complementary Ranger and Monk collection. The simulator checks solo wearable items, every Forge recipe tier, both Masteries and promotions, the default nodes of each core path through respecs, every class Hunt reward, all learned-class Rift Arts at rank three, the Crown, and both scheduled seasons. Its report lists missed goals when a season expires or the day limit runs out.
 
 Append `emberbound-content/0.13.0-build-progression` after the start date for the preceding balance. After permanent completion, the model compares owned weapons, both skill capstones and both class arts in fixed-seed Sparring. Append `emberbound-content/0.14.0-rift-hunts sparring` to use practice results to choose a weapon before real upper-tier King attempts.
 
@@ -50,7 +50,7 @@ From the loot-rules catalog, ordinary stage, elite, boss and repeat-cache gear c
 
 Adventure's sky tracker shows the ready Promotion Trial, first unclaimed daily Hunt and current open Rift. Tapping an available challenge enters it through the same save and entry flow as Challenges. An unfinished trial shows the active build's level and Mastery requirements. Completing a reward removes it from the available activities until its own reset.
 
-On Adventure victories, coins and XP sparks travel from the last defeated enemy to the run counters. Kept equipment flies to Gear. The green Gear badge counts slots with a wearable rarity upgrade over the equipped or queued piece. When those slots are covered, an amber forge mark appears if Auto forge can complete a protected recipe with the available Gold.
+On Adventure victories, coins and XP sparks travel from the last defeated enemy to the run counters. Kept equipment flies to Gear. The green Gear badge names the first slot and counts any other slots with unseen wearable gear above the higher of worn and queued rarity. A visible comparison acknowledges only the represented IDs. The diamond in Gear indicates a possible set threshold regardless of rarity. When those slots are covered, an amber forge mark appears if Auto forge can complete a protected recipe with the available Gold.
 
 ### Targeted rewards and collections
 
@@ -58,7 +58,9 @@ Challenge screens and Encyclopedia → Regions show the selected weapon, eligibl
 
 ## Skill trees and daily Hunts
 
-Character levels 2, 5, 8, 16, 23 and 30 each grant one skill point to each learned class. Each class keeps its own path, stat ranks and unspent points when switched out. Learning the first skill commits the class to that combat path until a full reset. The seven path nodes require levels 2, 8, 16, 30, 32, 36 and 40. Six level points plus one class Hunt point buy the complete path. Each learned class also receives one base-stat point per character level, up to 40.
+Each learned class receives a combat point at levels 2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38 and 40. The first point selects one of four combat paths. Tiers 4, 8 and 12 each have two alternatives. Each class gets a separate utility choice from its first Hunt and one stat point per character level. See the [complete skill and reward tables](../reports/BUILD_REWARDS_CATALOG.md).
+
+Warrior also has Ironbound and Breaker, Monk has Dawn Palm and Hollow Bell, Mage has Stormcall and Frostscript, and Ranger has Deadeye and Trailblazer.
 
 | Class | First path | Second path | Class stat upgrades |
 | --- | --- | --- | --- |
@@ -67,9 +69,9 @@ Character levels 2, 5, 8, 16, 23 and 30 each grant one skill point to each learn
 | Mage | Cinderweaving stacks embers and deals area damage. | Mirrorcraft starts behind a ward and replenishes it during combat. | Ignition damage and Arcane Ward strength |
 | Ranger | Forked Bow spreads shots and poison through packs. | Adder Fang stacks venom on a single target for a burst. | Poisoned Shots damage and duration |
 
-Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus its two class stats. Each basic stat has 14 successive ranks and each specialty has six, at one base-stat point per rank. Stat training is available with either path or before choosing one. Skills trigger during automatic combat.
+Each class can train Health (+15 maximum HP), Attack (+2) and Armor (+2), plus its two class stats. Each basic stat has 14 successive ranks and each specialty has six, at one base-stat point per rank. Stat training is available with any path or before choosing one. Skills trigger during automatic combat.
 
-Character opens **Skill tree** and **Stat tree** separately. Players can review, save or discard changes in each tree. Changes saved during combat take effect after the current fight. Refunding a skill below the path’s first skill also refunds its descendants. **Reset both trees** refunds every skill and stat rank in that class for free and opens both paths. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
+Character opens **Skill tree** and **Stat tree** separately. Players can review, save or discard changes in each tree. Changes saved during combat take effect after the current fight. Refund the last trained skill first. **Reset skills** can retain stat ranks or refund both trees for free. Restoring a saved build replaces the entire allocation at the combat boundary. On upgrade, single-path builds carry forward. A class with points in both old paths gets its points back to choose again. An in-progress fight settles with its original build and all earned level and Hunt points remain available.
 
 Each clear of Greenfields, Darkwood or Ashen Mountains opens that region’s Hunt roster. At midnight UTC the two opponents in each unlocked region alternate. Greenfields has Brambleback and Mossfang, Darkwood has Gloamweaver and Barkbreaker, and Ashen Mountains has Cindermaw and Ashrunner. Victory after a manual entry pays once per region and UTC day, using the entering class and day even if the fight finishes after reset. Defeats can be retried. Victories grant three times the old Hunt XP, four times the Mastery XP, gold and class-exclusive gear. The first regional Hunt win for each learned class still grants a permanent skill point.
 
@@ -159,6 +161,14 @@ after an injected save fault. Human balance and native acceptance remain separat
 The Ashen King unlocks after the first Ashen Mountains clear and has five permanent tiers. Each attempt runs automatically from full HP. Defeat and timeout retain completed tiers. Online auto-push is optional. Offline play finishes the active tier and then farms safe Adventure content.
 
 The Ashen Crown grants both classes a permanent Attack bonus that upgrades at tiers 1, 3, and 5. The first attempt creates a schema 4 save. [C4 rules and validation](C4_SOLO_BOSSES.md)
+
+## Seasons and weekly Clan rewards
+
+The recurring 14-day Season opens two missions a day for the first eight days. The last six are catch-up days. Each of the 16 missions pays 12, 16 and 20 Vigil Seals in three tiers. The trail counts this event’s earnings at 72, 216 and 420. Spendable Seals and permanent purchases carry forward. Personal orders still rotate every eight hours and grant Gold.
+
+Clan missions reset Monday at 00:00 UTC. Verified work adds shared contribution before a claim. Earn 10 personal contribution for access to unlocked Clan chests. The first clan you score for holds your contribution until reset. Claim All collects ready personal Tokens and unlocked chests. A member can earn at most 80 Tokens a week. The personal shop rotates every eight weeks. Clan Marks remain in the shared treasury for projects.
+
+See the [mission and chest thresholds](../reports/BUILD_REWARDS_CATALOG.md#clan-missions), [shop rotations](../reports/BUILD_REWARDS_CATALOG.md#rotation-schedules) and [measured examples](../reports/BUILD_VERIFICATION.md).
 
 ## OPEN — balance
 

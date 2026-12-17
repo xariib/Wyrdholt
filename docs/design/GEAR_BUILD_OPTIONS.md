@@ -2,7 +2,7 @@
 
 Adventure unique encounters offer additional individual pieces for each class. Their traits reward specialized builds and can be mixed with wardrobe and ordinary gear. [Class-specific encounter catalog](../reports/CLASS_UNIQUE_ITEM_CATALOG.md)
 
-Browser verified; balance and human playtesting remain open.
+[Specialization measurements and release notes](../reports/BUILD_VERIFICATION.md) · [Full catalog](../reports/BUILD_REWARDS_CATALOG.md). Human playtesting remains open.
 Introduced in `emberbound-content/0.11.0-level-skills`. The later `emberbound-content/0.13.0-build-progression` catalog staggers discovery of the Legendary armor and rings for all three styles. Gear shows the next slot and level. Players can try changes against a repeatable encounter in Sparring. [Current discovery levels and Sparring rules](GAMEPLAY_SYSTEMS.md#implemented--gear-and-loot)
 
 Every class has three additional gear choices in each of the six slots at Rare,
@@ -29,7 +29,7 @@ carry their own independent powers.
 | Glassfire (Mage) | Glass Veil | Stray Spark | Kiln Bloom |
 | Thornrunner (Ranger) | Thorn Point | Briar Net | Greenflight |
 
-Inspect an item or open **Gear → Build summary → Effects** to see the thresholds
+Tap a set above the Gear slots, inspect an item or open **Gear → Build summary → Effects** to see the thresholds
 and exact effects. The set structure draws on the incremental bonuses and
 completion talent in Ubisoft's gear design. [The Division 2 · The Pact](https://www.ubisoft.com/en-gb/game/the-division/the-division-2/news-updates/3DFEM2OnnbfRsDrQWXsbbO)
 

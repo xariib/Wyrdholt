@@ -8,10 +8,15 @@ import { CONTENT } from '@emberbound/game-content';
 import { ContentIndex, createInstance, createProfile, fieldMissionBoard, parseSave, serializeSave } from '@emberbound/game-core';
 
 
+// Pass --paths to inspect all locked alternatives at cap, --ring for the single-slot restart check,
+// or a previous dist directory for the baseline captures.
+const locks = process.argv[2] === "--paths";
+const ringOnly = process.argv[2] === "--ring";
+const baseline = !locks && !ringOnly ? process.argv[2] : undefined;
 const content = new ContentIndex(CONTENT);
 const out = resolve('tools/smoke/out/builds-review');
 mkdirSync(out, { recursive: true });
-const server = await preview({ root: resolve('apps/mobile'), build:{outDir:resolve(process.argv[2]??'apps/mobile/dist')}, configFile: false, preview: { host: '127.0.0.1', port: 0 } });
+const server = await preview({ root: resolve('apps/mobile'), build:{outDir:resolve(baseline??'apps/mobile/dist')}, configFile: false, preview: { host: '127.0.0.1', port: 0 } });
 const report = { cases: [], errors: [] };
 let browser;
 try {
@@ -19,26 +24,35 @@ try {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   for (const width of [320,360,390,430]) {
-    const profile=createProfile(content,{name:"Birch",activeClassId:"mage",alternateClassId:"warrior",masterSeed:39,nowWallMs:Date.now()});
+    const cls=locks ? ({320:"warrior",360:"mage",390:"ranger",430:"monk"})[width] : "mage";
+    const tree=content.talentTrees.get(cls);
+    const profile=createProfile(content,{name:"Birch",activeClassId:cls,alternateClassId:cls==="mage"?"warrior":"mage",masterSeed:39,nowWallMs:Date.now()});
     profile.character.level=40;
     profile.character.xp=content.levelTotals[39];
-    for (const item of CONTENT.items.filter(i=>i.gearSetId==="glassfire")) {
-      profile.equipment[item.slot]=createInstance(profile,item.id,{isNew:false}).id;
-    }
-    const ids=["oath_of_embers_mage","oath_of_embers_mage","ghostwalk_mage","unique_greenfields_mage_husk","vault_mage_ring"];
-    for(const id of ids) createInstance(profile,id,{isNew:true});
-    if (process.argv[2]) {
-      profile.contentVersion=CONTENT.previousChallengeCatalog.contentVersion;
-      profile.inventory.instances.pop();
-    }
-    if (!process.argv[2]) {
-      profile.fieldMissions=fieldMissionBoard(profile,Date.now()).state;
-      profile.fieldMissions.seals=480;
-    }
-    if (!process.argv[2]) for(const slot of ["boots","ring"]) {
-      const item=CONTENT.items.find(i=>i.classId==="mage" && i.gearSetId==="precision" && i.slot===slot);
-      profile.equipment[slot]=createInstance(profile,item.id,{isNew:false}).id;
-      profile.equipment[slot]=profile.inventory.instances.find(copy=>copy.baseId==="glassfire_"+(slot==="ring"?"loop":"boots")).id;
+    if (locks) {
+      const first=tree.branches[0];
+      profile.schema=7;
+      profile.character.huntTalentClasses=[cls];
+      profile.character.talents={[cls]:[...first.nodes,first.hunt[0]].map(n=>n.id).sort()};
+    } else {
+      for (const item of CONTENT.items.filter(i=>i.gearSetId==="glassfire")) {
+        profile.equipment[item.slot]=createInstance(profile,item.id,{isNew:false}).id;
+      }
+      const ids=["oath_of_embers_mage","oath_of_embers_mage","ghostwalk_mage","unique_greenfields_mage_husk","vault_mage_ring"];
+      for(const id of ids.filter(i=>!ringOnly || i!=="ghostwalk_mage")) createInstance(profile,id,{isNew:true});
+      if (baseline) {
+        profile.contentVersion=CONTENT.previousChallengeCatalog.contentVersion;
+        profile.inventory.instances.pop();
+      }
+      if (!baseline) {
+        profile.fieldMissions=fieldMissionBoard(profile,Date.now()).state;
+        profile.fieldMissions.seals=480;
+      }
+      if (!baseline) for(const slot of ["boots","ring"]) {
+        const item=CONTENT.items.find(i=>i.classId==="mage" && i.gearSetId==="precision" && i.slot===slot);
+        profile.equipment[slot]=createInstance(profile,item.id,{isNew:false}).id;
+        profile.equipment[slot]=profile.inventory.instances.find(copy=>copy.baseId==="glassfire_"+(slot==="ring"?"loop":"boots")).id;
+      }
     }
     const raw=serializeSave(profile,Date.now());
     assert(parseSave(raw).ok);
@@ -64,6 +78,29 @@ try {
           db.close();
         }, raw);
         await page.goto(base);
+        if (locks) {
+          const button=name=>page.getByRole("button",{name,exact:true});
+          await button("Character").click();
+          await button(content.classDef(cls).name+" skill tree").click();
+          for(const branch of tree.branches.slice(1)) {
+            await button(branch.name).click();
+            await expect(page.locator(".path-hint")).toContainText("Reset or equip");
+            for(const position of [1,8,0]) {
+              await page.locator(".path-scroll button").nth(position).click();
+              const details=page.getByRole("dialog",{name:"Skill details"});
+              await expect(details).toContainText("Preview only");
+              const learn=details.locator("button.gold");
+              await expect(learn).toHaveCount(position===1 ? 1 : 2);
+              for(const option of await learn.all()) await expect(option).toBeDisabled();
+              await details.getByRole("button",{name:"Back",exact:true}).click();
+            }
+          }
+          await button(tree.branches[0].name).click();
+          await expect(page.locator(".path-hint")).toContainText("Core path complete");
+          await expect(button("Save changes")).toHaveCount(0);
+          console.log(cls,"three locked paths verified");
+          continue;
+        }
         await page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
 
       page.setDefaultTimeout(12000);
@@ -72,16 +109,18 @@ try {
         await page.screenshot({path:resolve(out,width+"-"+label+".png")});
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
-      await screen(process.argv[2]?"before":"alerts");
-      if(process.argv[2]) continue;
+      await screen(baseline?"before":ringOnly?"ring":"alerts");
+      if(baseline) continue;
       const badge=page.locator(".gear-upgrade");
-      await expect(badge).toHaveText("↑ Boots +1");
+      await expect(badge).toHaveText(ringOnly?"↑ Ring":"↑ Boots +1");
       const button=name=>page.getByRole("button",{name,exact:typeof name==="string"});
       const nav=name=>page.getByRole("navigation").getByRole("button",{name,exact:true});
       await button(/Compare unseen higher rarity Ring/).click();
-      await expect(badge).toHaveText("↑ Boots");
-      await button("Close equipment").click();
-      await button(/Compare unseen higher rarity Boots/).click();
+      if(!ringOnly) {
+        await expect(badge).toHaveText("↑ Boots");
+        await button("Close equipment").click();
+        await button(/Compare unseen higher rarity Boots/).click();
+      }
       await expect(badge).toHaveCount(0);
       await button("Close equipment").click();
       await page.waitForTimeout(1700);
@@ -89,6 +128,7 @@ try {
       await nav("Gear").click();
       await expect(badge).toHaveCount(0);
       await expect(page.locator('[data-slot=ring]')).toContainText('Glassfire');
+      if (ringOnly) { console.log(width,"Ring reviewed and original retained on restart"); continue; }
       await page.locator('[data-slot=chest]').click();
       await page.locator('.slot-inventory button').filter({hasText:"Lamplit Husk Mantle"}).click();
       await expect(page.locator(".set-comparison")).toContainText("Keeps Glass Veil");
