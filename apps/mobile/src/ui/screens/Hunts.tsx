@@ -38,7 +38,7 @@ export function Hunts({ profile }: { profile: Profile }) {
       setStarting(null);
     }
   }
-  return <section className="panel stack" aria-label="Daily Hunts">
+  return <section className="panel stack daily-hunts" aria-label="Daily Hunts">
     <div className="hunt-title"><h2>Daily Hunts</h2>{selected && <span className="small muted">Resets {reset} · 00:00 UTC</span>}</div>
     {selected && <div className="hunt-roster" role="group" aria-label="Choose a daily hunt">{unlocked.map(({ boss }) => {
       const claimed = (bossProgress(profile, boss.id)?.huntCompletedDay ?? -1) >= day;
@@ -52,7 +52,7 @@ export function Hunts({ profile }: { profile: Profile }) {
         <span><i className="coin" aria-hidden="true" />{number(selected.gold)} Gold</span></div>
       {!profile.character.huntTalentClasses?.includes(classId) && <span className="small gold">First {content.classDef(classId).name} win · +1 skill point</span>}
       <RewardTarget profile={profile} source={selected.boss.id} />
-      <button className="btn block" disabled={cleared || !!starting || !!activeBossAttempt(profile)} onClick={() => void start(selected.boss.id)}>
+      <button className="btn block primary" disabled={cleared || !!starting || !!activeBossAttempt(profile)} onClick={() => void start(selected.boss.id)}>
         {cleared ? "Reward earned today" : starting === selected.boss.id ? "Starting…" : latest ? "Retry Hunt" : "Start Hunt"}
       </button>
     </article>}

@@ -1,7 +1,36 @@
 import { spriteCanvas } from "../render/pixelArt";
 
-// Native ten-pixel glyphs. Rank upgrades retain the same shape as their parent skill.
+// Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
+  // Mastery uses a 12 × 12 grid. Look up by technique, since ranks may be shared.
+  mage_ignition: ".......q.... ......qq.... .....qQe.... ....qQQq..e. ..q.qQQqe.e. ..qqQQQqqqe. .eqQQWQQQqe. .eqQWWQQQqe. .eqQWWQqqe.. ..eqQQqqe... ...eqqee.... ....ee......",
+  mage_arcane_ward: ".....oO..... ...ooOJOO... .ooOJJJJOJJ. .jJJnJJnnOJ. .OnnJOJnnJO. .OJJOoOJJOJ. ..OJOoOJJO.. ..JOnJJnOJ.. ...JOnnOJ... ....JOoJ.... .....OJ..... .....J......",
+  mage_wildfire: "......q..... .....q.e.... ..q..Qq...q. ..QqqQQe..qe e.QQqQQe.qqe qeqQQWQqqQQe qqQQWWWQQQq. eqQWWWWQQqe. .eqqQWQQqe.. ..eeQqqee... .q..eee..q.. ............",
+  mage_spell_echo: "....u..u.... ...uP..Pu... ..uP....Pu.. .uP..oo..Pu. uP..ojJO..Pu u...oJJO...u u...OOJJ...u Pu...JJ...uP .Pu......uP. ..Pu....uP.. ...Pu..uP... ....P..P....",
+  mage_kindled_flame: "...q.....q.. ..qQe...qQe. ..qQQ...qQQ. .eqWQq.eqWQq .qQWQe.qQWQe .eqQqe.eqQqe ..eee...eee. .....Y...... ...YYWYY.... ..YQWWWQY... .....Q...... .....Y......",
+  mage_spellstorm: "...u.....O.. ..uP..jj.OJ. .uP..jjO..OJ .P..jjO...OJ ...jjO...OO. ..jjjjjj..J. .JJJOjO..J.. ....jO..J... ...jO..uP... ..JO..uP.... ..O..uP..... .J..........",
+  mastery_mage_ascendant: ".....QQ..... .Q...WW...Q. .qq.QWWQ.qq. ..QqQWWQqQ.. ..qQWWWWQq.. eqQWWWWWWQQe ..qQWQQWQq.. .eqqQWWQqqe. .qq.eQQe.qq. qe..qQQq..eq ....q..q.... ...e....e...",
+  monk_restoring_rhythm: "............ ...JJ..JJ... ..JooJJooJ.. ..JooooooJ.. ..JOoooOOJ.. ...JOOOJJ... W...JOJJ...W GW...JJ...WG .GWWW..WWWG. ..GGWWWWGG.. ...ggGGgg... ....gGGg....",
+  monk_combo_strike: "........J... ...OOO...O.. .O.WGWWG..J. ..WWGWWGW... O.WWGWGGW..J ..GGGGGWG... ..gWWWGWG.J. ...GGGGg.... JJ..WWG..JJ. ...JGGgJJ... ...WGGg..... ...GGgg.....",
+  monk_flow_state: "....JJJO.... ..JJ...OOJ.. .J..OO..oOJ. .J..JJO..OJ. J.....O..O.J J..OOJJ...J. J.OO....JJ.. .Jo..JJJ.... .JOOO....J.. ..JOOOJJJ... ....JJJ..... ............",
+  monk_practiced_rhythm: ".....W...... ....WWW..... ...GWGWG.... ..GGG.GGG... .....J...... ....JOJ..... ...JOoOJ.... ..JOJWJOJ... .JOJWWWJOJ.. .OOWGWGWOO.. ..GGG.GGG... ............",
+  monk_flowing_combo: ".......OJJ.. ..JJJ.Oo..J. .J...Oo...J. J..WGWWG..J. ..WWGWGGW.O. ..GGGGGWGO.. ..gWWWWGO... ..OOGGgO...J .Oo.WGO...J. .J..GG..JJ.. ..JJ...J.... ............",
+  mastery_monk_ascendant: "....OOO..... ..OO...O.O.. .O..WGW.OOO. O..WGWGW.O.. O..WWGWGW..O O..GGGGWG..O .O.GWWWG...O ..O.GGG...O. .OOO.WG..O.. ..O.O.GOO... .....OO..... ............",
+  warrior_bleeding_strikes: ".........WW. ........WIi. .......WIi.. ......WIi... .....WIi.... ..Y.WIi..N.. ...YIi..NVV. ...YY..NVVV. ..Tc.Y.VVVV. .YT.....VV.. YY.......... ............",
+  warrior_retaliation: "......W..... ..WIIIIWI... .WIIiiIIi... .WiiaaIi...Q .WiaYaii..Q. .IiYQYIiQQQQ ..IiYWIi..Q. ..IiiIIi...Q ...Iiii..... ....Ii...... ............ ............",
+  warrior_execute: ".....c..II.. ....IYIWIii. ...IYYIIWIi. ....IYI.IWi. ....YT..IWi. ...YT..IWI.. ...Y...II... ..YT..ii..V. ..T......NV. .Y......NVV. .T.......V.. ............",
+  warrior_deep_wounds: "......N...N. .....NN..NN. ....NV..NV.. ...NVV.NVV.. ...VV..VV... ..NV..NV.... .NVV.NVV..N. .V..NVV..NV. .V..VV..NVVV ...VV...VVVV ...V.....VV. ............",
+  warrior_relentless_finish: "W.........W. IWi......WI. .IIi....WIi. ..IIi..WIi.. ...IIiWIi... ....IWIi.... ....WIii.... .Y.WIi.Ii.Y. ..YIi...iY.. .TcY....YcT. YT..Y..Y..TY ............",
+  mastery_warrior_ascendant: ".....N...... ....NNV..... ....NVV..N.. .N.NNNVV.VV. .NVNNWVVVVV. .VNNWWWVVVV. .VNWWWWWVVV. ..VNNWVVVV.. ...VNWVVV... ....VVV..... ..I..V..I... .....I......",
+  ranger_poisoned_shots: "......hhhhh. .......hXXF. ......XhhXF. .....XhX.hF. ..X.XhX..h.. ..FXhX...... ..XhX...h... .hTX...hX... .XT...hXXF.. TF....XXXF.. F......FF... ............",
+  ranger_split_arrow: ".IIII...III. ..WI....IWI. ...WI..WI.I. ....WIWI.... .....WI..... ....WIWI.... ...YI..Ii... ..YI....Ii.. .XY......Ii. XX......XX.. F.......FF.. ............",
+  ranger_piercing_shot: "........IWI. .......WWWI. ....i.WWI.I. ....iIWI.... ...iIWI.i... ...WWI.i.... ..IWI.i..... ..Yi..i..... .YT......... YT.....X.... T....X..X... ............",
+  ranger_lingering_hunt: "....XXXXX... ..XX.....X.. .X...h....X. .X...h....X. F....h.....X F....hhX...X F......XX..F .X.......XF. .X......XX.. ..XX...XF... ....XXXF.... ............",
+  ranger_venom_burst: ".....hh..... .X...hh...X. .XX..XX..XX. ..FF.XX.FF.. ....hXXh.... hhXXhWWhXXhh ..XXhWWhXX.. ....hXXh.... ..FF.XX.FF.. .XX..XX..XX. .X...FF...X. ............",
+  mastery_ranger_ascendant: "....XXXX.... ..XXhhhhXX.. .XhhWWWhhXF. .XhhhhhhhXF. hXFFXhhXFFXF hX..FhhF..XF XX..FhhF..XF .XXhhhhhhXF. ..XXhFFhXF.. ...XhXXhF... ...F.FF.F... ............",
+  crown: ".....Q...... .Y..QWQ..Y.. .W..YQY..W.. .YY.YQY.YY.. .YQYQQQYQY.. ..YQQWQQY... ..YYQJQYY... ..YTYQYTY... ..QQQQQQQ... ..YYYYYYY... ............ ............",
+  rift: "....u...j... ...uP..jJ... ..uP..jJ.... .uP..jJJJ... .u..jOOJ.P.. .P...OJ..u.. ...JJJ..uP.. ..OOJ..uP... ...J..uP.... ..J..uP..... .J..P....... ............",
+
   // Warrior steel edges, leather grips and the single crimson accent.
   warrior_notch: "........I. .......II. ......Ii.. .....Ii... ...VIi.... ...III.... ..YI...... ..Y....... .TY....... .T........",
   warrior_sword_grip: "....Ii.... ....Ii.... ....Ii.... ..YYYYY... ...HcH.... ..SiScc... .SiiScc... .ssiShc... ..sssH.... ...HH.....",
@@ -48,7 +77,7 @@ const fallback = ".......... ....II.... ...Ii.i... ..Ii...i.. ..I...ii.. ..ii.ii
 const cache = new Map<string, string>();
 
 export function skillArt(id: string): string {
-  const skill = id.split("_focus_")[0]!;
+  const skill = id.startsWith("promotion-") ? "crown" : id.includes("_rift_") ? "rift" : id.split("_focus_")[0]!;
   const rows = skillGlyphs[skill] ?? fallback;
   let url = cache.get(rows);
   if (!url) {

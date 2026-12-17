@@ -214,7 +214,7 @@ async function checkSkillTree(page, nav, width) {
     await expect(page.locator('[data-class="monk"] .class-head')).toContainText('Gale Fist');
     await expect(page.getByRole('button', { name: 'Mage skill tree', exact: true })).toHaveCount(0);
     await expect(skillBadge).toHaveCount(0);
-    await page.getByRole('button', { name: 'Monk skill tree', exact: true }).click();
+    await page.getByRole('button', { name: 'Monk stat tree', exact: true }).click();
     await expect(statTab).toHaveAttribute('aria-pressed', 'true');
     await skills.getByRole('button', { name: 'Reset skill tree' }).click();
     const reset = page.getByRole('dialog', { name: 'Reset Monk skill tree' });
@@ -300,7 +300,13 @@ async function checkBankedMage(browser, level) {
     }
     await characterNav.click();
     const card = page.getByRole('button', { name: 'Mage skill tree', exact: true });
-    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Fire Ring at Lv 16' : 'Combat skill ready 7 stat points ready');
+    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Fire Ring at Lv 16' : 'Combat skill ready');
+    const stats = page.getByRole('button', { name: 'Mage stat tree', exact: true });
+    await expect(stats).toHaveAccessibleDescription(level === 9 ? 'No upgrades available' : '7 stat points ready');
+    await stats.click();
+    const treeDialog = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
+    await expect(treeDialog.getByRole('button', { name: 'Stat tree', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await treeDialog.getByRole('button', { name: 'Close skill tree' }).click();
     if (level === 9) await page.screenshot({ path: resolve(out, 'mage-level-9-card.png') });
     await card.tap();
     const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
@@ -659,6 +665,7 @@ try {
       const inventory = page.getByRole('dialog', { name: 'Gear inventory', exact: true });
       const outfit = inventory.getByRole('figure', { name: 'Current outfit' }).locator('[data-appearance]');
       await expect(outfit).toBeInViewport();
+      if (height >= 568) await expect(inventory.locator('.inventory-item').first().getByRole('button', { name: /^Compare / })).toBeInViewport({ ratio: 1 });
       await expect(outfit).toHaveAttribute('data-appearance', await page.locator('.header [data-appearance]').getAttribute('data-appearance'));
       await expect(inventory.locator('.inventory-item')).toHaveCount(6);
       const chest = profile.inventory.instances.find(copy => copy.id === profile.equipment.chest);
@@ -795,6 +802,11 @@ try {
         await openFixture(page, profile);
         await nav.getByRole('button', { name: 'Challenges', exact: true }).click();
         await expect(page.getByRole('region', { name: 'Ashen Crown Artifact' })).toBeVisible();
+        const ladder = page.getByRole('region', { name: 'Ashen King ladder' });
+        await expect(page.getByRole('button', { name: 'Challenge Tier 1' })).toBeInViewport({ ratio: 1 });
+        await ladder.locator('.reward-target summary').click();
+        await expect(ladder.locator('.target-info')).toContainText('Guaranteed');
+        await ladder.locator('.reward-target summary').click();
         await categories.getByRole('button', { name: 'Hunts', exact: true }).click();
         const huntTime = await page.evaluate(() => Date.now());
         const greenfieldsHunt = dailyHuntsAt(content, Math.max(huntTime, profile.clock.lastSettledWallMs)).find(h => !h.rift && h.boss.unlockZoneId === 'greenfields');
@@ -802,6 +814,12 @@ try {
         await categories.getByRole('button', { name: 'Rifts', exact: true }).click();
         const rift = page.getByRole('region', { name: 'Rift Hunt' });
         await expect(rift.getByRole('button', { name: 'Enter Rift Hunt' })).toBeInViewport({ ratio: 1 });
+        const info = rift.getByRole('button', { name: 'Fight details' });
+        await expect(info).toBeInViewport({ ratio: 1 });
+        await info.click();
+        const fight = page.getByRole('dialog', { name: 'Fight details' });
+        await expect(fight).toContainText('Scales to character level');
+        await fight.getByRole('button', { name: 'Back' }).click();
         await rift.getByRole('button', { name: /opens next/ }).click();
         await expect(rift.getByRole('button', { name: 'Enter Rift Hunt' })).toHaveCount(0);
         await rift.getByRole('button', { name: /open now/ }).click();

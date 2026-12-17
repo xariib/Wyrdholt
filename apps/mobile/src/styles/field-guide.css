@@ -82,13 +82,44 @@
 .kept-rewards strong { color:var(--green-bright); }
 .retry-options.stack { gap:7px; }
 @media (max-height:620px) {
+  .app.immersive { --nav-height:56px; }
+  .immersive .nav-btn { gap:2px; }
+  .nav-btn .nav-icon { height:26px; }
+  .nav-adventure .nav-icon { width:35px; height:35px; margin-top:-9px; }
+  .nav-adventure .nav-icon svg { width:23px; height:23px; }
+  .nav-btn .nav-badge { top:0; }
+  /* The same community links are available in Menu. */
+  .adventure-active > .world-links { display:none; }
   .immersive .adventure-screen { gap:4px; padding-bottom:calc(var(--nav-height) + var(--sab) + 4px); }
   .adventure-screen .zone-context { padding-block:4px; }
-  .adventure-screen .stage-dots { grid-template-columns:repeat(20,auto); gap:1px; }
+  .adventure-screen .stage-dots { gap:1px; }
   .adventure-screen .stage-dot { width:7px; height:7px; }
-  .app.adventure-active .header { padding-block:3px; }
+  .app.adventure-active .header { padding-block:1px; }
+  .app.adventure-active .header .portrait { height:40px; }
   .adventure-screen .run-readout .faint { font-size:12px; }
   .immersive .menu-screen { gap:6px; padding-block-start:5px; }
+}
+@media (max-width:350px) and (max-height:620px) {
+  .app.adventure-active .header .portrait { display:none; }
+  .immersive .adventure-screen .activity { grid-template-columns:1.15fr 1fr; }
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:500px) {
+  .app.adventure-active, .app.adventure-active .nav { max-width:760px; }
+  .app.adventure-active {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(222px,calc(100% - 330px),286px);
+    grid-template-rows:auto auto auto 1fr; gap:4px 8px; overflow-y:auto;
+    padding-right:max(6px,var(--sar)); padding-bottom:calc(var(--nav-height) + var(--sab));
+  }
+  .app.adventure-active .header { grid-column:2; padding-inline:2px; gap:4px; }
+  .app.adventure-active .header .portrait { display:none; }
+  .adventure-active .header-brand img { width:62px; }
+  .adventure-active .adventure-screen, .adventure-screen .adventure-world { display:contents; }
+  .adventure-screen .combat-frame { grid-row:1 / 5; grid-column:1; }
+  .adventure-screen .zone-context { padding:2px 4px; }
+  .adventure-screen .zone-name { font-size:16px; }
+  .adventure-screen .stage-dots { display:none; }
+  .adventure-screen .activity { grid-template-columns:1fr; align-self:start; gap:4px; }
+  .adventure-screen .run-readout .faint { font-size:11px; }
 }
 .immersive .menu-sections.challenge-sections, .immersive .encyclopedia-filters {
   display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; padding:0 2px;
@@ -101,13 +132,41 @@
   color:#f3cf92; background:#303a32; box-shadow:inset 0 -3px #dcae65;
 }
 .immersive .boss-combat { scroll-margin-top:58px; }
-.immersive .encyclopedia-filters { position:sticky; top:0; z-index:1; }
-.immersive .encyclopedia-filters { grid-template-columns:repeat(6,minmax(0,1fr)); }
-@media (max-width:380px) {
-  .immersive .encyclopedia-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-height:620px) {
+  .app[data-screen=challenges] main.screen { gap:6px; padding-top:5px; }
+  .rift-hunt .hunt-title h2 { font-size:18px; }
 }
+.immersive .challenge-sections .btn { flex-direction:column; gap:2px; min-height:53px; }
+.immersive .challenge-sections .btn[aria-pressed=false] .event-treasure { filter:saturate(.6); }
+.immersive .boss-ladder, .immersive .boss-result, .immersive .boss-start { padding:8px; gap:6px; }
+.boss-ladder .encounter-heading { min-height:80px; }
+.boss-start .boss-auto-push { flex:1; min-height:44px; font-size:14px; cursor:pointer; }
+.btn.fight-help { flex:none; padding:0; width:44px; min-height:44px; }
+.crown-entry { justify-content:flex-start; text-align:left; padding:6px 10px; }
+.crown-entry small { display:block; font-size:12px; color:var(--text-dim); }
+.crown-entry::after { content:"›"; color:var(--gold); margin-inline-start:auto; }
+.immersive .encyclopedia-filters { position:sticky; top:0; z-index:1; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.immersive .encyclopedia-filters .btn { font-size:13px; min-height:44px; }
 .gear-shortcuts .btn[aria-pressed=true] { color:var(--gold); border-color:var(--gold); }
-.encyclopedia-screen { scroll-padding-top:54px; }
+.armory-links { grid-template-columns:1.25fr 1fr 1fr; }
+.armory-links .btn { padding:4px; gap:5px; }
+.armory-links svg { width:20px; height:20px; flex:none; }
+.armory-links .btn:not(.gold) svg { color:var(--gold); }
+.loadout-overview { flex-wrap:wrap; gap:3px 6px; }
+.immersive .encyclopedia-screen { scroll-padding-top:94px; gap:7px; padding-top:6px; }
+.guide-search .text-input { flex:1; min-height:44px; min-width:0; }
+.guide-chapter select, .guide-search select {
+  min-width:0; min-height:44px; padding:6px 9px; font-size:14px;
+  background:#15222a; color:var(--text); border:1px solid var(--line-strong); border-radius:4px;
+}
+.guide-chapter select { flex:1; }
+.guide-search select { max-width:48%; }
+.encyclopedia-screen .stack { gap:5px; }
+@media (max-height:620px) {
+  .immersive .encyclopedia-screen { gap:4px; }
+  .immersive .encyclopedia-entry { padding:3px 6px; min-height:46px; }
+  .entry-heading small { font-size:12px; }
+}
 .guide-skills {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;
 }
@@ -149,8 +208,6 @@
 .hunt-check { position:absolute; top:2px; right:3px; background:#142126; color:#ade5be; }
 .rift-roster { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .rift-roster .hunt-check { padding:1px 5px; font-size:11px; }
-.rift-links { display:flex; gap:6px; }
-.rift-links > button { flex:1; padding-inline:5px; }
 @media (max-height:600px) {
   .immersive .panel.rift-hunt { padding:6px 8px; gap:5px; }
   .rift-roster .hunt-portrait { min-height:72px; }
@@ -163,10 +220,12 @@
 .rift-hunt .hunt-title { min-width:0; }
 .hunt-payout { display:flex; flex-wrap:wrap; gap:6px 12px; }
 .hunt-payout span { display:inline-flex; align-items:center; gap:4px; }
-.target-weapon { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:8px; }
-.target-weapon select { max-width:100%; }
-.target-guarantee { display:grid; gap:3px; }
-.target-guarantee .row { flex-wrap:wrap; }
+.reward-target summary { display:grid; grid-template-columns:40px minmax(0,1fr) 12px; align-items:center; gap:8px; padding:6px; background:#152024; border:1px solid var(--line); cursor:pointer; }
+.reward-target summary::after { content:""; width:7px; height:7px; border:solid var(--gold); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.reward-target details[open] summary::after { transform:rotate(225deg); }
+.target-info { padding:8px 4px; }
+.target-guarantee { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; font-size:14px; overflow-wrap:anywhere; }
+.target-guarantee small { color:var(--gold); font-variant-numeric:tabular-nums; }
 .target-guarantee progress { width:100%; appearance:none; border:0; height:7px; background:#354242; accent-color:var(--gold); }
 .target-guarantee progress::-webkit-progress-bar { background:#354242; }
 .target-guarantee progress::-webkit-progress-value { background:var(--gold); }
@@ -182,7 +241,20 @@
   .field-board .encounter-heading { min-height:52px; padding:6px 9px; }
   .field-board .encounter-detail { margin-top:2px; }
 }
-.target-effect summary { padding-block:5px; cursor:pointer; font-size:13px; color:var(--text-dim); }
+.immersive .daily-hunts .hunt-row { padding-block:6px 0; gap:6px; }
+@media (max-height:700px) {
+  .immersive .daily-hunts, .immersive .panel.rift-hunt { padding:6px; gap:5px; }
+  .daily-hunts .hunt-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .daily-hunts .hunt-title h2 { font-size:17px; }
+  .daily-hunts .hunt-title .muted { font-size:11px; text-align:right; }
+  .daily-hunts .hunt-portrait { min-height:68px; }
+  .daily-hunts .hunt-figure { height:42px; }
+  .daily-hunts .hunt-figure > img { max-height:42px; }
+  .daily-hunts .hunt-portrait strong { font-size:11px; }
+  .immersive .daily-hunts .hunt-row { gap:4px; padding-block-start:3px; }
+  .hunt-payout { gap:4px 8px; }
+  .boss-ladder .encounter-heading { min-height:64px; padding-block:4px; }
+}
 .locked-challenge { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
 .challenge-lock { display:grid; place-items:center; width:36px; height:36px; flex:none; border:1px solid var(--line); border-radius:5px; color:var(--gold); }
 .challenge-lock svg { width:20px; height:20px; }
@@ -202,11 +274,14 @@
 .menu-encyclopedia::before { background:linear-gradient(0deg,#101619ed,#10181960 44%,transparent 80%); }
 .immersive .menu-encyclopedia svg { width:26px; height:30px; color:var(--gold); }
 .menu-encyclopedia b { font:700 23px/1.1 var(--font-display); }
-.menu-encyclopedia small { color:#f0e2c7; }
+.menu-save-title { flex-wrap:wrap; gap:4px; }
+.menu-screen .reset-entry { border:0; color:#e4b7aa; font-size:14px; }
+.reset-entry svg { width:17px; height:17px; }
 .immersive .menu-link { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 14px; text-align:left; }
 .menu-link svg { width:20px; height:20px; color:var(--gold); }
 .menu-link::after { content:""; width:7px; height:7px; margin-left:auto; border:solid #d2bd96; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); }
-.immersive .encyclopedia-title { min-height:76px; padding:8px 10px; border:1px solid #776b53; border-radius:3px; }
+.immersive .encyclopedia-title { min-height:56px; padding:5px; border:1px solid #776b53; border-radius:3px; }
+.encyclopedia-title h2 { font-size:clamp(18px,5vw,24px); text-shadow:0 2px 3px #111; }
 .encyclopedia-title .menu-backdrop { object-position:center 39%; }
 .immersive .encyclopedia-entry, .immersive .list-item { border-color:#48564f; }
 .immersive .encyclopedia-entry { background:#1d2a2d; border-radius:3px; }
@@ -367,36 +442,57 @@
 .compact-loadout .tag.locked { align-self:flex-start; }
 .character-screen .class-card { padding:9px 10px 12px!important; }
 .immersive .character-screen { overflow-y:auto; overscroll-behavior:contain; }
-.character-mastery h3 { margin:0 0 4px; }
+.training-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.training-links .btn { display:flex; gap:6px; padding:4px; min-height:44px; font-size:14px; }
+.training-links svg { flex:none; width:19px; height:19px; color:var(--gold); }
+.training-links b { background:var(--green-bright); color:var(--bg); font-size:12px; padding:3px 5px; border-radius:4px; }
+.immersive .switch-class { gap:8px; padding:2px 6px; }
+.switch-class img { width:36px; height:36px; object-fit:contain; }
+.character-mastery h3 { display:flex; align-items:center; gap:10px; margin:0 0 4px; }
+.character-mastery h3::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,#926e3f,transparent); }
 .technique-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .immersive .technique-list button.technique {
   min-width:0; align-items:center; gap:5px; padding:5px; min-height:46px; text-align:left;
   line-height:1.16; font-size:13px; background:#1b292e; border:1px solid #485657; border-radius:4px;
 }
-.technique .name { min-width:0; overflow-wrap:anywhere; }
-.technique-list .rank { width:30px; height:26px; font-size:12px; border-radius:3px; }
+.ability-icon {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; border:1px solid #6e7667;
+  background:radial-gradient(ellipse at 50% 70%,#2d3e42,#10171d 85%); box-shadow:inset 0 0 0 2px #111c21;
+  border-radius:5px;
+}
+.ability-heading { display:flex; align-items:center; gap:12px; }
+.ability-heading .ability-icon { width:58px; height:58px; border-color:var(--gold); }
+.ability-heading .ability-icon img { width:48px; height:48px; }
+.technique-copy { min-width:0; display:grid; gap:2px; overflow-wrap:anywhere; }
+.technique-copy small { display:flex; gap:3px; align-items:center; color:var(--text-dim); font-size:11px; }
+.technique-copy svg { width:12px; height:12px; }
+.technique.locked .ability-icon { filter:saturate(.38); border-color:#475351; }
+.technique.next .ability-icon { background:radial-gradient(#5e4028,#211814); border-color:var(--gold); }
+.technique.next small { color:var(--gold); font-weight:700; }
 .technique-mark { flex:none; margin-inline-start:auto; font-size:16px; color:var(--green-bright); }
-.technique-mark svg { display:block; width:12px; height:14px; color:var(--text-faint); }
 .immersive .technique-list button.next { border-color:#bc955b; background:#322d24; }
-.technique.next .technique-mark { color:var(--gold); }
 .guide-note summary { padding:12px 0; color:var(--gold); }
-.character-mastery .technique-state { color:var(--gold); font-size:.86em; }
 @media (min-height:740px) and (min-width:360px) {
   .immersive .character-screen .compact-class-art { width:108px; height:122px; --portrait-unit:1.8px; }
   .immersive .character-screen .class-head .row.spread { flex-wrap:wrap; gap:4px; }
   .character-screen .character-actions { gap:16px; }
   .character-mastery .technique-list { gap:9px; margin-top:10px; }
   .immersive .character-screen .technique-list button.technique { min-height:57px; font-size:14px; padding:6px; }
-  .character-screen .class-skill-entry { padding-block:12px; }
+  .character-mastery .ability-icon { width:44px; height:44px; }
+  .character-mastery .ability-icon img { width:36px; height:36px; }
 }
 @media (max-width:359px), (max-height:620px) {
-  .immersive .technique-list button.technique { padding:3px; gap:3px; font-size:12px; min-height:41px; }
-  .technique-list .rank { width:25px; font-size:11px; }
+  .immersive .technique-list button.technique { padding:3px; gap:4px; font-size:12px; min-height:44px; }
+  .training-links .btn { gap:4px; font-size:13px; }
+  .technique-list .ability-icon { width:30px; height:30px; }
   .technique-list { gap:4px; }
   .character-screen .class-head .row.spread { gap:4px; flex-wrap:wrap; }
 }
 @media (orientation:landscape) and (max-height:450px) {
-  .immersive .character-mastery .technique-list button.technique { min-height:32px; }
+  .immersive .character-mastery .technique-list button.technique { min-height:34px; padding:1px 3px; }
+  .character-mastery .technique-copy small { font-size:10px; }
+  .character-mastery .technique-copy { gap:0; }
+  .switch-class img { width:28px; height:28px; }
 }
 @media (max-height:620px) {
   .immersive .character-screen { gap:4px; padding-top:4px; }
@@ -404,7 +500,6 @@
   .character-screen .class-skill-path { margin-block:2px; }
   .immersive .character-screen .compact-class-art { width:52px; height:56px; }
   .character-screen .technique { padding-block:2px; }
-  .character-mastery .rank { height:20px; }
   .character-screen .character-actions { gap:4px; }
 }
 @media (orientation:landscape) and (max-height:560px) {
@@ -417,12 +512,14 @@
   .character-screen .class-skill-path { margin:2px 0; }
   .character-screen .class-head { gap:6px; }
   .immersive .character-screen .compact-class-art { width:48px; height:56px; }
-  .character-screen .class-skill-status { gap:0 6px; }
 }
 .character-screen .compact-class-art, .class-option .class-art {
   display:grid; place-items:center; width:76px; height:77px; border:1px solid #6f6a52; border-radius:2px;
   background:#24312e; --portrait-unit:1.18px;
 }
+.class-order { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; }
+.class-order span { color:#bcdffd; font-weight:700; }
+.class-order span:last-child { color:var(--gold); }
 .class-option .class-art { width:100%; height:80px; }
 .compact-class-art .production-portrait, .class-option .production-portrait { padding:0; }
 .character-screen .compact-class-art > .menu-backdrop { width:100%; height:100%; object-fit:cover; }
@@ -486,7 +583,6 @@
   .immersive .compact-loadout .item-name { font-size:13px; }
   .immersive .activity-btn .title { gap:2px; }
   .activity-btn .title svg { width:12px; height:12px; }
-  .immersive .encyclopedia-filters .btn { font-size:11px; }
 }
 @media (max-height:620px) {
   .immersive .gear-screen { padding-top:6px; }

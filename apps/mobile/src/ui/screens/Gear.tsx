@@ -9,7 +9,8 @@ import { applyPendingBuild, canUseItem, cloneProfile, findInstance, isFightActiv
 import { session } from "../../game/session";
 import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
-import { EmptySlotIcon, ItemIcon, SpriteImage } from "../components/icons";
+import { EmptySlotIcon, ItemIcon, NavIcon, SpriteImage } from "../components/icons";
+import { AbilityIcon } from "../components/AbilityIcon";
 import { EquipmentComparison } from "../components/EquipmentComparison";
 import { BuildLoadouts } from "../components/BuildLoadouts";
 import { outfitSetCounts, SetComparison, SetTrack } from "../components/EquipmentSets";
@@ -30,6 +31,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Loadouts">("Stats");
+  const [expandedEffect, setExpandedEffect] = useState<string>();
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
@@ -64,16 +66,19 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   return (
     <>
       <section className="hero-loadout stack" aria-label="Loadout">
-        <div className="gear-shortcuts">
-          <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {inventoryCount}</button>
-          <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
-          <button className="btn" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}>Build summary</button>
+        <div className="gear-shortcuts armory-links">
+          <button className="btn gold inventory-entry" aria-label={`Inventory · ${inventoryCount} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>
+            <NavIcon name="gear" />Inventory
+          </button>
+          <button className="btn" onClick={() => setForgeOpen(true)}><NavIcon name="forge" />Forge</button>
+          <button className="btn" aria-label="Build summary" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}><NavIcon name="stats" />Build</button>
         </div>
         <div className="loadout-overview">
-          <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
-          <span className="small muted">Tap a slot to compare</span>
+          <span className="small muted">{equippedCount} / {slots.length} equipped</span>
+          {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery
+            ? <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>
+            : <span className="small muted">Tap a slot to compare</span>}
         </div>
-        {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery && <p className="small muted">Next Legendary styles · {SLOT_LABELS[nextDiscovery.slot]} at level {nextDiscovery.minFindLevel}</p>}
         <div className="loadout compact-loadout">
           <div className="equipped-figure" aria-hidden="true">
             <MenuBackdrop scene="armory" />
@@ -116,9 +121,6 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
       {summary && <Sheet label="Build summary" onClose={() => setSummaryOpen(false)}>
         <div className="row spread"><h2>Build summary</h2><button className="btn ghost sheet-close" aria-label="Close build summary" onClick={() => setSummaryOpen(false)}>×</button></div>
       <section className="build-summary stack" aria-label="Build summary">
-        <div className="build-summary-heading">
-          <span className="small muted">{content.classDef(profile.character.activeClassId).name} · Current loadout</span>
-        </div>
         <div className="gear-shortcuts" role="group" aria-label="Build sections">
           {(["Stats", "Effects", "Loadouts"] as const).map(name => <button key={name} className="btn"
             aria-pressed={summaryPage === name} onClick={() => setSummaryPage(name)}>{name}</button>)}
@@ -130,18 +132,18 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <Stat label="Armor" value={number(summary.stats.display.armor)} />
           <Stat label="Attack rate" value={rate(summary.stats.display.attackRateMilli)} />
           <Stat label="Crit" value={pct(summary.stats.display.critBp)} />
-          <Stat label="Mastery" value={`M${summary.stats.masteryRank}`} />
+          <Stat label="Mastery" value={String(summary.stats.masteryRank)} />
         </div>
         {hasQueuedChanges && <p className="build-queue-note small">Showing current equipment. Queued changes apply after this fight.</p>}
-        {summary.tags.length > 0 && (
-          <div className="build-traits">
-            <h3 className="small muted">Gear traits</h3>
+        <details className="build-traits menu-disclosure">
+          <summary>Gear traits{summary.tags.length ? ` · ${summary.tags.length}` : ""}</summary>
+          {summary.tags.length > 0 && (
             <div className="chips">
               {summary.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}
             </div>
-          </div>
-        )}
-        <p className="small muted">Precision improves critical hits, Tempo improves attack speed and Bulwark adds health and armor.</p></>}
+          )}
+          <p className="small muted">Precision boosts crits. Tempo speeds up attacks. Bulwark adds health and armor.</p>
+        </details></>}
         {summaryPage === "Effects" && <section className="active-effects" aria-label="Active effects">
           {setCounts.size > 0 && <section aria-label="Equipped sets"><h3>Equipped sets</h3>
             {[...setCounts].map(([id, count]) => <SetTrack key={id} set={content.gearSets.get(id)!} count={count} />)}
@@ -149,14 +151,19 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <h3>Class effects</h3>
           <ul className="active-effect-list class-effect-list" aria-label="Class effects">
             {summary.classEffects.map(effect => (
-              <li key={effect.id} className="active-effect class-effect" data-source="class">
-                <strong>{effect.name}</strong>
-                <p className="small muted">{effect.description}</p>
+              <li key={effect.id} className="class-effect" data-source="class" data-expanded={expandedEffect === effect.id}>
+                <details open={expandedEffect === effect.id} onToggle={event => {
+                  if (event.currentTarget.open) setExpandedEffect(effect.id);
+                  else setExpandedEffect(id => id === effect.id ? undefined : id);
+                }}>
+                  <summary><AbilityIcon id={effect.id} /><strong>{effect.name}</strong></summary>
+                  <p className="small">{effect.description}</p>
+                </details>
               </li>
             ))}
           </ul>
           <h3>Gear effects</h3>
-          {summary.activeEffects.length === 0 && <p className="small muted effects-empty">No gear effects equipped yet. Inspect gear in Inventory to find effects for your build.</p>}
+          {summary.activeEffects.length === 0 && <p className="small muted effects-empty">No gear effects equipped yet.</p>}
           <ul className="active-effect-list" aria-label="Gear effects">
             {summary.activeEffects.map(effect => {
               const item = content.item(effect.baseId);
@@ -175,7 +182,6 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                     </span>
                     <span className="active-effect-open" aria-hidden="true">›</span>
                   </button>
-                  <p className="small muted">{effect.description}</p>
                 </li>
               );
             })}
@@ -324,11 +330,9 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       <div hidden={!!candidate && !candidate.equippedHere}>
         <div className="gear-filters">
           <label className="gear-search">
-            <span>Search gear</span>
-            <input type="search" value={filters.search} placeholder="Name, effect or build trait" onChange={(e) => { setPage(0); setFilters({ ...filters, search: e.target.value }); }} />
+            <input type="search" aria-label="Search gear" value={filters.search} placeholder="Name, effect or trait" onChange={(e) => { setPage(0); setFilters({ ...filters, search: e.target.value }); }} />
           </label>
           <label>
-            <span>Rarity</span>
             <select aria-label="Rarity" value={filters.rarityId} onChange={(e) => { setPage(0); setFilters({ ...filters, rarityId: e.target.value }); }}>
               <option value="">All rarities</option>
               {content.raritiesByOrder.map((rarity) => <option key={rarity.id} value={rarity.id}>{rarity.name}</option>)}

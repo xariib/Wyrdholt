@@ -18,7 +18,7 @@ const WORK_TOKENS: Record<FieldOrder["work"], Token> = {
   channel: "mana", supply: "supplies", salvage: "hammer", challenge: "blade", hunt: "track", rift: "rift",
 };
 
-function Treasure({ token, size = 32 }: { token: Token; size?: number }) {
+export function Treasure({ token, size = 32 }: { token: Token; size?: number }) {
   const index = TOKENS.indexOf(token);
   return <span aria-hidden="true" className="event-treasure" style={{
     width: size, height: size, backgroundSize: (size * TOKENS.length) + "px " + size + "px",
@@ -75,10 +75,10 @@ function MissionGroup({ orders, board, gold, locked, act }: {
   const ready = orders.flatMap(o => o.tiers).filter(t => t.ready).length;
   return <article className={"event-order" + (deliver ? " event-order-delivery" : "")} aria-label={closest.label} data-ready={ready > 0}>
     <details>
-      <summary aria-label={closest.label + " tier details"}>
+      <summary aria-label={closest.label + " tier details"} aria-description={closest.claimed ? "Complete" : ready ? ready + " ready" : closest.reward + " Seals"}>
         <OrderArt order={closest}/>
         <div className="event-order-info"><strong>{closest.label}</strong><Progress order={closest}/></div>
-        <span className="event-order-side">{closest.claimed ? "Complete" : ready ? ready + " ready" : "+" + closest.reward + " Seals"}<i className="event-chevron"/></span>
+        <span className="event-order-side">{closest.claimed ? "✓" : ready ? ready + " ready" : <span>+{closest.reward}<Treasure token="seal" size={18}/></span>}<i className="event-chevron"/></span>
       </summary>
       <div className="event-tier-list">
         {orders.map(o => <div key={o.id}><strong>Day {Math.floor((o.issuedAt - board.eventStart) / 86_400_000) + 1}</strong>

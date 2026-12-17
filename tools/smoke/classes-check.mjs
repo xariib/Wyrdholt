@@ -20,7 +20,7 @@ const base = process.argv[2] ?? "http://127.0.0.1:4173/";
 const out = process.env.CLASSES_REPORT_DIR ?? fileURLToPath(new URL("./out/", import.meta.url));
 const golden = JSON.parse(readFileSync(new URL("../../packages/game-core/src/selftest/golden.json", import.meta.url), "utf8"));
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const page = await context.newPage();
 const errors = [];
@@ -86,7 +86,7 @@ const checks = {
   warriorActiveRangerAlternate: roles.some((t) => /Warrior.*Active/.test(t)) && roles.some((t) => /Ranger.*Alternate/.test(t)),
   headerShowsWarrior: /Warrior/.test(header),
   selftestAllPass: allPass && selftestRows === Object.keys(golden.cases).length,
-  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 25/.test(warrior.text) && /Retaliation · Next/.test(warrior.text) && warrior.techniques.length === 6,
+  warriorCard: warrior.role === "Active" && /Mastery 1 \/ 25/.test(warrior.text) && /Retaliation\s*Next · Mastery 5/.test(warrior.text) && warrior.techniques.length === 6,
   warriorLockStates:
     warrior.techniques.slice(0, 5).join(",") ===
     "warrior_bleeding_strikes:unlocked,warrior_retaliation:next,warrior_execute:locked,warrior_deep_wounds:locked,warrior_relentless_finish:locked",

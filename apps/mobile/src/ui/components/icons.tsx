@@ -194,8 +194,29 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" | "clan" | "party" | "leaderboard" }) {
+export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" | "clan" | "party" | "leaderboard" | "skills" | "stats" | "cloud" | "forge" | "reset" }) {
   switch (name) {
+    case "skills":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 1l4 4-4 4-4-4zM2 7h6v6H2zm14 0h6v6h-6zM9 17h6v6H9z"/>
+        <path d="M5 11v4l7 3 7-3v-4m-7 7V7" stroke="currentColor" strokeWidth="2" fill="none" />
+      </svg>;
+    case "stats":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M2 14h5v7H2zM10 9h5v12h-5zM18 4h5v17h-5z"/>
+      </svg>;
+    case "cloud":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path fillRule="evenodd" d="M5 19a5 5 0 0 1-1-10 8 8 0 0 1 15-1 5.6 5.6 0 0 1 0 11H5zm6-9-3 3-1-1 4-5 5 5-1 1-2-2v5h-2z"/>
+      </svg>;
+    case "forge":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M1 6h13V4h9v5h-2l-4 4H9L4 10zM10 13h6v3l4 2v3H6v-3l4-2z"/>
+      </svg>;
+    case "reset":
+      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5 5a10 10 0 1 1-2 11l2.5-1A7.3 7.3 0 1 0 7 7l3 3H2V2z"/>
+      </svg>;
     case "party":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
         <path d="M9 3h6v7H9zM8 12h8l2 3v6H6v-6z" />
@@ -257,6 +278,13 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
         <path fillRule="evenodd" d="M8 3h8v2h2v5h2v11H4V10h2V5h2V3zm1 3v4h6V6H9zm2 7v5h2v-5h-2z" />
       </svg>;
   }
+}
+
+export function MasteryIcon() {
+  return <svg className="mastery-symbol" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+    <path d="M8 0l4 5-4 5-4-5zM0 5l4 2 4 5 4-5 4-2-2 5-6 5-6-5z"/>
+    <path fill="#f3e7cd" d="M8 2v5L6 5z"/>
+  </svg>;
 }
 
 export function PushIcon() {

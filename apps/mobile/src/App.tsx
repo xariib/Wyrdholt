@@ -235,16 +235,18 @@ export function App() {
           <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
-            <span><b>Encyclopedia</b><small>Rules · Classes · Gear · Enemies</small></span>
+            <b>Encyclopedia</b>
           </button>
         </section>
         <section className="panel stack" aria-label="Save settings">
-          <h3>Save &amp; updates</h3>
-          <AppUpdates menuOpen={tab === "menu"} />
-          <p className="small">Autosave · This device{ui.save.lastSavedWallMs != null &&
-            <> · <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time></>}</p>
+          <div className="row spread menu-save-title">
+            <h3>Save &amp; updates</h3>
+            <span className="small muted">Autosave{ui.save.lastSavedWallMs != null &&
+              <> · <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time></>}</span>
+          </div>
           {ONLINE_PLAY_ENABLED ? <CloudMenuButton open={() => setOnlineOpen("account")} />
             : <p className="small muted">Cloud saves are unavailable.</p>}
+          <AppUpdates menuOpen={tab === "menu"} />
         </section>
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
           scrollPositions.current.clear();

@@ -85,7 +85,7 @@ try {
   const { profileId } = await store.read(store.authenticate(createHash("sha256").update(key).digest("hex")));
   await button("Back to Wyrdholt").tap();
   await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Character" }).tap();
-  await button("Monk skill tree").tap();
+  await button("Monk stat tree").tap();
   await button("Upgrade Attack").tap();
   await button("Save changes").tap();
   await button("Close skill tree").tap();

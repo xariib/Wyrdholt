@@ -85,10 +85,10 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
 
   const filterControls = (
       <div className="gear-filters inventory-toolbar">
-        <label className="gear-search"><span>Search inventory</span>
-          <input type="search" value={filters.search} placeholder="Name, effect or build trait" onChange={e => changeFilters({ ...filters, search: e.target.value })} />
+        <label className="gear-search">
+          <input type="search" aria-label="Search inventory" value={filters.search} placeholder="Name, effect or trait" onChange={e => changeFilters({ ...filters, search: e.target.value })} />
         </label>
-        <label><span>Slot</span><select aria-label="Slot" value={filters.slot} onChange={e => changeFilters({ ...filters, slot: e.target.value as InventoryFilters["slot"] })}>
+        <label><select aria-label="Slot" value={filters.slot} onChange={e => changeFilters({ ...filters, slot: e.target.value as InventoryFilters["slot"] })}>
           <option value="">All slots</option>
           {SLOT_ORDER.map(slot => <option key={slot} value={slot}>{SLOT_LABELS[slot]}</option>)}
         </select></label>
@@ -106,11 +106,17 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
         {hasFilters && <button className="btn ghost gear-clear" onClick={() => changeFilters({ ...EMPTY_INVENTORY_FILTERS })}>Clear filters</button>}
       </div>;
 
-  return <Sheet label="Gear inventory" onClose={onClose} onBack={goBack} position={bulkQuote || singleQuote ? undefined : managed ? copiesPosition : listPosition}
+  const title = initiallyNewOnly ? "Review new gear" : "Gear inventory";
+  return <Sheet label="Gear inventory" className="inventory-sheet" onClose={onClose} onBack={goBack} position={bulkQuote || singleQuote ? undefined : managed ? copiesPosition : listPosition}
     scrollKey={bulkQuote ? "bulk" : singleQuote ? "single" : managed?.baseId ?? `page-${pagination.page}`}>
     <div className="row spread">
       {(managed || bulkQuote || singleQuote) && <SheetBack label={singleQuote ? "Back to copies" : "Back to inventory"} onBack={goBack} />}
-      <h2>{initiallyNewOnly ? "Review new gear" : "Gear inventory"}</h2>
+      {managed || bulkQuote || singleQuote ? <h2>{title}</h2> :
+        <figure className="gear-appearance" aria-label="Current outfit">
+          <img className="outfit-scenery pixelated" alt="" src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(content.zone(profile.adventure.zoneId)))}`} />
+          <figcaption><h2>{title}</h2><span>{hero.name} · Lv. {profile.character.level}</span></figcaption>
+          <SpriteImage name={hero.sprite} profile={profile} portrait />
+        </figure>}
       <button className="btn small ghost sheet-close" aria-label="Close inventory" onClick={onClose}>×</button>
     </div>
     {notice && <p className="small" role="status">{notice}</p>}
@@ -122,19 +128,15 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
       // Keep even consumed selected IDs: a later batch must reject stale selections.
       setSingleQuote(null);
     }} /> : <>
-      {!managed && <figure className="gear-appearance" aria-label="Current outfit">
-        <img className="outfit-scenery pixelated" alt="" src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(content.zone(profile.adventure.zoneId)))}`} />
-        <figcaption><span>Current outfit</span><strong>{profile.character.name}</strong>
-          <span>{hero.name} · Lv. {profile.character.level}</span></figcaption>
-        <SpriteImage name={hero.sprite} profile={profile} portrait />
-      </figure>}
-      {!managed && <LootRules profile={profile} />}
       {retryAction}
       {filterControls}
-      <details className="inventory-filters-disclosure menu-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>
-        <summary>More filters{hasFilters ? " · Active" : ""}</summary>
-        {advancedFilters}
-      </details>
+      <div className="inventory-options">
+        <details className="inventory-filters-disclosure menu-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>
+          <summary>More filters{hasFilters ? " · Active" : ""}</summary>
+          {advancedFilters}
+        </details>
+        {!managed && <LootRules profile={profile} />}
+      </div>
       {ids.size > 0 && <section className="stack inventory-selection" aria-label="Inventory salvage selection">
         <p className="small" role="status">{number(counts.total)} copies selected for salvage · {number(counts.hidden)} outside current filters.</p>
         <div className="gear-copy-actions">
@@ -147,7 +149,10 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
         </div>
       </section>}
       {error && <p role="alert">{error}</p>}
-      <p className="small muted gear-result-count" role="status">{visible.length} of {groups.length} item types · {number(copyCount)} matching copies of {number(groups.reduce((sum, group) => sum + group.totalCount, 0))} owned</p>
+      <div className="small muted gear-result-count" role="status">
+        {hasFilters ? `${visible.length} of ${groups.length} item types` : `${groups.length} ${groups.length === 1 ? "type" : "types"}`}
+        {" · "}{number(copyCount)} {hasFilters && "matching "}{copyCount === 1 ? "copy" : "copies"}
+      </div>
       {managed && <section className="inventory-managed stack" aria-label="Manage inventory copies">
         <InventoryItem group={managed} />
         <button className="btn ghost" onClick={() => setManage(null)}>Back to inventory list</button>
@@ -173,7 +178,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
               <div className={copy ? "gear-copy-actions" : "stack"}>
                 {copy && <button className="btn" aria-label={`Compare ${group.item.name}`}
                   onClick={() => setComparison({ slot, baseId: group.baseId, instanceId: copy.id })}>Compare</button>}
-                <button className="btn" aria-label={`Manage copies of ${group.item.name}`} onClick={() => setManage({ baseId: group.baseId })}>Manage copies</button>
+                <button className="btn" aria-label={`Manage copies of ${group.item.name}`} onClick={() => setManage({ baseId: group.baseId })}>Copies · {number(group.ids.length)}</button>
               </div>
             </section>;
           })}
@@ -198,11 +203,12 @@ function InventoryItem({ group }: { group: InventoryGroup }) {
   const duplicates = group.copies.filter(copy => copy.equippedDuplicate).length;
   return <>
     <InspectableItem item={group.item}>
+      <p className="small muted">{number(group.eligibleCount)} salvage eligible</p>
       <ItemChanges current={group.equippedItem} item={group.item} />
     </InspectableItem>
-    <div className="small muted">{number(group.ids.length)} / {number(group.totalCount)} copies · {number(group.eligibleCount)} salvage eligible</div>
+    {group.ids.length !== group.totalCount && <div className="small muted">{number(group.ids.length)} / {number(group.totalCount)} copies</div>}
     <div className="chips">
-      {group.newCount > 0 && <span className="tag new">{number(group.newCount)} NEW matching</span>}
+      {group.newCount > 0 && <span className="tag new">{number(group.newCount)} NEW{group.ids.length !== group.totalCount && " matching"}</span>}
       {group.lockedCount > 0 && <span className="tag locked">{number(group.lockedCount)} locked</span>}
       {group.equippedHere && <span className="tag">Equipped</span>}
       {duplicates > 0 && <span className="tag" title="Same stats and effects as your equipped item">{number(duplicates)} {duplicates === 1 ? "duplicate" : "duplicates"} of equipped</span>}

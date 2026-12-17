@@ -2,7 +2,7 @@ import { useChallengeClock } from "../useChallengeClock";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { DetailPage } from "../components/Common";
 import { RewardTarget } from "../components/RewardTarget";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
@@ -14,13 +14,6 @@ const resetDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: 
 
 export function Rifts({ profile }: { profile: Profile }) {
   const { content } = session;
-  const [compact, setCompact] = useState(() => matchMedia("(max-height: 740px)").matches);
-  useEffect(() => {
-    const query = matchMedia("(max-height: 740px)");
-    const resize = () => setCompact(query.matches);
-    query.addEventListener("change", resize);
-    return () => query.removeEventListener("change", resize);
-  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [previewWindow, setPreviewWindow] = useState<number | null>(null);
@@ -101,30 +94,28 @@ export function Rifts({ profile }: { profile: Profile }) {
         onSelect={() => { setPreviewWindow(window.index); setMessage(""); }} />
     </div>
     <article key={hunt.boss.id} className="hunt-row stack">
-      <div className="row spread small">
-        <strong>Victory reward</strong>
+      <div className="hunt-payout small" role="group" aria-label="Victory reward">
+        <span><b>{hunt.xp.toLocaleString()}</b> XP</span>
+        <span><b>{hunt.mastery.toLocaleString()}</b> Mastery XP</span>
         <span className="gold">{hunt.rift!.shards} Rift Shards</span>
       </div>
-      <div className="hunt-payout small"><span><b>{hunt.xp.toLocaleString()}</b> XP</span><span><b>{hunt.mastery.toLocaleString()}</b> Mastery XP</span></div>
       {reward ? <InspectableItem item={reward} /> : <p className="small">Exclusive gear collected.</p>}
-      {upcoming ? <p className="small muted">Opens {ends} at 00:00 UTC.</p> :
-        <button className="btn primary block" disabled={claimed || !!active || busy}
-          onClick={() => void act(() => session.startBoss(1, false, hunt.boss.id))}>
-          {claimed ? "Reward collected" : attempted ? "Retry Rift Hunt" : "Enter Rift Hunt"}
-        </button>}
-      {message && <p className="small" role="status">{message}</p>}
-      {attempted && <span className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</span>}
-      {!compact && !upcoming && <RewardTarget profile={profile} source={hunt.boss.id} />}
-      <div className="rift-links">
-        {compact && !upcoming && <DetailPage title="Target reward" className="btn">
-          <RewardTarget profile={profile} source={hunt.boss.id} />
-        </DetailPage>}
-        <DetailPage title="Fight details" className="btn">
+      <div className="row spread">
+        {upcoming ? <p className="small muted">Opens {ends} at 00:00 UTC.</p> :
+          <button className="btn primary block" disabled={claimed || !!active || busy}
+            onClick={() => void act(() => session.startBoss(1, false, hunt.boss.id))}>
+            {claimed ? "Reward collected" : attempted ? "Retry Rift Hunt" : "Enter Rift Hunt"}
+          </button>}
+        <DetailPage title="Fight details" className="btn ghost fight-help"
+          trigger={<span role="img" aria-label="Fight details">?</span>}>
           <p>{hunt.boss.damageType === "physical" ? "Slow physical strikes and heavy armor. Try magic or armor piercing." : "Rapid magic attacks. Try retaliation or healing between hits."} Scales to character level {profile.character.level}.</p>
           <p>Win once per window for Shards and gear for the class that enters. Defeats can be retried.</p>
           {best && <p>Best {content.classDef(classId).name} clear at level {best.level} · {(best.durationMs / 1000).toFixed(1)}s</p>}
         </DetailPage>
       </div>
+      {message && <p className="small" role="status">{message}</p>}
+      {attempted && <span className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</span>}
+      {!upcoming && <RewardTarget profile={profile} source={hunt.boss.id} />}
     </article>
   </section>;
 }

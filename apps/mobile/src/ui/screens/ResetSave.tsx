@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { session, type SaveIntent } from "../../game/session";
 import { Modal } from "../components/Common";
+import { NavIcon } from "../components/icons";
 import { actionFailureText } from "./SaveRecovery";
 
 export function ResetSave({ name, onReset }: { name: string; onReset: () => void }) {
@@ -29,8 +30,8 @@ export function ResetSave({ name, onReset }: { name: string; onReset: () => void
     }
   }
 
-  return <section className="panel stack" aria-label="Local save">
-    <button className="btn block" onClick={review}>Reset save</button>
+  return <section className="stack" aria-label="Local save">
+    <button className="btn block ghost reset-entry" onClick={review}><NavIcon name="reset" />Reset save</button>
     {error && <p className="small" role="alert">{error}</p>}
     {intent && <Modal label="Reset local save" onClose={deleting ? undefined : () => setIntent(null)}>
       <div className="stack">

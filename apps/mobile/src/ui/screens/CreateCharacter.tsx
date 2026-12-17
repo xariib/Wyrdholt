@@ -62,7 +62,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
         />
       </section>
       <section className="stack create-classes">
-        <div className="small muted">One character, two classes. Pick your alternate first, then your active class.</div>
+        <div className="small muted class-order">Pick two classes <span>1 · Alternate</span><span>2 · Active</span></div>
         <div className="class-pick">
           {classes.map((c) => {
             const role = c.id === active ? "active" : c.id === alternate ? "alt" : "";

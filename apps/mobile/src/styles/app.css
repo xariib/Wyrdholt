@@ -676,9 +676,34 @@ h3 {
   text-align: left;
   cursor: pointer;
 }
-.active-effect.class-effect {
-  border-left-color: var(--blue);
+.active-effects .active-effect-list { gap: 5px; }
+.active-effects .active-effect[data-source=item] { padding: 3px 8px; }
+.class-effect-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.class-effect { min-width: 0; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 4px; }
+.class-effect summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 6px;
+  padding: 5px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
+.class-effect summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 3px auto;
+  flex: none;
+  transform: rotate(45deg);
+  border: solid var(--gold);
+  border-width: 0 1.5px 1.5px 0;
+}
+.class-effect [open] summary { color: var(--gold); }
+.class-effect [open] summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.class-effect p { padding: 0 8px 6px; }
+.class-effect[data-expanded=true] { grid-column: 1 / -1; }
 .active-effect-source:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
@@ -1003,27 +1028,6 @@ h3 {
   align-items: flex-start;
   padding: 8px 0;
   border-top: 1px solid var(--line);
-}
-.technique .rank {
-  flex: none;
-  width: 42px;
-  height: 26px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 12px;
-  border: 1px solid var(--line-strong);
-  color: var(--text-faint);
-}
-.technique.unlocked .rank {
-  color: #0b0f18;
-  background: var(--green-bright);
-  border-color: transparent;
-}
-.technique.next .rank {
-  color: var(--gold);
-  border-color: var(--gold);
 }
 .technique.locked .name {
   color: var(--text-faint);

@@ -64,7 +64,7 @@ try {
         }, raw);
         await page.goto(base);
         await page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
-        await expect(page.locator('.loadout-overview')).toContainText(`${rank === 20 ? 6 : 0} / 6 slots equipped`);
+        await expect(page.locator('.loadout-overview')).toContainText(`${rank === 20 ? 6 : 0} / 6 equipped`);
         await expect(page.locator('.slot-effect')).toHaveCount(expected.length);
         await page.screenshot({ path: resolve(out, `${classId}-m${rank}-loadout.png`) });
         await page.getByRole('button', { name: 'Build summary', exact: true }).click();
@@ -82,9 +82,12 @@ try {
         for (const [index, effect] of classEffects.entries()) {
           const row = classRows.nth(index);
           await expect(row.locator('strong')).toHaveText(effect.name);
+          await expect(row.locator('p')).toBeHidden();
+          await row.locator('summary').click();
           await expect(row.locator('p')).toHaveText(effect.description);
           await row.scrollIntoViewIfNeeded();
           await expect(row.locator('p')).toBeInViewport();
+          await row.locator('summary').click();
         }
         await classRows.first().scrollIntoViewIfNeeded();
         await page.screenshot({ path: resolve(out, `${classId}-m${rank}-class-effects.png`) });
@@ -93,14 +96,10 @@ try {
         for (const [index, effect] of expected.entries()) {
           const row = gearRows.nth(index);
           await expect(row.locator('strong')).toHaveText(effect.name);
-          await expect(row.locator('p')).toHaveText(effect.description);
           await expect(row).toContainText(effect.sourceLabel);
-        }
-        if (expected.length) {
-          const first = expected[0];
-          await region.getByRole('button', { name: `Inspect ${first.sourceLabel}`, exact: true }).click();
+          await row.getByRole('button', { name: `Inspect ${effect.sourceLabel}`, exact: true }).click();
           const sheet = page.getByRole('dialog', { name: 'Equipment', exact: true });
-          await expect(sheet.getByRole('region', { name: 'Equipped item', exact: true })).toContainText(first.description);
+          await expect(sheet.getByRole('region', { name: 'Equipped item', exact: true })).toContainText(effect.description);
           await sheet.getByRole('button', { name: 'Close equipment', exact: true }).click();
           await page.getByRole('button', { name: 'Build summary', exact: true }).click();
           await openEffects();
@@ -137,8 +136,17 @@ try {
         await page.getByRole('navigation').getByRole('button', { name: 'Character', exact: true }).click();
         await expect(page.locator(`.class-card[data-class="${classId}"][data-role="Active"]`)).toBeVisible();
         const masteryCard = page.getByRole('region', { name: 'Mastery techniques' });
+        await masteryCard.waitFor();
+        await page.screenshot({ path: resolve(out, `${classId}-m${rank}-techniques.png`) });
         const techniques = content.track(content.classDef(classId).masteryTrackId).techniques;
         await expect(masteryCard.locator('[data-technique]')).toHaveCount(techniques.length);
+        const icons = await masteryCard.locator('[data-technique] .ability-icon img').evaluateAll(async images =>
+          Promise.all(images.map(async image => {
+            await image.decode();
+            return { src: image.src, width: image.naturalWidth, height: image.naturalHeight };
+          })));
+        assert.equal(new Set(icons.map(icon => icon.src)).size, techniques.length, classId + ': unique ability icons');
+        assert(icons.every(icon => icon.width === 12 && icon.height === 12), classId + ': native mastery grid');
         if (rank === 20) {
           await masteryCard.getByRole('button', { name: 'Bonuses' }).click();
           await expect(page.getByRole('dialog', { name: 'Attack bonuses' })).toContainText('Ashen Crown');
@@ -149,6 +157,8 @@ try {
           await expect(masteryCard.getByText(t.description, { exact: true })).toHaveCount(0);
           await masteryCard.locator(`[data-technique="${t.id}"]`).click();
           const detail = page.getByRole('dialog', { name: t.name, exact: true });
+          await expect(detail.locator('.ability-icon img')).toHaveAttribute('src', icons[techniques.indexOf(t)].src);
+          await expect(detail).toContainText(`Mastery ${t.unlockRank} · ${rank >= t.unlockRank ? 'Learned' : 'Locked'}`);
           await expect(detail.getByText(t.description, { exact: true })).toBeVisible();
           await page.keyboard.press('Escape');
           await expect(detail).toHaveCount(0);

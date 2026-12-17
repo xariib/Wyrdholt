@@ -55,7 +55,11 @@ try {
   await expect(page.getByLabel('Set changes')).toContainText('Anvilwatch · 6 → 5/6');
   await expect(page.getByLabel('Set changes')).toContainText('Loses Hot Rivets and Hammer Fall');
   await expect(page.getByLabel('Set changes')).toContainText('Tempo · 0 → 1/6');
-  await expect(page.getByRole('heading', { name: 'Requires 2 pieces' })).toBeVisible();
+  const missing = page.getByRole('region', { name: 'Requires 2 pieces' });
+  await expect(missing).toBeVisible();
+  await missing.getByRole('button').tap();
+  const effects = page.getByRole('dialog', { name: 'Compare effects' });
+  await expect(effects.getByRole('region', { name: 'Requires 2 pieces' })).toContainText(content.item(alt.baseId).effect.description);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
   console.log('PASS: four active milestones, named build save, legacy equip, reload, six-slot restore and set losses before a swap.');

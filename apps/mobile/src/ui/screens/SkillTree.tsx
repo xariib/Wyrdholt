@@ -41,7 +41,9 @@ function statValue(result: BuildStats, track: StatTrackDef): string | undefined 
   return result.display[key] + " " + statNames[key];
 }
 
-export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: TalentTreeDef; onClose: () => void }) {
+export function SkillTree({ profile, tree, onClose, initialSection }: {
+  profile: Profile; tree: TalentTreeDef; onClose: () => void; initialSection?: "paths" | "stats";
+}) {
   const { classId } = tree;
   const className = session.content.classDef(classId).name;
   const { level } = profile.character;
@@ -51,7 +53,7 @@ export function SkillTree({ profile, tree, onClose }: { profile: Profile; tree: 
   const progress = skillTreeProgress(profile, tree, ids);
   const { skillReady, statsReady, statAvailable, skillSpendable, nextSkill, huntPoint } = progress;
   const queued = profile.pending?.talents?.[classId] !== undefined;
-  const [section, setSection] = useState<"paths" | "stats">(statsReady && !skillReady ? "stats" : "paths");
+  const [section, setSection] = useState<"paths" | "stats">(initialSection ?? (statsReady && !skillReady ? "stats" : "paths"));
   const [inspectedId, setInspectedId] = useState<string>();
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
@@ -272,7 +274,7 @@ function CombatPaths({ tree, ids, saved, level, progress, saving, stage, inspect
             <span className="skill-path-summary" id={first.id + "-summary"}>
               {path && <small data-ready={path === branch}>{path === branch
                 ? (saved.includes(first.id) ? "Chosen path" : "Path in draft") : "Preview only"}</small>}
-              <span>{pathSummaries[first.id] ?? branch.description}</span>
+              <span hidden={!!path}>{pathSummaries[first.id] ?? branch.description}</span>
               {!path && signature && <small className="skill-path-milestone">
                 <span aria-hidden="true">◆ </span>Lv {TALENT_TIER_LEVELS[branch.nodes.indexOf(signature)]} · {signature.name}
               </small>}

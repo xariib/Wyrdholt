@@ -27,6 +27,11 @@ try{
    page.on('pageerror',e=>errors.push(e.message));
    const shot=async name=>{
     await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
+    if(name==='adventure'||name==='safe-area'){
+     const actions=await page.locator('.adventure-screen .activity').boundingBox();
+     const nav=await page.locator('.nav').boundingBox();
+     assert(actions && nav && actions.y+actions.height<=nav.y+1,`${width}×${height} ${name}: navigation covers the adventure actions`);
+    }
     await page.screenshot({path:join(out,`${width}x${height}-${name}.png`),animations:'disabled'});
     const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,
      shortArenas:[...document.querySelectorAll('.combat-frame .combat-host')].filter(e=>e.getClientRects().length&&e.clientHeight<220).map(e=>e.clientHeight),
@@ -56,6 +61,8 @@ try{
    await page.locator('.slot-inventory .list-item:not(.equipped)').first().click();await shot('comparison');
    await page.getByRole('button',{name:'Close equipment'}).click();
    await page.getByRole('button',{name:/^Inventory ·/}).click();await shot('inventory');
+   await page.locator('.loot-rules > summary').click();await shot('loot-rules');
+   await page.locator('.inventory-filters-disclosure > summary').click();await shot('filters');
    await page.getByRole('button',{name:'Close inventory'}).click();
    await page.getByRole('button',{name:'Forge',exact:true}).click();await shot('forge');
    await page.getByRole('button',{name:'Close Forge',exact:true}).click();

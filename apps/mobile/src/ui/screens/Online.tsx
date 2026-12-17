@@ -1,5 +1,5 @@
 import { bossProgress, fieldMissionBoard, FIRST_FIELD_EVENT, type FieldCommand, type Profile } from "@emberbound/game-core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { session } from "../../game/session";
 import { authorityRequest as request, type OnlineAccount as Account } from "../../platform/onlineAccount";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
@@ -60,6 +60,8 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  const screen = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { screen.current?.scrollTo(0, 0); }, [section]);
 
   async function refresh() {
     const [social, events] = await Promise.all([
@@ -119,7 +121,7 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
     ? fieldMissionBoard(profile, online.events.atMs) : undefined;
   const submit = (seasonId: string) => mutate("leaderboard", { format: "wyrdholt-leaderboard-submission/1", seasonId });
 
-  return <main className="screen online-screen stack" aria-label={sectionLabels[section]}>
+  return <main ref={screen} className="screen online-screen stack" aria-label={sectionLabels[section]}>
     <header className="world-heading">
       <MenuBackdrop scene={section === "clan" ? "armory" : section === "leaderboard" ? "archive" : "darkwood"} />
       <SheetBack label="Back to Wyrdholt" onBack={onBack} /><h1>{sectionLabels[section]}</h1>
@@ -147,7 +149,7 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
       </section> : <>
         <section className="panel stack">
           {section === "party" && <p className="small gold">Dungeon · 3 heroes &nbsp; / &nbsp; Clan raid · 3–6 online</p>}
-          <p className="small">{account.key ? "Review your saved login to continue." : "Link your save to play together and keep your progress across phones."}</p>
+          <p className="small">{account.key ? "Review your saved login to continue." : "Link your save for multiplayer and sync."}</p>
           <button className="btn primary block" onClick={() => onSection("account")}>{account.key ? "Review login" : "Link save or log in"}</button>
         </section>
         {server && section === "clan" && <ClanDirectory origin={server} busy={busy} />}

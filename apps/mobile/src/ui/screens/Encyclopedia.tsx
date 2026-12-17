@@ -4,13 +4,13 @@ import type { TalentTreeDef } from "@emberbound/shared-types";
 import { bossProgress, canUseItem, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
-import { ItemIcon, NavIcon, RegionThumbnail, SpriteImage } from "../components/icons";
+import { ItemIcon, RegionThumbnail, SpriteImage } from "../components/icons";
 import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
 import { statRows } from "../gearModel";
 import { COMBAT_CUES, TechniqueList } from "./Character";
 import { DetailPage, MenuPages } from "../components/Common";
 import { LockedChallenge } from "../components/LockedChallenge";
-import { MenuBackdrop } from "../components/MenuArt";
+import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { UniqueLootGuide, uniqueGearSource } from "../components/UniqueEncounter";
 import { inventoryPage } from "../inventoryModel";
 import { skillArt } from "../../art/skillArt";
@@ -55,8 +55,7 @@ function ClassGuide({ classId }: { classId: string }) {
   const branch = tree?.branches.find(b => b.name === chapter);
   const promotion = content.promotions.get(classId);
   return <>
-    {!branch && <p>{cls.tagline}</p>}
-    <label className="row small">Read about
+    <label className="row small guide-chapter">Read about
       <select value={chapter} onChange={event => setChapter(event.target.value)}>
         {["Mastery", ...(tree?.branches.map(b => b.name) ?? []), "Stats", "Rift Arts"].map(name => <option key={name}>{name}</option>)}
       </select>
@@ -69,7 +68,9 @@ function ClassGuide({ classId }: { classId: string }) {
     </>}
     {branch && <CombatPathGuide key={branch.name} branch={branch} />}
     {chapter === "Stats" && <><p>{cls.base.hp} base HP · {cls.base.attack} Attack · {cls.base.armor} Armor</p>
-      {tree?.statTracks?.map(t => <p className="small" key={t.name}><b>{t.name}</b> · {t.ranks.length} ranks<br />{t.ranks[0]?.description}</p>)}</>}
+      {tree?.statTracks?.map(t => <details className="guide-note" key={t.name}>
+        <summary>{t.name} · {t.ranks.length} ranks</summary><p className="small">{t.ranks[0]?.description}</p>
+      </details>)}</>}
     {chapter === "Rift Arts" && [...content.riftArts.values()].filter(a => a.classId === classId).map(a =>
       <p key={a.id}><b>{a.name}</b> · {a.description}<br /><small>{a.ranks.map(r => r.cost).join(" / ")} Shards per rank</small></p>)}
   </>;
@@ -92,10 +93,10 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
       const topics = [
         ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm for gear and XP. HP carries over and recovers after wins. Defeat keeps earned rewards."],
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
-        ["Skills and stats", "Character", "The first combat skill you learn chooses that class’s path. The Character badge appears when a combat skill can be learned. Stat points are separate. A free tree reset refunds both for that class."],
-        ["Target rewards", "Gear collection", "Choose a region’s signature in Encyclopedia → Regions, or a challenge’s signature in Challenges. Eligible clears advance that item’s guarantee. Switching targets preserves your progress on each weapon."],
-        ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four pieces unlock another bonus. Six unlock both the six-piece bonus and a full-set talent. Open a set in Build summary → Effects for its exact rules."],
-        ["Loadouts and salvage", "Gear", "Save three named builds per class in Build summary → Loadouts, including gear, skills, stat ranks and Rift Art. Locked, equipped, queued and saved copies are protected from salvage and fusion. Exchange Forge Scrap for Gold in the Forge."],
+        ["Skills and stats", "Character", "Open Skill tree to learn a combat skill. Your first choice sets your path. Spend stat points separately in Stat tree. A free reset refunds both for that class."],
+        ["Target rewards", "Gear collection", "Tap a target in Regions or Challenges to choose a weapon and see how many clears guarantee it. Each weapon keeps its progress when you switch targets."],
+        ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four unlock another bonus. Six add a bonus and a full-set talent. Tap a set in Build → Effects for its rules."],
+        ["Loadouts and salvage", "Gear", "Build → Loadouts saves three builds per class with gear, skills, stat ranks and Rift Art. Salvage and fusion protect locked, equipped, queued and saved copies. Trade Forge Scrap for Gold in the Forge."],
         ["Party and raids", "Clan", "Online progress is separate. Clear Greenfields online, then choose two friends or clanmates who share their builds. For raids, join the same clan and stay in the raid lobby. Everyone must ready up again for each attempt."],
         ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
@@ -214,24 +215,23 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
 
   const pagination = inventoryPage(entries, page, 4);
   return <main className="screen encyclopedia-screen" aria-labelledby="encyclopedia-title">
-    <div className="row spread encyclopedia-title">
+    <div className="row encyclopedia-title">
       <MenuBackdrop scene="archive" />
-      <span className="row"><NavIcon name="book" /><h2 id="encyclopedia-title">Encyclopedia</h2></span>
-      <button className="btn small" onClick={onBack}>Back to menu</button>
+      <SheetBack label="Back to menu" onBack={onBack} />
+      <h2 id="encyclopedia-title">Encyclopedia</h2>
     </div>
     <div className="encyclopedia-filters" role="group" aria-label="Encyclopedia categories">
       {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => { setSection(category); setSearch(""); setPage(0); }}>{category}</button>)}
     </div>
-    {section === "Gear" && <label className="row small">Gear for
-      <select aria-label="Gear class" value={gearClass} onChange={event => { setGearClass(event.target.value); setPage(0); }}>
+    <div className="row guide-search">
+      <input type="search" className="text-input" aria-label={`Search ${section.toLowerCase()}`}
+        placeholder={`Search ${section.toLowerCase()}`} value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
+      {section === "Gear" && <select aria-label="Gear class" value={gearClass} onChange={event => { setGearClass(event.target.value); setPage(0); }}>
         {content.snapshot.classes.filter(c => c.implemented && c.tier === 1).map(c =>
           <option value={c.id} key={c.id}>{c.name}{c.id === classId ? " (active)" : ""}</option>)}
-      </select>
-    </label>}
-    <label className="stack small">Search {section.toLowerCase()}
-      <input type="search" className="text-input" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
-    </label>
-    <p className="small muted menu-result-count">{entries.length} entries</p>
+      </select>}
+      <span role="status" className="sr-only">{entries.length} entries</span>
+    </div>
     <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} noun="entries" />
     <div className="stack" key={`${section}-${search}-${page}`} aria-label={`${section} entries`}>{entries.length ? pagination.rows : <p className="small muted">No entries match your search.</p>}</div>
   </main>;

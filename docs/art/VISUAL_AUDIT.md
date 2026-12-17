@@ -1,5 +1,15 @@
 # Visual audit
 
+## 2026-12-17 — Phone interface
+
+Compared with `origin/main` at `8d63c71` using a disposable level 17 Mage at Mastery 12. At 360 × 640, the six-item Build effects panel went from 946 to 119 pixels of vertical overflow. The Solo boss and Daily hunts screens went from 239 and 110 pixels respectively to zero in this fixture. Expanding details, longer lists and other encounter states can still require scrolling.
+
+The old rank badges gave Ignition and Arcane Ward identical markers. The new flame and shield have distinct silhouettes. All 25 mastery icons pass the gallery’s contour check. The four classes retain names in the grid, checks on learned techniques and the exact rank and effect inside each detail. The character screen check covers Mastery 1 and 20, including learned, next and locked states.
+
+The browser review includes 90 captures across six layouts, from 320 × 568 to tablet and short landscape. The checks include expanded loot rules and filters, simulated system insets and space for Farm and Push above navigation. Matched local evidence is under `tools/smoke/out/ui-base`, `ui-v5`, `ui-before`, `ui-after` and `ui-gallery`. Physical phone readability, touch comfort and human recognition of the symbols still need player review.
+
+## Original art baseline
+
 Baseline `origin/main` at `b051758`. Scores describe the baseline, on a 0–10 scale. The matrix covers artistic quality (Art), pixel craft (Pixel), style (Style), silhouette (Sil), anatomy and proportions (Anat), color (Color), lighting (Light), materials (Mat), animation (Anim), phone readability (Phone), and technical integration (Tech). A dash marks an inapplicable dimension. Unseen combinations and device evidence are reported separately.
 
 ## Category ratings and findings

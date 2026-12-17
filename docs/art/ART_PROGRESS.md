@@ -1,5 +1,13 @@
 # Art progress
 
+## 2026-12-17 — Mastery and phone navigation
+
+The 25 Mastery techniques now have individually drawn 12 × 12 pixel icons in `apps/mobile/src/art/skillArt.ts`. Each technique ID resolves to its own grid, including the two starting Mage abilities. The same palette and canvas cache serve the existing combat skills, a crown and a Rift symbol. `AbilityIcon` shows the art beside the ability name on Character, in Build effects and in the class guide. Technique details enlarge the same drawing. Learned, next and locked techniques also use checks, labels and locks.
+
+The review started with the long Build effects list. Class effects expand in place and equipment effects open the item that grants them. Character now separates skill and stat training. Challenge selectors reuse the field tokens, encounter portraits and item art. The Adventure controls sit beside the arena on short landscape screens. On screens up to 620 CSS pixels high, community links stay in Menu to leave room for combat actions.
+
+The local gallery and screen captures use disposable saves. Run `tools/visual/art-audit-gallery.mjs`, `tools/visual/active-effects-check.mjs`, `tools/visual/mobile-review.mjs` and `tools/visual/menu-navigation-check.mjs` with `node --import tsx`. The gallery checks native dimensions, palette and distinct outlines. No external generation, atlas replacement or new packaged image was required. The asset inventory check still reports 268 packaged images.
+
 ## 2026-12-12 — Seasonal mission board
 
 The board uses the existing Wisp Fen, Greenfields and Darkwood regional paintings behind each event title. Twelve original 24-pixel tokens distinguish the three rotating relics, Seal, chest, tonic and six kinds of field work. The lantern's warm glass, the compass needle and the cool bead keep distinct silhouettes in both the market and the smaller reward trail. The drawing source is `tools/art/draw-event-treasures.py` and the packaged atlas is `art/events/vigil-treasures.png`.

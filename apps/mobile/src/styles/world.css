@@ -55,7 +55,8 @@
 .cloud-hero span { font-size:14px; color:var(--text-dim); }
 .online-screen form.stack { gap:8px; }
 .world-heading .sheet-back { flex: none; align-self: end; }
-.world-tabs { display:grid; grid-template-columns:1fr 1fr 1.7fr 1.45fr; border-block-end:1px solid var(--line); }
+.world-tabs { position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr 1fr 1.7fr 1.45fr; background:var(--bg); border-block-end:1px solid var(--line); }
+.online-screen { scroll-padding-top:52px; }
 .world-tabs button, .world-links button { padding:2px; min-height:44px; }
 .raid-progress { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
 .raid-progress label { font-size:12px; }

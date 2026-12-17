@@ -6,6 +6,8 @@ import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { registerBackAction } from "../../platform/backNavigation";
 import { Bar, DetailPage } from "../components/Common";
+import { AbilityIcon } from "../components/AbilityIcon";
+import { Treasure } from "../components/FieldMissionBoard";
 import { CombatView } from "../components/CombatView";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { bossResultLabel, hp, pct } from "../format";
@@ -13,7 +15,7 @@ import { LongTermChallenges } from "./LongTermChallenges";
 import { Hunts } from "./Hunts";
 import { Rifts } from "./Rifts";
 
-const SECTIONS = [["boss", "Solo boss"], ["hunts", "Hunts"], ["rifts", "Rifts"], ["trials", "Trials"], ["seasons", "Seasons"]] as const;
+const SECTIONS = [["boss", "Solo boss", "blade"], ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
 export function sectionForBoss(id: string): ChallengeSection {
   const { content } = session;
@@ -96,8 +98,10 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
   return (
     <>
       <div ref={categoryBar} className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
-        {SECTIONS.map(([id, label]) =>
-          <button key={id} className="btn" aria-pressed={section === id} onClick={() => { selectSection(id); }}>{label}</button>)}
+        {SECTIONS.map(([id, label, icon]) =>
+          <button key={id} className="btn" aria-pressed={section === id} onClick={() => selectSection(id)}>
+            <Treasure token={icon} size={24} />{label}
+          </button>)}
       </div>
       {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
         <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
@@ -105,16 +109,11 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         <LockedChallenge title={boss.name} requirement={`Clear ${zone.name} to unlock this challenge.`} />
       </section>}
       {section === "boss" && unlocked && <>
-      <section className="panel stack" aria-label="Ashen King ladder">
-        <EncounterHeading boss={boss} detail={complete ? "Complete" : "Solo Boss"} />
-        <RewardTarget profile={profile} source={boss.id} />
-        <div className="small muted">Tiers cleared {cleared}{boss.endless && " · Endless ladder"}</div>
-        <div className="stage-dots" aria-hidden="true">
-          {boss.tiers.map((_, index) => <i key={index} className={`stage-dot ${index < cleared ? "done" : index === cleared ? "current" : ""}`} />)}
-        </div>
-        {!complete && <div className="small">{attempt ? "Fighting" : "Next opponent"} · {boss.name} · Tier {nextTier}</div>}
-        {boss.endless && nextTier > boss.tiers.length && <p>Tier {nextTier} · {["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold on clear</p>}
+      <section className="panel stack boss-ladder" aria-label="Ashen King ladder">
+        <EncounterHeading boss={boss} detail={complete ? "Complete" : `Tier ${nextTier}${boss.endless ? " · Endless" : ""}`} />
+        {boss.endless && nextTier > boss.tiers.length && <p className="small">{["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold</p>}
         {!attempt && pressure > 0 && <p className="small muted">+{pct(pressure)} boss damage · No penalty at Lv {nextBudget!.levelPressure!.level}</p>}
+        {!attempt && <RewardTarget profile={profile} source={boss.id} />}
       </section>
 
       {attempt && (
@@ -128,8 +127,8 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         </section>
       )}
 
-      {result && (
-        <section className="panel stack" role="status" aria-label="Ashen King result">
+      {result && !attempt && (
+        <section className="panel stack boss-result" role="status" aria-label="Ashen King result">
           <div className="panel-title">{bossResultLabel(result)}</div>
           {result.enemyHp100 > 0 && (
             <>
@@ -138,33 +137,42 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
             </>
           )}
           {reward && <span className="small">{ASHEN_CROWN.name} {reward.rank === 1 ? "unlocked" : `upgraded to rank ${reward.rank}`}.</span>}
-          {!attempt && profile.adventure.activity === "farm" && <span className="small muted">Farming {session.content.zone(profile.adventure.zoneId).name} while you decide.</span>}
         </section>
       )}
 
       {!currentAttempt && !complete && (
-        <section className="panel stack" aria-label="Start Ashen King attempt">
-          <p className="small muted">Full HP · Farm resumes after combat</p>
-          {(boss.endless || nextTier < boss.tiers.length) && (
-            <label className="row boss-auto-push">
-              <input type="checkbox" checked={autoPush} disabled={starting} onChange={event => setAutoPush(event.target.checked)} />
-              <span>Auto-push after wins while online</span>
-            </label>
-          )}
+        <section className="panel stack boss-start" aria-label="Start Ashen King attempt">
+          <div className="row spread">
+            {(boss.endless || nextTier < boss.tiers.length) && (
+              <label className="row boss-auto-push">
+                <input type="checkbox" aria-label="Auto-push after wins while online" checked={autoPush} disabled={starting} onChange={event => setAutoPush(event.target.checked)} />
+                <span>Auto-push on win · Online</span>
+              </label>
+            )}
+            <DetailPage title="Fight details" className="btn ghost fight-help"
+              trigger={<span role="img" aria-label="Fight details">?</span>}>
+              <p>Start at full HP. Farming resumes after the fight.</p>
+              <p>Auto-push starts the next tier after each win while the game stays open.</p>
+              <p className="small muted">Tiers cleared · {cleared}</p>
+            </DetailPage>
+          </div>
           <button className="btn primary block" disabled={starting} onClick={() => void start()}>{retry ? "Retry" : "Challenge"} Tier {nextTier}</button>
           {retry && <button className="btn block" onClick={onReviewGear}>Review gear</button>}
           {error && <span className="small" role="alert">{error}</span>}
         </section>
       )}
 
-      <section className="panel stack" aria-label="Ashen Crown Artifact">
-        <div className="row spread"><div className="panel-title">{ASHEN_CROWN.name}</div><span className="tag gold">Artifact</span></div>
-        <div className="small">{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : "Unlocks at Tier 1"}</div>
-        <div className="small muted">Permanent · Both classes</div>
-        <DetailPage title="Artifact milestones"><div className="list">
+      <section aria-label="Ashen Crown Artifact">
+        <DetailPage title="Artifact milestones" className="btn block crown-entry" trigger={<>
+          <AbilityIcon id="crown" />
+          <span><strong>{ASHEN_CROWN.name}</strong>
+            <small>{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : "Unlocks at Tier 1"}</small></span>
+        </>}>
+          <p>{ASHEN_CROWN.name} · Permanent · Both classes</p>
+          <div className="list">
           {ASHEN_CROWN.milestones.map(m => (
             <div key={m.tier} className="list-item row spread small">
-              <span>Tier {m.tier} · Rank {m.rank}</span><span className={cleared >= m.tier ? "" : "muted"}>+{pct(m.attackBp)} Attack</span>
+              <span>{cleared >= m.tier && "✓ "}Tier {m.tier} · Rank {m.rank}</span><span className={cleared >= m.tier ? "" : "muted"}>+{pct(m.attackBp)} Attack</span>
             </div>
           ))}
         </div></DetailPage>
@@ -194,7 +202,7 @@ function LongTermCombat({ profile, active, attempt }: { profile: Profile; active
         <div className="combat-banner boss">{boss.name}{content.hunts.has(bossId) ? "" : ` · Tier ${tier}`}</div>
       </div>
       <div className="combat-names"><span className="hero-name">{profile.character.name}</span><span>{boss.name}</span></div>
-      <p className="small muted">Combat runs automatically. Adventure farming resumes after the attempt.</p>
+      <p className="small muted">Auto combat · Farming resumes after the fight</p>
     </section>
   );
 }

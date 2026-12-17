@@ -3,7 +3,7 @@ import type { Profile } from "@emberbound/game-core";
 import { previewCloud, signIn, type CloudPreview } from "../../game/cloudSync";
 import { session } from "../../game/session";
 import { authorityOrigin, keyPattern } from "../../platform/onlineAccount";
-import { SpriteImage } from "../components/icons";
+import { NavIcon, SpriteImage } from "../components/icons";
 import { actionFailureText } from "./SaveRecovery";
 
 export function useCloud() {
@@ -12,7 +12,8 @@ export function useCloud() {
 
 export function CloudMenuButton({ open }: { open: () => void }) {
   const { error, linked, syncing } = useCloud();
-  return <button className="btn block" onClick={open}>
+  return <button className="btn block menu-link" onClick={open}>
+    <NavIcon name="cloud" />
     {error ? "Cloud save · Check sync" : linked ? "Cloud save · " + (syncing ? "Syncing…" : "Linked") : "Cloud save & login"}
   </button>;
 }
@@ -143,7 +144,7 @@ export function CloudSave({ profile, onRestored }: { profile?: Profile; onRestor
           </>}
           <button className="btn primary block" disabled={busy} type="submit">{pending ? "Connecting…" : registering ? "Create login & link save" : "Log in to restore"}</button>
         </form>
-        {registering ? <p className="small muted">Keep playing offline. Progress syncs when you reconnect. Rankings count Seals earned after linking.</p>
+        {registering ? <p className="small muted">Syncs on reconnect. Only Seals earned after linking count for rankings.</p>
           : <button className="btn block ghost" disabled={busy} onClick={() => { setMode(mode === "key" ? "login" : "key"); setMessage(""); }}>
             {mode === "key" ? "Use password" : "Use recovery key"}</button>}
       </>}

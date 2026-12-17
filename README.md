@@ -10,14 +10,16 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Progress saves automatically on this device. **Menu → Cloud save & login** links your current character and both classes to a username and password. **Reset save** asks for confirmation before deleting this device’s save and local backup. Your last synced cloud save stays on the server.
 
-**Character** shows the active class, its Mastery progress and its techniques on one screen. Tap a technique to see its exact effect, including locked ranks. **Bonuses** shows earned crown and promotion benefits. Open **Skill tree** to train or **Switch** to use the other class. Technique details are also in **Encyclopedia → Classes**. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. Open **Stat tree** to spend one separate point per character level on Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
+**Character** shows the active class and Mastery progress. A check marks a learned technique and gold highlights the next unlock. Tap any icon to see its rank and exact effect, including locked techniques. **Bonuses** shows earned crown and promotion benefits. **Switch** changes class. Technique details are also in **Encyclopedia → Classes**.
+
+Open **Skill tree** or **Stat tree** directly from Character. The badges show how many points you can spend. At level 2, learn the first skill in a combat path to choose it. The other path stays locked until you reset that class’s tree. The stat tree gives one separate point per character level for Health, Attack, Armor, or that class’s specialties. A free reset refunds both skills and stat ranks. After
 clearing a region, open **Challenges → Hunts** for its daily boss and exclusive
 gear. Android Back, including a system swipe from either edge, closes the top
 sheet or returns to the previous menu.
 
 Defeating the Greenfields stage 5 elite opens **Challenges → Rifts**. A different Rift opens at 00:00 UTC each day. Ironroot Sentinel, Glasswing Wisp, Cairn Colossus and Emberveil Seer rotate over four days. One victory pays 1,500 XP, 240 Mastery XP, three Shards and exclusive gear for the entering class.
 
-**Challenges → Seasons** opens the 14-day event, daily orders and market. New season missions arrive over the first eight days. Two daily orders arrive every eight hours. **Gear → Build summary → Loadouts** stores three named builds per class. Matching equipment activates bonuses at two, four and six pieces, with an additional talent for the complete set.
+**Challenges → Seasons** opens the 14-day event, daily orders and market. New season missions arrive over the first eight days. Two daily orders arrive every eight hours. **Gear → Build → Loadouts** stores three named builds per class. Matching equipment activates bonuses at two, four and six pieces, with an additional talent for the complete set.
 
 Each Adventure zone has a rare unique enemy that starts fighting as soon as it appears. Its health and effective damage per second roll 50–75% above the zone boss formation. The class that triggered the encounter stays locked through the fight, which also runs during offline catch-up. A timely win awards one locked item from the zone’s ten-piece pool for that class, with an independent 10% chance per piece. Duplicates are possible. [Unique encounter rules](docs/design/UNIQUE_ZONE_ENCOUNTERS.md)
 
@@ -78,7 +80,7 @@ Gear opens on a six-slot loadout. The armory fills the space between the header
 and navigation. The outfit stands above two equipment columns in portrait and
 between them on short landscape screens.
 Inventory shows the character wearing their current
-equipment. Build summary shows stats and effects. Inventory and slot lists
+equipment. In **Build → Effects**, tap a class icon for its effect or a gear row for the item that grants it. Inventory and slot lists
 show six item types per page, copy management shows four copies, and Encyclopedia
 shows four entries with a dedicated detail view. Paging controls sit above each list. In Inventory, hover
 over an item's name or focus it with the keyboard to see its stats, traits, and

@@ -3,7 +3,8 @@ import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMiles
 import { useState, type ReactNode } from "react";
 import { session } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
-import { NavIcon, SpriteImage } from "../components/icons";
+import { AbilityIcon } from "../components/AbilityIcon";
+import { MasteryIcon, NavIcon, SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
 import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
 import { SkillTree } from "./SkillTree";
@@ -33,10 +34,10 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
       <ClassCard key={classId} profile={profile} classId={classId} progress={progress} />
       <div className="character-actions stack">
         <section className="character-mastery" aria-label="Mastery techniques">
-          <h3>Mastery techniques</h3>
+          <h3>Techniques</h3>
           <TechniqueList key={classId} classId={classId} rank={rank} nextId={next?.id ?? null} showState>
             {(crown || promotion) && <button className="technique gold" aria-haspopup="dialog" onClick={() => setBonuses(true)}>
-              <span className="rank" aria-hidden="true">◆</span><strong>Bonuses</strong><span className="technique-mark" aria-hidden="true">›</span>
+              <AbilityIcon id="crown" /><strong>Bonuses</strong><span className="technique-mark" aria-hidden="true">›</span>
             </button>}
           </TechniqueList>
           {bonuses && <Modal label="Attack bonuses" onClose={() => setBonuses(false)}>
@@ -46,8 +47,9 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
             <button className="btn" onClick={() => setBonuses(false)}>Done</button>
           </Modal>}
         </section>
-        <button className="btn block" disabled={queued || classLocked}
+        <button className="btn block switch-class" disabled={queued || classLocked}
           onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
+          <SpriteImage name={alternate.sprite} />
           {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
         </button>
       </div>
@@ -69,17 +71,26 @@ export function TechniqueList({ classId, rank, nextId, showState, children }: { 
           data-technique={technique.id}
           data-state={unlocked ? "unlocked" : nextId === technique.id ? "next" : "locked"}
         >
-          <span className="rank" aria-label={`Mastery ${technique.unlockRank}`}>M{technique.unlockRank}</span>
-          <strong className="name">{technique.name}{showState && nextId === technique.id && <span className="technique-state"> · Next</span>}</strong>
-          <span className="technique-mark" aria-hidden="true">{!showState || nextId === technique.id ? "›" : unlocked ? "✓" : <NavIcon name="lock" />}</span>
+          <AbilityIcon id={technique.id} />
+          <span className="technique-copy">
+            <strong className="name">{technique.name}</strong>
+            {(!showState || !unlocked) && <small aria-hidden="true">
+              {showState && (nextId === technique.id ? "Next · " : <NavIcon name="lock" />)}
+              Mastery {technique.unlockRank}
+            </small>}
+          </span>
+          {showState && unlocked && <span className="technique-mark" aria-hidden="true">✓</span>}
         </button>
       ))}
       {children}
       {detail && <Modal label={detail.technique.name} onClose={() => select(undefined)}>
-        <header className="journal-heading">
+        <header className="journal-heading ability-heading">
           <MenuBackdrop scene={classScene(classId)} />
-          <div className="small gold">Mastery {detail.technique.unlockRank}{showState && (detail.unlocked ? " · Learned" : " · Locked")}</div>
-          <h2>{detail.technique.name}</h2>
+          <AbilityIcon id={detail.technique.id} />
+          <div>
+            <div className="small gold">Mastery {detail.technique.unlockRank}{showState && (detail.unlocked ? " · Learned" : " · Locked")}</div>
+            <h2>{detail.technique.name}</h2>
+          </div>
         </header>
         <p>{detail.technique.description}</p>
         <button className="btn block" onClick={() => select(undefined)}>Done</button>
@@ -99,7 +110,7 @@ function ClassCard({ profile, classId, progress }: {
   const tree = content.talentTrees.get(classId);
   const skills = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
   const path = skills?.path;
-  const [treeOpen, setTreeOpen] = useState(false);
+  const [treeOpen, setTreeOpen] = useState<"paths" | "stats" | null>(null);
   return (
     <section
       className="panel class-card"
@@ -117,29 +128,35 @@ function ClassCard({ profile, classId, progress }: {
             {path && <span className="tag gold">{path.name}</span>}
           </div>
           <div className="row small" style={{ marginTop: 4, color: "var(--green-bright)", fontWeight: 700 }}>
-            Mastery {rank} / {progress.maxLevel}
+            <MasteryIcon /> Mastery {rank} / {progress.maxLevel}
           </div>
           <Bar value={progress.intoLevel} max={progress.levelSize} kind="mastery" />
           <div className="small faint" style={{ marginTop: 2 }}>
-            {progress.levelSize ? `${number(progress.intoLevel)} / ${number(progress.levelSize)} mastery XP` : "Mastery complete"}
+            {progress.levelSize ? `${number(progress.intoLevel)} / ${number(progress.levelSize)} XP` : "Mastery complete"}
           </div>
         </div>
       </div>
       {profile.pending?.talents?.[classId] && <div className="small class-skill-path">Changes apply next fight</div>}
-      {skills && <button className="btn block class-skill-entry" aria-label={`${cls.name} skill tree`}
-        aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen(true)}>
-        <strong>Skill tree <span aria-hidden="true">›</span></strong>
-        <span id={`${classId}-skill-status`} className="class-skill-status">
-          <span data-ready={skills.skillReady}>
-            {skills.skillReady ? path ? "Combat skill ready" : "Choose a combat path"
-              : !skills.nextSkill ? "Combat path complete"
-              : profile.character.level < skills.nextSkill.level ? `${skills.nextSkill.name} at Lv ${skills.nextSkill.level}`
-              : "Next skill locked"}
-          </span>
-          {skills.statsReady && <span data-ready="true">{pointsLabel(skills.statAvailable, "stat")} ready</span>}
+      {skills && <div className="training-links">
+        <button className="btn" aria-label={`${cls.name} skill tree`} aria-haspopup="dialog"
+          aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen("paths")}>
+          <NavIcon name="skills" />Skill tree
+          {skills.skillReady && <b>+{skills.skillSpendable}</b>}
+        </button>
+        <span hidden id={`${classId}-skill-status`}>
+          {skills.skillReady ? path ? "Combat skill ready" : "Choose a combat path"
+            : !skills.nextSkill ? "Combat path complete"
+            : profile.character.level < skills.nextSkill.level ? `${skills.nextSkill.name} at Lv ${skills.nextSkill.level}`
+            : "Next skill locked"}
         </span>
-      </button>}
-      {tree && treeOpen && <SkillTree profile={profile} tree={tree} onClose={() => setTreeOpen(false)} />}
+        <button className="btn" aria-label={`${cls.name} stat tree`} aria-haspopup="dialog"
+          aria-describedby={`${classId}-stat-status`} onClick={() => setTreeOpen("stats")}>
+          <NavIcon name="stats" />Stat tree
+          {skills.statsReady && <b>+{skills.statAvailable}</b>}
+        </button>
+        <span hidden id={`${classId}-stat-status`}>{skills.statsReady ? `${pointsLabel(skills.statAvailable, "stat")} ready` : "No upgrades available"}</span>
+      </div>}
+      {tree && treeOpen && <SkillTree profile={profile} tree={tree} initialSection={treeOpen} onClose={() => setTreeOpen(null)} />}
     </section>
   );
 }

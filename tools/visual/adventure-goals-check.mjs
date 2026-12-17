@@ -47,6 +47,12 @@ try {
       await expect(page.getByRole('region', { name: 'Rift Hunt' })).toContainText('Defeat the Greenfields stage 5 elite.');
     }
     if (mode === 'rifts') {
+      Object.assign(p.adventure.zones.ashen_mountains, { unlocked: true, cleared: true, bestStage: 20, completions: 1 });
+      await openFixtureSave(page, base, p, now);
+      const crown = page.getByRole('button', { name: 'View Ashen King challenge' });
+      await expect(crown).toBeInViewport({ ratio: 1 });
+      await crown.tap();
+      await expect(page.getByRole('region', { name: 'Ashen King ladder' })).toBeVisible();
       p.longTerm = { version: 1, ladders: { [goal.boss.id]: { huntCompletedDay: riftWindowAt(now).index } } };
       assert(!adventureGoals(p, content, now).some(g => g.boss.id === goal.boss.id));
       const monday = adventureGoals(p, content, now + 3 * 86400000).find(g => g.section === 'rifts');

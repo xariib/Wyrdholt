@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { dispatchBack, registerBackAction } from "../../platform/backNavigation";
 import { session, type Toast } from "../../game/session";
 import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core";
-import { SpriteImage } from "./icons";
+import { MasteryIcon, SpriteImage } from "./icons";
 import { compactNumber, number } from "../format";
 
 export function Bar({ value, max, kind, label }: { value: number; max: number; kind?: "mastery" | "hp"; label?: string }) {
@@ -30,16 +30,12 @@ export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () =>
       <div className="header-main">
         <div className="header-name">{c.name}</div>
         <div className="header-sub">
-          <b>Lv. {c.level}</b> · {cls.name} <span data-testid="header-mastery">M{masteryRank(content, cls.id, c.masteryXp[cls.id] ?? 0)}</span>
-        </div>
-        <div className="row" style={{ gap: 6 }}>
-          <div style={{ flex: 1 }}>
-            <Bar value={progress.intoLevel} max={progress.levelSize} />
-          </div>
-          <span className="small faint" style={{ fontVariantNumeric: "tabular-nums" }}>
-            {progress.levelSize ? `${number(progress.intoLevel)} / ${number(progress.levelSize)} XP` : "MAX"}
+          <b>Lv. {c.level}</b> · {cls.name} <span data-testid="header-mastery" className="header-rank">
+            <MasteryIcon /><span className="sr-only">Mastery </span>{masteryRank(content, cls.id, c.masteryXp[cls.id] ?? 0)}
           </span>
         </div>
+        <Bar value={progress.intoLevel} max={progress.levelSize}
+          label={progress.levelSize ? `Level XP · ${number(progress.intoLevel)} / ${number(progress.levelSize)}` : "Maximum level"} />
       </div>
       <div className="gold-chip" title={`${number(profile.gold)} gold`} aria-label={`${number(profile.gold)} gold`}>
         <span className="coin" />

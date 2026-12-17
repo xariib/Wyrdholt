@@ -5,7 +5,9 @@ import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
 import type { ChallengeSection } from "./Challenges";
-import { FarmIcon, PushIcon } from "../components/icons";
+import { FarmIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
+import { AbilityIcon } from "../components/AbilityIcon";
+import { EncounterHeading } from "../components/MenuArt";
 import { number } from "../format";
 
 export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: {
@@ -17,11 +19,10 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
   const boss = activeBossAttempt(profile);
 
   if (boss) {
-    const name = session.content.soloBosses.get(boss.record.encounter.bossId)?.name ?? "Challenge";
+    const enemy = session.content.soloBosses.get(boss.record.encounter.bossId);
     return (
       <section className="panel stack">
-        <h2>{name} attempt in progress</h2>
-        <p className="small muted">Adventure farming resumes after the challenge.</p>
+        {enemy && <EncounterHeading boss={enemy} detail="In combat" />}
         <button className="btn primary block" onClick={() => onChallenges()}>Watch Tier {boss.record.encounter.tier} in Challenges</button>
       </section>
     );
@@ -66,6 +67,13 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
     <>
       <section className="adventure-world">
         <div className="zone-card world-zone zone-context">
+          {showAshenKing && (
+            <section className="boss-unlock" aria-label={`${ashenKing.name} unlocked`}>
+              <button type="button" aria-label={`View ${ashenKing.name} challenge`} onClick={() => onChallenges("boss")}>
+                <AbilityIcon id="crown" />
+              </button>
+            </section>
+          )}
           <div className="row spread">
             <h2 className="zone-name">{zone.name}</h2>
             <span className="tag">{modeLabel}</span>
@@ -85,18 +93,18 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
       </section>
 
       <section className="run-readout stack">
-        <div className="row spread small">
+        <div className="row spread small run-rewards">
           <span data-loot-target="xp">
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
           </span>
           <span>
-            <b>{number(run?.totals.mastery ?? 0)}</b> <span className="muted">Mastery</span>
+            <MasteryIcon /><b>{number(run?.totals.mastery ?? 0)}</b> <span className="sr-only">Mastery XP</span>
           </span>
           <span data-loot-target="gold">
-            <b>{number(run?.totals.gold ?? 0)}</b> <span className="muted">gold</span>
+            <i className="coin" aria-hidden="true" /><b>{number(run?.totals.gold ?? 0)}</b> <span className="sr-only">gold</span>
           </span>
           <span>
-            <b>{run?.totals.items ?? 0}</b> <span className="muted">{run?.totals.items === 1 ? "item" : "items"}</span>
+            <NavIcon name="gear" /><b>{run?.totals.items ?? 0}</b> <span className="sr-only">{run?.totals.items === 1 ? "item" : "items"}</span>
           </span>
           <span className="muted">Best {zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
@@ -138,11 +146,6 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
         </button>
       </section>
 
-      {showAshenKing && (
-        <section aria-label={`${ashenKing.name} unlocked`}>
-          <button className="btn small block" onClick={() => onChallenges("boss")}>View {ashenKing.name} challenge</button>
-        </section>
-      )}
     </>
   );
 }
