@@ -10,6 +10,8 @@
 export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seasonTierOpenAt } from "./boss/progress";
 export { MANA_SURGE } from "./combat/manaSurge";
+export * from "./progression/stock";
+export * from "./progression/clan";
 export { fieldMissionBoard, fieldEventAt, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, FIRST_FIELD_EVENT, type FieldCommand, type FieldOrder } from "./progression/fieldMissions";
 export { partySnapshot, replayPartyFight, runPartyDungeon } from "./replay/party";
 export { BP, HP_SCALE, mulDivRound, mulDivFloor, applyBp, geometricCurveTotals, stepTotals } from "./math/fixed";
@@ -59,6 +61,7 @@ export {
   buildKey,
 } from "./items/inventory";
 export { rollLoot } from "./loot/loot";
+export { vaultRoll, grantDelivery, type WorldDelivery } from "./progression/deliveries";
 export { stageReward, grantRewards, grantPartyGold, type StageReward } from "./progression/rewards";
 export {
   advanceAdventure,

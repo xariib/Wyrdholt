@@ -1,4 +1,5 @@
 import type { PartyFightRecord, PartyMemberSnapshot } from "@emberbound/shared-types";
+import { talentsForBuild } from "../character/talents";
 import { resolveHeroStats } from "../character/stats";
 import { ArraySink, simulateFight } from "../combat/engine";
 import type { ContentIndex } from "../content";
@@ -28,7 +29,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   // Party records predate the contentVersion field and pin the catalog by hash.
   if (record.contentHash !== content.socialHash) {
     const catalog = content.snapshot;
-    for (const version of [catalog.previousChallengeCatalog?.contentVersion, catalog.previousLootCatalog?.contentVersion, catalog.previousPreparedClassUniques?.contentVersion, catalog.previousSharedUniqueCatalog?.contentVersion, catalog.previousEquipmentCatalog?.contentVersion,
+    for (const version of [catalog.previousChallengeCatalog?.contentVersion, catalog.previousChallengeCatalog?.previousChallengeCatalog?.contentVersion, catalog.previousLootCatalog?.contentVersion, catalog.previousPreparedClassUniques?.contentVersion, catalog.previousSharedUniqueCatalog?.contentVersion, catalog.previousEquipmentCatalog?.contentVersion,
       ...(catalog.previousEquipmentCatalog?.encounterVariants?.map(variant => variant.contentVersion) ?? []),
       catalog.previousUniquePools?.contentVersion, catalog.previousPreparedUniquePools?.contentVersion,
       catalog.previousOfflineUniquePools?.contentVersion, catalog.previousEncounterVersion, catalog.previousCatalog?.contentVersion,
@@ -57,6 +58,8 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   const [lead, ...companions] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");
+    if (member.build.talentIds && content.talentTrees.get(member.build.classId)?.branches[0]?.hunt &&
+        talentsForBuild(content,member.build).length!==member.build.talentIds.length) throw new ReplayMismatchError("Invalid party skill selection");
     const hero = resolveHeroStats(content, member.build, new Map(member.itemInstances.map(item => [item.id, item])));
     if (training) hero.attack100 = mulDivRound(hero.attack100, 100 + 4 * training, 100);
     return hero;

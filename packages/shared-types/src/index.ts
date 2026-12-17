@@ -73,6 +73,7 @@ export type MechanicDef =
     }
   | {
       kind: "nth_hit_extra_damage";
+      consecutive?: boolean;
       id: Id;
       every: number;
       potencyBp: Bp;
@@ -86,6 +87,7 @@ export type MechanicDef =
       requiresHeroHpAboveBp?: Bp;
       requiresWard?: true;
       spendWardBp?: Bp;
+      spendMaxHpBp?: Bp;
       armorBonus?: { potencyBp: Bp; attackCapBp: Bp };
     }
   | {
@@ -111,6 +113,7 @@ export type MechanicDef =
     }
   | {
       kind: "nth_attack_splash";
+      packBp?: Bp;
       id: Id;
       every: number;
       potencyBp: Bp;
@@ -132,7 +135,8 @@ export type MechanicDef =
     }
   | { kind: "critical_heal"; id: Id; potencyBp: Bp; cooldownMs: number }
   | { kind: "periodic_guard"; id: Id; reductionBp: Bp; cooldownMs: number }
-  | { kind: "new_target_haste"; id: Id; hasteBp: Bp; durationMs: number }
+  | { kind: "path_release"; id: Id; path: string; alternate?: boolean }
+  | { kind: "new_target_haste"; healMaxHpBp?: Bp; cooldownMs?: number; id: Id; hasteBp: Bp; durationMs: number }
   | { kind: "weave_heal"; id: Id; every: number; potencyBp: Bp; cooldownMs: number }
   | { kind: "opening_strike"; id: Id; potencyBp: Bp; damageType: DamageType }
   | { kind: "wounded_haste"; id: Id; thresholdBp: Bp; hasteBp: Bp; durationMs: number; cooldownMs: number }
@@ -334,6 +338,7 @@ export interface ItemDef {
   weaponForm?: WeaponForm;
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
+  dungeonId?: Id;
   huntId?: Id;
   uniqueEncounterId?: Id;
   /** Source and design role of a class-exclusive Adventure encounter reward. */
@@ -406,6 +411,7 @@ export interface TechniqueStatBonus {
 }
 
 export interface TalentDef {
+  alternative?: TalentDef;
   id: Id;
   name: string;
   description: string;
@@ -422,7 +428,7 @@ export interface StatTrackDef {
 
 export interface TalentTreeDef {
   classId: Id;
-  branches: { name: string; description?: string; nodes: TalentDef[] }[];
+  branches: { name: string; description?: string; nodes: TalentDef[]; hunt?: TalentDef[]; legacy?: string[] }[];
   /** Classes with stat training commit to one combat path. Older trees allowed both. */
   statTracks?: StatTrackDef[];
 }
@@ -783,6 +789,7 @@ export interface PartyFightRecord {
 }
 
 export interface AdventureStanding {
+  title?: string;
   profileId: string;
   displayName: string;
   zoneId: string;
@@ -806,6 +813,8 @@ export interface ClanBuild {
 }
 
 export interface ClanMember {
+  frame?: string;
+  title?: string;
   buildKey?: string;
   name: string;
   level: number;

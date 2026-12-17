@@ -1,3 +1,5 @@
+import { styleFor } from "@emberbound/game-core";
+import { paint } from "./Collection";
 import { session } from "../../game/session";
 import { useEffect, useState } from "react";
 import type { AdventureStanding, SocialHero } from "@emberbound/shared-types";
@@ -8,8 +10,12 @@ import { Activity, ClanPreview } from "./SocialRoster";
 
 type GuildListing = { id: string; name: string; memberCount: number; score: number; rank: number; open: boolean };
 type GuildPage = { guilds: GuildListing[]; nextOffset?: number | null };
+function StyledName({name,title}:{name:string;title?:string}) {
+  const item=title && styleFor(title);
+  return item ? <span style={{...paint(item),color:"var(--thread)"}}>♛ {name}</span> : <>{name}</>;
+}
 type Standings = { title: string; entries: { id: string; name: string; score: number; rank: number;
-  clanName?: string; memberCount?: number; zone?: string; cleared?: boolean }[]; nextOffset?: number | null };
+  title?: string; clanName?: string; memberCount?: number; zone?: string; cleared?: boolean }[]; nextOffset?: number | null };
 
 export function ClanDirectory({ origin, account, busy, onJoin }: {
   origin: string; account?: OnlineAccount; busy: boolean; onJoin?: (id: string) => void;
@@ -72,7 +78,7 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, re
       }
       const { entries, nextOffset } = await request<{ entries: AdventureStanding[]; nextOffset: number | null }>(guest, "leaderboard?offset=" + offset);
       return { title: "Adventure", nextOffset, entries: entries.map(entry => ({
-        id: entry.profileId, name: entry.displayName, clanName: entry.clanName, score: entry.stage, rank: entry.rank,
+        id: entry.profileId, name: entry.displayName, title:entry.title, clanName: entry.clanName, score: entry.stage, rank: entry.rank,
         zone: session.content.zones.get(entry.zoneId)?.name ?? entry.zoneId, cleared: entry.cleared,
       })) };
     };
@@ -92,7 +98,7 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, re
     {failure ? <p role="alert" className="small">{failure}</p> : !data ? <p className="small muted" role="status">Loading standings…</p>
       : data.entries.length ? <ol className="world-list">{data.entries.map(entry => <li key={entry.id} className={entry.id === self ? "world-own-rank" : undefined}>
         <strong className="world-place">#{entry.rank}</strong>
-        <span><b>{entry.name}{entry.id === self && (mode === "players" ? " · You" : " · Your clan")}</b>
+        <span><b><StyledName name={entry.name} title={entry.title}/>{entry.id === self && (mode === "players" ? " · You" : " · Your clan")}</b>
           {mode === "players" && <><small>{entry.clanName ?? "No clan"}</small>
             {contacts.has(entry.id) && <Activity hero={contacts.get(entry.id)!} />}</>}
           {mode === "clans" && entry.memberCount != null && (account

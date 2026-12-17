@@ -2,14 +2,15 @@ import { parseSave, sha256Hex, type Command, type ForgeSelection, type Profile }
 import { authorityRequest as request, loginKey, savedConnection, saveConnection, type OnlineAccount } from "../platform/onlineAccount";
 import type { GameSession } from "./session";
 
-export type Step = { at: number } & (
+export type Step = { at: number; catalog26?:true } & (
   | { kind: "live"; ms: number }
   | { kind: "prepare" | "offline" | "resume" }
   | { kind: "command"; command: Command }
+  | { kind: "delivery"; id: string }
   | { kind: "reward"; gold: number }
   | ({ kind: "batch"; key: string } & ForgeSelection)
 );
-interface Receipt { profileId: string; cursor: string; revision: number; pendingGold: number }
+interface Receipt { profileId: string; cursor: string; revision: number; pendingGold: number; deliveries?: import("@emberbound/game-core").WorldDelivery[] }
 export interface CloudPreview extends Receipt { account: OnlineAccount; save: string; profile: Profile }
 interface Batch { requestId: string; end: number; checksum: string }
 interface Journal {
@@ -89,7 +90,8 @@ export class CloudSync {
     const j = this.journal;
     if (!j) return;
     const last = j.steps.at(-1);
-    if (this.merge && last?.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000) {
+    step.catalog26=true;
+    if (this.merge && last?.catalog26 && last?.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000) {
       last.ms += step.ms;
       last.at = step.at;
     } else j.steps.push(step);
@@ -140,8 +142,9 @@ export class CloudSync {
   }
 
   restored(preview: CloudPreview, steps: Step[], main: string) {
-    const { account, profile, cursor, revision, profileId, pendingGold } = preview;
-    this.attach(account, { owner: owner(profile), login: login(account), receipt: { cursor, revision, profileId, pendingGold },
+    const { account, profile, cursor, revision, profileId, pendingGold, deliveries } = preview;
+    for (const step of steps) step.catalog26=true;
+    this.attach(account, { owner: owner(profile), login: login(account), receipt: { cursor, revision, profileId, pendingGold, deliveries },
       start: 0, end: steps.length, steps, checksum: JSON.parse(main).checksum, lastSync: Date.now() });
   }
 
@@ -210,6 +213,11 @@ export class CloudSync {
       this.persist(j);
       this.publish({ lastSync: j.lastSync, error: undefined });
     } while (j.start < target);
+    for (const delivery of j.receipt.deliveries ?? []) {
+      if (j.steps.some(s => s.kind === "delivery" && s.id === delivery.id)) continue;
+      const result = await this.game.receiveDelivery(delivery);
+      if (!result.ok) throw new Error("Reward held on server. Sync again to collect it.");
+    }
     const queued = j.steps.reduce((sum, step) => step.kind === "reward" ? sum + step.gold : sum, 0);
     const gold = j.receipt.pendingGold - queued;
     if (gold > 0) {

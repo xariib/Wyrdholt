@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmdirSync, unlinkSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONTENT, FORGE_V1 } from "@emberbound/game-content";
 import { activeBossAttempt, advanceAdventure, ContentIndex, createBossFightRecord, createInstance, createProfile, deriveSeed, fieldMissionBoard, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
@@ -243,7 +243,22 @@ describe("party and live authority over HTTP", () => {
       const alliesFor = (account: Api) => accounts.filter(ally => ally !== account).map(ally => ally.profileId);
       const attempt = { requestId: "briar-1", dungeonId: "briar_vault", allies: alliesFor(leader!) };
       expect((await call("dungeons", leader!.token, { ...attempt, allies: [first!.profileId, first!.profileId] })).ok).toBe(false);
-      const pair = await Promise.all([call("dungeons", leader!.token, attempt), call("dungeons", leader!.token, attempt)]);
+      // Fixed server entropy forces a Treads award on both concurrent attempts.
+      const rolls=vi.spyOn(crypto,"getRandomValues").mockImplementation(array=>{
+        if (array instanceof Uint32Array) array.fill(12);
+        return array;
+      });
+      const pair = await Promise.all([call("dungeons", leader!.token, attempt), call("dungeons", leader!.token, attempt)])
+        .finally(()=>rolls.mockRestore());
+      expect(pair[0]!.receipt.rewards.filter((r:{itemId?:string})=>r.itemId)).toEqual([
+        {profileId:leader!.profileId,gold:75,itemId:"vault_warrior_boots"},
+      ]);
+      for(const actor of accounts) {
+        const profile=(await store.readProfile(actor.profileId))!.profile;
+        const copies=profile.inventory.instances.filter(i=>i.baseId.startsWith("vault_"));
+        expect(copies).toHaveLength(actor===leader?1:0);
+        if(copies.length) expect(profile.itemLocks?.lockedInstanceIds).toContain(copies[0]!.id);
+      }
       expect(pair[0]).toEqual(pair[1]);
       expect(pair[0]).toMatchObject({ ok: true, receipt: { won: true } });
       const fight = pair[0]!.receipt.fights[0] as { record: PartyFightRecord; hash: string };

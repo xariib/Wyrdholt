@@ -1,4 +1,6 @@
-import { fieldMissionBoard, FIRST_FIELD_EVENT, type FieldCommand, type Profile } from "@emberbound/game-core";
+import { InspectableItem } from "../components/ItemInspection";
+import { Insignia } from "../components/Collection";
+import { CHESTS, clanStock, contribution, huntResetAt, type ClanWeekView, fieldMissionBoard, FIRST_FIELD_EVENT, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SocialHero } from "@emberbound/shared-types";
 import { session } from "../../game/session";
@@ -8,13 +10,14 @@ import { NavIcon } from "../components/icons";
 import { ClanDirectory, WorldStandings } from "../components/WorldStandings";
 import { ActivityAvailable, Companion, SocialRoster } from "../components/SocialRoster";
 import { RaidLobby, type OnlineRaid } from "../components/RaidLobby";
-import { FieldMissionBoard } from "../components/FieldMissionBoard";
+import { FieldMissionBoard, Treasure } from "../components/FieldMissionBoard";
 import { DetailPage, MenuPages } from "../components/Common";
 import { CloudSave, useCloud } from "./CloudSave";
 import { number } from "../format";
 import "../../styles/world.css";
 
 interface SocialView {
+  weekly?: ClanWeekView;
   hasLogin: boolean;
   borrowing: boolean;
   friendRequests: string[];
@@ -109,16 +112,17 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
 
   const mutate: Action = (path, body) => perform(async () => {
     await session.cloud.sync();
-    const response = await request<{ receipt?: { won?: boolean; fights?: { outcome: string }[] }; gold?: number }>(
+    const response = await request<{ receipt?: { rewards?:{itemId?:string}[]; won?: boolean; fights?: { outcome: string }[] }; gold?: number }>(
       account, path, body);
     if (path === "dungeons" && response.receipt) {
       const cleared = response.receipt.fights?.filter(fight => fight.outcome === "victory").length ?? 0;
-      setResult(`${response.receipt.won ? "Dungeon cleared" : "Dungeon ended"} · ${cleared} waves won`);
+      const found=response.receipt.rewards?.find(r=>r.itemId)?.itemId;
+      setResult(`${response.receipt.won ? "Dungeon cleared" : "Dungeon ended"} · ${cleared} waves won`+(found?" · "+session.content.item(found).name+" (locked)":""));
     } else if (path === "raids/claim") setResult(`${number(response.gold ?? 0)} Gold claimed`);
     else if (path === "guilds/invite") setResult("Invitation sent");
     else if (path === "guilds/remove") setResult("Member removed");
     else if (path === "friends") setResult(body.add ? "Friend request saved" : "Friend or request removed");
-    if (path === "dungeons" || path === "raids/claim") await session.cloud.sync();
+    if (path === "dungeons" || path === "raids/claim" || path === "guilds/weekly") await session.cloud.sync();
     await refresh();
   });
 
@@ -170,6 +174,8 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
   profileId: string; social: SocialView; busy: boolean; mutate: Action; missionBoard?: ReturnType<typeof fieldMissionBoard>; now: number;
   gold: number; command: Command; account: Account; openParty: () => void;
 }) {
+  const [page,setPage] = useState("Overview");
+  const week=social.weekly;
   const [openClan, setOpenClan] = useState(true);
   const [guildName, setGuildName] = useState("");
   const [invite, setInvite] = useState("");
@@ -181,6 +187,13 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
     {social.claimableRaids.map(r => <button className="btn primary block" key={r.id} disabled={busy} onClick={() => void mutate("raids/claim", { raidId: r.id })}>Claim {r.name} reward</button>)}
     {guild ? <section className="panel stack" aria-label="Clan and raids">
         <h2>{guild.name}</h2>
+        {week && <>
+          <div className="gear-shortcuts">{["Overview","Missions","Shop"].map(view=><button key={view} className={page===view?"btn gold":"btn"} onClick={()=>setPage(view)}>
+            {view}{view==="Missions" && week.ready>0 ? " ●":view==="Shop" ? " · "+week.tokens:""}
+          </button>)}</div>
+          <ClanBoard {...{week,page,busy,mutate,now}} guildId={guild.id}/>
+        </>}
+        {(!week || page==="Overview") && <>
         <p className="small gold">{number(guild.marks)} clan marks{social.myGuildRank > 0 && ` · #${social.myGuildRank} this week`}</p>
         {social.roster && <SocialRoster key={guild.id} heroes={social.roster.filter(hero => guild.members.includes(hero.id))} self={profileId}
           clan={{ account, id: guild.id, busy, remove: leader ? id => mutate("guilds/remove", { guildId: guild.id, profileId: id }) : undefined }} />}
@@ -220,10 +233,12 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
         <button className="btn block" disabled={busy} onClick={() => void mutate("guilds/leave", {})}>Leave clan</button>
         </div></details>
         <DetailPage title="Browse clans"><ClanDirectory origin={account.origin} account={account} busy={busy} /></DetailPage>
+        </>}
     </section> : !social.hasLogin ? <>
       <p className="panel small">Clans require a username and password. Keep your recovery key, log out, then link this save in Login.</p>
       <ClanDirectory origin={account.origin} account={account} busy={busy} />
     </> : <>
+      <p className="small">Earn 10 contribution in your first clan of the week for shared chests. Targets are 10, 25, 45 and 70 per active member. Resets Monday UTC.</p>
       {social.invitations.length > 0 && <section className="panel stack"><h2>Invitations</h2>
         {social.invitations.map(guild => <button className="btn block" key={guild.id} disabled={busy} onClick={() => void mutate("guilds/join", { guildId: guild.id })}>Accept invitation to {guild.name}</button>)}
       </section>}
@@ -290,6 +305,10 @@ function PartyScreen({ account, online, character, busy, mutate, onSection, refr
       <div className="row spread"><strong>{character.name} · Lv {character.level}</strong><span role="status">Party {1 + allies.length}/3</span></div>
       <p className="small muted">Pick two shared builds. Offline heroes can join.</p>
       <MenuPages page={current} pages={pages} onChange={setPage} noun="heroes" />
+      <details className="guide-note small"><summary>Leader loot · 15% bonus chance</summary>
+        <p>One rewarded lead win per UTC day. Each piece has a 7.5% chance. Borrowed heroes earn no gear.</p>
+        {session.content.snapshot.items.filter(i=>i.dungeonId===dungeon.id && i.classId===character.activeClassId).map(i=><InspectableItem key={i.id} item={i}/>)}
+      </details>
       {social.borrowable.length > 0 && <div className="hero-list" role="group" aria-label="Dungeon companions">
         {social.borrowable.slice(current * 4, current * 4 + 4).map(hero => {
           const selected = allies.includes(hero.id);
@@ -310,4 +329,42 @@ function PartyScreen({ account, online, character, busy, mutate, onSection, refr
       </details>
     </section>)}
   </>;
+}
+
+function ClanBoard({week,page,busy,mutate,now,guildId}:{week:ClanWeekView;page:string;busy:boolean;mutate:Action;now:number;guildId:string}) {
+  const request=(offer:string,price?:number)=>void mutate("guilds/weekly",{guildId,week:week.week,serial:week.serial,offer,price,quantity:1,requestId:crypto.randomUUID()});
+  const hours=(reset:number)=>Math.max(0,Math.ceil((reset-now)/3600000))+"h";
+  const next=CHESTS.find(c=>c.target*week.n>week.total);
+  if (page==="Shop") return <section><h3>{week.tokens} Clan Tokens</h3>
+    <p className="small">Supplies · {hours(week.resets)} · Collection · {hours(huntResetAt(week.week+7-week.week%8))}</p>
+    {clanStock(week.week).map(o=>{
+      const paid=week.purchases[o.id]??0, price=o.costs[paid], owned=week.owned.includes(o.id);
+      return <article className="market-row" key={o.id}>
+        {o.style ? <Insignia offer={o}/> : <Treasure token={o.scrap?"hammer":o.gold?"chest":"tonic"}/>}
+        <span>{o.name}<small>{o.style ? "Permanent" : (o.costs.length-paid)+" left this week"}</small></span>
+        <button className="btn" disabled={busy || owned || !price || week.tokens<price} onClick={()=>{
+          if (price && (price<40 || window.confirm("Buy "+o.name+" for "+price+" Tokens?"))) request(o.id,price);
+        }}>{owned?"Owned":price ? price+" Tokens":"Sold out"}</button>
+      </article>;
+    })}<p className="small">Equip appearances in Seasons → Market → My collection.</p></section>;
+  return <section className="stack">
+    <strong>My contribution · {week.score}/100</strong>
+    <span className="small">{week.partial && "Partial week · "}{hours(week.resets)} left · {next ? "Next chest "+week.total+"/"+next.target*week.n : "All chests unlocked"}</span>
+    {week.locked && <p>Contribution stays with your previous clan until Monday UTC.</p>}
+    {page==="Missions" && <>
+      <progress style={{width:"100%"}} aria-label="Weekly clan contribution" max={70*week.n} value={week.total}/>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)"}}>{CHESTS.map((c,i)=><div key={i} className="small">
+        <Treasure token="chest"/><br/>{i<week.claimed?"✓":week.total>=c.target*week.n?"Open":"Goal"} {c.target*week.n}
+        <br/>{c.tokens} Tokens<br/>{c.gold?c.gold+" Gold":c.scrap+" Scrap"}
+      </div>)}</div>
+      <button className="btn gold" disabled={busy||!week.ready} onClick={()=>request("claim")}>Claim all · {week.ready} Tokens</button>
+      <p className="small">10 personal points unlock shared claims. Each tier earns 2 Tokens and adds 5, 7 or 8 points. Alternate routes count once.</p>
+      {contribution(week.work).tracks.map(track=><article key={track.name}>
+        <b>{track.name} · {track.tier}/3</b>
+        {track.routes.map(r=><p key={r.label} className="small">{r.label} · {r.value} / {r.goals.join(" · ")}</p>)}
+      </article>)}
+      <h3>Contributions · {week.n} active at reset</h3>
+      {week.members.map((m,i)=><span key={i}>{m.name} · {m.score}</span>)}
+    </>}
+  </section>;
 }

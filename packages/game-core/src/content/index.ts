@@ -360,11 +360,11 @@ export class ContentIndex {
     const playable = [...this.classes.values()].filter(cls => cls.implemented && cls.tier === 1);
     const talentIds = new Set<string>();
     for (const tree of this.talentTrees.values()) {
-      if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== 2
-        || tree.branches.some(branch => branch.nodes.length !== (this.usesMasteryTalents ? 3 : tree.statTracks?.some(t => t.ranks.length > 3) ? 7 : 4))
+      if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== (tree.branches[0]?.hunt ? 4 : 2)
+        || tree.branches.some(branch => branch.nodes.length !== (branch.hunt ? 14 : this.usesMasteryTalents ? 3 : tree.statTracks?.some(t => t.ranks.length > 3) ? 7 : 4))
         || tree.statTracks?.some(track => !track.ranks.length)) throw new Error(`Invalid talent tree ${tree.classId}`);
       const statRanks = tree.statTracks?.flatMap(track => track.ranks) ?? [];
-      for (const node of [...tree.branches.flatMap(branch => branch.nodes), ...statRanks]) {
+      for (const node of [...tree.branches.flatMap(branch => [...branch.nodes.flatMap(n=>n.alternative ? [n,n.alternative] : [n]), ...branch.hunt ?? []]), ...statRanks]) {
         if (!node.id.startsWith(`${tree.classId}_`) || talentIds.has(node.id)
           || Object.values(node.stats ?? {}).some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error(`Invalid talent ${node.id}`);
         talentIds.add(node.id);

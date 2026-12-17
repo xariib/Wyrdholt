@@ -8,7 +8,9 @@ import { Busy, Header, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
 import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
-import { gearAttention, totalNew } from "./ui/gearModel";
+import { equippedStyle, paint } from "./ui/components/Collection";
+import { GearDestination, TrackedItem } from "./ui/components/GearSources";
+import { gearAttention, slotViews, totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
 import { readySkillCount, readySkillsLabel } from "./ui/skillTreeModel";
 import { OfflineOverlay, RunResultOverlay } from "./ui/overlays/Overlays";
@@ -78,6 +80,7 @@ export function App() {
   const [debugOpen, setDebugOpen] = useState(false);
   const [challengeSections, setChallengeSections] = useState<ChallengeSection[]>(["boss"]);
   const [overlay, setOverlayState] = useState(readOverlayPref);
+  const [regionPreview,previewRegion] = useState<string>();
   const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
   const clearFocus = useCallback(() => setGearFocus(null), []);
   // The save gate can retain an untrusted profile solely for recovery. Only a
@@ -170,7 +173,8 @@ export function App() {
 
   const { profile, runResult } = ui;
   const newCount = runResult ? totalNew(profile, session.content) : 0;
-  const gearBadge = gearAttention(profile, session.content, DEV_TOOLS);
+  const gearSlots = slotViews(profile, session.content);
+  const gearBadge = gearAttention(profile, session.content, DEV_TOOLS, gearSlots);
   const readySkills = readySkillCount(profile, session.content);
   const retry = activeBossAttempt(profile) ? null : retryTarget(profile, session.content);
   const openGear = (focus: GearFocus | "new" | null) => {
@@ -199,6 +203,22 @@ export function App() {
   }
 
   return (
+    <GearDestination.Provider value={item=>{
+      const source=item.signature?.source;
+      if (item.dungeonId && ONLINE_PLAY_ENABLED) {
+        setTab("menu");
+        setOnlineOpen("party");
+      } else if (item.huntId || (source && session.content.soloBosses.has(source))) {
+        setChallengeSections([sectionForBoss(item.huntId??source!)]);
+        scrollPositions.current.delete("challenges");
+        setTab("challenges");
+      } else {
+        const id=item.uniqueZoneId??source;
+        previewRegion(id?session.content.zones.get(id)?.name??"":"");
+        scrollPositions.current.delete("encyclopedia");
+        setTab("encyclopedia");
+      }
+    }}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
@@ -217,8 +237,8 @@ export function App() {
         </main>
       )}
       {tab === "gear" && (
-        <main className="screen gear-screen">
-          <GearScreen key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus}
+        <main className="screen gear-screen" style={equippedStyle(profile,"outfit") && paint(equippedStyle(profile,"outfit")!)}>
+          <GearScreen slots={gearSlots} key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus}
             retryAction={ui.offline || runResult ? null : retryAction} />
         </main>
       )}
@@ -230,9 +250,9 @@ export function App() {
       )}
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
-          <h2 id="menu-title">Menu</h2>
+          <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
           {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
-          <button className="btn block menu-encyclopedia" onClick={() => setTab("encyclopedia")}>
+          <button className="btn block menu-encyclopedia" onClick={() => {previewRegion(undefined); setTab("encyclopedia");}}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
             <b>Encyclopedia</b>
@@ -255,7 +275,7 @@ export function App() {
           returnToAdventure();
         }} />}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen profile={profile} onBack={goBack}
+      {tab === "encyclopedia" && <EncyclopediaScreen key={regionPreview??"index"} region={regionPreview} profile={profile} onBack={goBack}
         onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}
 
       <nav className="nav" aria-label="Game navigation">
@@ -266,7 +286,10 @@ export function App() {
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
               data-loot-target={id === "gear" ? "gear" : undefined}
               aria-current={current ? "page" : undefined} aria-describedby={showSkillBadge ? "nav-skills-ready" : id === "gear" && gearBadge ? "nav-gear-ready" : undefined}
-              onClick={() => id === "menu" && tab === "encyclopedia" ? goBack() : setTab(id)}>
+              onClick={() => {
+                if (id==="gear" && gearBadge?.kind==="upgrade") scrollPositions.current.delete("gear");
+                if (id==="menu" && tab==="encyclopedia") goBack(); else setTab(id);
+              }}>
               <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
               <span className="nav-label">{label}</span>
               {id === "gear" && gearBadge && <>
@@ -294,5 +317,6 @@ export function App() {
       {DEV_TOOLS && overlay && <PerfOverlay />}
       <ToastView toast={ui.toast} />
     </div>
+    </GearDestination.Provider>
   );
 }

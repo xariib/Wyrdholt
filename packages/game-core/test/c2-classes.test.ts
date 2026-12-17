@@ -83,7 +83,11 @@ function realInput(cls: string, opts: { level: number; rank: number; gear?: stri
     p.inventory.nextInstanceId += 1;
   }
   const build = currentBuild(p);
-  const hero = resolveHeroStats(content, build, equippedInstances(p, build));
+  // The original C2/C3 mechanic fixtures deliberately combine now-incompatible weapons.
+  const copies = equippedInstances(p,build);
+  const illegal = [...copies.values()].some(i=>content.item(i.baseId).classId && content.item(i.baseId).classId!==cls);
+  const rules = illegal ? content.forFightVersion(content.snapshot.previousChallengeCatalog!.contentVersion) : content;
+  const hero = resolveHeroStats(rules,build,copies);
   const setup = buildEncounter(content, opts.zone ?? "greenfields", opts.stage, noRules);
   return { seed: opts.seed ?? 42, hero, startHp100: null, enemies: setup.enemies, effects: noRules, config: content.snapshot.config };
 }

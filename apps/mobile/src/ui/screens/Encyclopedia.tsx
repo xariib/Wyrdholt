@@ -1,4 +1,5 @@
 import { RewardTarget } from "../components/RewardTarget";
+import { WhereToFind } from "../components/GearSources";
 import { useId, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
 import { bossProgress, canUseItem, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
@@ -76,10 +77,10 @@ function ClassGuide({ classId }: { classId: string }) {
   </>;
 }
 
-export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profile; onBack: () => void; onFarm: (zoneId: string) => void }) {
+export function EncyclopediaScreen({ profile, onBack, onFarm, region }: { region?:string; profile: Profile; onBack: () => void; onFarm: (zoneId: string) => void }) {
   const classId = profile.character.activeClassId;
-  const [section, setSection] = useState<Section>("Classes");
-  const [search, setSearch] = useState("");
+  const [section, setSection] = useState<Section>(region!==undefined ? "Regions":"Classes");
+  const [search, setSearch] = useState(region??"");
   const [page, setPage] = useState(0);
   const [gearClass, setGearClass] = useState(classId);
   const content = session.content;
@@ -93,7 +94,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
       const topics = [
         ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm for gear and XP. HP carries over and recovers after wins. Defeat keeps earned rewards."],
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
-        ["Skills and stats", "Character", "Open Skill tree to learn a combat skill. Your first choice sets your path. Spend stat points separately in Stat tree. A free reset refunds both for that class."],
+        ["Skills and stats", "Character", "Open Skill tree to learn a combat skill. Your first choice sets your path. Spend stat points separately in Stat tree. A free reset can keep your stat ranks or refund both trees."],
         ["Target rewards", "Gear collection", "Tap a target in Regions or Challenges to choose a weapon and see how many clears guarantee it. Each weapon keeps its progress when you switch targets."],
         ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four unlock another bonus. Six add a bonus and a full-set talent. Tap a set in Build → Effects for its rules."],
         ["Loadouts and salvage", "Gear", "Build → Loadouts saves three builds per class with gear, skills, stat ranks and Rift Art. Salvage and fusion protect locked, equipped, queued and saved copies. Trade Forge Scrap for Gold in the Forge."],
@@ -135,6 +136,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         const hunt = item.huntId ? content.hunts.get(item.huntId) : undefined;
         const target = item.signature;
         const origin = item.promotionBase ? `Forge promotion from ${content.item(item.promotionBase).name}.`
+          : item.dungeonId ? "Exclusive to Briar Vault."
           : source ? `Exclusive gear from ${source.uniqueEncounter!.name} in ${source.name}.`
           : target && content.zones.has(target.source) ? `${content.zone(target.source).name} · Elite 15 and the zone boss.`
           : target ? `${content.soloBosses.get(target.source)?.name} · Tier ${target.minTier} or higher.`
@@ -144,7 +146,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
         return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
           <div className="chips">{statRows(null, item).map(stat => <span className="tag" key={stat.key}>{stat.candidate > 0 && "+"}{stat.format(stat.candidate)} {stat.label}</span>)}</div>
           {item.effect && <p><b>{item.effect.name}</b> · {item.effect.description}</p>}
-          <p className="small muted">{origin}</p>
+          <p className="small muted">{origin}</p><WhereToFind item={item}/>
           {item.minFindLevel && <p className="small">Can drop or be forged from character level {item.minFindLevel}.</p>}
         </Entry>;
       });
@@ -168,7 +170,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm }: { profile: Profi
       }));
       break;
     case "Regions":
-      entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages`} art={<RegionThumbnail zone={zone} />}>
+      entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages · ${profile.adventure.zones[zone.id]?.unlocked ? "Open" : "Locked"}`} art={<RegionThumbnail zone={zone} />}>
         <p>{zone.description}</p>
         <RewardTarget profile={profile} source={zone.id} />
         {zone.uniqueEncounter && <p className="small">Unique enemy · {zone.uniqueEncounter.name}</p>}

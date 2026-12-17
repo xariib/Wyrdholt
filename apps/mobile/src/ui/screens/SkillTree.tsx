@@ -17,7 +17,7 @@ type Progress = ReturnType<typeof skillTreeProgress>;
 type BuildStats = ReturnType<typeof resolveHeroStats>;
 type StatDetails = { name: string; description: string };
 const statNames = { hp: "HP", attack: "Attack", armor: "Armor" };
-const skillMarks = { learned: "✓", draft: "…", ready: "+", locked: "" };
+
 const pathSummaries: Record<string, string> = {
   warrior_notch: "Stack bleeding and finish a single foe.",
   warrior_riposte: "Take hits, strike back, and sweep groups.",
@@ -56,7 +56,7 @@ export function SkillTree({ profile, tree, onClose, section }: {
   const progress = skillTreeProgress(profile, tree, ids);
   const { skillReady, statsReady, statAvailable, skillSpendable, nextSkill, huntPoint } = progress;
   const queued = profile.pending?.talents?.[classId] !== undefined;
-  const [inspectedId, setInspectedId] = useState<string>();
+
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -96,11 +96,11 @@ export function SkillTree({ profile, tree, onClose, section }: {
     return resolveHeroStats(session.content, build, equippedInstances(profile, build));
   }
 
-  async function save(selection: string[], message: string) {
+  async function save(selection: string[], message: string, resetPath=false) {
     setSaving(true);
     setNotice("");
     try {
-      const result = await session.saveTalents(classId, selection);
+      const result = await session.saveTalents(classId, selection, resetPath);
       if (result.ok) setDraft(null);
       setNotice(result.ok ? message : result.error);
     } finally {
@@ -124,8 +124,7 @@ export function SkillTree({ profile, tree, onClose, section }: {
         </div>
       </header>
       <div className="skill-body" data-footer={hasFooter}>
-        {section === "paths" ? <CombatPaths {...{ tree, ids, saved, level, progress, saving, stage, inspectedId }}
-          onInspect={setInspectedId} onReset={() => setConfirmReset(true)} /> : <div className="skill-stats">
+        {section === "paths" ? <CombatPaths {...{ tree, ids, saved, level, progress, saving, stage }} /> : <div className="skill-stats">
           <StatTracks tracks={tree.statTracks ?? []} {...{ className, ids, saved, available: statAvailable, saving, stage, previewBuild }}
             onInspect={setStatDetails} />
         </div>}
@@ -137,7 +136,7 @@ export function SkillTree({ profile, tree, onClose, section }: {
             {queued && <p className="gold">Saved changes take effect after this fight.</p>}
           </div>}
           {canReset && <button className="btn ghost skill-reset" disabled={saving}
-            onClick={() => setConfirmReset(true)}>Reset both trees</button>}
+            onClick={() => setConfirmReset(true)}>Reset skills</button>}
         </div>}
         {draft && <div className="skill-save-actions" role="group" aria-label="Unsaved changes">
           <button className="btn ghost skill-review-trigger" disabled={saving} onClick={() => setShowReview(true)}>Review changes</button>
@@ -165,8 +164,8 @@ export function SkillTree({ profile, tree, onClose, section }: {
         <h2>How points work</h2>
         {section === "paths" ? <>
           <p>Learn path skills in order. Their effects apply automatically in combat.</p>
-          <p>Each class gains skill points at levels {TALENT_POINT_LEVELS.join(", ")}. {huntPoint ? "This class has earned its bonus Hunt skill point."
-            : `Your first daily Hunt win as ${className} grants one bonus skill point.`}</p>
+          <p>Each class gains skill points at levels {TALENT_POINT_LEVELS.join(", ")}. {huntPoint ? "This class has earned its Hunt utility point."
+            : `Your first daily Hunt win as ${className} grants a separate utility choice.`}</p>
         </> : <p>Each character level grants one stat point per class. Each stat rank costs one point.</p>}
         <button className="btn" onClick={() => setShowPoints(false)}>Done</button>
       </div>
@@ -180,161 +179,82 @@ export function SkillTree({ profile, tree, onClose, section }: {
     </Modal>}
     {confirmReset && <Modal label={`Reset both ${className} trees`} onClose={() => setConfirmReset(false)}>
       <div className="stack">
-        <h2>Reset both {className} trees?</h2>
-        <p>Refund {pointsLabel(saved.length - savedStatCount, "skill")} and {pointsLabel(savedStatCount, "stat")} from this class. Both combat paths will be open again.</p>
+        <h2>Reset {className} skills?</h2>
+        <p>Refund {pointsLabel(saved.length - savedStatCount, "skill")} and reopen all four paths. You can also refund {pointsLabel(savedStatCount, "stat")}.</p>
+        {savedStatCount>0 && savedStatCount<saved.length && <button className="btn gold" onClick={()=>{
+          setConfirmReset(false);
+          void save(saved.filter(id=>id.includes("_stat_")), "Combat path reset. Stats kept.",true);
+        }}>Reset path · Keep stats</button>}
         {draft && <p>Your unsaved changes will also be cleared.</p>}
         <div className="talent-actions">
           <button className="btn" onClick={() => setConfirmReset(false)}>Keep build</button>
           <button className="btn primary" onClick={() => {
             setConfirmReset(false);
             void save([], `Both ${className} trees reset.`);
-          }}>Confirm reset</button>
+          }}>Reset both trees</button>
         </div>
       </div>
     </Modal>}
   </>;
 }
 
-function CombatPaths({ tree, ids, saved, level, progress, saving, stage, inspectedId, onInspect, onReset }: {
-  tree: TalentTreeDef; ids: string[]; saved: string[]; level: number; progress: Progress;
-  saving: boolean; stage: StageSelection; inspectedId?: string;
-  onInspect: (id: string | undefined) => void; onReset: () => void;
+const roles:Record<string,string> = {
+  Ironbound:"Ward counters",Breaker:"Fractures","Dawn Palm":"Overhealing","Hollow Bell":"Resonance",
+  Stormcall:"Chain casts",Frostscript:"Chill",Deadeye:"Focus",Trailblazer:"Transfers",
+  "Red Blade":"Bleed",Shieldwall:"Retaliation","Gale Fist":"Combos","Stone Form":"Recovery",
+  Cinderweaving:"Burn", Mirrorcraft:"Ward","Forked Bow":"Split shots","Adder Fang":"Poison",
+};
+
+function CombatPaths({tree, ids, level, progress, saving, stage}: {
+  tree: TalentTreeDef; ids:string[]; saved:string[]; level:number; progress:Progress; saving:boolean; stage:StageSelection;
 }) {
-  const { path, nextSkill, nextSkillPointLevel, skillReady } = progress;
-  const branches = tree.branches.map((branch, index) => {
-    const next = branch.nodes.findIndex(node => !ids.includes(node.id));
-    const signature = branch.nodes.filter(node => node.mechanic).at(-1);
-    return { branch, next, signature, learned: next < 0 ? branch.nodes.length : next, tone: index === 0 ? "gold" : "teal" };
-  });
-  const current = branches.find(({ branch }) => branch.nodes.some(node => node.id === inspectedId))
-    ?? branches.find(({ branch }) => branch === path) ?? branches[0]!;
-  const preview = current.branch;
-  const blockedPath = path && path !== preview ? path : undefined;
-  const savedChoice = blockedPath && saved.includes(blockedPath.nodes[0]!.id);
-  const inspectedIndex = preview.nodes.findIndex(node => node.id === inspectedId);
-  const nextIndex = blockedPath ? -1 : current.next;
-  const defaultIndex = current.next < 0 ? current.learned - 1 : current.next;
-  const selectedIndex = inspectedIndex >= 0 ? inspectedIndex : defaultIndex;
-  const selected = preview.nodes[selectedIndex]!;
-  const selectedLevel = TALENT_TIER_LEVELS[selectedIndex]!;
-  const previous = preview.nodes[selectedIndex - 1];
-  const ready = selectedIndex === nextIndex && skillReady;
-  const readySkillName = !ready && skillReady ? path ? nextSkill?.name : preview.nodes[0]!.name : undefined;
-  const refund = selectedIndex > 0 ? preview.nodes.slice(selectedIndex, current.learned).map(node => node.id) : [];
-  const selectedButton = useRef<HTMLButtonElement>(null);
-  const learnAction = useRef<HTMLButtonElement>(null);
-  const details = useRef<HTMLElement>(null);
-  const focusAfterChange = useRef(false);
-  const detailId = tree.classId + "-skill-details";
-
-  useLayoutEffect(() => {
-    if (details.current) details.current.scrollTop = 0;
-    selectedButton.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    if (focusAfterChange.current) {
-      if (learnAction.current) learnAction.current.focus();
-      else selectedButton.current?.focus({ preventScroll: true });
-      focusAfterChange.current = false;
-    }
-  }, [selected.id, ready]);
-
-  let status = "Requires character level " + selectedLevel;
-  if (selectedIndex < current.learned) status = saved.includes(selected.id) ? "Learned" : "Added to your draft";
-  else if (ready) status = path ? "Ready to learn" : "Learning this skill chooses your path until you reset.";
-  else if (blockedPath) status = savedChoice ? "Reset the skill tree to leave " + blockedPath.name + "."
-    : "Discard your changes to leave " + blockedPath.name + ".";
-  else if (previous && !ids.includes(previous.id)) status = "Learn " + previous.name + " first";
-  else if (selectedIndex === nextIndex && level >= selectedLevel) status = nextSkillPointLevel ? "Next skill point at level " + nextSkillPointLevel
-    : "Win your first daily Hunt as this class for a bonus skill point";
-
-  function stageAndInspectNext(selection: string[]) {
-    focusAfterChange.current = true;
-    onInspect(undefined);
-    stage(selection);
-  }
-
-  function showReadySkill() {
-    focusAfterChange.current = true;
-    onInspect((path ?? preview).nodes.find(node => !ids.includes(node.id))?.id);
-  }
-
-  return <div className="skill-combat">
-    <div className="skill-map">
-      <div className="skill-paths" data-chosen={!!path} role="group" aria-label="Compare combat paths">
-        {branches.map(({ branch, next, learned, signature, tone }) => {
-          const first = branch.nodes[0]!;
-          return <button key={branch.name} className="btn skill-path" data-tone={tone}
-            aria-pressed={preview === branch} aria-label={branch.name}
-            aria-describedby={first.id + "-summary"} aria-controls={detailId}
-            onClick={() => onInspect(branch.nodes[next < 0 ? learned - 1 : next]!.id)}>
-            <strong>{branch.name}</strong>
-            <span className="skill-path-summary" id={first.id + "-summary"}>
-              {path && <small data-ready={path === branch}>{path === branch
-                ? (saved.includes(first.id) ? "Chosen path" : "Path in draft") : "Preview only"}</small>}
-              <span hidden={!!path}>{pathSummaries[first.id] ?? branch.description}</span>
-              {!path && signature && <small className="skill-path-milestone">
-                <span aria-hidden="true">◆ </span>Lv {TALENT_TIER_LEVELS[branch.nodes.indexOf(signature)]} · {signature.name}
-              </small>}
-            </span>
-          </button>;
-        })}
-      </div>
-      <div className="skill-map-scroll">
-        <div className="skill-branches">
-          <div className="skill-levels" aria-hidden="true">
-            {tree.branches[0]!.nodes.map((node, index) => <span key={node.id}>Lv {TALENT_TIER_LEVELS[index]}</span>)}
-          </div>
-          {branches.map(({ branch, next, learned, signature, tone }) => <ol className="skill-steps" key={branch.name}
-            data-tone={tone} role="list" aria-label={branch.name + " skills in order"}>
-            {branch.nodes.map((node, index) => {
-              const isNext = index === next && (!path || path === branch);
-              const state = index < learned ? saved.includes(node.id) ? "learned" : "draft"
-                : isNext && skillReady ? "ready" : "locked";
-              const requiredLevel = TALENT_TIER_LEVELS[index]!;
-              const stateLabel = { learned: ", learned", draft: ", in draft", ready: ", ready to learn", locked: "" }[state];
-              const isSignature = node === signature;
-              return <li key={node.id}>
-                <button className="btn skill-step" ref={node.id === selected.id ? selectedButton : undefined}
-                  aria-pressed={node.id === selected.id} aria-controls={detailId}
-                  aria-current={isNext ? "step" : undefined} data-state={state} data-signature={isSignature}
-                  aria-label={node.name + ", level " + requiredLevel + stateLabel + (isSignature ? ", signature skill" : "")}
-                  onClick={() => onInspect(node.id)}>
-                  <span className="skill-step-icon">
-                    <img className="pixelated" src={skillArt(node.id)} width="20" height="20" alt="" draggable={false} />
-                    {skillMarks[state] && <span className="skill-step-mark" aria-hidden="true">{skillMarks[state]}</span>}
-                  </span>
-                  <strong>{isSignature && <span className="skill-signature-mark" aria-hidden="true">◆ </span>}{node.name}</strong>
-                </button>
-              </li>;
-            })}
-          </ol>)}
-        </div>
-      </div>
+  const {path,huntPoint,nextSkill} = progress;
+  const [preview,choose] = useState(path ?? tree.branches[0]!);
+  const [inspect,read] = useState<number>();
+  const first = useRef<HTMLButtonElement>(null);
+  const learned = (node:typeof preview.nodes[number]) => ids.includes(node.id) ? node
+    : node.alternative && ids.includes(node.alternative.id) ? node.alternative : undefined;
+  const next = preview.nodes.findIndex(n=>!learned(n));
+  const blocked = path && path !== preview;
+  const utility = preview.hunt?.find(n=>ids.includes(n.id));
+  const node = inspect === undefined ? undefined : preview.nodes[inspect];
+  const options = node ? node.alternative ? [node,node.alternative] : [node] : preview.hunt ?? [];
+  const ready = !blocked && (node ? inspect===next && level>=TALENT_TIER_LEVELS[next]! : path && huntPoint && !utility);
+  useLayoutEffect(()=>{ first.current?.scrollIntoView({block:"nearest"}); },[preview]);
+  return <section className="path-browser">
+    <div className="path-grid" role="group" aria-label="Compare combat paths">
+      {tree.branches.map(b=><button key={b.name} className="btn" aria-label={b.name} aria-description={(path===b?"Chosen path. ":path?"Preview only. ":"")+(pathSummaries[b.nodes[0]!.id]??b.description)} aria-pressed={preview===b} onClick={()=>choose(b)}>
+        <img src={skillArt(b.nodes[0]!.id)} alt="" className="pixelated" width="24" height="24"/>
+        <span>{path===b && "✓ "}{b.name}<small>{path && path!==b ? "Preview only" : roles[b.name] ?? b.description}</small></span>
+      </button>)}
     </div>
-    <section id={detailId} className="skill-step-card" ref={details} aria-label="Skill details" data-tone={current.tone}>
-      <div className="skill-step-copy" aria-live="polite">
-        <div className="skill-step-heading">
-          <span className="skill-detail-icon"><img className="pixelated" src={skillArt(selected.id)} width="28" height="28"
-            alt="" draggable={false} /></span>
-          <div><small>{selected === current.signature ? "Signature skill" : preview.name} · Lv {selectedLevel}</small><h3>{selected.name}</h3></div>
-        </div>
-        <p>{selected.description}</p>
-        <p className="skill-step-status">{status}</p>
-      </div>
-      {(ready || readySkillName || savedChoice || refund.length > 0) && <div className="skill-step-actions">
-        {ready && <button ref={learnAction} className="btn primary" disabled={saving}
-          onClick={() => stageAndInspectNext([...ids, selected.id])}>
-          {path ? "Learn " + selected.name : "Choose " + preview.name} · 1 skill point
-        </button>}
-        {readySkillName && <button className="btn" onClick={showReadySkill}>Go to {readySkillName}</button>}
-        {savedChoice && <button className="btn ghost" disabled={saving} onClick={onReset}>Review reset</button>}
-        {refund.length > 0 && <button className="btn ghost" disabled={saving}
-          aria-label={"Refund " + selected.name + (refund.length > 1 ? " and later skills" : "")}
-          onClick={() => stageAndInspectNext(ids.filter(id => !refund.includes(id)))}>
-          Refund {pointsLabel(refund.length, "skill")}
-        </button>}
-      </div>}
-    </section>
-  </div>;
+    <div className="path-hint small">{blocked ? "Reset or equip a saved build to switch." : !path ? "First skill locks one path. Reset free or switch loadouts."
+      : nextSkill ? `${nextSkill.name} · Lv ${nextSkill.level} · ${Math.max(0,nextSkill.level-level)} levels left` : "Core path complete"}
+      <br/>{TALENT_POINT_LEVELS.filter(l=>l<=level).length}/14 earned · {pathSummaries[preview.nodes[0]!.id] ?? preview.description}</div>
+    <div className="path-scroll">
+      <button className="btn" onClick={()=>read(-1)}>Hunt · {utility?.name ?? (huntPoint ? "Choose utility" : "Win a Hunt")}</button>
+      {preview.nodes.map((n,i)=>{
+        const chosen = learned(n);
+        return <button className="btn" key={n.id} aria-current={i===next?"step":undefined} data-ready={!blocked && i===next && level>=TALENT_TIER_LEVELS[i]!}
+          ref={i===next ? first : undefined} onClick={()=>read(i)}>
+          <img alt="" className="pixelated" width="26" height="26" src={skillArt((chosen??n).id)}/>
+          <span>Lv {TALENT_TIER_LEVELS[i]} · {chosen?.name ?? (n.alternative ? "Choose one · "+n.name+" / "+n.alternative.name : n.name)}</span>
+          <b>{chosen ? "✓" : "›"}</b>
+        </button>;
+      })}
+    </div>
+    {inspect!==undefined && <Modal label="Skill details" onClose={()=>read(undefined)}>
+      <h2>{preview.name} · {node ? "Lv "+TALENT_TIER_LEVELS[inspect] : "Hunt"}</h2>
+      {!ready && <p>{blocked ? "Preview only. Reset to switch paths." : node && learned(node) || !node && utility ? "Learned" : node ? "Requires level "+TALENT_TIER_LEVELS[inspect]+(inspect>0 ? " and tier "+inspect : "") : "Choose this path and win a Hunt."}</p>}
+      {options.map(n=><section key={n.id}><h3>{ids.includes(n.id) && "✓ "}{n.name}</h3><p>{n.description}</p>
+        <button className="btn gold" disabled={!ready || saving} onClick={()=>{stage([...ids,n.id]); read(undefined);}}>
+          {path || inspect!==0 ? "Learn "+n.name : "Choose "+preview.name} · 1 {node ? "skill" : "Hunt"} point
+        </button></section>)}
+      {options.map(n=>ids.includes(n.id) && (!node || !preview.nodes.slice(inspect+1).some(learned)) && (inspect!==0 || !utility) &&
+        <button key={n.id} className="btn" onClick={()=>{stage(ids.filter(id=>id!==n.id));read(undefined);}}>Refund {n.name}</button>)}
+      <button className="btn" onClick={()=>read(undefined)}>Back</button>
+    </Modal>}
+  </section>;
 }
 
 function BuildReview({ tree, saved, draft, previewBuild, onClose, onSave }: {
@@ -343,7 +263,7 @@ function BuildReview({ tree, saved, draft, previewBuild, onClose, onSave }: {
 }) {
   const before = previewBuild(saved);
   const after = previewBuild(draft);
-  const skills = tree.branches.flatMap(branch => branch.nodes)
+  const skills = tree.branches.flatMap(b => [...b.nodes.flatMap(n=>n.alternative?[n,n.alternative]:[n]),...b.hunt??[]])
     .filter(node => saved.includes(node.id) !== draft.includes(node.id));
   const values = [
     ...(tree.statTracks ?? []).map(track => {

@@ -36,7 +36,7 @@ const milestones = {};
 const classes = [primary, alternate];
 const arts = [...content.riftArts.values()].filter(art => classes.includes(art.classId));
 const riftWins = [];
-const catalogs = new Map(classes.map(id => [id, content.snapshot.items.filter(item => canUseItem(item, id))]));
+const catalogs = new Map(classes.map(id => [id, content.snapshot.items.filter(item => canUseItem(item, id) && !item.dungeonId)]));
 const skillsTried = new Map(classes.map(id => [id, new Set()]));
 const forgeCounts = Object.fromEntries(Object.keys(FORGE_V1.recipes).map(rarity => [rarity, 0]));
 const pushFailures = Object.fromEntries(zones.map(z => [z.id, 0]));
@@ -56,7 +56,7 @@ function record(key, wall = now, active = foreground) {
 function checkProgress() {
   const owned = new Set(profile.inventory.instances.map(copy => copy.baseId));
   for (const art of arts) if (profile.rift?.ranks[art.id] === art.ranks.length) record(art.id);
-  record(`level/${profile.character.level}`);
+  for (let l=1;l<=profile.character.level;l++) record(`level/${l}`);
   if (profile.character.level === content.snapshot.config.maxCharacterLevel) record("levelCap");
   if (Object.values(forgeCounts).every(count => count > 0)) record("forgeRecipes");
   for (const id of classes) {
@@ -64,8 +64,8 @@ function checkProgress() {
     const tried = skillsTried.get(id);
     const allocated = profile.character.talents?.[id] ?? [];
     for (const node of allocated) tried.add(node);
-    const allSkills = [...tree.branches.flatMap(branch => branch.nodes), ...(tree.statTracks ?? []).flatMap(stat => stat.ranks)];
-    if (allocated.length === MAX_TALENT_POINTS && allSkills.every(node => tried.has(node.id))) record(`skills/${id}`);
+    const allSkills = tree.branches.flatMap(branch => branch.nodes);
+    if (allocated.filter(id=>!id.includes("_stat_")).length === MAX_TALENT_POINTS && allSkills.every(node => tried.has(node.id))) record(`skills/${id}`);
     const track = content.track(content.classDef(id).masteryTrackId);
     if (masteryRank(content, id, profile.character.masteryXp[id]) === track.maxRank) record(`mastery/${id}`);
     if (catalogs.get(id).every(item => owned.has(item.id))) record(`gear/${id}`);
@@ -112,6 +112,8 @@ function equip(classId) {
 }
 
 function skillPlan(tree, path, tiers, points, stat) {
+  if (path.hunt) return [...path.nodes.slice(0,tiers),
+    ...(tiers && points>tiers ? [path.hunt[0]] : []),...stat.ranks.slice(0,profile.character.level)].map(node=>node.id).sort();
   const other = tree.branches.find(branch => branch !== path);
   const secondary = stat ? stat.ranks : other.nodes.slice(0, tiers);
   return [...path.nodes.slice(0, tiers), ...secondary].slice(0, points).map(node => node.id).sort();
@@ -136,9 +138,9 @@ function spendSkills(classId, preferSecondPath = false) {
   const tiers = TALENT_TIER_LEVELS.filter(required => level >= required).length;
   // Once the first capstone has actually applied, respec to learn the other one too.
   const tried = skillsTried.get(classId);
-  const otherPath = preferSecondPath || tried.has(tree.branches[0].nodes.at(-1).id);
+  const chosen = preferSecondPath ? tree.branches[1] : tree.branches.find(b=>!tried.has(b.nodes.at(-1).id)) ?? tree.branches[0];
   const stat = tree.statTracks?.find(track => !tried.has(track.ranks.at(-1).id)) ?? tree.statTracks?.[0];
-  applySkills(profile, tree, skillPlan(tree, tree.branches[otherPath ? 1 : 0], tiers, points, stat));
+  applySkills(profile, tree, skillPlan(tree, chosen, tiers, points, stat));
 }
 
 function reviewBuild(classId) {

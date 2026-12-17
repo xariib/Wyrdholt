@@ -1,3 +1,5 @@
+import { styleFor } from "@emberbound/game-core";
+import { paint } from "./Collection";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { ClanMember, SocialHero } from "@emberbound/shared-types";
 import { session } from "../../game/session";
@@ -21,9 +23,10 @@ function Hero({ hero, self, detail, children }: {
   hero: ClanMember; self?: boolean; detail?: string; children?: ReactNode;
 }) {
   const role = session.content.classDef(hero.classId);
+  const frame=hero.frame && styleFor(hero.frame), title=hero.title && styleFor(hero.title);
   return <>
-    <SpriteImage name={role.sprite} />
-    <span className="hero-name"><b>{hero.name}{self && <em> · You</em>}</b>
+    {frame?<span style={{...paint(frame),outline:"2px solid var(--thread)"}}><SpriteImage name={role.sprite}/></span>:<SpriteImage name={role.sprite} />}
+    <span className="hero-name"><b style={title?{...paint(title),color:"var(--thread)"}:undefined}>{title && "♛ "}{hero.name}{self && <em> · You</em>}</b>
       <small>Lv {hero.level} {role.name}{detail && <> · {detail}</>}</small>
     </span>
     <span className="hero-status">{children}</span>

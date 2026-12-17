@@ -10,6 +10,8 @@ export const pulseSql = `
 export const rosterSql = `
   SELECT p.profile_id AS id, json_extract(p.body, '$.profile.character.name') AS name,
     json_extract(p.body, '$.profile.character.activeClassId') AS classId,
+    (SELECT value FROM json_each(p.body, '$.profile.fieldMissions.wearing') WHERE value GLOB 'frame_[0-6]' LIMIT 1) AS frame,
+    (SELECT value FROM json_each(p.body, '$.profile.fieldMissions.wearing') WHERE value GLOB 'title_[0-6]' LIMIT 1) AS title,
     json_extract(p.body, '$.profile.character.level') AS level, s.seen_at AS seenAt
   FROM profiles p LEFT JOIN presence s ON s.profile_id = p.profile_id
   WHERE p.profile_id IN (SELECT value FROM json_each(?))`;
@@ -20,4 +22,6 @@ export interface RosterRow {
   level: number;
   classId: string;
   seenAt: number | null;
+  title?: string | null;
+  frame?: string | null;
 }

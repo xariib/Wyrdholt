@@ -3,6 +3,7 @@ import { authorityRequest, type OnlineAccount } from "../../platform/onlineAccou
 import { dispatchBack, registerBackAction } from "../../platform/backNavigation";
 import { session, type Toast } from "../../game/session";
 import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core";
+import { equippedStyle, paint, Regalia } from "./Collection";
 import { MasteryIcon, NavIcon, SpriteImage } from "./icons";
 import { compactNumber, number } from "../format";
 
@@ -41,12 +42,13 @@ export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () =>
   const cls = content.classDef(c.activeClassId);
   return (
     <header className="header">
-      <div className="portrait">
+      <div className="portrait" style={{position:"relative",...(equippedStyle(profile,"frame") ? {...paint(equippedStyle(profile,"frame")!),outline:"2px solid var(--thread)"} : {})}}>
+        <Regalia profile={profile}/>
         <SpriteImage name={cls.sprite} profile={profile} />
       </div>
       <div className="header-brand"><img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" /></div>
       <div className="header-main">
-        <div className="hero-identity"><div className="header-name">{c.name}</div><WorldRank /></div>
+        <div className="hero-identity"><div className="header-name" style={equippedStyle(profile,"title") ? {...paint(equippedStyle(profile,"title")!),color:"var(--thread)"} : {}}>{equippedStyle(profile,"title") && "♛ "}{c.name}</div><WorldRank /></div>
         <div className="header-sub">
           <b>Lv. {c.level}</b> · {cls.name} <span data-testid="header-mastery" className="header-rank">
             <MasteryIcon /><span className="sr-only">Mastery </span>{masteryRank(content, cls.id, c.masteryXp[cls.id] ?? 0)}

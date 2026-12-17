@@ -22,7 +22,11 @@ function equipped(cls: string, ids: string[]) {
 }
 function fight(cls: string, ids: string[], seed = 42): FightInput {
   const p = equipped(cls, ids), build = currentBuild(p);
-  const hero = resolveHeroStats(content, build, equippedInstances(p, build));
+  // The original C2/C3 mechanic fixtures deliberately combine now-incompatible weapons.
+  const copies = equippedInstances(p,build);
+  const illegal = [...copies.values()].some(i=>content.item(i.baseId).classId && content.item(i.baseId).classId!==cls);
+  const rules = illegal ? content.forFightVersion(content.snapshot.previousChallengeCatalog!.contentVersion) : content;
+  const hero = resolveHeroStats(rules,build,copies);
   const effects = combineRuleEffects(content, []);
   // Long controlled fight with real damage: healing/retaliation/wards can trigger.
   const enemies = buildEncounter(content, "ashen_mountains", 19, effects).enemies

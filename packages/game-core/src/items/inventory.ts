@@ -1,4 +1,5 @@
 import { milestoneGear, zoneMilestoneGold } from "../loot/targets";
+import { fieldEventAt } from "../progression/fieldMissions";
 import { refundRetiredTalents } from "../character/talents";
 import { SLOT_ORDER, type BuildSnapshot, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
 import { ASHEN_CROWN, ashenCrownAt } from "../boss/artifact";
@@ -76,7 +77,7 @@ export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex)
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -130,6 +131,12 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
   bindLegacyEncounterGear(profile, content);
+  // Only the live rollout balance is grandfathered. Never sum old event journals.
+  if (content.talentTrees.get(profile.character.activeClassId)?.branches[0]?.hunt && profile.fieldMissions && !profile.fieldMissions.carry) {
+    const saved=profile.fieldMissions;
+    const event=fieldEventAt(profile.clock.lastSettledWallMs);
+    if (event && event.event===Math.floor(saved.wave/42)) saved.carry=true;
+  }
   const refunded = !!content.snapshot.masteryTalentCatalog && refundRetiredTalents(profile, content);
   let migrated = false;
   const legacyHuntCopies = new Map<string, number>();

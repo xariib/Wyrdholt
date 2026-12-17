@@ -2,6 +2,7 @@ import { SLOT_ORDER, type ItemDef, type ItemInstance, type SlotId } from "@ember
 import { autoForgeReady, canUseItem, canonicalJson, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 
+import { SLOT_LABELS } from "./format";
 import { activeEffectDetails, classEffectDetails } from "./activeEffects";
 
 export interface SlotView {
@@ -9,6 +10,7 @@ export interface SlotView {
   equipped: { instance: ItemInstance; item: ItemDef } | null;
   queued: { instance: ItemInstance; item: ItemDef } | null;
   newCount: number;
+  candidates: ItemInstance[];
 }
 
 export interface ItemGroup {
@@ -32,30 +34,40 @@ export function filterGearGroups(groups: ItemGroup[], filters: GearFilters): Ite
   return groups.filter((group) => {
     if (filters.rarityId && group.item.rarity !== filters.rarityId) return false;
     if (filters.newOnly && group.newCount === 0) return false;
-    const text = [group.item.name, group.item.effect?.name, group.item.effect?.description, ...group.item.tags].join(" ").toLowerCase();
+    const text = [group.item.name, group.item.slot, group.item.gearSetId ?? (group.item.effect ? "standalone" : ""),
+      group.item.uniqueZoneId?.replaceAll("_", " "), group.item.uniqueEncounterId?.replaceAll("_", " "),
+      group.item.dungeonId?.replaceAll("_"," "), group.item.huntId, group.item.signature?.source, group.item.effect?.mechanics.map(m => m.kind.replaceAll("_", " ")).join(" "),
+      group.item.effect?.name, group.item.effect?.description, ...group.item.tags].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term));
   });
 }
 
 export function slotViews(profile: Profile, content: ContentIndex): SlotView[] {
-  const newBySlot = new Map<SlotId, number>();
+  const newBySlot = new Map<SlotId, ItemInstance[]>();
   for (const inst of profile.inventory.instances) {
     if (!inst.isNew) continue;
     const item = content.item(inst.baseId);
     if (!canUseItem(item, profile.character.activeClassId, inst)) continue;
     const slot = item.slot;
-    newBySlot.set(slot, (newBySlot.get(slot) ?? 0) + 1);
+    if (!newBySlot.has(slot)) newBySlot.set(slot, []);
+    newBySlot.get(slot)!.push(inst);
   }
   return SLOT_ORDER.map((slot) => {
     const id = profile.equipment[slot];
     const instance = id !== undefined ? findInstance(profile, id) : undefined;
     const qid = profile.pending?.equipment?.[slot];
     const queuedInstance = qid !== undefined && qid !== null ? findInstance(profile, qid) : undefined;
+    const rarity = (copy: ItemInstance) => content.rarity(content.item(copy.baseId).rarity).order;
+    const floor = Math.max(-1, ...[instance, queuedInstance].flatMap(copy =>
+      copy && canUseItem(content.item(copy.baseId), profile.character.activeClassId, copy) ? [rarity(copy)] : []));
+    const fresh = newBySlot.get(slot) ?? [];
+    const candidates = fresh.filter(copy => copy.id !== id && copy.id !== qid && rarity(copy) > floor)
+      .sort((a,b) => rarity(b) - rarity(a) || a.id - b.id);
     return {
-      slot,
+      slot, candidates,
       equipped: instance && canUseItem(content.item(instance.baseId), profile.character.activeClassId, instance) ? { instance, item: content.item(instance.baseId) } : null,
       queued: queuedInstance && canUseItem(content.item(queuedInstance.baseId), profile.character.activeClassId, queuedInstance) ? { instance: queuedInstance, item: content.item(queuedInstance.baseId) } : null,
-      newCount: newBySlot.get(slot) ?? 0,
+      newCount: fresh.length,
     };
   });
 }
@@ -83,21 +95,10 @@ export function totalNew(profile: Profile, content: ContentIndex): number {
   return count;
 }
 
-export function gearAttention(profile: Profile, content: ContentIndex, devForge = false) {
-  const classId = profile.character.activeClassId;
-  const equipped = new Map<SlotId, number>();
-  const best = new Map<SlotId, number>();
-  for (const copy of profile.inventory.instances) {
-    const item = content.item(copy.baseId);
-    if (!canUseItem(item, classId, copy)) continue;
-    const order = content.rarity(item.rarity).order;
-    if (copy.id === profile.equipment[item.slot] || copy.id === profile.pending?.equipment?.[item.slot]) {
-      equipped.set(item.slot, Math.max(order, equipped.get(item.slot) ?? -1));
-    }
-    best.set(item.slot, Math.max(order, best.get(item.slot) ?? -1));
-  }
-  const upgrades = SLOT_ORDER.filter(slot => (best.get(slot) ?? -1) > (equipped.get(slot) ?? -1)).length;
-  if (upgrades) return { kind: "upgrade", mark: "↑" + upgrades, label: `Higher rarity available for ${upgrades} ${upgrades === 1 ? "slot" : "slots"}` };
+export function gearAttention(profile: Profile, content: ContentIndex, devForge = false, slots = slotViews(profile, content)) {
+  const names = slots.filter(view => view.candidates.length).map(view => SLOT_LABELS[view.slot]);
+  if (names.length) return { kind: "upgrade", mark: "↑ " + names[0] + (names.length > 1 ? " +" + (names.length - 1) : ""),
+    label: "Unseen higher rarity · " + names.join(", ") };
   if (autoForgeReady(profile, content, FORGE_V1, devForge)) return { kind: "forge", mark: "⚒", label: "Auto forge has a fusion ready" };
   return null;
 }
@@ -110,10 +111,11 @@ export function groupsForSlot(profile: Profile, content: ContentIndex, slot: Slo
   for (const inst of profile.inventory.instances) {
     const item = content.item(inst.baseId);
     if (item.slot !== slot || !canUseItem(item, profile.character.activeClassId, inst)) continue;
-    let g = groups.get(inst.baseId);
+    const key = inst.baseId + "/" + itemBonuses(inst);
+    let g = groups.get(key);
     if (!g) {
       g = { baseId: inst.baseId, item, ids: [], newCount: 0, equippedHere: false, queuedHere: false };
-      groups.set(inst.baseId, g);
+      groups.set(key, g);
     }
     g.ids.push(inst.id);
     if (inst.isNew) g.newCount += 1;

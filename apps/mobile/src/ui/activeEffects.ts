@@ -54,7 +54,7 @@ export function classEffectDetails(content: ContentIndex, stats: HeroStats): Cla
     }
     return { id: technique.id, name: technique.name, description };
   });
-  for (const talent of content.talentTrees.get(cls.id)?.branches.flatMap(branch => branch.nodes) ?? []) {
+  for (const talent of content.talentTrees.get(cls.id)?.branches.flatMap(b => [...b.nodes.flatMap(n=>n.alternative?[n,n.alternative]:[n]),...b.hunt??[]]) ?? []) {
     const base = talent.mechanic;
     if (!base) continue;
     const current = mechanics.find(mechanic => mechanic.id === base.id);

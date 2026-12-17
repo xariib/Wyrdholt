@@ -1,3 +1,4 @@
+import { Outfit, ResolvedSwap } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
@@ -24,8 +25,8 @@ export interface GearFocus {
   instanceId?: number;
 }
 
-export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
-  profile: Profile; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
+export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction }: {
+  profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
@@ -34,9 +35,10 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const [expandedEffect, setExpandedEffect] = useState<string>();
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
+  const [initialGroup, setInitialGroup] = useState<number>();
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
   const [initialInstance, setInitialInstance] = useState<number | undefined>(undefined);
-  const slots = slotViews(profile, content);
+  const alerts = slots.filter(v => v.candidates.length);
   const setCounts = outfitSetCounts(profile, content.forFightVersion(profile.contentVersion));
   const className = content.classDef(profile.character.activeClassId).name;
   const summary = summaryOpen ? buildSummary(profile, content) : null;
@@ -73,12 +75,23 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           <button className="btn" onClick={() => setForgeOpen(true)}><NavIcon name="forge" />Forge</button>
           <button className="btn" aria-label="Build summary" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}><NavIcon name="stats" />Build</button>
         </div>
+        {alerts.length > 0 && <div className="gear-alerts" aria-label="Unseen higher rarity">
+          {alerts.map(({slot, candidates}) => {
+            const copy = candidates[0]!, item = content.item(copy.baseId);
+            return <button key={slot} className="btn" aria-label={`Compare unseen higher rarity ${SLOT_LABELS[slot]} · ${item.name}`}
+              onClick={() => { setOpenSlot(slot); setInitialBase(item.id); setInitialInstance(undefined); setInitialGroup(copy.id); }}>
+              <ItemIcon item={item} icon={item.icon} size={26} rarityColor={rarityColor(content,item.rarity)} />
+              ↑ {SLOT_LABELS[slot]}
+            </button>;
+          })}
+        </div>}
         <div className="loadout-overview">
           <span className="small muted">{equippedCount} / {slots.length} equipped</span>
           {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery
             ? <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>
             : <span className="small muted">Tap a slot to compare</span>}
         </div>
+        <Outfit profile={profile} counts={setCounts}/>
         <div className="loadout compact-loadout">
           <div className="equipped-figure" aria-hidden="true">
             <MenuBackdrop scene="armory" />
@@ -92,8 +105,8 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
               <ItemPreviewButton item={item}
                 key={v.slot}
                 data-slot={v.slot}
-                className="slot-card"
-                aria-label={`${SLOT_LABELS[v.slot]}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}`}
+                className={`slot-card${v.candidates.length ? " fresh-rarity" : ""}`}
+                aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}`}
                 onClick={() => {
                   setInitialBase(undefined);
                   setInitialInstance(undefined);
@@ -101,7 +114,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                 }}
               >
                 <span className="slot-heading">
-                  <span className="slot-label">{SLOT_LABELS[v.slot]}</span>
+                  <span className="slot-label">{v.candidates.length > 0 && "↑ "}{SLOT_LABELS[v.slot]}</span>
                   {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
                 </span>
                 <span className="slot-item">
@@ -203,7 +216,7 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
           slot={openSlot}
           initialBaseId={initialBase}
           initialInstanceId={initialInstance}
-          onClose={() => setOpenSlot(null)}
+          initialGroup={initialGroup} onClose={() => { setOpenSlot(null); setInitialGroup(undefined); }}
         />
       )}
     </>
@@ -219,12 +232,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection, onClose, onEquipped = onClose }: {
-  profile: Profile; slot: SlotId; initialBaseId: string | undefined; initialInstanceId: number | undefined;
+function SlotSheet({ profile, slot, initialGroup, initialBaseId, initialInstanceId, selection, onClose, onEquipped = onClose }: {
+  profile: Profile; slot: SlotId; initialGroup?: number; initialBaseId: string | undefined; initialInstanceId: number | undefined;
   selection?: InventorySelection; onClose: () => void; onEquipped?: () => void;
 }) {
   const content = session.content;
-  const groups = groupsForSlot(profile, content, slot);
+  const fresh = new Set(slotViews(profile, content).find(v => v.slot === slot)!.candidates.map(i => i.id));
+  const highlighted = (g: ItemGroup) => g.ids.some(id => fresh.has(id));
+  const groups = groupsForSlot(profile, content, slot).sort((a,b) => Number(highlighted(b)) - Number(highlighted(a)));
   const [filters, setFilters] = useState<GearFilters>({ search: "", rarityId: "", newOnly: false });
   const [page, setPage] = useState(0);
   const listPosition = useRef<SheetPosition | null>(null);
@@ -232,8 +247,8 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   const pagination = inventoryPage(visibleGroups, page, 6);
   const hasFilters = filters.search.trim() !== "" || filters.rarityId !== "" || filters.newOnly;
   const equipped = groups.find((g) => g.equippedHere) ?? null;
-  const [inspection, setInspection] = useState<{ baseId: string; instanceId?: number; fromSlotList: boolean } | null>(
-    initialBaseId ? { baseId: initialBaseId, instanceId: initialInstanceId, fromSlotList: !selection } : null,
+  const [inspection, setInspection] = useState<{ baseId: string; groupId?: number; instanceId?: number; fromSlotList: boolean } | null>(
+    initialBaseId ? { groupId: initialGroup, baseId: initialBaseId, instanceId: initialInstanceId, fromSlotList: !selection } : null,
   );
   const selected = inspection?.baseId;
   const [managingCopies, setManagingCopies] = useState(false);
@@ -252,7 +267,8 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
     else if (inspection?.fromSlotList) setInspection(null);
     else onClose();
   }
-  const group = groups.find((g) => g.baseId === selected) ?? null;
+  const anchor = selectedInstance ?? inspection?.groupId;
+  const group = groups.find(g => g.baseId === selected && (anchor === undefined || g.ids.includes(anchor))) ?? null;
   // Forge comparison targets its exact output, even if another copy is worn or queued.
   const candidate = group && selectedInstance !== undefined
     ? group.ids.includes(selectedInstance) ? {
@@ -263,19 +279,35 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
     } : null
     : group;
 
-  // Opening a comparison marks those copies reviewed.
+  // Freeze the displayed group on entry. Drops arriving while the sheet stays open remain NEW.
+  const review = useRef<HTMLDivElement>(null);
+  const acknowledged = useRef<typeof inspection>(null);
   useEffect(() => {
-    if (!candidate || candidate.newCount === 0) return;
-    const ids = profile.inventory.instances.filter(i => i.baseId === candidate.baseId && i.isNew && (selectedInstance === undefined || i.id === selectedInstance)).map(i => i.id);
-    session.dispatch({ type: "markReviewed", instanceIds: ids });
-  }, [candidate, profile, selectedInstance]);
+    const element = review.current;
+    if (!inspection || !element || !candidate || acknowledged.current === inspection) return;
+    const represented = new Set(candidate.ids);
+    const ids = profile.inventory.instances.filter(i => i.isNew && represented.has(i.id)).map(i => i.id);
+    const check = () => {
+      if (document.hidden || !element.isConnected || acknowledged.current === inspection) return;
+      const rect = element.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= innerHeight || !rect.width) return;
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (!element.contains(top)) return;
+      acknowledged.current = inspection;
+      if (ids.length) session.dispatch({ type: "markReviewed", instanceIds: ids });
+    };
+    const observer = new IntersectionObserver(check);
+    observer.observe(element);
+    document.addEventListener("visibilitychange", check);
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", check); };
+  }, [inspection]);
 
   const comparing = candidate && !candidate.equippedHere;
   if (comparing && !managingCopies && !salvage && !bulkQuote) return (
     <Sheet onClose={onClose} onBack={goBack} label="Equipment" className="gear-comparison-sheet" scrollKey={`compare-${selected}-${selectedInstance ?? "group"}`}>
       <div className="row spread">
         <SheetBack label={selection ? "Back to inventory" : "Back to " + SLOT_LABELS[slot]} onBack={goBack} />
-        <div className="comparison-title"><h2>Compare {SLOT_LABELS[slot]?.toLowerCase()}</h2><span className="small muted">Applies after any active fight.</span></div>
+        <div ref={review} className="comparison-title"><h2>Compare {SLOT_LABELS[slot]?.toLowerCase()}</h2><span className="small muted">Applies after any active fight.</span></div>
         <button className="btn ghost sheet-close" aria-label="Close equipment" onClick={onClose}>×</button>
       </div>
       <Compare profile={profile} slot={slot} current={equipped?.item ?? null} candidate={candidate} onDone={onEquipped}
@@ -305,7 +337,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         <div className="stack">
           <div className="small muted">Equipped · {equipped?.item.name ?? "Nothing"}</div>
           {candidate?.equippedHere && (
-            <section aria-label="Equipped item">
+            <section ref={review} aria-label="Equipped item">
               <ItemCard item={candidate.item} />
             </section>
           )}
@@ -350,7 +382,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
       <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} />
       <div className="list slot-inventory">
         {pagination.rows.map((g) => (
-          <GroupRow key={g.baseId} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => setInspection({ baseId: g.baseId, fromSlotList: true })} />
+          <GroupRow fresh={highlighted(g)} key={g.ids[0]} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => setInspection({ baseId: g.baseId, groupId: g.ids[0], fromSlotList: true })} />
         ))}
         {groups.length === 0 && <div className="small muted">No items for this slot yet.</div>}
         {groups.length > 0 && visibleGroups.length === 0 && <div className="small muted gear-empty">No gear matches these filters.</div>}
@@ -362,15 +394,15 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   );
 }
 
-function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; group: ItemGroup; selected: boolean; onSelect: () => void }) {
+function GroupRow({ profile, group, fresh, selected, onSelect }: { fresh: boolean; profile: Profile; group: ItemGroup; selected: boolean; onSelect: () => void }) {
   const content = session.content;
   const color = rarityColor(content, group.item.rarity);
   return (
-    <ItemPreviewButton item={group.item} className={`list-item ${selected ? "selected" : ""} ${group.equippedHere ? "equipped" : ""}`} onClick={onSelect}>
+    <ItemPreviewButton item={group.item} className={`list-item ${fresh ? "fresh-rarity" : ""} ${selected ? "selected" : ""} ${group.equippedHere ? "equipped" : ""}`} onClick={onSelect}>
       <ItemIcon item={group.item} icon={group.item.icon} rarityColor={color} size={40} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <div className="item-name">
-          {group.item.name}
+          {fresh && <span aria-label="Unseen higher rarity">↑ </span>}{group.item.name}
           {group.ids.length > 1 && <span className="faint"> ×{group.ids.length}</span>}
         </div>
         <div className="rarity" style={{ color }}>
@@ -397,23 +429,28 @@ function Compare({ profile, slot, current, candidate, onDone, onCopies, onOther 
   const instance = findInstance(profile, pickInstance(profile, candidate, slot));
   const requiresClass = candidate.item.classId ?? instance?.boundClassId;
   const canEquip = canUseItem(candidate.item, classId, instance);
-  const hero = profile.character.activeClassId;
+
   let previewProfile = profile;
-  if (canEquip && (profile.pending?.activeClassId || profile.pending?.equipment)) {
+  if (canEquip && profile.pending) {
     previewProfile = cloneProfile(profile);
     applyPendingBuild(previewProfile, session.content);
   }
   const preview = canEquip ? { ...previewProfile.equipment, [slot]: pickInstance(profile, candidate, slot) } : undefined;
+  if (previewProfile !== profile) {
+    const queued = findInstance(previewProfile, previewProfile.equipment[slot] ?? 0);
+    current = queued ? session.content.item(queued.baseId) : null;
+  }
   const before = outfitSetCounts(previewProfile, session.content);
   const after = preview ? outfitSetCounts(previewProfile, session.content, preview) : before;
   return (
     <>
-      <EquipmentComparison current={current} item={candidate.item}
+      <EquipmentComparison queued={previewProfile !== profile} current={current} item={candidate.item}
         currentTraitActive={!current?.gearSetId || (before.get(current.gearSetId) ?? 0) >= 2}
         newTraitActive={!candidate.item.gearSetId || (after.get(candidate.item.gearSetId) ?? 0) >= 2}
         setChanges={<SetComparison content={session.content} before={before} after={after} />}
-        currentOutfit={<SpriteImage name={hero} profile={profile} className="compare-portrait" />}
+        currentOutfit={<SpriteImage name={previewProfile.character.activeClassId} profile={previewProfile} className="compare-portrait" />}
         newOutfit={preview && <SpriteImage name={classId} profile={previewProfile} equipment={preview} className="compare-portrait" />} />
+      {preview && <ResolvedSwap profile={previewProfile} equipment={preview} slot={slot}/>}
       <div className="comparison-actions">
         <button className="btn" aria-label={`Other ${SLOT_LABELS[slot]?.toLowerCase()}`} onClick={onOther}>Other gear</button>
         <button className="btn" aria-label="Manage copies" onClick={onCopies}>Copies</button>

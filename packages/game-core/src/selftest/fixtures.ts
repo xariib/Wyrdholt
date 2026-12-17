@@ -259,7 +259,7 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
       zoneProgress(p, "greenfields").cleared = true;
       equipNew(content, p, ["precision_iron_vow", "tempo_venom_grips_warrior", "bulwark_ironbark_mantle_warrior"]);
       const chosen = applyCommand(p, content, { type: "setTalents", classId: "warrior",
-        talentIds: ["warrior_notch", "warrior_sword_grip", "warrior_open_wound", "warrior_stat_bleed_damage_1"] }, { contentTimeMs: at });
+        talentIds: ["warrior_notch", "warrior_path0_2", "warrior_sword_grip", "warrior_path0_4", "warrior_open_wound", "warrior_stat_bleed_damage_1"] }, { contentTimeMs: at });
       if (!chosen.ok) throw new Error(chosen.error);
       const started = applyCommand(p, content, { type: "startBoss", bossId: "hunt_brambleback", tier: 1, autoPush: false }, { contentTimeMs: at });
       if (!started.ok) throw new Error(started.error);

@@ -93,7 +93,7 @@ const FARM_CASES = [
   { name: "Mage farming Greenfields (L10 M6, Rare set)", zone: "greenfields", hours: 2, opts: { seed: 12, cls: "mage", alt: "monk", level: 10, mastery: 6, gear: RARE_SET, cleared: ["greenfields"] } },
   { name: "Monk farming Darkwood (L19 M10, Rare set)", zone: "darkwood", hours: 2, opts: { seed: 13, cls: "monk", alt: "mage", level: 19, mastery: 10, gear: RARE_SET, cleared: ["greenfields", "darkwood"] } },
   { name: "Mage farming Ashen (L26 M16, Epic set, Cinderweaving and trained Burn damage)", zone: "ashen_mountains", hours: 1,
-    skills: ["mage_cinder_spark", "mage_bellows", "mage_fire_ring", "mage_stat_burn_damage_1"],
+    skills: ["mage_cinder_spark", "mage_path0_2", "mage_bellows", "mage_path0_4", "mage_fire_ring", "mage_stat_burn_damage_1"],
     opts: { seed: 14, cls: "mage", alt: "monk", level: 26, mastery: 16, gear: EPIC_SET, cleared: ["greenfields", "darkwood", "ashen_mountains"] } },
 ];
 

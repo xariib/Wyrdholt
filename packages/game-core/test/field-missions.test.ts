@@ -94,7 +94,7 @@ describe("field missions", () => {
     const reward = { gold: 100, xp: 100, mastery: 100 };
     applyFieldReward(p, reward);
     expect(reward).toEqual({ gold: 113, xp: 150, mastery: 150 });
-    expect(fieldMissionBoard(p, start + 14 * day)).toMatchObject({ earnedSeals: 0, state: { seals: 0, charms: [0], boostStages: 9 } });
+    expect(fieldMissionBoard(p, start + 14 * day)).toMatchObject({ earnedSeals: 0, state: { seals: 576, charms: [0], boostStages: 9 } });
     const repeat = playEvent(3);
     expect(p.fieldMissions).toMatchObject({ charms: [0], boostStages: 39 });
     const saved = parseSave(serializeSave(p, repeat));
@@ -180,7 +180,7 @@ describe("field missions", () => {
     expect(validateProfile(p)).toBeNull();
   });
 
-  it("spends event-only currency once, applies relics and limited boosts, and keeps purchases across rollover and reload", () => {
+  it("spends saved Seals once, applies relics and limited boosts, and keeps purchases across rollover and reload", () => {
     const p = newProfile();
     p.gold = 500;
     const tomorrow = start + day;
@@ -205,7 +205,7 @@ describe("field missions", () => {
     }
     const next = start + 14 * day;
     const board = fieldMissionBoard(parsed.profile, next);
-    expect(board.state.seals).toBe(0);
+    expect(board.state.seals).toBe(16);
     expect(board.orders.filter(o => !o.daily)).toHaveLength(2);
     expect(board.theme.stat).toBe("xp");
     expect(board.state.relics).toEqual([0]);

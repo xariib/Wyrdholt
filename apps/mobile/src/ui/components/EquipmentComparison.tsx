@@ -5,8 +5,8 @@ import { ItemHeading } from "./ItemInspection";
 import { session } from "../../game/session";
 import { Modal } from "./Common";
 
-export function EquipmentComparison({ current, item, currentOutfit, newOutfit, setChanges, currentTraitActive = true, newTraitActive = true }: {
-  current: ItemDef | null; item: ItemDef; currentOutfit: ReactNode; newOutfit: ReactNode; setChanges?: ReactNode; currentTraitActive?: boolean; newTraitActive?: boolean;
+export function EquipmentComparison({ queued, current, item, currentOutfit, newOutfit, setChanges, currentTraitActive = true, newTraitActive = true }: {
+  queued?: boolean; current: ItemDef | null; item: ItemDef; currentOutfit: ReactNode; newOutfit: ReactNode; setChanges?: ReactNode; currentTraitActive?: boolean; newTraitActive?: boolean;
 }) {
   const { stats, gainedEffect, lostEffect } = gearDifferences(current, item);
   const revised = gainedEffect && gainedEffect.name === lostEffect?.name;
@@ -34,7 +34,7 @@ export function EquipmentComparison({ current, item, currentOutfit, newOutfit, s
   return <><div ref={space} className="comparison-space"><section ref={comparison} className="equipment-comparison" aria-label="Differences from equipped gear">
     <div className="comparison-numbers">
       <div className="comparison-items">
-        <div><span className="comparison-label">Equipped{current && ` · ${session.content.rarity(current.rarity).name}`}</span>
+        <div><span className="comparison-label">{queued ? "After queue" : "Equipped"}{current && ` · ${session.content.rarity(current.rarity).name}`}</span>
           {current ? <ItemHeading item={current} outfit={currentOutfit} showType={false} /> : <><span className="comparison-art">{currentOutfit}</span><strong>Empty slot</strong></>}
         </div>
         <div><span className="comparison-label">Comparing · {session.content.rarity(item.rarity).name}</span><ItemHeading item={item} outfit={newOutfit} showType={false} /></div>

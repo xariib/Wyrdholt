@@ -78,7 +78,10 @@ export function resolveHeroStats(
     mechanicSources.push("class");
     activeEffects.push({ name: art.name, source: "class" });
   }
-  for (const talent of talentsForBuild(content, build)) {
+  const selected = talentsForBuild(content,build);
+  const conversion = selected.some(t=>t.mechanic?.kind==="path_release" && t.mechanic.alternate);
+  for (const talent of selected) {
+    if (conversion && talent.mechanic?.kind==="path_release" && !talent.mechanic.alternate) continue;
     hp += talent.stats?.hp ?? 0;
     attack += talent.stats?.attack ?? 0;
     armor += talent.stats?.armor ?? 0;
@@ -107,7 +110,7 @@ export function resolveHeroStats(
     if (!instance) throw new Error(`Equipped instance ${instanceId} missing from snapshot`);
     const item = content.item(instance.baseId);
     if (item.slot !== slot) throw new Error(`Item ${item.id} cannot be equipped in ${slot}`);
-    if ((item.uniqueZoneId || instance.boundClassId) && !canUseItem(item, cls.id, instance)) continue;
+    if ((item.uniqueZoneId || instance.boundClassId || (item.classId && content.talentTrees.get(cls.id)?.branches[0]?.hunt)) && !canUseItem(item, cls.id, instance)) continue;
     hp += item.stats.hp ?? 0;
     attack += item.stats.attack ?? 0;
     armor += item.stats.armor ?? 0;

@@ -68,7 +68,8 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
           const state = rows.length ? await store.readSocial() : undefined;
           const entries = rows.slice(0, 20).map(row => {
             const guild = state?.memberships[row.profileId];
-            return { ...row, cleared: !!row.cleared, clanName: guild ? state?.guilds[guild]?.name : undefined };
+            const {title,...entry}=row;
+            return { ...entry, ...(title?{title}:{}), cleared: !!row.cleared, clanName: guild ? state?.guilds[guild]?.name : undefined };
           });
           return respond(200, { entries, nextOffset: rows.length > 20 ? offset + 20 : null });
         }
@@ -146,6 +147,7 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
         case "/v1/guilds/join": result = await social.join(identity, field("guildId")); break;
         case "/v1/guilds/leave": result = await social.leave(identity); break;
         case "/v1/guilds/remove": result = await social.remove(identity, field("guildId"), field("profileId")); break;
+        case "/v1/guilds/weekly": result = await social.weekly(identity,input); break;
         case "/v1/guilds/duty": result = typeof input.claim === "boolean" ? await social.dailyDuty(identity, input.day as number, input.claim) : invalid("Invalid guild duty."); break;
         case "/v1/guilds/training": result = await social.trainGuild(identity, input.rank as number); break;
         case "/v1/guilds/project": result = await social.completeProject(identity); break;

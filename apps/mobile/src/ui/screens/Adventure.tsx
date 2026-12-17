@@ -10,6 +10,7 @@ import { AbilityIcon } from "../components/AbilityIcon";
 import { EncounterHeading } from "../components/MenuArt";
 import { number } from "../format";
 
+import { equippedStyle, paint, Insignia } from "../components/Collection";
 export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: {
   profile: Profile;
   active: boolean;
@@ -83,7 +84,8 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
             <span className="zone-stage">{stageRole ? <b>{stageRole}</b> : "Stage"} {stageIndex + 1} / {zone.stages.length}</span>
           </div>
         </div>
-        <div className="combat-frame" data-background={scenery}>
+        <div className="combat-frame" data-background={scenery} style={equippedStyle(profile,"backdrop") && paint(equippedStyle(profile,"backdrop")!)}>
+          {equippedStyle(profile,"flare") && <span className="victory-sparks" key={profile.stats.victories}><Insignia offer={equippedStyle(profile,"flare")!}/></span>}
           <CombatView active={active} heroSprite={heroSprite} background={scenery} adventure />
           <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />
           {adv.activity !== "idle" && (

@@ -38,7 +38,8 @@ export function loadLiveConfig(input: unknown = { format, version: "bundled", ro
   const previous = CONTENT.previousSharedUniqueCatalog!;
   const previousSharedUniqueCatalog = { ...previous, longTerm };
   const content = new ContentIndex({ ...CONTENT, longTerm, previousSharedUniqueCatalog,
-    previousChallengeCatalog: { ...CONTENT.previousChallengeCatalog!, longTerm, previousSharedUniqueCatalog } });
+    previousChallengeCatalog: { ...CONTENT.previousChallengeCatalog!, longTerm, previousSharedUniqueCatalog,
+      previousChallengeCatalog:{...CONTENT.previousChallengeCatalog!.previousChallengeCatalog!,longTerm,previousSharedUniqueCatalog} } });
   const hash = sha256Hex(canonicalJson({ version: input.version, content: content.longTermHash }));
   return { version: input.version, hash, content };
 }

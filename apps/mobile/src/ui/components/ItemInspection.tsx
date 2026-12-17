@@ -1,3 +1,4 @@
+import { WhereToFind } from "./GearSources";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ItemDef } from "@emberbound/shared-types";
@@ -40,6 +41,7 @@ export function ItemProperties({ item, setCount }: { item: ItemDef; setCount?: n
       <p>{item.effect.description}</p>
     </div> : <span className="small muted">No special effect</span>}
     {set && <SetTrack set={set} count={setCount ?? (profile && profile.character.activeClassId === item.classId ? outfitSetCounts(profile, session.content).get(set.id) ?? 0 : 0)} />}
+    <WhereToFind item={item}/>
     {uniqueSource && <p className="small">Exclusive gear · {uniqueSource.uniqueEncounter!.name} in {uniqueSource.name}</p>}
     {(item.signature || item.huntId) && <p className="small">Source · {session.content.soloBosses.get(item.signature?.source ?? item.huntId!)?.name ?? session.content.zones.get(item.signature?.source ?? "")?.name}
       {item.signature && " · " + (session.content.zones.has(item.signature.source) ? "Elite " : "Tier ") + item.signature.minTier + "+"}</p>}

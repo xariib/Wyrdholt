@@ -227,7 +227,7 @@ try {
   assert.equal(await companions.locator('[aria-pressed=true]').count(), 2);
   await capture("dungeon");
   await page.getByRole("button", { name: "Enter Briar Vault" }).tap();
-  await page.getByText("Dungeon cleared · 3 waves won", { exact: true }).waitFor();
+  await page.getByText(/^Dungeon cleared · 3 waves won/).waitFor();
   await nav.getByRole("button", { name: "Clan", exact: true }).tap();
   await page.getByText(/Clan hall · Raid training/).tap();
   assert(await page.getByRole("button", { name: "Build Expedition Table · 60 marks" }).isDisabled());
@@ -246,6 +246,17 @@ try {
   await page.getByText("32 clan marks · #1 this week", { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Clan", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: resolve(out, "clan.png") });
+  await page.getByRole("button",{name:/^Missions/}).first().tap();
+  await page.getByLabel("Weekly clan contribution").waitFor();
+  await capture("weekly-chests");
+  await page.getByRole("button",{name:"Claim all · 9 Tokens",exact:true}).tap();
+  await page.getByRole("button",{name:"Claim all · 0 Tokens",exact:true}).waitFor();
+  await page.getByRole("button",{name:/^Shop/}).first().tap();
+  await page.locator(".market-row").filter({hasText:"100 Gold"}).first().waitFor();
+  await capture("clan-shop");
+  await page.getByRole("button",{name:"6 Tokens",exact:true}).tap();
+  await page.getByRole("heading",{name:"3 Clan Tokens",exact:true}).waitFor();
+  await page.getByRole("button",{name:"10 Tokens",exact:true}).waitFor();
   await nav.getByRole("button", { name: "Leaderboard", exact: true }).tap();
   assert.equal(await page.getByRole("button", { name: /Submit/ }).count(), 0);
   await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("✓ Cleared").waitFor();

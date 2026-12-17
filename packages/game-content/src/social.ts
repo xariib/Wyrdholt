@@ -19,3 +19,19 @@ const raids: RaidDef[] = [{
 }];
 
 export const SOCIAL = { dungeons, raids };
+
+export function vaultEquipment(items: readonly import("@emberbound/shared-types").ItemDef[]) {
+  return ["monk","mage","ranger","warrior"].flatMap(classId => (["ring","boots"] as const).map(slot => {
+    const model = items.find(i=>i.classId===classId && i.rarity==="rare" && i.slot===slot && !i.artworkBase && !i.signature && !i.huntId)!;
+    const id = "vault_" + classId + "_" + slot;
+    return {
+      id, classId, slot, dungeonId:"briar_vault", rarity:"rare", tags:["Briar Vault","Dungeon"],
+      artworkBase:model.id, icon:model.icon, stats:{...model.stats}, minEncounterLevel:1,
+      name:slot==="ring" ? "Briarheart Seal" : "Wayfarer’s Treads",
+      effect:slot==="ring" ? {name:"Stored Thorn",description:"Every fourth basic hit spends up to 2% max HP in ward to strike the surviving target for the amount spent, capped at 35% Attack.",
+        mechanics:[{id,kind:"nth_hit_extra_damage" as const,every:4,spendMaxHpBp:200,spendWardBp:3500,potencyBp:0,damageType:"magic" as const}]}
+        : {name:"Second Wind",description:"Changing basic targets after a defeat restores 2% max HP and grants 10% haste for 2s. 5s cooldown. No opening trigger.",
+          mechanics:[{id,kind:"new_target_haste" as const,healMaxHpBp:200,hasteBp:1000,durationMs:2000,cooldownMs:5000}]},
+    };
+  }));
+}

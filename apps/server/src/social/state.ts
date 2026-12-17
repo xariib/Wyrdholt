@@ -7,7 +7,7 @@ export interface DungeonReceipt {
   won: boolean;
   atMs: number;
   fights: { record: PartyFightRecord; hash: string; outcome: FightOutcome; durationMs: number }[];
-  rewards: { profileId: string; gold: number }[];
+  rewards: { profileId: string; gold: number; itemId?: string }[];
 }
 
 export interface RaidReceipt {
@@ -57,6 +57,7 @@ export interface Guild {
 export type GuildDirectoryRecord = Pick<Guild, "id" | "name" | "open" | "renown"> & { memberCount: number };
 
 export interface SocialState {
+  weekly?: import("./weekly").Ledger;
   revision: number;
   borrowing: Record<string, boolean>;
   friendRequests: Record<string, string[]>;

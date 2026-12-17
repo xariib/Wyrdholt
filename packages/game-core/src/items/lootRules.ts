@@ -47,7 +47,7 @@ function processRules(profile: Profile, content: ContentIndex, incoming?: number
     const source = copy.provenance?.source;
     if ((source && source !== "stage" && source !== "cache") || reserved.has(copy.id)) continue;
     const item = content.item(copy.baseId), rule = rules[item.rarity];
-    if (!rule || item.uniqueEncounterId || item.signature || item.huntId || !canUseItem(item, lootClass, copy)) continue;
+    if (!rule || item.dungeonId || item.uniqueEncounterId || item.signature || item.huntId || !canUseItem(item, lootClass, copy)) continue;
     if (incoming && copy.id < rule.firstId) continue;
     if (rule.action === "salvage") {
       if (!incoming || fresh.has(copy.id)) salvageIds.push(copy.id);

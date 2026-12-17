@@ -49,7 +49,7 @@ export type Command =
   | { type: "startBoss"; targetFarm?: string; tier: number; autoPush: boolean; bossId?: string }
   | { type: "equip"; slot: SlotId; instanceId: number }
   | { type: "setActiveClass"; classId: string }
-  | { type: "setTalents"; classId: string; talentIds: string[] }
+  | { type: "setTalents"; classId: string; talentIds: string[]; resetPath?: true }
   | { type: "attuneRiftArt"; artId: string; rank: number }
   | { type: "cancelPending" }
   | { type: "markReviewed"; instanceIds: number[] }
@@ -78,6 +78,7 @@ export function applyCommand(
     case "claimFieldRewards":
     case "claimFieldChest":
     case "supplyFieldCamp":
+    case "wearStyle":
     case "buyFieldOffer": {
       if (fieldTime === undefined) return { ok: false, error: "This catalog has no mission board." };
       const error = fieldCommand(profile, command, options.contentTimeMs, options.fieldMissionRules);
@@ -185,7 +186,7 @@ export function applyCommand(
     case "attuneRiftArt":
       return attuneRiftArt(profile, content, command.artId, command.rank, isFightActive(profile));
     case "setTalents": {
-      const result = setTalents(profile, content, command.classId, command.talentIds, isFightActive(profile));
+      const result = setTalents(profile, content, command.classId, command.talentIds, isFightActive(profile), command.resetPath);
       return "error" in result ? { ok: false, error: result.error } : result.queued ? QUEUED : OK;
     }
     case "cancelPending": {

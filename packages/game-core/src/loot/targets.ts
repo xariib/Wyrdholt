@@ -57,5 +57,5 @@ export function zoneMilestoneGold(order: number, stage: number) { return order *
 export function milestoneGear(content: ContentIndex, order: number, stage: number, classId: string) {
   const rarity = ["uncommon", "rare", "epic", "legendary"][Math.min(3, order - 1)];
   const slot = stage === 5 ? "weapon" : stage === 10 ? "chest" : "ring";
-  return content.snapshot.items.find(i => i.classId === classId && i.rarity === rarity && i.slot === slot && !i.huntId && !i.signature && !i.promotionBase);
+  return content.snapshot.items.find(i => i.classId === classId && i.rarity === rarity && i.slot === slot && !i.dungeonId && !i.uniqueEncounterId && !i.huntId && !i.signature && !i.promotionBase);
 }

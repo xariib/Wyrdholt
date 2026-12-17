@@ -52,8 +52,8 @@ describe("active effect build descriptions", () => {
       expect(applyCommand(profile, content, { type: "setTalents", classId, talentIds }, { contentTimeMs: 0 }).ok).toBe(true);
       expect(buildSummary(profile, content).classEffects.find(effect => effect.name === skill)?.description).toContain(potency);
     };
-    check(4, base);
-    check(7, upgraded);
+    check(10, base);
+    check(14, upgraded);
   });
 
   it.each([

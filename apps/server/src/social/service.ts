@@ -1,4 +1,5 @@
-import { currentBuild, equippedInstances, grantPartyGold, heroStatsFor, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, sha256Hex, type ContentIndex } from "@emberbound/game-core";
+import { collect, ledger, recordClan, transact, weekView } from "./weekly";
+import { cloneProfile, vaultRoll, grantDelivery, currentBuild, equippedInstances, grantPartyGold, heroStatsFor, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, sha256Hex, type ContentIndex } from "@emberbound/game-core";
 import { SLOT_ORDER, type ClanBuild, type ClanMember, type PartyFightRecord, type SocialHero } from "@emberbound/shared-types";
 import { hasLogin } from "../authority/standings";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
@@ -63,8 +64,8 @@ export class SocialAuthority {
     if (!guild?.members.length) return error("This clan has disbanded.");
     const rows = await this.store.roster(guild.members);
     // Visitors can inspect a clan without obtaining character codes or activity.
-    const members: ClanMember[] = rows.map(({ name, classId, level, id }) =>
-      ({ name, classId, level, leader: id === guild.ownerId, buildKey: buildKey(guild.id, id) }));
+    const members: ClanMember[] = rows.map(({ name, classId, level, id, frame, title }) =>
+      ({ name, classId, level, ...(frame?{frame}:{}), ...(title?{title}:{}), leader: id === guild.ownerId, buildKey: buildKey(guild.id, id) }));
     return { ...ok, members: members.sort((a, b) => Number(b.leader) - Number(a.leader) || a.name.localeCompare(b.name)) };
   }
 
@@ -96,6 +97,36 @@ export class SocialAuthority {
     return identity.accountId ? this.store.read(identity.accountId) : null;
   }
 
+  private payout(actor:AuthorityProfile, state:SocialState, extra?:import("@emberbound/game-core").WorldDelivery):ProfileChange {
+    const wallet=state.weekly!.wallets[actor.profileId]!;
+    const change:ProfileChange=wallet.owedGold ? credit(actor,wallet.owedGold) :
+      {accountId:actor.accountId,revision:actor.revision,update:{...actor,revision:actor.revision+1}};
+    const delivery=extra ?? {id:crypto.randomUUID()};
+    if (wallet.owedScrap) delivery.scrap=wallet.owedScrap;
+    if (delivery.scrap || delivery.tonic || delivery.cosmetic) {
+      const update=change.update!;
+      if (update.cloud) update.cloud={...update.cloud,deliveries:[...update.cloud.deliveries??[],delivery]};
+      else {
+        update.profile=cloneProfile(update.profile);
+        if (!grantDelivery(update.profile,this.content,delivery)) throw Error("Delivery limit reached.");
+      }
+    }
+    wallet.owedGold=wallet.owedScrap=0;
+    return change;
+  }
+
+  async weekly(identity:AccountIdentity,input:Record<string,unknown>) {
+    const actor=await this.actor(identity), state=await this.store.readSocial();
+    const guild=actor && state.memberships[actor.profileId];
+    if (!actor || !guild || typeof input.requestId!=="string" || !PROFILE_ID.test(input.requestId)) return error("Join a clan first.");
+    const now=this.now(), l=ledger(state,now);
+    if (l.week!==huntWeekAt(now)) return error("Refresh your week.");
+    const result=transact(l,actor.profileId,guild,input,input.requestId);
+    if (!result) return error("Check stock, balance and reset time.");
+    if (result.retry) return ok;
+    return await this.commit(state,[this.payout(actor,state,result.delivery)]) ? ok : error("Progress changed. Refresh.");
+  }
+
   async view(identity: AccountIdentity) {
     const profile = await this.actor(identity);
     if (!profile) return error("Create a character first.");
@@ -103,6 +134,12 @@ export class SocialAuthority {
     const id = profile.profileId;
     const guildId = state.memberships[id];
     const guild = guildId ? state.guilds[guildId] : undefined;
+    const previousWeek=state.weekly?.week;
+    const l=ledger(state,this.now());
+    const wallet=l.wallets[id];
+    if (wallet && (wallet.owedGold || wallet.owedScrap)) {
+      if (!await this.commit(state,[this.payout(profile,state)])) return error("Progress changed. Refresh.");
+    } else if (guild && previousWeek!==l.week) await this.commit(state);
     const friends = state.friendRequests[id] ?? [];
     const guilds = Object.values(state.guilds);
     const invitations = guilds.filter(g => g.invites.includes(id)).map(g => ({ id: g.id, name: g.name }));
@@ -113,10 +150,10 @@ export class SocialAuthority {
     const rows = await this.store.roster([...new Set([...contacts, ...friendRequests])]);
     const names = new Map(rows.map(row => [row.id, row.name]));
     const atMs = this.now();
-    const roster: SocialHero[] = rows.filter(hero => contacts.has(hero.id)).map(({ seenAt, ...hero }) => {
+    const roster: SocialHero[] = rows.filter(hero => contacts.has(hero.id)).map(({ seenAt, frame, title, ...hero }) => {
       const age = seenAt === null ? null : Math.max(0, atMs - seenAt);
       const clan = this.guildFor(state, hero.id);
-      return { ...hero, friend: mutual.has(hero.id), clanName: clan?.name, leader: clan?.ownerId === hero.id,
+      return { ...hero, ...(frame?{frame}:{}), ...(title?{title}:{}), friend: mutual.has(hero.id), clanName: clan?.name, leader: clan?.ownerId === hero.id,
         buildKey: clan && buildKey(clan.id, hero.id),
         sharing: state.borrowing[hero.id] === true, online: age !== null && age < ONLINE_WINDOW_MS,
         minutesAway: age === null ? null : Math.floor(age / 60_000) };
@@ -139,7 +176,7 @@ export class SocialAuthority {
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
-      ...ok, hasLogin: hasLogin(identity.accountId), guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
+      ...ok, weekly:guild ? weekView(l,id,guild.id,names) : undefined, hasLogin: hasLogin(identity.accountId), guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
       friendRequests, requestNames: Object.fromEntries(friendRequests.map(from => [from, names.get(from)])),
       dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold,
         guildMarks: d.guildMarks, ledToday: (state.lastDungeonStart[id] ?? -1) >= day,
@@ -205,14 +242,30 @@ export class SocialAuthority {
       const recent = state.dailyDungeonRewards[member.profileId];
       const count = recent?.day === day ? recent.count : 0;
       if (result.won && count < 3 && (recent?.day ?? -1) <= day) {
-        changes.push(credit(member, dungeon.rewardGold));
+        const change = credit(member, dungeon.rewardGold);
+        changes.push(change);
+        // Borrowing a snapshot preserves its existing Gold entitlement only.
+        const itemId = member === roster[0] && dungeon.id === "briar_vault"
+          ? vaultRoll(members[0].build.classId, crypto.getRandomValues(new Uint32Array(1))[0]!) : undefined;
+        if (itemId) {
+          const delivery = { id: crypto.randomUUID(), itemId };
+          const update = change.update!;
+          if (update.cloud) update.cloud.deliveries = [...(update.cloud.deliveries ?? []), delivery];
+          else {
+            update.profile = cloneProfile(update.profile);
+            if (!grantDelivery(update.profile,this.content,delivery)) return error("Inventory full.");
+          }
+        }
         state.dailyDungeonRewards[member.profileId] = { day, count: count + 1 };
-        receipt.rewards.push({ profileId: member.profileId, gold: dungeon.rewardGold });
+        receipt.rewards.push({ profileId: member.profileId, gold: dungeon.rewardGold, ...(itemId ? {itemId} : {}) });
       } else changes.push({ accountId: member.accountId, revision: member.revision });
     }
     const guildId = state.memberships[leader.profileId];
     const guild = guildId ? state.guilds[guildId] : undefined;
-    if (guild && result.won) guild.marks += dungeon.guildMarks;
+    if (guild && result.won) {
+      guild.marks += dungeon.guildMarks;
+      recordClan(state,leader.profileId,atMs,{party:1});
+    }
     state.dungeonReceipts[key] = receipt;
     state.lastDungeonStart[leader.profileId] = day;
     if (await this.commit(state, changes)) return { ...ok, receipt };
@@ -229,6 +282,10 @@ export class SocialAuthority {
     if (state.memberships[profile.profileId]) return error("Leave your current guild first.");
     const guild: Guild = { id: crypto.randomUUID(), name: trimmed, open, ownerId: profile.profileId, members: [profile.profileId], invites: [], marks: 0, expeditionTable: false, raids: [] };
     state.guilds[guild.id] = guild;
+    const l=ledger(state,this.now());
+    l.founded[guild.id]=this.now();
+    l.size[guild.id]=guild.members.length;
+    (l.joined??={})[profile.profileId]=this.now();
     state.memberships[profile.profileId] = guild.id;
     return await this.commit(state) ? { ...ok, guild } : error("Guild membership changed. Retry.");
   }
@@ -258,6 +315,7 @@ export class SocialAuthority {
     }
     if ((!guild.open || guild.removed?.includes(profile.profileId)) && !guild.invites.includes(profile.profileId)) return error("This clan requires an invitation.");
     guild.removed = guild.removed?.filter(id => id !== profile.profileId);
+    (ledger(state,this.now()).joined??={})[profile.profileId]=this.now();
     guild.members.push(profile.profileId);
     guild.invites = guild.invites.filter(id => id !== profile.profileId);
     state.memberships[profile.profileId] = guildId;
@@ -287,6 +345,9 @@ export class SocialAuthority {
   }
 
   private async depart(state: SocialState, guild: Guild, id: string) {
+    const l=ledger(state,this.now());
+    collect(l,id);
+    if (l.members[id]) l.members[id]!.departed=true;
     guild.members = guild.members.filter(member => member !== id);
     guild.invites = guild.invites.filter(member => member !== id);
     for (const raid of guild.raids) pruneLobby(raid, this.now(), id);
@@ -319,6 +380,7 @@ export class SocialAuthority {
       if (count - previous.baseline < 1 + day % 2) return error("Complete the daily orders first.");
       const week = huntWeekAt(now);
       previous.claimed = true;
+      recordClan(state,actor.profileId,now,{duties:1});
       guild.marks += 12;
       guild.renown = { week, score: (guild.renown?.week === week ? guild.renown.score : 0) + 12 };
     } else {
@@ -445,6 +507,7 @@ export class SocialAuthority {
               const roster = await Promise.all(ids.map(member => this.store.readProfile(member)));
               if (!roster.every((p): p is AuthorityProfile => !!p) || this.now() >= check.expires) return error("Ready check expired.");
               const receipt = this.resolveRaid(guild, raid, roster, check.requestId, now);
+              if (raid.complete) for (const id of new Set(raid.receipts.flatMap(r=>r.party))) recordClan(state,id,now,{party:1});
               delete raid.check;
               delete raid.lobby;
               if (await this.commit(state, roster.map(p => ({ accountId: p.accountId, revision: p.revision })))) {

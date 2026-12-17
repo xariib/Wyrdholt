@@ -1,6 +1,7 @@
+import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
+  selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -17,7 +18,7 @@ const loginId = (name: unknown) => typeof name === "string" && /^[a-z0-9_-]{3,32
 const cursor = (record: AuthorityProfile) => record.cloud?.cursor ?? "legacy-" + record.revision;
 const receipt = (record: AuthorityProfile) => ({
   ok: true as const, profileId: record.profileId, revision: record.revision, cursor: cursor(record),
-  pendingGold: record.cloud?.pendingGold ?? 0,
+  pendingGold: record.cloud?.pendingGold ?? 0, deliveries: record.cloud?.deliveries ?? [],
 });
 
 // Only initial enrollment accepts a device snapshot. Subsequent requests contain
@@ -36,10 +37,15 @@ function readInitialSave(text: unknown, content: ContentIndex, now: number): Pro
       || (p.pending?.activeClassId && !pair.includes(p.pending.activeClassId))
       || !count(p.createdAtWallMs) || p.clock.lastSettledWallMs < p.createdAtWallMs || p.clock.lastSettledWallMs > now + 60_000
       || !uniqueEncounterContentValid(p, content)) return null;
+    const allocations = [...Object.entries(p.character.talents??{}), ...Object.entries(p.pending?.talents??{}),
+      ...Object.entries(p.loadoutBuilds??{}).map(([key,b])=>[key.split("/")[0]!,b.talentIds] as const)];
+    for (const [cls,ids] of allocations) {
+      if (selectedTalents(content.talentTrees.get(cls),level,ids,p.character.huntTalentClasses?.includes(cls)).length!==ids.length) return null;
+    }
     const zone = content.zones.get(p.adventure.zoneId);
     const run = p.adventure.run;
     if (!zone?.stages.length || (run && (run.zoneId !== zone.id || !zone.stages[run.stageIndex]))
-      || p.inventory.instances.some(item => !content.items.has(item.baseId))
+      || p.inventory.instances.some(item => !content.items.has(item.baseId) || content.item(item.baseId).dungeonId)
       || !p.equipment || typeof p.equipment !== "object" || Array.isArray(p.equipment)) return null;
     for (const slot of SLOT_ORDER) {
       const copy = p.equipment[slot];
@@ -97,8 +103,20 @@ export class CloudSaves {
     if (input.requestId === cursor(state)) return state.cloud?.requestHash === requestHash ? receipt(state) : changed();
     if (input.cursor !== cursor(state)) return changed();
     const profile = cloneProfile(state.profile);
-    const cloud = { ...state.cloud, cursor: input.requestId, requestHash, pendingGold: state.cloud?.pendingGold ?? 0, leadMs: state.cloud?.leadMs ?? 0 };
+    const cloud = { ...state.cloud, ...(state.cloud?.deliveries ? {deliveries:[...state.cloud.deliveries]} : {}), cursor: input.requestId, requestHash, pendingGold: state.cloud?.pendingGold ?? 0, leadMs: state.cloud?.leadMs ?? 0 };
     profile.gold -= cloud.pendingGold;
+    const social=await this.store.readSocial();
+    const joined=social.weekly?.joined?.[state.profileId]??0;
+    const work:ClanWork={};
+    const observe = {
+      onEvent:(event:AdventureEvent)=>{
+        if (event.type!=="fightSettled" || event.outcome!=="victory") return;
+        work.wins=(work.wins??0)+1;
+        if (event.role==="elite" && !riftUnlocked(profile)) work.elites=(work.elites??0)+1;
+        if (event.role==="boss") work.bosses=(work.bosses??0)+1;
+      },
+      onBossResult:(result:BossResult)=>{if (result.huntRewardId!==undefined) work.hunts=(work.hunts??0)+1;},
+    };
     const now = this.now();
     try {
       // Accumulate clock drift across uploads. Splitting a request cannot repeatedly
@@ -107,25 +125,40 @@ export class CloudSaves {
       for (const step of input.steps) {
         if (!step || !count(step.at) || step.at > now + 60_000 || step.at < profile.clock.lastSettledWallMs) return invalid("Check the device clock.");
         const at = step.at;
+        // A saved journal may straddle installation. Never reinterpret already recorded
+        // live frames or moves with the new tree or change a pending request's hash.
+        const prior=this.content.snapshot.previousChallengeCatalog;
+        const legacy=!step.catalog26 && prior && profile.contentVersion===prior.contentVersion;
+        const rules=legacy ? this.content.forFightVersion(prior.contentVersion) : this.content;
+        const hooks = at>=joined && huntWeekAt(at)===huntWeekAt(now) ? observe : {};
         if (step.kind === "live" && count(step.ms) && step.ms <= 86_400_000) {
           elapsed += step.ms;
           if (elapsed > at - state.profile.clock.lastSettledWallMs + 5000) return invalid("Clock changed. Review cloud save.");
-          advanceGame(profile, this.content, step.ms, { offline: false, contentTimeMs: at });
+          advanceGame(profile, rules, step.ms, { offline: false, contentTimeMs: at, ...hooks });
           profile.clock.lastSettledWallMs = at;
         } else if (step.kind === "prepare") {
-          upgradeClassGearIfSafe(profile, this.content);
+          upgradeClassGearIfSafe(profile, rules);
         } else if (step.kind === "offline" || step.kind === "resume") {
           elapsed += at - profile.clock.lastSettledWallMs;
-          if (step.kind === "offline") settleOffline(profile, this.content, at);
-          else { upgradeClassGearIfSafe(profile, this.content); profile.clock.lastSettledWallMs = at; }
+          if (step.kind === "offline") settleOffline(profile, rules, at, at, hooks);
+          else { upgradeClassGearIfSafe(profile, rules); profile.clock.lastSettledWallMs = at; }
+        } else if (step.kind === "delivery" && id(step.id)) {
+          const delivery = cloud.deliveries?.[0];
+          if (!delivery || delivery.id !== step.id || !grantDelivery(profile,rules,delivery)) return invalid("Invalid world reward.");
+          cloud.deliveries!.shift();
         } else if (step.kind === "reward" && count(step.gold) && step.gold <= cloud.pendingGold) {
           if (!grantPartyGold(profile, step.gold)) return invalid("Invalid party reward.");
           cloud.pendingGold -= step.gold;
         } else if (step.kind === "batch" && id(step.tier) && ["step", "target"].includes(step.mode) && id(step.key)) {
-          if (!forgeBatch(profile, this.content, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
+          if (!forgeBatch(profile, rules, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
         } else if (step.kind === "command" && isPlayerCommand(step.command, true)) {
-          const result = applyCommand(profile, this.content, step.command, { contentTimeMs: at, forgeConfig: FORGE_V1 });
+          if (legacy && (step.command.type==="wearStyle" || (step.command.type==="buyFieldOffer" &&
+              !["booster","relic"].includes(step.command.offer)))) return invalid("Update the game first.");
+          const claims = profile.fieldMissions?.totalDailyClaims ?? 0;
+          const result = applyCommand(profile, rules, step.command, { contentTimeMs: at, forgeConfig: FORGE_V1 });
           if (!result.ok) return invalid(result.error);
+          if (legacy && profile.fieldMissions) delete profile.fieldMissions.carry;
+          if (hooks===observe && (profile.fieldMissions?.totalDailyClaims ?? 0)>claims) work.orders=(work.orders??0)+1;
           if (step.command.type === "startBoss") profile.clock.lastSettledWallMs = at;
         } else return invalid("Invalid save action.");
       }
@@ -136,7 +169,10 @@ export class CloudSaves {
     if (cloud.pendingGold && !grantPartyGold(profile, cloud.pendingGold)) return invalid("Party reward limit reached.");
     const next = { ...state, revision: state.revision + 1, profile, cloud };
     if (!fits(next)) return invalid("Save is too large to sync.");
-    if (await this.store.commit(state.revision, next)) return receipt(next);
+    if (Object.keys(work).length && social.memberships[state.profileId]) {
+      recordClan(social,state.profileId,now,work);
+      if (await this.store.commitSocial(social.revision,{...social,revision:social.revision+1},[{accountId,revision:state.revision,update:next}])) return receipt(next);
+    } else if (await this.store.commit(state.revision, next)) return receipt(next);
     const latest = await this.store.read(accountId);
     return latest && latest.cloud?.cursor === input.requestId && latest.cloud.requestHash === requestHash
       ? receipt(latest) : invalid("World changed. Retry sync.");

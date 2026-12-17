@@ -21,10 +21,11 @@ export const standingsSql = `
     SELECT key AS position, value ->> 'id' AS zoneId, value ->> 'stages' AS stages FROM json_each(?)
   ), heroes AS MATERIALIZED (
     SELECT account_id, profile_id AS profileId, json_extract(body, '$.profile.character.name') AS displayName,
+      (SELECT value FROM json_each(body, '$.profile.fieldMissions.wearing') WHERE value GLOB 'title_[0-6]' LIMIT 1) AS title,
       json_extract(body, '$.profile.adventure.zones') AS zones
     FROM profiles WHERE account_id GLOB 'login-*'
   ), progress AS (
-    SELECT account_id, profileId, displayName, position, zoneId, stages,
+    SELECT account_id, profileId, displayName, title, position, zoneId, stages,
       json_extract(zones, '$.' || zoneId || '.cleared') IS 1 AS cleared,
       json_extract(zones, '$.' || zoneId || '.bestStage') AS best
     FROM heroes CROSS JOIN catalog
@@ -37,9 +38,9 @@ export const standingsSql = `
     SELECT *, row_number() OVER (PARTITION BY profileId ORDER BY position DESC) AS priority
     FROM reached WHERE previousClears = position AND (cleared OR (typeof(best) = 'integer' AND best BETWEEN 1 AND stages))
   ), ranked AS (
-    SELECT account_id, profileId, displayName, zoneId, stage, cleared,
+    SELECT account_id, profileId, displayName, title, zoneId, stage, cleared,
       rank() OVER (ORDER BY position DESC, stage DESC, cleared DESC) AS rank
     FROM bestZone WHERE priority = 1
   )
-  SELECT profileId, displayName, zoneId, stage, cleared, rank FROM ranked
+  SELECT profileId, displayName, title, zoneId, stage, cleared, rank FROM ranked
   WHERE (? IS NULL OR account_id = ?) ORDER BY rank, profileId LIMIT 21 OFFSET ?`;

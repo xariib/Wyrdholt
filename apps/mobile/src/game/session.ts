@@ -14,7 +14,7 @@ import {
   canonicalJson,
   createProfile,
   findInstance,
-  grantPartyGold,
+  grantPartyGold, grantDelivery, type WorldDelivery,
   heroStatsFor,
   parseSave,
   prepareBossFight,
@@ -797,6 +797,14 @@ export class GameSession {
     return result;
   }
 
+  receiveDelivery(delivery: WorldDelivery): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "World reward", preserveLiveTime: true, apply: candidate => {
+      if (!grantDelivery(candidate, this.content, delivery)) return {ok:false,error:"Unable to collect reward."};
+      this.cloud.record({ kind:"delivery", id:delivery.id, at:candidate.clock.lastSettledWallMs });
+      return {ok:true,queued:false};
+    }});
+  }
+
   receivePartyGold(gold: number): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Party reward", preserveLiveTime: true, apply: candidate => {
       if (!grantPartyGold(candidate, gold)) return { ok: false, error: "Invalid party reward." };
@@ -884,13 +892,13 @@ export class GameSession {
     });
   }
 
-  saveTalents(classId: string, talentIds: string[]): Promise<CommandResult> {
+  saveTalents(classId: string, talentIds: string[], resetPath=false): Promise<CommandResult> {
     const selection = Array.isArray(talentIds) ? [...talentIds] : talentIds;
     return this.saveProfileAction({
       name: "Skill selection",
       busy: "Saving skills…",
       preserveLiveTime: true,
-      apply: candidate => this.playCommand(candidate, { type: "setTalents", classId, talentIds: selection }, { contentTimeMs: Date.now() }),
+      apply: candidate => this.playCommand(candidate, { type: "setTalents", classId, talentIds: selection, ...(resetPath ? {resetPath:true as const} : {}) }, { contentTimeMs: Date.now() }),
     });
   }
 
@@ -991,7 +999,7 @@ export class GameSession {
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };
     if (command.type === "channelMana") return { ok: false, error: "Channel Mana from the battlefield." };
-    if (command.type === "claimFieldMission" || command.type === "claimFieldRewards" || command.type === "claimFieldChest" || command.type === "buyFieldOffer" || command.type === "supplyFieldCamp") return { ok: false, error: "Use the mission board for this action." };
+    if (command.type === "wearStyle" || command.type === "claimFieldMission" || command.type === "claimFieldRewards" || command.type === "claimFieldChest" || command.type === "buyFieldOffer" || command.type === "supplyFieldCamp") return { ok: false, error: "Use the mission board for this action." };
     if (command.type === "leaveUniqueEncounter") return { ok: false, error: "Use the encounter scene to leave." };
     if (command.type === "setTalents") return { ok: false, error: "Use the saved skill selection flow." };
     if (command.type === "attuneRiftArt") return { ok: false, error: "Use the saved Rift Art flow." };

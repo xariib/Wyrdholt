@@ -26,3 +26,13 @@
 .set-comparison { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .set-comparison p { margin: 4px 0; }
 .set-comparison p span { display: block; color: var(--text-dim); }
+.gear-upgrade.nav-badge { left:50%; transform:translateX(-50%); top:0; white-space:nowrap; font-size:clamp(9px,2.6vw,11px); padding:0 3px }
+.gear-alerts,.outfit-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr)); gap:4px }
+.gear-alerts .btn,.fresh-rarity .slot-label,.fresh-rarity .item-name span[aria-label] { color:#b9e394!important }
+.gear-alerts .btn,.immersive .fresh-rarity.fresh-rarity { border-color:#84b46a!important; background:linear-gradient(125deg,#294036,#1c2929); min-height:44px; padding:4px; font-size:12px }
+.outfit-links { grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)) }
+.outfit-links button { display:grid; min-height:44px; text-align:left; font:600 12px/1.3 var(--font-body); background:#253437; color:#dbcead; border:1px solid #675e49; padding:5px 7px; border-radius:4px }
+.outfit-links b {color:#ffd58b}
+.outfit-links i { font-style:normal; color:#aab8b8 }
+.outfit-links i[data-lit=true] { color:#c1e39e }
+.outfit-links small { font-size:11px; color:#fff1d2 }

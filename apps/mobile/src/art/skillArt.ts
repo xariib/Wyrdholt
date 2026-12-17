@@ -31,6 +31,14 @@ const skillGlyphs: Readonly<Record<string, string>> = {
   crown: ".....Q...... .Y..QWQ..Y.. .W..YQY..W.. .YY.YQY.YY.. .YQYQQQYQY.. ..YQQWQQY... ..YYQJQYY... ..YTYQYTY... ..QQQQQQQ... ..YYYYYYY... ............ ............",
   rift: "....u...j... ...uP..jJ... ..uP..jJ.... .uP..jJJJ... .u..jOOJ.P.. .P...OJ..u.. ...JJJ..uP.. ..OOJ..uP... ...J..uP.... ..J..uP..... .J..P....... ............",
 
+  warrior_path2_1: "..I....I.. .IIiiiiII. .IiIYYIiI. .iiIWWIii. .IiIYYIiI. .IiiiiiiI. ..IaIIaI.. ...IiiI... ....II.... ..........",
+  warrior_path3_1: ".....I.... ....IIi... ...IIIii.. ..IiiiiiI. ...iY..i.. .V.Y..V... ..Y..V.... .Y.VV..V.. T....VV... ..........",
+  monk_path2_1: "....Y..... .Y..Q..Y.. ...QQQ.... Y.QWWQQ.Y. ...QQQ.... ......WW.. .W..WWG... .GWWGG.... ..GGg..... ..........",
+  monk_path3_1: "....YY.... ...Y..Y... ..YYYYYY.. ..YQYQQT.. .OYQYQQTO. O.YQYQQT.O OYYYYYYYYO .O..QT..O. ....TT.... ..........",
+  mage_path2_1: "......JJJ. ..u..JJJ.. .u..JOJ... ...JOJ..u. ..JOJJJJ.. .JJJJOO... ....JO..u. ...JO..u.. ..JO...... .J........",
+  mage_path3_1: "....J..... .J..OJ..J. ..O.JO.O.. ...OJJO... JOJJWWJJOJ ..OOJJOO.. ..O.JO.O.. .J..OJ..J. ....J..... ..........",
+  ranger_path2_1: "....XX.... ..XXhhXX.. .X..hh..X. .X......X. Xh..YY..hX Xh..YY..hX .X......X. .X..hh..X. ..XXhhXX.. ....XX....",
+  ranger_path3_1: "...h...h.. ..hX..hX.. .hX..hX... Xh..Xh.... .Xh..Xh... ..Xh..Xh.. ...X...X.. YY........ ..YYYY.... ......YY..",
   // Warrior steel edges, leather grips and the single crimson accent.
   warrior_notch: "........I. .......II. ......Ii.. .....Ii... ...VIi.... ...III.... ..YI...... ..Y....... .TY....... .T........",
   warrior_sword_grip: "....Ii.... ....Ii.... ....Ii.... ..YYYYY... ...HcH.... ..SiScc... .SiiScc... .ssiShc... ..sssH.... ...HH.....",
@@ -78,7 +86,10 @@ const cache = new Map<string, string>();
 
 export function skillArt(id: string): string {
   const skill = id.startsWith("promotion-") ? "crown" : id.includes("_rift_") ? "rift" : id.split("_focus_")[0]!;
-  const rows = skillGlyphs[skill] ?? fallback;
+  const motif = /_path(\d)_(.+)/.exec(skill);
+  const glyph = motif && ["warrior_notch","mage_mirror_veil","monk_gale_step","ranger_deep_fangs","mage_cinder_spark","ranger_swift_draw","ranger_ricochet","monk_mending_palm"];
+  const crest=motif && skillGlyphs[skill.replace(/_path(\d)_.+$/, "_path$1_1")];
+  const rows = skillGlyphs[skill] ?? crest ?? (motif && glyph ? skillGlyphs[glyph[(Number(motif[1])*2 + Number(motif[2]!=="1"))%8]!] : undefined) ?? fallback;
   let url = cache.get(rows);
   if (!url) {
     url = spriteCanvas({ anchorX: 0, rows: rows.split(" ") }).toDataURL();

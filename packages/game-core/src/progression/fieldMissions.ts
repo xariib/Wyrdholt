@@ -1,3 +1,4 @@
+import { eventStock, styleFor } from "./stock";
 import type { Profile } from "../profile/types";
 import type { StageReward } from "./rewards";
 
@@ -46,6 +47,10 @@ export interface FieldMissionState {
   /** Highest UTC eight-hour interval seen; moving the clock back cannot reopen expired orders. */
   wave: number;
   seals: number;
+  carry?: true;
+  stock?: Record<string,number>;
+  collection?: string[];
+  wearing?: string[];
   purchases: number;
   weekClaims: number;
   totalDailyClaims: number;
@@ -64,7 +69,8 @@ export type FieldCommand =
   | { type: "claimFieldMission"; id: string; tier?: number }
   | { type: "claimFieldRewards"; event: number; earned: number }
   | { type: "claimFieldChest"; week: number; index: number }
-  | { type: "buyFieldOffer"; event: number; offer: "relic" | "booster"; purchases: number }
+  | { type: "buyFieldOffer"; event: number; offer: string; purchases: number; quantity?: 1; price?: number }
+  | { type:"wearStyle"; id:string; equip:boolean }
   | { type: "supplyFieldCamp"; id: string; progress: number };
 
 export interface FieldOrder {
@@ -129,7 +135,11 @@ export function fieldMissionBoard(profile: Pick<Profile, "fieldMissions" | "cloc
   }
   const state: FieldMissionState = {
     wave, weekClaims: sameWeek ? saved.weekClaims : 0, totalDailyClaims: saved?.totalDailyClaims ?? 0,
-    openedChests: sameWeek ? saved.openedChests : 0, seals: sameEvent ? saved.seals : 0,
+    openedChests: sameWeek ? saved.openedChests : 0, seals: sameEvent || saved?.carry ? saved!.seals : 0,
+    ...(rules === 2 || saved?.carry ? {carry:true as const} : {}),
+    ...(sameEvent && saved.stock ? {stock:{...saved.stock}} : {}),
+    ...(saved?.collection ? {collection:[...saved.collection]} : {}),
+    ...(saved?.wearing ? {wearing:[...saved.wearing]} : {}),
     purchases: sameEvent ? saved.purchases : 0, relics: [...(saved?.relics ?? [])], boostStages: saved?.boostStages ?? 0,
     orders: Object.fromEntries(orders.filter(o => o.totalProgress > 0).map(o => [o.id, saved!.orders[o.id]!])),
     ...(sameEvent && saved.claimedTiers ? { claimedTiers: { ...saved.claimedTiers } } : {}),
@@ -241,10 +251,33 @@ export function fieldCommand(profile: Profile, command: FieldCommand, atMs: numb
       state.openedChests++;
       break;
     }
+    case "wearStyle": {
+      const offer = styleFor(command.id);
+      if (!offer || !state.collection?.includes(command.id)) return "Appearance unavailable.";
+      state.wearing = (state.wearing ?? []).filter(id=>styleFor(id)?.style !== offer.style);
+      if (command.equip) state.wearing.push(command.id);
+      break;
+    }
     case "buyFieldOffer": {
-      if (command.offer !== "relic" && command.offer !== "booster") return "Choose a season offer.";
+      if (command.quantity!==undefined && command.quantity!==1) return "Choose one offer.";
+      if (command.offer !== "relic" && command.offer !== "booster") {
+        const offer = eventStock(board.event).find(o=>o.id===command.offer);
+        if (!offer || rules===1 || command.event!==board.event || command.purchases!==state.purchases) return "Stock changed.";
+        const bought = state.stock?.[offer.id] ?? 0;
+        const cost = offer.costs[bought];
+        if (!cost || cost!==command.price || cost>state.seals || state.collection?.includes(offer.id)) return "Offer unavailable.";
+        const gold = profile.gold + (offer.gold ?? 0), scrap = (profile.forgeScrap ?? 0) + (offer.scrap ?? 0);
+        if (![gold,scrap].every(Number.isSafeInteger)) return "Supply limit reached.";
+        if (offer.gold) profile.gold = gold;
+        if (offer.scrap) profile.forgeScrap = scrap;
+        if (offer.style) (state.collection ??= []).push(offer.id);
+        (state.stock ??= {})[offer.id] = bought + 1;
+        state.seals -= cost;
+        state.purchases++;
+        break;
+      }
       const cost = FIELD_PRICES[command.offer];
-      if (!cost || command.event !== board.event || command.purchases !== state.purchases || state.seals < cost) return "This season offer is unavailable.";
+      if (!cost || (command.price !== undefined && command.price !== cost) || command.event !== board.event || command.purchases !== state.purchases || state.seals < cost) return "This season offer is unavailable.";
       if (command.offer === "relic") {
         if (state.relics.includes(board.themeId)) return "You already own this relic.";
         state.relics.push(board.themeId);
@@ -280,9 +313,14 @@ export function validFieldState(value: unknown): boolean {
   const collected = (ids: unknown) => Array.isArray(ids) && ids.length <= THEMES.length
     && new Set(ids).size === ids.length && ids.every(id => count(id, THEMES.length - 1));
   const maxSeals = EVENT.length * 2 * EVENT_TIERS.reduce((sum, t) => sum + t.reward, 0);
-  if (!count(v.wave, Math.floor((Number.MAX_SAFE_INTEGER - FIRST_FIELD_EVENT - SEASON) / WAVE))
+  if (v.carry !== undefined && v.carry !== true) return false;
+  for (const list of [v.collection,v.wearing]) {
+    if (list !== undefined && (!Array.isArray(list) || list.length !== new Set(list).size || !list.every(id=>styleFor(id)))) return false;
+  }
+  if (v.wearing && (v.wearing.some(id=>!v.collection?.includes(id)) || new Set(v.wearing.map(id=>styleFor(id)?.style)).size !== v.wearing.length)) return false;
+  if (!count(v.wave,  Math.floor((Number.MAX_SAFE_INTEGER - FIRST_FIELD_EVENT - SEASON) / WAVE))
     || !count(v.totalDailyClaims, (v.wave + 1) * 2) || !count(v.weekClaims, 42) || v.totalDailyClaims < v.weekClaims
-    || !count(v.seals, maxSeals) || !count(v.purchases, Math.floor(maxSeals / FIELD_PRICES.booster)) || !count(v.openedChests, FIELD_CHESTS.length)
+    || !count(v.seals, maxSeals * (v.carry ? 1 + period(v.wave,14) : 1)) || !count(v.purchases, Math.floor(maxSeals * (1+period(v.wave,14)) / FIELD_PRICES.booster)) || !count(v.openedChests, FIELD_CHESTS.length)
     || (v.openedChests > 0 && v.weekClaims < FIELD_CHESTS[v.openedChests - 1]!.required)
     || !count(v.boostStages) || !collected(v.relics) || (v.charms !== undefined && !collected(v.charms))
     || (v.claimedMilestones !== undefined && !count(v.claimedMilestones, EVENT_MILESTONES.length))
@@ -290,6 +328,11 @@ export function validFieldState(value: unknown): boolean {
     || !v.orders || typeof v.orders !== "object" || Array.isArray(v.orders) || Object.keys(v.orders).length > 22) return false;
   if (v.claimedTiers !== undefined && (!v.claimedTiers || typeof v.claimedTiers !== "object" || Array.isArray(v.claimedTiers)
     || !Object.keys(v.claimedTiers).every(id => id.startsWith("e") && Object.hasOwn(v.orders, id)))) return false;
+  if (v.stock !== undefined && (!v.stock || typeof v.stock!=="object" || Array.isArray(v.stock) ||
+    !Object.entries(v.stock).every(([key,n])=>{
+      const offer = eventStock(period(v.wave,14)).find(o=>o.id===key);
+      return !!offer && count(n,offer.costs.length) && n>0 && (!offer.style || v.collection?.includes(key));
+    }) || Object.values(v.stock).reduce((a,b)=>a+b,0)>v.purchases)) return false;
   let earned = 0;
   const validOrders = Object.entries(v.orders).every(([id, n]) => {
     if (!Number.isSafeInteger(n) || n < -1) return false;

@@ -102,8 +102,11 @@ describe("class skill trees", () => {
     expect(spend(nodes[0]!.id).ok).toBe(false);
     setMastery(profile, classId, 20);
     expect(spend(nodes[0]!.id).ok).toBe(false);
-    setLevel(profile, 5);
+    setLevel(profile, 4);
     expect(spend(nodes[0]!.id, nodes[1]!.id).ok).toBe(false);
+    setLevel(profile, 5);
+    expect(spend(nodes[0]!.id, nodes[1]!.id).ok).toBe(true);
+    expect(spend().ok).toBe(true);
     setLevel(profile, 30);
     setMastery(profile, classId, 1);
     expect(spend(nodes[1]!.id).ok).toBe(false);
@@ -122,20 +125,20 @@ describe("class skill trees", () => {
     expect(currentBuild(reload(profile)).talentIds).toBeUndefined();
   });
 
-  it.each(["warrior", "monk", "mage", "ranger"])("fires both %s paths in automatic combat", classId => {
+  it.each(["warrior", "monk", "mage", "ranger"])("fires the original %s paths in automatic combat", classId => {
     const p = newProfile(137, classId, classId === "mage" ? "monk" : "mage");
     setLevel(p, 30);
     const effects = combineRuleEffects(content, []);
     // Durable targets keep both pack skills and stack consumers observable.
     const enemies = buildEncounter(content, "greenfields", 4, effects).enemies;
     const pack = [0, 1, 2].map(i => ({ ...enemies[0]!, id: `target_${i}`, maxHp100: 1_000_000, hitDamage100: 150 }));
-    for (const { nodes } of content.talentTrees.get(classId)!.branches) {
+    for (const { nodes, legacy } of content.talentTrees.get(classId)!.branches.slice(0,2)) {
       expect(run(p, { type: "setTalents", classId, talentIds: [] }).ok).toBe(true);
-      expect(run(p, { type: "setTalents", classId, talentIds: nodes.slice(0, 4).map(node => node.id) }).ok).toBe(true);
+      expect(run(p, { type: "setTalents", classId, talentIds: nodes.slice(0, 10).map(node => node.id) }).ok).toBe(true);
       const hero = resolveHeroStats(content, currentBuild(p), new Map());
       const { counters } = simulateFight({ seed: 137, startHp100: Math.floor(hero.maxHp100 / 2), hero, effects,
         enemies: pack, config: content.snapshot.config }, NULL_SINK);
-      for (const { mechanic } of nodes) {
+      for (const { mechanic } of nodes.filter(n=>legacy!.includes(n.id))) {
         if (!mechanic) continue;
         if (mechanic.kind === "ward" && mechanic.startBp) expect(counters.absorbed100).toBeGreaterThan(0);
         else if (mechanic.kind !== "armor_pierce") expect(counters.procs[mechanic.id], mechanic.id).toBeGreaterThan(0);
@@ -202,7 +205,7 @@ describe("class skill trees", () => {
 
   it("awards level points to both classes and keeps their choices separate across switches", () => {
     expect(Array.from({ length: 30 }, (_, i) => talentPoints(i + 1) - talentPoints(i)).flatMap((gain, i) => gain ? [i + 1] : []))
-      .toEqual([2, 5, 8, 16, 23, 30]);
+      .toEqual([2,5,8,11,14,17,20,23,26,29]);
     const p = newProfile(42, "monk", "mage");
     setLevel(p, 2);
     const spend = (classId: string, id: string) => run(p, { type: "setTalents", classId, talentIds: [id] });
@@ -342,7 +345,7 @@ describe("class skill trees", () => {
     setMastery(profile, "warrior", 12);
     function fullBuild(classId: string) {
       const tree = content.talentTrees.get(classId)!;
-      return [...tree.branches[0]!.nodes, ...tree.statTracks![0]!.ranks].map(node => node.id);
+      return [...tree.branches[0]!.nodes, tree.branches[0]!.hunt![0]!, ...tree.statTracks![0]!.ranks].map(node => node.id);
     }
     const ids = fullBuild("warrior");
     const spend = (p: typeof profile) => run(p, { type: "setTalents", classId: "warrior", talentIds: ids });

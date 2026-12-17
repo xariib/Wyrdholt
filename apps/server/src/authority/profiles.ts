@@ -39,6 +39,7 @@ export interface AuthorityProfile {
     cursor: string;
     requestHash?: string;
     pendingGold: number;
+    deliveries?: import("@emberbound/game-core").WorldDelivery[];
     leadMs: number;
     // Imported claims never enter public standings as verified progress.
     imported?: { event: number; seals: number; tiers: Record<string, number> };

@@ -22,7 +22,9 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
     case "claimFieldRewards": return count(value.event) && count(value.earned);
     case "supplyFieldCamp": return id(value.id) && count(value.progress);
     case "claimFieldChest": return count(value.week) && count(value.index);
-    case "buyFieldOffer": return count(value.event) && count(value.purchases) && (value.offer === "relic" || value.offer === "booster");
+    case "wearStyle": return id(value.id) && typeof value.equip==="boolean";
+    case "buyFieldOffer": return count(value.event) && count(value.purchases) && id(value.offer)
+      && (value.quantity === undefined || value.quantity===1) && (value.price === undefined || positive(value.price));
     case "channelMana": return positive(value.runIndex) && count(value.stageIndex);
     case "leaveUniqueEncounter": return positive(value.occurrenceId);
     case "startPush":
@@ -36,7 +38,7 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
     case "equip": return slot(value.slot) && positive(value.instanceId);
     case "setActiveClass": return id(value.classId);
     case "attuneRiftArt": return id(value.artId) && positive(value.rank) && value.rank <= 3;
-    case "setTalents": return id(value.classId) && Array.isArray(value.talentIds) && value.talentIds.length <= MAX_TALENT_POINTS + 100 && value.talentIds.every(id);
+    case "setTalents": return (value.resetPath===undefined || value.resetPath===true) && id(value.classId) && Array.isArray(value.talentIds) && value.talentIds.length <= MAX_TALENT_POINTS + 100 && value.talentIds.every(id);
     case "cancelPending": return true;
     case "markReviewed": return cloud ? Array.isArray(value.instanceIds) && value.instanceIds.every(positive) : ids(value.instanceIds);
     case "setItemLock": return positive(value.instanceId) && typeof value.locked === "boolean";

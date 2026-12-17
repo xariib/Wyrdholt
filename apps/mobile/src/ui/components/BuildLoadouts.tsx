@@ -1,3 +1,4 @@
+import { outfitSetCounts } from "./EquipmentSets";
 import { useState } from "react";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 import { findInstance, LOADOUT_SLOTS, loadoutKey, validLoadoutName, type Profile } from "@emberbound/game-core";
@@ -45,6 +46,7 @@ function LoadoutEditor({ profile, slot }: { profile: Profile; slot: number }) {
         ? <ItemIcon item={item} icon={item.icon} size={32} rarityColor={rarityColor(session.content, item.rarity)} />
         : <EmptySlotIcon slot={s} classId={cls} />}</span>;
     })}</div>}
+    {outfit && <span className="small gold">{[...outfitSetCounts(profile,session.content,outfit)].map(([id,n])=>session.content.gearSets.get(id)?.name+" "+n+"/6").join(" · ") || "No linked sets"}</span>}
     {outfit && <p className="small muted">{settings ? [
       `${settings.talentIds.filter(id => !id.includes("_stat_")).length} skills`,
       `${settings.talentIds.filter(id => id.includes("_stat_")).length} stat ranks`,

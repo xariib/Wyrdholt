@@ -37,7 +37,10 @@ export { DEV_SAMPLE_ITEMS } from "./items";
  * - Pacing (XP/mastery tables, budgets, drop chances): C1 design, docs/design/C1_ADVENTURE.md
  */
 
-export const CONTENT_VERSION = "emberbound-content/0.25.0-sets-and-challenges";
+import { buildChoices, tunedSet } from "./buildChoices";
+import { specialize } from "./specializations";
+import { vaultEquipment } from "./social";
+export const CONTENT_VERSION = "emberbound-content/0.26.0-specializations";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -150,10 +153,17 @@ const priorChallenges: ContentSnapshot = {
 
 export { FORGE_V1 } from "./forge";
 
-export const CONTENT: ContentSnapshot = withDailyChallenges({
+const previousSeason: ContentSnapshot = withDailyChallenges({
   ...priorChallenges,
-  contentVersion: CONTENT_VERSION,
+  contentVersion: "emberbound-content/0.25.0-sets-and-challenges",
   previousChallengeCatalog: priorChallenges,
   gearSets: GEAR_SETS,
   items: withWeaponForms(withGearSets(priorChallenges.items)),
 });
+
+export const CONTENT: ContentSnapshot = {
+  ...previousSeason, contentVersion: CONTENT_VERSION, previousChallengeCatalog: previousSeason,
+  talentTrees: previousSeason.talentTrees!.map(specialize),
+  gearSets: GEAR_SETS.map(tunedSet),
+  items: [...previousSeason.items.map(buildChoices), ...vaultEquipment(previousSeason.items)],
+};

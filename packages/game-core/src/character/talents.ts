@@ -4,8 +4,8 @@ import type { Profile } from "../profile/types";
 import { TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { masteryRank } from "./progression";
 
-export const TALENT_POINT_LEVELS = [2, 5, 8, 16, 23, 30] as const;
-export const TALENT_TIER_LEVELS = [2, 8, 16, 30, 32, 36, 40] as const;
+export const TALENT_POINT_LEVELS = [2,5,8,11,14,17,20,23,26,29,32,35,38,40] as const;
+export const TALENT_TIER_LEVELS = TALENT_POINT_LEVELS;
 export const MAX_TALENT_POINTS = TALENT_POINT_LEVELS.length + 1;
 export const talentPoints = (level: number, huntPoint = false): number =>
   TALENT_POINT_LEVELS.filter(required => level >= required).length + Number(huntPoint);
@@ -30,7 +30,37 @@ function resolveBranches(tree: TalentTreeDef | undefined, ids: readonly string[]
 export function selectedTalents(tree: TalentTreeDef | undefined, level: number, ids: readonly string[], huntPoint = false): TalentDef[] {
   const stats = tree?.statTracks?.some(t => t.ranks.length > 3) ? ids.filter(id => id.includes("_stat_")).length : 0;
   if (stats > level) return [];
-  return resolveBranches(tree, ids, stats + talentPoints(level, huntPoint), TALENT_TIER_LEVELS.filter(required => level >= required).length);
+  if (!tree?.branches[0]?.hunt) {
+    const points = [2,5,8,16,23,30].filter(l=>l<=level).length + Number(huntPoint);
+    return resolveBranches(tree,ids,stats+points,[2,8,16,30,32,36,40].filter(l=>l<=level).length);
+  }
+  if (new Set(ids).size !== ids.length) return [];
+  const selected: TalentDef[] = [];
+  for (const track of tree.statTracks ?? []) {
+    for (const rank of track.ranks) {
+      if (!ids.includes(rank.id)) break;
+      selected.push(rank);
+    }
+  }
+  const path = chosenTalentPath(tree,ids);
+  if (path) {
+    let gap = false;
+    for (const [index,node] of path.nodes.entries()) {
+      const chosen = ids.includes(node.id) ? node : node.alternative && ids.includes(node.alternative.id) ? node.alternative : null;
+      if (!chosen) { gap = true; continue; }
+      // Old IDs keep their original effects without auto-selecting a new fork.
+      if (level < TALENT_TIER_LEVELS[index]! || (gap && !path.legacy?.includes(chosen.id))) return [];
+      if (gap && path.legacy) {
+        const oldTier=path.legacy.indexOf(chosen.id);
+        if (level<[2,8,16,30,32,36,40][oldTier]! ||
+          path.legacy.slice(0,oldTier).some(id=>!ids.includes(id))) return [];
+      }
+      selected.push(chosen);
+    }
+    const utility = path.hunt?.find(n=>ids.includes(n.id));
+    if (utility && huntPoint) selected.push(utility);
+  }
+  return selected.length === ids.length ? selected : [];
 }
 
 export function chosenTalentPath(tree: TalentTreeDef, ids: readonly string[]) {
@@ -74,7 +104,7 @@ export function refundRetiredTalents(profile: Profile, content: ContentIndex): b
   return refunded;
 }
 
-export function setTalents(profile: Profile, content: ContentIndex, classId: string, ids: string[], queued: boolean): { error: string } | { queued: boolean } {
+export function setTalents(profile: Profile, content: ContentIndex, classId: string, ids: string[], queued: boolean, resetPath=false): { error: string } | { queued: boolean } {
   const character = profile.character;
   if (classId !== character.activeClassId && classId !== character.alternateClassId) return { error: "That class is not learned." };
   const tree = content.talentTrees.get(classId);
@@ -83,9 +113,20 @@ export function setTalents(profile: Profile, content: ContentIndex, classId: str
   if (!Array.isArray(ids) || ids.length > MAX_TALENT_POINTS + character.level) return { error: "Invalid skill selection." };
   if (tree.statTracks && ids.length) {
     const path = chosenTalentPath(tree, plannedTalentIds(profile, tree));
-    if (path && !ids.includes(path.nodes[0]!.id)) return { error: `Reset the skill tree to leave ${path.name}.` };
+    if (resetPath && ids.some(id=>!id.includes("_stat_"))) return {error:"A path reset can only retain stats."};
+    if (!resetPath && path && !ids.includes(path.nodes[0]!.id)) return { error: `Reset the skill tree to leave ${path.name}.` };
     if (tree.branches.filter(branch => ids.includes(branch.nodes[0]!.id)).length > 1) {
       return { error: "Choose only one combat path." };
+    }
+  }
+  const branch = chosenTalentPath(tree,ids);
+  if (branch?.hunt) {
+    const existing = plannedTalentIds(profile,tree);
+    let gap = false;
+    for (const node of branch.nodes) {
+      const learned = [node.id,node.alternative?.id].find(id=>id && ids.includes(id));
+      if (!learned) gap = true;
+      else if (gap && !existing.includes(learned)) return {error:"Learn the preceding tier first."};
     }
   }
   if (selectedTalents(tree, character.level, ids, huntPoint).length !== ids.length) {

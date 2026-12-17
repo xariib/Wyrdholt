@@ -153,6 +153,10 @@ interface HeroRuntime extends ActorState {
   lastStand?: Extract<MechanicDef, { kind: "survive_strike" }>;
   overhealWard?: Extract<MechanicDef, { kind: "overheal_ward" }>;
   previousTarget?: string;
+  consecutive?: number;
+  breach?: string;
+  absorbedCharges?: number;
+  healingBank?: number;
   mechanics: readonly MechanicDef[];
   sources: readonly ("class" | "item")[];
   executes: Extract<MechanicDef, { kind: "execute" }>[];
@@ -207,6 +211,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       readyAt: stats.mechanics.map(() => 0), hitCount: 0, attackCount: 0,
     };
     for (const m of stats.mechanics) {
+      if (m.kind==="path_release" && m.alternate) {
+        if (m.path==="Dawn Palm") {
+          actor.hasWard=true;
+          actor.wardCap100=Math.max(actor.wardCap100,mulDivFloor(stats.maxHp100,400,BP));
+        }
+        if (m.path==="Breaker") actor.breach=m.id;
+      }
       if (m.kind === "periodic_guard") actor.guard = { rule: m, readyAt: 0 };
       if (m.kind === "survive_strike") actor.lastStand = m;
       if (m.kind === "health_threshold" && m.wardBp) {
@@ -315,6 +326,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (ally.ward100 <= 0) return amount;
     const taken = Math.min(ally.ward100, amount);
     ally.ward100 -= taken;
+    ally.absorbedCharges = Math.min(3,(ally.absorbedCharges ?? 0)+1);
     counters.absorbed100 = (counters.absorbed100 ?? 0) + taken;
     return amount - taken;
   };
@@ -365,6 +377,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         }
       }
       if (attacker.pierceBp > 0) armor -= mulDivFloor(armor, attacker.pierceBp, BP);
+      if (attacker.breach && attacker.previousTarget===tgt.id && (attacker.consecutive??0)>=4) {
+        armor-=mulDivFloor(armor,3500,BP);
+        bump(attacker.breach);
+      }
     }
     const shell = tgt.behavior;
     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {
@@ -423,6 +439,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     if (rec) emit({ t, type: "heal", tgt: actor.id, amt: amount, eff: effective, via, hp: actor.hp100 });
     const ally = asHero(actor);
+    if (ally && amount > effective) ally.healingBank = Math.min(mulDivFloor(ally.attack100,3500,BP), (ally.healingBank ?? 0) + Math.floor((amount-effective)/2));
     if (ally?.overhealWard && amount > effective) {
       const rule = ally.overhealWard;
       gainWard(ally, mulDivFloor(amount - effective, rule.potencyBp, BP), rule.id, mulDivFloor(ally.maxHp100, rule.capBp, BP));
@@ -538,6 +555,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (!target) return;
     const freshTarget = hero.previousTarget !== target.id;
     const changedTarget = freshTarget && hero.previousTarget !== undefined;
+    hero.consecutive = freshTarget ? 1 : (hero.consecutive ?? 0) + 1;
     hero.previousTarget = target.id;
     hero.attackCount += 1;
     counters.heroAttacks += 1;
@@ -553,6 +571,64 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       const kind: SourceKind = sources[i] ?? "class";
       if (!hero.alive) break;
       switch (m.kind) {
+        case "path_release": {
+          let amount = 0;
+          if (m.alternate) {
+            if (m.path==="Hollow Bell" && hero.hitCount%3===0 && enemies.filter(foe=>foe.alive).length>=2) {
+              for (const foe of enemies) if (foe.alive) dealDamage(hero,foe,mulDivRound(hero.attack100,9500,BP),hero.damageType,m.id,kind);
+              bump(m.id);
+            }
+            if (m.path==="Trailblazer" && changedTarget && t>=(readyAt[i]??0)) {
+              heal(hero,mulDivFloor(hero.maxHp100,200,BP),m.id);
+              readyAt[i]=t+5000;
+            }
+            if (!target.alive) break;
+            if (m.path==="Ironbound" && hero.absorbedCharges) {
+              const cost=mulDivRound(hero.attack100,1000,BP);
+              if (hero.ward100>=cost) {
+                hero.absorbedCharges--;
+                hero.ward100-=cost;
+                if (rec) emit({t,type:"ward",tgt:hero.id,amt:-cost,via:m.id,ward:hero.ward100,cap:hero.wardCap100});
+                amount=Math.min(mulDivRound(hero.attack100,4800,BP),hero.armor*HP_SCALE+mulDivRound(hero.attack100,2800,BP));
+              }
+            }
+            if (m.path==="Dawn Palm" && hero.healingBank) {
+              gainWard(hero,hero.healingBank,m.id);
+              hero.healingBank=0;
+              bump(m.id);
+            }
+            if (m.path==="Stormcall" && hero.hitCount%4===0) amount=mulDivRound(hero.attack100,6500,BP);
+            if (m.path==="Frostscript" && hero.consecutive%5===0 && t>=(readyAt[i]??0)) {
+              const pack=otherTargets(target,1).length>0;
+              if (pack) target.nextAttackAt+=350;
+              amount=mulDivRound(hero.attack100,pack?5000:10500,BP);
+              readyAt[i]=t+4000;
+            }
+            if (m.path==="Deadeye" && hero.consecutive%5===0) amount=mulDivRound(hero.attack100,target.hp100*100<=target.maxHp100*35?22000:8000,BP);
+            if (m.path==="Trailblazer" && changedTarget) amount=mulDivRound(hero.attack100,9000,BP);
+            if (amount>0) {dealDamage(hero,target,amount,hero.damageType,m.id,kind);bump(m.id);}
+            break;
+          }
+          if (m.path === "Stormcall" && hero.hitCount % 4 === 0) {
+            const others = enemies.filter(e=>e.alive && e!==target).slice(0,2);
+            for (const foe of others) dealDamage(hero,foe,mulDivRound(hero.attack100,5000,BP),"magic",m.id,kind);
+            if (others.length) { bump(m.id); break; }
+            amount = mulDivRound(hero.attack100,3200,BP);
+          }
+          if (!target.alive) break;
+          if (m.path === "Ironbound" && hero.absorbedCharges === 3) {
+            hero.absorbedCharges = 0;
+            amount = Math.min(hero.attack100,hero.armor * HP_SCALE + mulDivRound(hero.attack100,6000,BP));
+          }
+          if (m.path === "Dawn Palm") { amount = hero.healingBank ?? 0; hero.healingBank = 0; }
+          if (m.path === "Hollow Bell" && hero.hitCount % 6 === 0) amount = mulDivRound(hero.attack100,9500,BP);
+          if (m.path === "Breaker" && hero.consecutive % 4 === 0) amount = mulDivRound(hero.attack100,8000,BP);
+          if (m.path === "Deadeye" && hero.consecutive % 5 === 0) amount = mulDivRound(hero.attack100,11000,BP);
+          if (m.path === "Frostscript" && hero.consecutive % 5 === 0) amount = mulDivRound(hero.attack100,8500,BP);
+          if (m.path === "Trailblazer" && changedTarget) amount = mulDivRound(hero.attack100,9000,BP);
+          if (amount > 0) { dealDamage(hero,target,amount,hero.damageType,m.id,kind); bump(m.id); }
+          break;
+        }
         case "nth_hit_heal": {
           if (m.requiresHpBelowBp !== undefined && hero.hp100 * BP > hero.maxHp100 * m.requiresHpBelowBp) break;
           if (hero.hitCount % m.every === 0 && t >= (readyAt[i] ?? 0)) {
@@ -565,9 +641,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           break;
         }
         case "nth_hit_extra_damage": {
-          if (hero.hitCount % m.every !== 0) break;
+          if (m.consecutive ? !target.alive || hero.consecutive % m.every !== 0 : hero.hitCount % m.every !== 0) break;
           if (m.requiresStatus !== undefined && !findStatus(hero, m.requiresStatus)) break;
-          if (m.requiresWard && hero.ward100 === 0) break;
           const tgt = aliveOr(target);
           if (!tgt) break;
           if (m.requiresTargetDot && !tgt.statuses.some(status => status.kind === "dot")) break;
@@ -578,7 +653,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           if (m.requiresTargetHpBelowBp !== undefined && tgt.hp100 * BP > m.requiresTargetHpBelowBp * tgt.maxHp100) break;
           const armorBonus = m.armorBonus ? Math.min(mulDivRound(hero.armor * HP_SCALE, m.armorBonus.potencyBp, BP),
             mulDivRound(hero.attack100, m.armorBonus.attackCapBp, BP)) : 0;
-          const wardSpent = m.spendWardBp ? Math.min(hero.ward100, mulDivRound(hero.attack100, m.spendWardBp, BP)) : 0;
+          if (m.spendMaxHpBp && !target.alive) break;
+          const wardSpent = m.spendWardBp ? Math.min(hero.ward100, mulDivRound(hero.attack100, m.spendWardBp, BP),
+            m.spendMaxHpBp ? mulDivFloor(hero.maxHp100, m.spendMaxHpBp, BP) : hero.ward100) : 0;
           if (m.spendWardBp && wardSpent <= 0) break;
           hero.ward100 -= wardSpent;
           if (wardSpent && rec) emit({ t, type: "ward", tgt: hero.id, amt: -wardSpent, via: m.id, ward: hero.ward100, cap: hero.wardCap100 });
@@ -604,8 +681,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           if (hero.attackCount % m.every !== 0) break;
           const alive = enemies.filter((e) => e.alive);
           if (alive.length === 0) break;
+          const power = alive.length > 1 && m.packBp ? m.packBp : m.potencyBp;
           for (const e of alive) {
-            dealDamage(hero, e, mulDivRound(hero.attack100, m.potencyBp, BP), m.damageType, m.id, kind);
+            dealDamage(hero, e, mulDivRound(hero.attack100, power, BP), m.damageType, m.id, kind);
           }
           bump(m.id);
           break;
@@ -671,7 +749,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           break;
         }
         case "new_target_haste": {
-          if (!changedTarget) break;
+          if (!changedTarget || t < (readyAt[i] ?? 0)) break;
+          if (m.cooldownMs) readyAt[i] = t + m.cooldownMs;
+          if (m.healMaxHpBp) heal(hero, mulDivFloor(hero.maxHp100, m.healMaxHpBp, BP), m.id);
           timedStatus(hero, m.id, m.durationMs, kind, m.hasteBp);
           bump(m.id);
           break;

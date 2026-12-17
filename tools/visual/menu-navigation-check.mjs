@@ -104,8 +104,8 @@ async function openTree(page, hero, kind) {
 async function checkSkillTree(page, nav, width) {
   const characterNav = nav.getByRole('button', { name: 'Character', exact: true });
   const skillBadge = characterNav.locator('.nav-badge');
-  await expect(skillBadge).toHaveText('1');
-  await expect(characterNav).toHaveAccessibleDescription('1 skill ready to learn');
+  await expect(skillBadge).toHaveText('2');
+  await expect(characterNav).toHaveAccessibleDescription('2 skills ready to learn');
   const skills = await openTree(page, 'Monk', 'skill');
   const paths = skills.getByRole('group', { name: 'Compare combat paths' });
   const gale = paths.getByRole('button', { name: 'Gale Fist' });
@@ -113,81 +113,51 @@ async function checkSkillTree(page, nav, width) {
   const combatStatus = skills.locator('header [aria-live]');
   await page.keyboard.press('Tab');
   assert(await skills.evaluate(el => el.contains(document.activeElement)), 'Keyboard focus left the skill tree');
-  await expect(combatStatus).toHaveText('1 skill ready');
-  await expect(gale).toHaveAccessibleDescription(/Fast combos and group damage.*Lv 30 · Wheel Kick/);
-  await expect(stone).toHaveAccessibleDescription(/Healing, counters, and armor piercing.*Lv 30 · Stone Breaker/);
-  const galeRoadmap = skills.getByRole('list', { name: 'Gale Fist skills in order' });
-  const stoneRoadmap = skills.getByRole('list', { name: 'Stone Form skills in order' });
-  const detail = skills.getByRole('region', { name: 'Skill details' });
-  const galeStep = galeRoadmap.getByRole('button', { name: /^Gale Step, level 2/ });
-  const mendingPalm = stoneRoadmap.getByRole('button', { name: /^Mending Palm, level 2/ });
-  await expect(galeRoadmap.getByRole('listitem')).toHaveCount(7);
-  await expect(stoneRoadmap.getByRole('listitem')).toHaveCount(7);
-  await expect(galeStep).toBeInViewport({ ratio: 1 });
-  await expect(mendingPalm).toBeInViewport({ ratio: 1 });
-  await expect(skills.getByRole('button', { name: /Choose Gale Fist/ })).toBeInViewport({ ratio: 1 });
-  assert(await skills.locator('.skill-map-scroll').evaluate(el => el.scrollWidth <= el.clientWidth), 'Horizontal skill map overflow');
-  await expect.poll(() => galeStep.or(mendingPalm).evaluateAll(([left, right]) =>
-    Math.abs(left.getBoundingClientRect().top - right.getBoundingClientRect().top)), {
-    message: 'Both paths show the same level on one row',
-  }).toBeLessThan(1);
-  await expect.poll(() => galeRoadmap.locator('img').evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0))).toBe(true);
-  const lightHands = galeRoadmap.getByRole('button', { name: 'Light Hands, level 8', exact: true });
-  await expect(detail).toContainText('Every fourth hit grants');
-  await lightHands.click();
-  await expect(detail).toContainText('Learn Gale Step first');
-  await expect(detail.getByRole('button', { name: /Learn Light Hands/ })).toHaveCount(0);
-  await detail.getByRole('button', { name: 'Go to Gale Step' }).click();
-  await expect(detail.getByRole('button', { name: /Choose Gale Fist/ })).toBeFocused();
+  await expect(combatStatus).toHaveText('2 skills ready');
+  await expect(paths.getByRole("button")).toHaveCount(4);
+  const rows=skills.locator(".path-scroll button");
+  const detail=page.getByRole("dialog",{name:"Skill details"});
+  await expect(rows).toHaveCount(15);
+  await expect(rows.nth(1)).toBeInViewport();
+  await expect.poll(()=>skills.locator(".path-scroll img").evaluateAll(images=>images.every(i=>i.complete && i.naturalWidth))).toBe(true);
+  assert(await skills.locator(".path-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await rows.nth(3).click();
+  await expect(detail).toContainText("Requires level 8 and tier 2");
+  await expect(detail.getByRole("button",{name:/Learn Light Hands/})).toBeDisabled();
+  await detail.getByText("Back",{exact:true}).click();
   await stone.focus();
-  await page.keyboard.press('Enter');
-  await expect(stone).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('Every third hit heals');
-  await galeRoadmap.getByRole('button', { name: 'Wheel Kick, level 30, signature skill', exact: true }).click();
-  await expect(detail).toContainText('Signature skill · Lv 30');
-  await expect(detail).toContainText('Every sixth attack hits all surviving enemies');
-  await galeRoadmap.getByRole('button', { name: 'Cross Palm IV, level 40' }).click();
-  await expect(detail).toContainText('Learn Cross Palm III first');
-  await expect(detail).toBeInViewport();
-  if (width === 360) {
-    await skills.getByRole('button', { name: 'How points work' }).tap();
-    const rules = page.getByRole('dialog', { name: 'How points work' });
-    await expect(rules).toContainText('levels 2, 5, 8, 16, 23, 30');
-    await expect(rules).not.toContainText('stat point');
-    await rules.getByRole('button', { name: 'Done' }).tap();
-  }
+  await page.keyboard.press("Enter");
+  await expect(stone).toHaveAttribute("aria-pressed","true");
   await gale.click();
-  if (width === 390) await skills.screenshot({ path: resolve(out, 'compare-paths-390.png') });
-  await skills.getByRole('button', { name: /Choose Gale Fist/ }).click();
-  await expect(skills.getByRole('group', { name: 'Unsaved changes' })).toBeVisible();
-  await expect(skills.getByRole('button', { name: 'Review changes' })).toBeInViewport({ ratio: 1 });
-  await expect(combatStatus).toHaveText('Next at Lv 8');
-  await expect(galeStep).toHaveAttribute('data-state', 'draft');
-  await expect(skillBadge).toHaveText('1');
-  if (width === 390) {
+  await rows.nth(14).click();
+  await expect(detail).toContainText("Requires level 40 and tier 13");
+  await detail.getByText("Back",{exact:true}).click();
+  await rows.nth(1).click();
+  await detail.getByRole("button",{name:/Choose Gale Fist/}).click();
+  await expect(combatStatus).toHaveText("1 skill ready");
+  await rows.nth(2).click();
+  await detail.getByRole("button",{name:/Learn/}).click();
+  await expect(combatStatus).toHaveText("Next at Lv 8");
+  await expect(skillBadge).toHaveText("2");
+  if(width===390) {
     await page.keyboard.press('Escape');
-    const discard = page.getByRole('dialog', { name: 'Discard unsaved changes' });
-    await discard.getByRole('button', { name: 'Keep editing' }).click();
-    await expect(galeStep).toHaveAttribute('data-state', 'draft');
+    await page.getByRole('button',{name:'Keep editing'}).click();
   }
-  await skills.getByRole('button', { name: 'Save changes' }).click();
-  await expect(skills.getByRole('status')).toHaveText('Build saved.');
-  await expect(combatStatus).toHaveText('Next at Lv 8');
-  await expect(galeStep).toHaveAttribute('data-state', 'learned');
+  await skills.getByRole("button",{name:"Save changes"}).click();
+  await expect(skills.getByRole("status")).toHaveText("Build saved.");
   await expect(skillBadge).toHaveCount(0);
   await expect(gale).toHaveAccessibleDescription(/Chosen path/);
-  await expect(stone).toHaveAccessibleDescription(/Preview only/);
-  await mendingPalm.click();
-  await expect(detail).toContainText('Reset the skill tree to leave Gale Fist.');
-  await expect(skills.getByRole('button', { name: /Choose Stone Form/ })).toHaveCount(0);
+  for(const name of ["Stone Form","Dawn Palm","Hollow Bell"]) {
+    const other=paths.getByRole("button",{name});
+    await expect(other).toHaveAccessibleDescription(/Preview only/);
+    await other.click();
+    await rows.nth(1).click();
+    await expect(detail.getByRole("button",{name:/Learn/})).toBeDisabled();
+    await detail.getByText("Back",{exact:true}).click();
+  }
   await gale.click();
-  await expect(lightHands).toBeInViewport({ ratio: 1 });
-  if (width === 640) await expect(galeStep).toBeInViewport({ ratio: 1 });
-  await skills.screenshot({ path: resolve(out, `skills-${width}.png`) });
-  await expect(lightHands).toHaveAttribute('aria-current', 'step');
-  await expect(lightHands).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('Requires character level 8');
-  await expect(detail.getByRole('button', { name: /Learn Light Hands/ })).toHaveCount(0);
+  await expect(rows.nth(3)).toHaveAttribute("aria-current","step");
+  await skills.screenshot({path:resolve(out,`skills-${width}.png`)});
   await skills.getByRole('button', { name: 'Close skill tree' }).click();
   await expect(page.getByRole('button', { name: 'Monk skill tree', exact: true })).toBeFocused();
   const stats = await openTree(page, 'Monk', 'stat');
@@ -231,27 +201,26 @@ async function checkSkillTree(page, nav, width) {
     await expect(page.getByRole('button', { name: 'Mage skill tree', exact: true })).toHaveCount(0);
     await expect(skillBadge).toHaveCount(0);
     await openTree(page, 'Monk', 'stat');
-    await stats.getByRole('button', { name: 'Reset both trees' }).click();
+    await stats.getByRole('button', { name: 'Reset skills' }).click();
     const reset = page.getByRole('dialog', { name: 'Reset both Monk trees' });
-    await expect(reset).toContainText('Refund 1 skill point and 1 stat point');
+    await expect(reset).toContainText('Refund 2 skill points');
     await reset.getByRole('button', { name: 'Keep build' }).click();
     await stats.getByRole('button', { name: 'Close stat tree' }).click();
     await openTree(page, 'Monk', 'skill');
-    await expect(stone).toHaveAccessibleDescription(/Preview only/);
     await stone.click();
-    await skills.getByRole('button', { name: 'Review reset' }).click();
-    await reset.getByRole('button', { name: 'Confirm reset' }).click();
-    await expect(combatStatus).toHaveText('1 skill ready');
-    await expect(skillBadge).toHaveText('1');
-    await skills.getByRole('button', { name: /Choose Stone Form/ }).click();
+    await skills.getByRole('button', { name: 'Reset skills' }).click();
+    await reset.getByRole('button', { name: 'Reset both trees' }).click();
+    await expect(combatStatus).toHaveText('2 skills ready');
+    await rows.nth(1).click();
+    await detail.getByRole('button', { name: /Choose Stone Form/ }).click();
     await skills.getByRole('button', { name: 'Save changes' }).click();
     await expect(gale).toHaveAccessibleDescription(/Preview only/);
     await skills.getByRole('button', { name: 'Close skill tree' }).click();
     assert.equal(trainedHealth - await buildHealth(page, nav), 15, 'Refunding the Health rank updates the equipped build');
     await page.getByRole('button', { name: 'Switch to Mage', exact: true }).click();
-    await expect(skillBadge).toHaveText('1');
+    await expect(skillBadge).toHaveText('2');
     const mageSkills = await openTree(page, 'Mage', 'skill');
-    await expect(mageSkills.locator('header [aria-live]')).toHaveText('1 skill ready');
+    await expect(mageSkills.locator('header [aria-live]')).toHaveText('2 skills ready');
     await mageSkills.getByRole('button', { name: 'Close skill tree' }).click();
     const mage = await openTree(page, 'Mage', 'stat');
     const ward = mage.getByRole('article', { name: 'Ward strength' });
@@ -296,7 +265,7 @@ async function checkBankedMage(browser, level) {
     profile.character.huntTalentClasses = ['mage'];
     const tree = content.talentTrees.get('mage');
     const talentIds = [
-      ...tree.branches[0].nodes.slice(0, 2).map(node => node.id),
+      ...tree.branches[0].nodes.slice(0, level===9?3:4).map(node => node.id),tree.branches[0].hunt[0].id,
       ...tree.statTracks.flatMap(track => track.ranks.slice(0, { Attack: 5, 'Burn damage': 2, 'Ward strength': 2 }[track.name] ?? 0).map(rank => rank.id)),
     ];
     assert.equal(applyCommand(profile, content, { type: 'setTalents', classId: 'mage', talentIds }, { contentTimeMs: Date.now() }).ok, true);
@@ -315,7 +284,7 @@ async function checkBankedMage(browser, level) {
     }
     await characterNav.click();
     const card = page.getByRole('button', { name: 'Mage skill tree', exact: true });
-    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Fire Ring at Lv 16' : 'Combat skill ready');
+    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Driving blow at Lv 11' : 'Combat skill ready');
     const stats = page.getByRole('button', { name: 'Mage stat tree', exact: true });
     await expect(stats).toHaveAccessibleDescription(level === 9 ? 'No upgrades available' : '7 stat points ready');
     const statTree = await openTree(page, 'Mage', 'stat');
@@ -331,56 +300,39 @@ async function checkBankedMage(browser, level) {
     if (level === 9) await page.screenshot({ path: resolve(out, 'mage-level-9-card.png') });
     await card.tap();
     const mage = page.getByRole('dialog', { name: 'Mage skill tree', exact: true });
-    const fireRing = mage.getByRole('button', { name: /^Fire Ring, level 16/ });
-    const detail = mage.getByRole('region', { name: 'Skill details' });
-    const combatStatus = mage.locator('header [aria-live]');
-    await expect(fireRing).toHaveAttribute('aria-pressed', 'true');
-    await expect(fireRing).toBeInViewport();
-    const learn = detail.getByRole('button', { name: /Learn Fire Ring/ });
-    if (level === 9) {
-      await expect(combatStatus).toHaveText('Next at Lv 16');
-      await expect(detail.getByText('Requires character level 16')).toBeInViewport();
-      await expect(learn).toHaveCount(0);
-      await mage.screenshot({ path: resolve(out, 'mage-level-9-combat-path.png') });
-      const spark = mage.getByRole('button', { name: 'Cinder Spark, level 2, learned', exact: true });
-      await spark.tap();
-      await expect(detail).toContainText('40% chance to kindle an ember');
-      await mage.getByRole('button', { name: 'Bellows, level 8, learned' }).tap();
-      await detail.getByRole('button', { name: 'Refund Bellows' }).tap();
-      await mage.getByRole('button', { name: 'Review changes' }).tap();
-      const refundReview = page.getByRole('dialog', { name: 'Review build changes' });
-      await expect(refundReview.getByRole('list', { name: 'Combat skill changes' })).toContainText('Bellows Refund');
-      await expect(refundReview.getByRole('row', { name: /^Attack / })).toBeVisible();
-      await refundReview.getByRole('button', { name: 'Back to tree' }).tap();
-      await mage.getByRole('button', { name: 'Discard', exact: true }).tap();
-      const finalRank = mage.getByRole('button', { name: 'Cinder Spark IV, level 40', exact: true });
-      await finalRank.tap();
-      await expect(detail).toContainText('Learn Cinder Spark III first');
-      await mage.getByRole('button', { name: 'Mirrorcraft', exact: true }).tap();
-      await expect(detail).toContainText('ward worth 8% of max HP');
-      await expect(mage.getByText('Reset the skill tree to leave Cinderweaving.')).toBeVisible();
+    const rows=mage.locator(".path-scroll button");
+    const detail=page.getByRole('dialog',{name:'Skill details'});
+    const combatStatus=mage.locator('header [aria-live]');
+    await mage.getByRole("button",{name:"Mirrorcraft",exact:true}).tap();
+    await rows.nth(1).tap();
+    await expect(detail.getByRole("button",{name:/Learn/})).toBeDisabled();
+    await detail.getByText("Back",{exact:true}).tap();
+    await mage.getByRole("button",{name:"Cinderweaving",exact:true}).tap();
+    if(level===9){
+      await expect(combatStatus).toHaveText("Next at Lv 11");
+      await rows.nth(4).tap();
+      await expect(detail.getByRole("button",{name:/Learn/})).toHaveCount(2);
+      await expect(detail.getByRole("button",{name:/Learn/}).first()).toBeDisabled();
+      await detail.getByText("Back",{exact:true}).tap();
+      await rows.nth(3).tap();
+      await detail.getByRole("button",{name:"Refund Bellows"}).tap();
+      await mage.getByRole('button',{name:'Review changes'}).tap();
+      const review=page.getByRole('dialog',{name:'Review build changes'});
+      await expect(review.getByRole('list',{name:'Combat skill changes'})).toContainText('Bellows Refund');
+      await review.getByRole('button',{name:'Back to tree'}).tap();
+      await mage.getByRole('button',{name:'Discard',exact:true}).tap();
     } else {
-      await expect(combatStatus).toHaveText('1 skill ready');
-      await mage.getByRole('button', { name: 'Mirrorcraft', exact: true }).tap();
-      await expect(detail.getByRole('button', { name: /Learn Mirror Veil/ })).toHaveCount(0);
-      await detail.getByRole('button', { name: 'Go to Fire Ring' }).tap();
-      await expect(fireRing).toHaveAttribute('aria-pressed', 'true');
-      await expect(learn).toBeEnabled();
-      await learn.tap();
-      await expect(combatStatus).toHaveText('Next at Lv 30');
-      await expect(skillBadge).toHaveText('1');
-      await expect(mage.getByRole('button', { name: 'Flashover, level 30, signature skill', exact: true })).toHaveAttribute('aria-current', 'step');
-      await mage.getByRole('button', { name: 'Discard', exact: true }).tap();
-      await expect(combatStatus).toHaveText('1 skill ready');
-      await expect(fireRing).toHaveAttribute('aria-current', 'step');
-      await learn.tap();
-      await mage.getByRole('button', { name: 'Close skill tree' }).tap();
-      await page.getByRole('dialog', { name: 'Discard unsaved changes' }).getByRole('button', { name: 'Discard and close' }).tap();
-      await expect(mage).toHaveCount(0);
+      await expect(combatStatus).toHaveText("1 skill ready");
+      const learn=async()=>{await rows.nth(5).tap();await detail.getByRole('button',{name:/Learn Fire Ring/}).tap();};
+      await learn();
+      await expect(combatStatus).toHaveText('Next at Lv 17');
+      await mage.getByRole('button',{name:'Discard',exact:true}).tap();
+      await learn();
+      await mage.getByRole('button',{name:'Close skill tree'}).tap();
+      await page.getByRole('button',{name:'Discard and close'}).tap();
       await expect(skillBadge).toHaveText('1');
       await card.tap();
-      await expect(fireRing).toHaveAttribute('aria-current', 'step');
-      await learn.tap();
+      await learn();
       await mage.getByRole('button', { name: 'Review changes' }).tap();
       const review = page.getByRole('dialog', { name: 'Review build changes' });
       await expect(review.getByRole('list', { name: 'Combat skill changes' })).toContainText('Fire Ring Learn');
@@ -421,7 +373,7 @@ async function checkSkillBadgeOnLevelUp(browser) {
     profile.character.level = 7;
     profile.character.xp = content.levelTotals[7] - 1;
     for (const classId of ['monk', 'mage']) {
-      const talentIds = [content.talentTrees.get(classId).branches[0].nodes[0].id];
+      const talentIds = content.talentTrees.get(classId).branches[0].nodes.slice(0,2).map(n=>n.id);
       assert.equal(applyCommand(profile, content, { type: 'setTalents', classId, talentIds }, { contentTimeMs: now }).ok, true);
     }
     await openFixture(page, profile);

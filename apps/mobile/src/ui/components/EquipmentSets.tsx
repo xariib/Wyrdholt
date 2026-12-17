@@ -16,8 +16,8 @@ function milestones(set: GearSetDef) {
   ];
 }
 
-export function SetTrack({ set, count }: { set: GearSetDef; count: number }) {
-  return <details className="gear-set-track">
+export function SetTrack({ set, count, expanded }: { expanded?: boolean; set: GearSetDef; count: number }) {
+  return <details className="gear-set-track" open={expanded}>
     <summary><strong>{set.name}</strong><span className="gear-set-meter" aria-hidden="true">
       {[1, 2, 3, 4, 5, 6].map(piece => <i key={piece} className={count >= piece ? "lit" : ""} />)}
     </span><span>{count}/6</span></summary>
@@ -37,7 +37,8 @@ export function SetComparison({ content, before, after }: { content: ContentInde
     const set = content.gearSets.get(id)!;
     const from = before.get(id) ?? 0, to = after.get(id) ?? 0;
     const crossed = milestones(set).filter(tier => (from >= tier.count) !== (to >= tier.count));
+    const kept = milestones(set).filter(t => t.count > 2 && Math.min(from,to) >= t.count);
     return <p key={id}><b>{set.name} · {from} → {to}/6</b>{crossed.length > 0 && <span>
-      {from < to ? "Unlocks " : "Loses "}{crossed.map(tier => tier.name).join(" and ")}</span>}</p>;
+      {from < to ? "Unlocks " : "Loses "}{crossed.map(tier => tier.name).join(" and ")}</span>}{kept.length > 0 && <span>Keeps {kept.map(t=>t.name).join(" and ")}</span>}</p>;
   })}</div>;
 }

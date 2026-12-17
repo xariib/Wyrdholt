@@ -128,3 +128,16 @@
   .event-track-title > span { margin: 0; }
   .event-track-title .event-chevron { display: none; }
 }
+
+.market-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #435355;font-size:13px}
+.market-row small{display:block;color:#aabfbb}
+.market-row .btn{min-height:44px;font-size:12px;padding:6px}
+.regalia,.victory-sparks{position:absolute;z-index:3;right:0;bottom:0;pointer-events:none}
+.regalia.banner{left:0;top:0;right:auto}
+.regalia.archive{left:0;right:auto}
+.regalia.familiar{animation:drift-spirit 2s steps(4) infinite alternate}
+.victory-sparks{right:12%;bottom:18%;animation:drift-spirit 1s steps(6) reverse forwards;opacity:0}
+@keyframes drift-spirit{from{transform:translateY(-5px);opacity:.2}to{transform:translateY(1px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.regalia.familiar,.victory-sparks{animation:none}}
+.gear-screen .equipped-figure .production-portrait{filter:hue-rotate(var(--dye,0deg))}
+.combat-frame[style*="--thread"]::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 34px var(--thread);pointer-events:none}

@@ -37,6 +37,7 @@ export function heroAttackName(appearance?: HeroAppearance): HeroClass | "unarme
 }
 const tiers: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const quarryMaterials: Record<string, { colors: [string, string, string, string]; mark: readonly string[] }> = {
+  briar_vault: { colors: ["#53797a","#233d48","#a5ccbd","#e6bd77"], mark:[".#.","#.#","###",".#."] },
   greenfields: { colors: ["#78864c", "#394634", "#c5cd90", "#f0c470"], mark: [".#.", "#.#", ".#.", ".#."] },
   darkwood: { colors: ["#685575", "#322e48", "#b2a1bf", "#b8dc8f"], mark: ["#.#", ".#.", "#.#"] },
   ashen_mountains: { colors: ["#9a5843", "#453337", "#db9871", "#ffcb68"], mark: [".#.", "##.", ".##", ".#."] },
@@ -53,7 +54,7 @@ export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
-  const source = item.uniqueZoneId ?? item.huntId;
+  const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId;
   const quarry = source ? quarryMaterials[source] : undefined;
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;

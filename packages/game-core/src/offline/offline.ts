@@ -6,6 +6,7 @@ import { findInstance } from "../items/inventory";
 import type { Activity, BossResult, Profile, RunMode, UniqueEncounterResult } from "../profile/types";
 
 export interface OfflineOptions {
+  onBossResult?: (result: BossResult)=>void;
   onEvent?: (event: AdventureEvent) => void;
 }
 
@@ -162,6 +163,7 @@ export function simulateOffline(
       onEvent,
       onTime,
       onBossResult: (result) => {
+        options?.onBossResult?.(result);
         if (boss) boss.result = result;
         if (result.signatureId !== undefined) found.push(result.signatureId);
         if (result.huntRewardId !== undefined) found.push(result.huntRewardId);
