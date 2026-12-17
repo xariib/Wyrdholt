@@ -7,7 +7,7 @@ import { AbilityIcon } from "../components/AbilityIcon";
 import { MasteryIcon, NavIcon, SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
 import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
-import { SkillTree } from "./SkillTree";
+import { SkillTree, type TreeSection } from "./SkillTree";
 
 export const COMBAT_CUES: Record<string, string> = {
   warrior: "In combat: red marks and ticks show Bleed. Red pulses show Retaliation; Execute strengthens hits against weakened enemies.",
@@ -110,7 +110,7 @@ function ClassCard({ profile, classId, progress }: {
   const tree = content.talentTrees.get(classId);
   const skills = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
   const path = skills?.path;
-  const [treeOpen, setTreeOpen] = useState<"paths" | "stats" | null>(null);
+  const [treeOpen, setTreeOpen] = useState<TreeSection | null>(null);
   return (
     <section
       className="panel class-card"
@@ -156,7 +156,7 @@ function ClassCard({ profile, classId, progress }: {
         </button>
         <span hidden id={`${classId}-stat-status`}>{skills.statsReady ? `${pointsLabel(skills.statAvailable, "stat")} ready` : "No upgrades available"}</span>
       </div>}
-      {tree && treeOpen && <SkillTree profile={profile} tree={tree} initialSection={treeOpen} onClose={() => setTreeOpen(null)} />}
+      {tree && treeOpen && <SkillTree profile={profile} tree={tree} section={treeOpen} onClose={() => setTreeOpen(null)} />}
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
 import { attemptHistory, attemptLabel, buildChanges, type Attempt } from "../../game/attempts";
 import { skillTreeProgress, pointsLabel } from "../skillTreeModel";
-import { SkillTree } from "../screens/SkillTree";
+import { SkillTree, type TreeSection } from "../screens/SkillTree";
 
 /**
  * The last few Push attempts in this zone and what changed since the previous one, so the
@@ -89,7 +89,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const farmLabel = farming ? `Keep farming ${farmName}` : `Farm ${farmName}`;
   const failedStage = zone.stages[Math.max(0, result.stage - 1)];
   const targetLevel = failedStage?.levelPressure?.level;
-  const [training, setTraining] = useState(false);
+  const [training, setTraining] = useState<TreeSection | null>(null);
   const tree = content.talentTrees.get(profile.character.activeClassId);
   const points = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
   const train = points?.skillReady ? "Learn a skill" : points?.statsReady ? "Spend " + pointsLabel(points.statAvailable, "stat") : null;
@@ -125,7 +125,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
       </div>
       <div className="stack retry-options">
         <p className="small muted">{farming ? "Farming XP and gear, even offline." : "Farm for XP and gear."}</p>
-        {train && <button className="btn primary block" onClick={() => setTraining(true)}>{train}</button>}
+        {train && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>{train}</button>}
         {newCount > 0 ? <button className={train ? "btn block" : "btn primary block"} onClick={() => review("new")}>Review new gear ({newCount})</button>
           : hasBuildOption && <button className="btn block" onClick={() => review(null)}>Change build</button>}
         <button className={newCount || train ? "btn block" : "btn primary block"} onClick={() => farming ? session.dismissRunResult() : void session.changeActivity("startFarm", farmZone.id)}>
@@ -139,6 +139,6 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
         {targetLevel !== undefined && profile.character.level < targetLevel && <p>{zone.description}</p>}
       </details>
     </Modal>
-    {tree && training && <SkillTree profile={profile} tree={tree} onClose={() => setTraining(false)} />}</>
+    {tree && training && <SkillTree profile={profile} tree={tree} section={training} onClose={() => setTraining(null)} />}</>
   );
 }

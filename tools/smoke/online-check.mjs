@@ -88,7 +88,7 @@ try {
   await button("Monk stat tree").tap();
   await button("Upgrade Attack").tap();
   await button("Save changes").tap();
-  await button("Close skill tree").tap();
+  await button("Close stat tree").tap();
   await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Adventure" }).tap();
   await community.getByRole("button", { name: "Clan", exact: true }).tap();
   await page.getByText("Start a clan", { exact: true }).waitFor();

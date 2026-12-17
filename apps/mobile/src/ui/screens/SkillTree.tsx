@@ -11,6 +11,7 @@ import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { pct, rate } from "../format";
 import { pointsLabel, readySkillsLabel, skillTreeProgress } from "../skillTreeModel";
 
+export type TreeSection = "paths" | "stats";
 type StageSelection = (ids: string[]) => void;
 type Progress = ReturnType<typeof skillTreeProgress>;
 type BuildStats = ReturnType<typeof resolveHeroStats>;
@@ -41,11 +42,13 @@ function statValue(result: BuildStats, track: StatTrackDef): string | undefined 
   return result.display[key] + " " + statNames[key];
 }
 
-export function SkillTree({ profile, tree, onClose, initialSection }: {
-  profile: Profile; tree: TalentTreeDef; onClose: () => void; initialSection?: "paths" | "stats";
+export function SkillTree({ profile, tree, onClose, section }: {
+  profile: Profile; tree: TalentTreeDef; onClose: () => void; section: TreeSection;
 }) {
   const { classId } = tree;
   const className = session.content.classDef(classId).name;
+  const treeName = section === "paths" ? "skill tree" : "stat tree";
+  const title = `${className} ${treeName}`;
   const { level } = profile.character;
   const saved = plannedTalentIds(profile, tree);
   const [draft, setDraft] = useState<string[] | null>(null);
@@ -53,7 +56,6 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
   const progress = skillTreeProgress(profile, tree, ids);
   const { skillReady, statsReady, statAvailable, skillSpendable, nextSkill, huntPoint } = progress;
   const queued = profile.pending?.talents?.[classId] !== undefined;
-  const [section, setSection] = useState<"paths" | "stats">(initialSection ?? (statsReady && !skillReady ? "stats" : "paths"));
   const [inspectedId, setInspectedId] = useState<string>();
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
@@ -72,6 +74,8 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
   const hasFooter = !!(draft || queued || notice || canReset);
   const combatStatus = skillReady ? readySkillsLabel(skillSpendable) : !nextSkill ? "Path complete"
     : level < nextSkill.level ? `Next at Lv ${nextSkill.level}` : "Next skill locked";
+  const statStatus = statsReady ? pointsLabel(statAvailable, "stat")
+    : level < maxLevel ? `Next point at Lv ${level + 1}` : "All points spent";
 
   function close() {
     if (saving) return;
@@ -105,32 +109,23 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
   }
 
   return <>
-    <Sheet className="skill-sheet" label={`${className} skill tree`} onClose={close}>
+    <Sheet className="skill-sheet" label={title} onClose={close}>
       <header className="skill-heading">
         <MenuBackdrop scene={classScene(classId)} />
-        <div><p>Character level {level}</p><h2>{className} skill tree</h2></div>
+        <div>
+          <p>Level {level} · <span aria-live="polite" data-ready={section === "paths" ? skillReady : statsReady}>
+            {section === "paths" ? combatStatus : statStatus}
+          </span></p>
+          <h2>{title}</h2>
+        </div>
         <div className="skill-heading-actions">
           <button className="btn" aria-label="How points work" onClick={() => setShowPoints(true)}>?</button>
-          <button className="btn sheet-close" aria-label="Close skill tree" disabled={saving} onClick={close}>×</button>
+          <button className="btn sheet-close" aria-label={`Close ${treeName}`} disabled={saving} onClick={close}>×</button>
         </div>
       </header>
-      <div className="skill-sections" role="group" aria-label="Skill tree sections">
-        <button className="btn" aria-label="Combat paths" aria-describedby={`${classId}-skill-points`}
-          aria-pressed={section === "paths"} onClick={() => setSection("paths")}>
-          <strong>Combat paths</strong>
-          <small id={`${classId}-skill-points`} data-ready={skillReady}>{combatStatus}</small>
-        </button>
-        <button className="btn" aria-label="Stat tree" aria-describedby={`${classId}-stat-points`}
-          aria-pressed={section === "stats"} onClick={() => setSection("stats")}>
-          <strong>Stat tree</strong><small id={`${classId}-stat-points`} data-ready={statsReady}>{statsReady ? pointsLabel(statAvailable, "stat") : "No upgrades available"}</small>
-        </button>
-      </div>
       <div className="skill-body" data-footer={hasFooter}>
         {section === "paths" ? <CombatPaths {...{ tree, ids, saved, level, progress, saving, stage, inspectedId }}
           onInspect={setInspectedId} onReset={() => setConfirmReset(true)} /> : <div className="skill-stats">
-          {!statsReady && <p className="skill-guidance">
-            {level < maxLevel ? `Next stat point at level ${level + 1}` : "All stat points spent"}
-          </p>}
           <StatTracks tracks={tree.statTracks ?? []} {...{ className, ids, saved, available: statAvailable, saving, stage, previewBuild }}
             onInspect={setStatDetails} />
         </div>}
@@ -142,7 +137,7 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
             {queued && <p className="gold">Saved changes take effect after this fight.</p>}
           </div>}
           {canReset && <button className="btn ghost skill-reset" disabled={saving}
-            onClick={() => setConfirmReset(true)}>Reset skill tree</button>}
+            onClick={() => setConfirmReset(true)}>Reset both trees</button>}
         </div>}
         {draft && <div className="skill-save-actions" role="group" aria-label="Unsaved changes">
           <button className="btn ghost skill-review-trigger" disabled={saving} onClick={() => setShowReview(true)}>Review changes</button>
@@ -168,10 +163,11 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
     {showPoints && <Modal label="How points work" onClose={() => setShowPoints(false)}>
       <div className="stack">
         <h2>How points work</h2>
-        <p>Each class has its own skill and stat points. Learn path skills in order. Their effects apply automatically in combat.</p>
-        <p>Gain skill points at levels {TALENT_POINT_LEVELS.join(", ")}. {huntPoint ? "This class has earned its bonus Hunt skill point."
-          : `Your first daily Hunt win as ${className} grants one bonus skill point.`}</p>
-        <p>Each character level grants one stat point per class. Each stat rank costs one point.</p>
+        {section === "paths" ? <>
+          <p>Learn path skills in order. Their effects apply automatically in combat.</p>
+          <p>Each class gains skill points at levels {TALENT_POINT_LEVELS.join(", ")}. {huntPoint ? "This class has earned its bonus Hunt skill point."
+            : `Your first daily Hunt win as ${className} grants one bonus skill point.`}</p>
+        </> : <p>Each character level grants one stat point per class. Each stat rank costs one point.</p>}
         <button className="btn" onClick={() => setShowPoints(false)}>Done</button>
       </div>
     </Modal>}
@@ -182,16 +178,16 @@ export function SkillTree({ profile, tree, onClose, initialSection }: {
         <button className="btn" onClick={() => setStatDetails(undefined)}>Done</button>
       </div>
     </Modal>}
-    {confirmReset && <Modal label={`Reset ${className} skill tree`} onClose={() => setConfirmReset(false)}>
+    {confirmReset && <Modal label={`Reset both ${className} trees`} onClose={() => setConfirmReset(false)}>
       <div className="stack">
-        <h2>Reset {className} skill tree?</h2>
+        <h2>Reset both {className} trees?</h2>
         <p>Refund {pointsLabel(saved.length - savedStatCount, "skill")} and {pointsLabel(savedStatCount, "stat")} from this class. Both combat paths will be open again.</p>
         {draft && <p>Your unsaved changes will also be cleared.</p>}
         <div className="talent-actions">
           <button className="btn" onClick={() => setConfirmReset(false)}>Keep build</button>
           <button className="btn primary" onClick={() => {
             setConfirmReset(false);
-            void save([], `${className} skill tree reset.`);
+            void save([], `Both ${className} trees reset.`);
           }}>Confirm reset</button>
         </div>
       </div>
