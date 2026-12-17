@@ -6,6 +6,7 @@ import {
 import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry } from "./commands";
 import type { GuildDirectoryRecord, SocialState } from "../social/state";
 import type { RosterRow } from "./presence";
+import type { StandingRow } from "./standings";
 
 /** The transport supplies the authenticated account id. Requests carry no owner id. */
 export interface AccountIdentity { accountId: string }
@@ -53,6 +54,7 @@ export interface AuthorityStore {
   insert(record: AuthorityProfile, credentialHash?: string): Promise<boolean>;
   commit(expectedRevision: number, record: AuthorityProfile, journal?: CommandJournalEntry): Promise<boolean>;
   rankings(seasonId: string): Promise<LeaderboardEntry[]>;
+  standings(zones: string, accountId: string | null, offset: number): Promise<StandingRow[]>;
   readSocial(): Promise<SocialState>;
   readGuildDirectory?(): Promise<GuildDirectoryRecord[]>;
   commitSocial(expectedRevision: number, state: SocialState, profiles: ProfileChange[]): Promise<boolean>;

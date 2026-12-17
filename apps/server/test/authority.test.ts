@@ -199,9 +199,15 @@ describe("party and live authority over HTTP", () => {
 
     try {
       expect((await call("profile")).ok).toBe(false);
-      const accounts = await Promise.all(["warrior", "mage", "ranger"].map(activeClassId => call("register", undefined, {
-        name: `Tester ${activeClassId}`, activeClassId, alternateClassId: "monk",
-      })));
+      // Seed authenticated login identities without cloud cursors to exercise
+      // legacy command replay and social rewards together in this fixture.
+      const seedLogin = async (name: string, activeClassId: string): Promise<Api> => {
+        const token = createHash("sha256").update(name).digest("base64url");
+        const identity = { accountId: "login-" + createHash("sha256").update(name).digest("hex") };
+        return { token, ...await new ProfileAuthority(content, store, () => now).create(identity,
+          { name, activeClassId, alternateClassId: "monk" }, createHash("sha256").update(token).digest("hex")) };
+      };
+      const accounts = await Promise.all(["warrior", "mage", "ranger"].map(id => seedLogin("Tester " + id, id)));
       expect(accounts.every(account => account.ok)).toBe(true);
       for (const account of accounts) {
         const key = createHash("sha256").update(account.token).digest("hex");
@@ -325,7 +331,7 @@ describe("party and live authority over HTTP", () => {
       expect(secondRaid.ok).toBe(true);
       const team = [...accounts];
       for (let i = 0; i < 4; i++) {
-        const ally = await call("register", undefined, { name: "Scout" + i, activeClassId: "mage", alternateClassId: "monk" });
+        const ally = await seedLogin("Scout" + i, "mage");
         expect((await lobby(ally, secondRaid.raid.id, 0, "join")).ok).toBe(false);
         await call("guilds/invite", leader!.token, { profileId: ally.profileId });
         await call("guilds/join", ally.token, { guildId: secondGuild.id });

@@ -1,5 +1,6 @@
-import { grantPartyGold, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
-import type { ClanMember, PartyFightRecord, SocialHero } from "@emberbound/shared-types";
+import { currentBuild, equippedInstances, grantPartyGold, heroStatsFor, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, sha256Hex, type ContentIndex } from "@emberbound/game-core";
+import { SLOT_ORDER, type ClanBuild, type ClanMember, type PartyFightRecord, type SocialHero } from "@emberbound/shared-types";
+import { hasLogin } from "../authority/standings";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
 import { alreadyLed, PRESENCE_MS, pruneLobby, publicRaid } from "./lobby";
@@ -11,6 +12,8 @@ const REQUEST_ID = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
 const PROFILE_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const error = (message: string) => ({ ok: false as const, error: message });
 const ok = { ok: true as const };
+const loginRequired = () => error("Create a username and password to join or start a clan.");
+const buildKey = (guildId: string, id: string) => sha256Hex(guildId + "/" + id);
 type Roster = [AuthorityProfile, AuthorityProfile, AuthorityProfile];
 
 function areFriends(state: SocialState, a: string, b: string): boolean {
@@ -61,8 +64,28 @@ export class SocialAuthority {
     const rows = await this.store.roster(guild.members);
     // Visitors can inspect a clan without obtaining character codes or activity.
     const members: ClanMember[] = rows.map(({ name, classId, level, id }) =>
-      ({ name, classId, level, leader: id === guild.ownerId }));
+      ({ name, classId, level, leader: id === guild.ownerId, buildKey: buildKey(guild.id, id) }));
     return { ...ok, members: members.sort((a, b) => Number(b.leader) - Number(a.leader) || a.name.localeCompare(b.name)) };
+  }
+
+  async build(guildId: string, key: string) {
+    if (!PROFILE_ID.test(guildId) || !/^[a-f0-9]{64}$/.test(key)) return error("Unknown member.");
+    const guild = (await this.store.readSocial()).guilds[guildId];
+    const id = guild?.members.find(member => buildKey(guildId, member) === key);
+    const member = id && await this.store.readProfile(id);
+    if (!member) return error("This player is no longer in the clan.");
+    const build = currentBuild(member.profile);
+    const items = equippedInstances(member.profile, build);
+    const equipment: ClanBuild["equipment"] = {};
+    for (const slot of SLOT_ORDER) {
+      const item = items.get(build.equipment[slot] ?? 0);
+      if (item) equipment[slot] = item.baseId;
+    }
+    const { display, masteryRank } = heroStatsFor(member.profile, this.content, undefined, build);
+    const visible: ClanBuild = { classId: build.classId, level: build.characterLevel, masteryRank,
+      stats: display, equipment, talentIds: build.talentIds ?? [], promoted: build.promoted,
+      riftArt: build.riftArt, artifactAttackBp: build.artifactAttackBp };
+    return { ...ok, build: visible };
   }
 
   private commit(state: SocialState, profiles: ProfileChange[] = []) {
@@ -94,6 +117,7 @@ export class SocialAuthority {
       const age = seenAt === null ? null : Math.max(0, atMs - seenAt);
       const clan = this.guildFor(state, hero.id);
       return { ...hero, friend: mutual.has(hero.id), clanName: clan?.name, leader: clan?.ownerId === hero.id,
+        buildKey: clan && buildKey(clan.id, hero.id),
         sharing: state.borrowing[hero.id] === true, online: age !== null && age < ONLINE_WINDOW_MS,
         minutesAway: age === null ? null : Math.floor(age / 60_000) };
     });
@@ -109,13 +133,13 @@ export class SocialAuthority {
       progress: accepted ? Math.min(goal, Math.max(0, (profile.profile.fieldMissions?.totalDailyClaims ?? 0) - duty.baseline)) : 0 };
     const standings = this.guildStandings(this.guildDirectory(state), week).filter(g => g.rank > 0);
     const myRank = standings.findIndex(entry => entry.id === guildId) + 1;
-    const publicGuild = guild && { ...guild, raids: guild.raids.filter(raid => raid.endsAtMs > atMs)
+    const publicGuild = guild && { ...guild, removed: undefined, invites: guild.ownerId === id ? guild.invites : undefined, raids: guild.raids.filter(raid => raid.endsAtMs > atMs)
       .map(raid => publicRaid(raid, state, id, atMs)) };
     const claimableRaids = guilds.flatMap(g => g.raids.filter(raid => raid.complete && !raid.claimed.includes(id)
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
-      ...ok, guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
+      ...ok, hasLogin: hasLogin(identity.accountId), guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
       friendRequests, requestNames: Object.fromEntries(friendRequests.map(from => [from, names.get(from)])),
       dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold,
         guildMarks: d.guildMarks, ledToday: (state.lastDungeonStart[id] ?? -1) >= day,
@@ -197,6 +221,7 @@ export class SocialAuthority {
   }
 
   async createGuild(identity: AccountIdentity, name: string, open = false) {
+    if (!hasLogin(identity.accountId)) return loginRequired();
     const profile = await this.actor(identity);
     const trimmed = typeof name === "string" ? name.trim() : "";
     if (!profile || trimmed.length < 3 || trimmed.length > 24) return error("Guild names must be 3–24 characters.");
@@ -209,16 +234,21 @@ export class SocialAuthority {
   }
 
   async invite(identity: AccountIdentity, other: string) {
+    if (!hasLogin(identity.accountId)) return loginRequired();
     const profile = await this.actor(identity);
-    if (!profile || !PROFILE_ID.test(other) || !await this.store.readProfile(other)) return error("Unknown character.");
+    if (!profile || !PROFILE_ID.test(other)) return error("Unknown character.");
     const state = await this.store.readSocial();
     const guild = this.guildFor(state, profile.profileId);
     if (!guild || guild.ownerId !== profile.profileId || state.memberships[other]) return error("Only the guild leader can invite a free character.");
+    if (guild.members.length >= 20) return error("This clan is full.");
+    const target = await this.store.readProfile(other);
+    if (!target || !hasLogin(target.accountId)) return error("Invite a character with a game login.");
     guild.invites = [...new Set([...guild.invites, other])];
     return await this.commit(state) ? ok : error("Guild membership changed. Retry.");
   }
 
   async join(identity: AccountIdentity, guildId: string) {
+    if (!hasLogin(identity.accountId)) return loginRequired();
     const profile = await this.actor(identity);
     if (!profile || !PROFILE_ID.test(guildId)) return error("Unknown guild.");
     const state = await this.store.readSocial();
@@ -226,7 +256,8 @@ export class SocialAuthority {
     if (!guild?.members.length || state.memberships[profile.profileId] || guild.members.length >= 20) {
       return error("A free character and an available clan slot are required.");
     }
-    if (!guild.open && !guild.invites.includes(profile.profileId)) return error("This clan requires an invitation.");
+    if ((!guild.open || guild.removed?.includes(profile.profileId)) && !guild.invites.includes(profile.profileId)) return error("This clan requires an invitation.");
+    guild.removed = guild.removed?.filter(id => id !== profile.profileId);
     guild.members.push(profile.profileId);
     guild.invites = guild.invites.filter(id => id !== profile.profileId);
     state.memberships[profile.profileId] = guildId;
@@ -239,12 +270,30 @@ export class SocialAuthority {
     const state = await this.store.readSocial();
     const guild = this.guildFor(state, profile.profileId);
     if (!guild) return ok;
-    guild.members = guild.members.filter(id => id !== profile.profileId);
-    for (const raid of guild.raids) pruneLobby(raid, this.now(), profile.profileId);
-    delete state.memberships[profile.profileId];
+    return this.depart(state, guild, profile.profileId);
+  }
+
+  async remove(identity: AccountIdentity, guildId: string, other: string) {
+    const actor = await this.actor(identity);
+    if (!actor || !hasLogin(identity.accountId) || !PROFILE_ID.test(other)) return error("Unknown character.");
+    const state = await this.store.readSocial();
+    const guild = this.guildFor(state, actor.profileId);
+    if (!guild || guild.id !== guildId || guild.ownerId !== actor.profileId || other === actor.profileId
+      || !guild.members.includes(other) || state.memberships[other] !== guildId) {
+      return error("Only the leader can remove another member of this clan.");
+    }
+    guild.removed = [...(guild.removed ?? []), other];
+    return this.depart(state, guild, other);
+  }
+
+  private async depart(state: SocialState, guild: Guild, id: string) {
+    guild.members = guild.members.filter(member => member !== id);
+    guild.invites = guild.invites.filter(member => member !== id);
+    for (const raid of guild.raids) pruneLobby(raid, this.now(), id);
+    delete state.memberships[id];
     const successor = guild.members[0];
     if (!successor) guild.invites = [];
-    else if (guild.ownerId === profile.profileId) guild.ownerId = successor;
+    else if (guild.ownerId === id) guild.ownerId = successor;
     return await this.commit(state) ? ok : error("Guild membership changed. Retry.");
   }
 

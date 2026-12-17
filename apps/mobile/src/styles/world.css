@@ -1,3 +1,6 @@
+.hero-identity { display:flex; gap:5px; align-items:center; }
+.world-rank { display:inline-flex; gap:2px; align-items:center; font:bold 13px var(--font-body); color:var(--gold); }
+.world-rank svg { width:16px; height:16px; }
 .world-links {
   display: grid;
   grid-template-columns: 1fr 1fr 1.4fr;
@@ -104,6 +107,14 @@
 .online-screen { padding-block-end: calc(20px + var(--sab)); }
 .online-screen h2, .dungeon-party strong, .dungeon-party .btn, .hero-name { overflow-wrap: anywhere; }
 .social-roster { display:grid; gap:6px; min-width:0; }
+.hero-list > li { min-width:0; }
+.clan-build { display:flex; align-items:center; gap:8px; font-size:14px; line-height:1.55; }
+.clan-build img { width:80px; height:88px; object-fit:contain; background:linear-gradient(#1b2b30,#32413a); border-bottom:2px solid #89704a; }
+.clan-equipment > * { padding-block:5px; border-bottom:1px solid var(--line); }
+.clan-equipment summary { display:flex; align-items:center; cursor:pointer; gap:5px; min-height:44px; }
+.clan-equipment summary::after { content:"+"; color:var(--gold); margin-left:auto; }
+.clan-equipment details[open] summary::after { content:"−"; }
+.clan-equipment .inspect-properties { padding:8px; }
 .hero-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
 .hero-row {
   display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center;

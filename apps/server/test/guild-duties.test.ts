@@ -13,7 +13,7 @@ describe("daily guild duty and event standings", () => {
     const day = Math.floor(now / 86_400_000);
     const profiles = new ProfileAuthority(content, store, () => now);
     const social = new SocialAuthority(content, store, () => now);
-    const owner = { accountId: "test-owner" };
+    const owner = { accountId: "login-" + "a".repeat(64) };
     try {
       await profiles.create(owner, { name: "Scout", activeClassId: "mage", alternateClassId: "monk" });
       const read = async () => (await store.read(owner.accountId))!;

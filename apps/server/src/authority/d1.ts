@@ -3,6 +3,7 @@ import { decodeProfile } from "@emberbound/game-core";
 import { hostedBody, type AuthorityProfile, type AuthorityStore, type LeaderboardEntry, type ProfileChange } from "./profiles";
 import { emptySocialState, type GuildDirectoryRecord, type SocialState } from "../social/state";
 import { pulseSql, rosterSql, type RosterRow } from "./presence";
+import { standingsSql, type StandingRow } from "./standings";
 
 type BoundValue = string | number | null;
 interface Statement {
@@ -100,6 +101,10 @@ export class RealmsStore implements AuthorityStore {
     const statements = [this.profileGuard(record.accountId, revision, record.profileId), this.replace(record)];
     if (journal) statements.push(this.db.prepare("INSERT INTO command_journal VALUES (?, ?, ?)").bind(record.accountId, record.revision, JSON.stringify(journal)));
     return this.checkedBatch(statements);
+  }
+
+  async standings(zones: string, accountId: string | null, offset: number) {
+    return (await this.db.prepare(standingsSql).bind(zones, accountId, accountId, offset).all<StandingRow>()).results;
   }
 
   async rankings(seasonId: string) {

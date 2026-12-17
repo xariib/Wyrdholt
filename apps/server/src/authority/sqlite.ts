@@ -4,6 +4,7 @@ import type { CommandJournalEntry } from "./commands";
 import type { AuthorityProfile, AuthorityStore, ProfileChange } from "./profiles";
 import { emptySocialState, type SocialState } from "../social/state";
 import { pulseSql, rosterSql, type RosterRow } from "./presence";
+import { standingsSql, type StandingRow } from "./standings";
 
 function readJson<T>(row: Record<string, unknown> | undefined): T | null {
   return typeof row?.body === "string" ? JSON.parse(row.body) as T : null;
@@ -99,6 +100,10 @@ export class SqliteAuthorityStore implements AuthorityStore {
 
   archivedContent(hash: string): ContentSnapshot | null {
     return readJson(this.db.prepare("SELECT body FROM content_archive WHERE hash = ?").get(hash));
+  }
+
+  async standings(zones: string, accountId: string | null, offset: number) {
+    return this.db.prepare(standingsSql).all(zones, accountId, accountId, offset) as unknown as StandingRow[];
   }
 
   async rankings(seasonId: string) {

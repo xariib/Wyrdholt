@@ -45,6 +45,8 @@ export interface Guild {
   ownerId: string;
   members: string[];
   invites: string[];
+  /** Removed players need a fresh invitation, including in an open clan. */
+  removed?: string[];
   marks: number;
   training?: number;
   renown?: { week: number; score: number };

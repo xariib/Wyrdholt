@@ -3,6 +3,7 @@ import { ProfileAuthority, type AuthorityStore } from "./authority/profiles";
 import { liveEvents, type loadLiveConfig } from "./live/config";
 import { SocialAuthority } from "./social/service";
 import { CloudSaves } from "./authority/cloud";
+import { zoneOrder } from "./authority/standings";
 
 export interface HttpOptions {
   origins: readonly string[];
@@ -60,6 +61,17 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
     try {
       if (req.method === "GET" && path === "/v1/events") return respond(200, liveEvents(config, now()));
       if (req.method === "GET" && path === "/v1/leaderboard") {
+        if (!url.searchParams.has("season")) {
+          const start = Number(url.searchParams.get("offset"));
+          const offset = Number.isSafeInteger(start) && start > 0 ? start : 0;
+          const rows = await store.standings(zoneOrder(config.content), null, offset);
+          const state = rows.length ? await store.readSocial() : undefined;
+          const entries = rows.slice(0, 20).map(row => {
+            const guild = state?.memberships[row.profileId];
+            return { ...row, cleared: !!row.cleared, clanName: guild ? state?.guilds[guild]?.name : undefined };
+          });
+          return respond(200, { entries, nextOffset: rows.length > 20 ? offset + 20 : null });
+        }
         const entries = await profiles.leaderboard(url.searchParams.get("season") ?? "");
         if (!entries.length) return respond(200, { entries });
         const { memberships, guilds } = await store.readSocial();
@@ -98,6 +110,14 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
       const accountId = token ? await store.authenticate(sha256Hex(token)) : null;
       if (!accountId) return respond(401, invalid("A valid account key is required."));
       const identity = { accountId };
+      if (req.method === "GET" && path === "/v1/leaderboard/me") {
+        const [own] = await store.standings(zoneOrder(config.content), accountId, 0);
+        return respond(200, { rank: own?.rank ?? null });
+      }
+      if (req.method === "GET" && path === "/v1/guilds/build") {
+        const result = await social.build(url.searchParams.get("id") ?? "", url.searchParams.get("member") ?? "");
+        return respond(result.ok ? 200 : 404, result);
+      }
       if (req.method === "GET" && path === "/v1/cloud") return respond(200, await cloud.download(accountId));
       if (req.method === "GET" && path === "/v1/profile") return respond(200, await profiles.view(identity));
       if (req.method === "GET" && path === "/v1/social") return respond(200, await social.view(identity));
@@ -125,6 +145,7 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
         case "/v1/guilds/invite": result = await social.invite(identity, field("profileId")); break;
         case "/v1/guilds/join": result = await social.join(identity, field("guildId")); break;
         case "/v1/guilds/leave": result = await social.leave(identity); break;
+        case "/v1/guilds/remove": result = await social.remove(identity, field("guildId"), field("profileId")); break;
         case "/v1/guilds/duty": result = typeof input.claim === "boolean" ? await social.dailyDuty(identity, input.day as number, input.claim) : invalid("Invalid guild duty."); break;
         case "/v1/guilds/training": result = await social.trainGuild(identity, input.rank as number); break;
         case "/v1/guilds/project": result = await social.completeProject(identity); break;

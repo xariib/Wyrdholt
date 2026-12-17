@@ -26,7 +26,7 @@ export function ItemHeading({ item, showEffect = false, featured = false, outfit
   </span>;
 }
 
-export function ItemProperties({ item }: { item: ItemDef }) {
+export function ItemProperties({ item, setCount }: { item: ItemDef; setCount?: number }) {
   const uniqueSource = item.uniqueEncounterId && uniqueGearSource(item.uniqueEncounterId);
   const set = item.gearSetId && session.content.gearSets.get(item.gearSetId);
   const profile = session.profile;
@@ -39,7 +39,7 @@ export function ItemProperties({ item }: { item: ItemDef }) {
       <strong>{set ? "2-piece trait · " : ""}{item.effect.name}</strong>
       <p>{item.effect.description}</p>
     </div> : <span className="small muted">No special effect</span>}
-    {set && <SetTrack set={set} count={profile && profile.character.activeClassId === item.classId ? outfitSetCounts(profile, session.content).get(set.id) ?? 0 : 0} />}
+    {set && <SetTrack set={set} count={setCount ?? (profile && profile.character.activeClassId === item.classId ? outfitSetCounts(profile, session.content).get(set.id) ?? 0 : 0)} />}
     {uniqueSource && <p className="small">Exclusive gear · {uniqueSource.uniqueEncounter!.name} in {uniqueSource.name}</p>}
     {(item.signature || item.huntId) && <p className="small">Source · {session.content.soloBosses.get(item.signature?.source ?? item.huntId!)?.name ?? session.content.zones.get(item.signature?.source ?? "")?.name}
       {item.signature && " · " + (session.content.zones.has(item.signature.source) ? "Elite " : "Tier ") + item.signature.minTier + "+"}</p>}

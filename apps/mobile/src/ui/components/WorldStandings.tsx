@@ -1,6 +1,6 @@
-import { fieldEventAt } from "@emberbound/game-core";
+import { session } from "../../game/session";
 import { useEffect, useState } from "react";
-import type { SocialHero } from "@emberbound/shared-types";
+import type { AdventureStanding, SocialHero } from "@emberbound/shared-types";
 import { authorityRequest as request, type OnlineAccount } from "../../platform/onlineAccount";
 import { number } from "../format";
 import { NavIcon } from "./icons";
@@ -8,9 +8,8 @@ import { Activity, ClanPreview } from "./SocialRoster";
 
 type GuildListing = { id: string; name: string; memberCount: number; score: number; rank: number; open: boolean };
 type GuildPage = { guilds: GuildListing[]; nextOffset?: number | null };
-type EventEntry = { profileId: string; displayName: string; seals: number; clanName?: string };
 type Standings = { title: string; entries: { id: string; name: string; score: number; rank: number;
-  clanName?: string; memberCount?: number }[]; nextOffset?: number | null };
+  clanName?: string; memberCount?: number; zone?: string; cleared?: boolean }[]; nextOffset?: number | null };
 
 export function ClanDirectory({ origin, account, busy, onJoin }: {
   origin: string; account?: OnlineAccount; busy: boolean; onJoin?: (id: string) => void;
@@ -51,9 +50,9 @@ export function ClanDirectory({ origin, account, busy, onJoin }: {
   </section>;
 }
 
-export function WorldStandings({ origin, account, roster, profileId, guildId, canSubmit, busy, onSubmit }: {
+export function WorldStandings({ origin, account, roster, profileId, guildId, refreshedAt }: {
   account?: OnlineAccount; roster?: SocialHero[];
-  origin: string; profileId?: string; guildId?: string; canSubmit: boolean; busy: boolean; onSubmit: () => Promise<{ ok: boolean }>;
+  origin: string; profileId?: string; guildId?: string; refreshedAt?: number;
 }) {
   const [mode, setMode] = useState<"players" | "clans">("players");
   const [data, setData] = useState<Standings | null>(null);
@@ -63,7 +62,7 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, ca
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setData(null); setFailure("");
+    setFailure("");
     const guest = { origin, key: "" };
     const load = async () => {
       if (mode === "clans") {
@@ -71,15 +70,16 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, ca
         const entries = guilds.filter(g => g.rank > 0);
         return { title: "Weekly renown", entries, nextOffset: entries.length === guilds.length ? nextOffset : null };
       }
-      const { atMs } = await request<{ atMs: number }>(guest, "events");
-      const event = fieldEventAt(atMs);
-      if (!event) return { title: "Event standings", entries: [] };
-      const { entries } = await request<{ entries: EventEntry[] }>(guest, "leaderboard?season=field_" + event.event);
-      return { title: event.theme.name, entries: entries.map((entry, index) => ({ id: entry.profileId, name: entry.displayName, clanName: entry.clanName, score: entry.seals, rank: index + 1 })) };
+      const { entries, nextOffset } = await request<{ entries: AdventureStanding[]; nextOffset: number | null }>(guest, "leaderboard?offset=" + offset);
+      return { title: "Adventure", nextOffset, entries: entries.map(entry => ({
+        id: entry.profileId, name: entry.displayName, clanName: entry.clanName, score: entry.stage, rank: entry.rank,
+        zone: session.content.zones.get(entry.zoneId)?.name ?? entry.zoneId, cleared: entry.cleared,
+      })) };
     };
     void load().then(result => { if (active) setData(result); }).catch(error => { if (active) setFailure(error.message); });
     return () => { active = false; };
-  }, [origin, mode, offset, retry]);
+  }, [origin, mode, offset, retry, refreshedAt]);
+  useEffect(() => { setData(null); }, [mode, origin, offset]);
   const self = mode === "players" ? profileId : guildId;
   const contacts = new Map(roster?.map(hero => [hero.id, hero]));
   return <section className="panel stack" aria-label="Public standings">
@@ -87,8 +87,8 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, ca
       <button className="btn" aria-pressed={mode === "players"} onClick={() => { setOffsets([0]); setMode("players"); }}>Players</button>
       <button className="btn" aria-pressed={mode === "clans"} onClick={() => { setOffsets([0]); setMode("clans"); }}>Clans</button>
     </div>
-    <h2>{data?.title ?? (mode === "players" ? "Event standings" : "Weekly renown")}</h2>
-    <p className="small muted">{mode === "players" ? "All event Seals count, even after spending." : "Clan duties earn renown. Resets Monday at 00:00 UTC."}</p>
+    <h2>{data?.title ?? (mode === "players" ? "Adventure" : "Weekly renown")}</h2>
+    <p className="small muted">{mode === "players" ? "Best zone and stage reached. Equal progress shares a rank. Updates on sync." : "Clan duties earn renown. Resets Monday at 00:00 UTC."}</p>
     {failure ? <p role="alert" className="small">{failure}</p> : !data ? <p className="small muted" role="status">Loading standings…</p>
       : data.entries.length ? <ol className="world-list">{data.entries.map(entry => <li key={entry.id} className={entry.id === self ? "world-own-rank" : undefined}>
         <strong className="world-place">#{entry.rank}</strong>
@@ -99,15 +99,13 @@ export function WorldStandings({ origin, account, roster, profileId, guildId, ca
             ? <ClanPreview account={account} id={entry.id} name={entry.name} count={entry.memberCount} />
             : <small>{entry.memberCount}/20 members</small>)}
         </span>
-        <span className="world-score">{number(entry.score)} {mode === "players" ? "Seals" : "renown"}</span>
-      </li>)}</ol> : <p className="small">{mode === "players" ? "No player has submitted a score this event." : "No clan has earned renown this week."}</p>}
-    {mode === "clans" && (offset > 0 || data?.nextOffset != null) && <div className="row spread">
+        <span className="world-score">{mode === "players" ? <>{entry.zone}<small>{entry.cleared ? "✓ Cleared" : "Stage " + entry.score}</small></> : number(entry.score) + " renown"}</span>
+      </li>)}</ol> : <p className="small">{mode === "players" ? "No synced Adventure results yet." : "No clan has earned renown this week."}</p>}
+    {(offset > 0 || data?.nextOffset != null) && <div className="row spread">
       {offset > 0 && <button className="btn" onClick={() => setOffsets(values => values.slice(0, -1))}>Previous ranks</button>}
       {data?.nextOffset != null && <button className="btn" onClick={() => setOffsets(values => [...values, data.nextOffset!])}>More ranks</button>}
     </div>}
     <div className="row">
-      {mode === "players" && profileId && <button className="btn primary" disabled={!canSubmit || busy}
-        onClick={async () => { if ((await onSubmit()).ok) setRetry(value => value + 1); }}>Submit my score</button>}
       <button className="btn" onClick={() => setRetry(value => value + 1)}>Refresh standings</button>
     </div>
   </section>;

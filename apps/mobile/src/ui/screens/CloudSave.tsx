@@ -144,7 +144,7 @@ export function CloudSave({ profile, onRestored }: { profile?: Profile; onRestor
           </>}
           <button className="btn primary block" disabled={busy} type="submit">{pending ? "Connecting…" : registering ? "Create login & link save" : "Log in to restore"}</button>
         </form>
-        {registering ? <p className="small muted">Syncs on reconnect. Only Seals earned after linking count for rankings.</p>
+        {registering ? <p className="small muted">Syncs on reconnect. Your hero’s name and best Adventure result appear on the public leaderboard.</p>
           : <button className="btn block ghost" disabled={busy} onClick={() => { setMode(mode === "key" ? "login" : "key"); setMessage(""); }}>
             {mode === "key" ? "Use password" : "Use recovery key"}</button>}
       </>}

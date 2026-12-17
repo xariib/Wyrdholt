@@ -1,4 +1,5 @@
 // Six independent mobile sessions, one disposable local world. No player saves.
+import { linkFixture } from "./login-fixture.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -29,8 +30,7 @@ async function post(path, body, token) {
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 try {
   const players = await Promise.all(["monk", "mage", "ranger", "warrior", "monk", "mage"].map((activeClassId, i) =>
-    post("register", { name: ["Briar", "Reed", "Jade", "Thorn", "Juniper", "Moon"][i], activeClassId,
-      alternateClassId: activeClassId === "mage" ? "monk" : "mage" })));
+    linkFixture(post, config.content, ["Briar", "Reed", "Jade", "Thorn", "Juniper", "Moon"][i], activeClassId)));
   const { guild } = await post("guilds", { name: "Oak Wardens", open: true }, players[0].token);
   for (const p of players.slice(1)) await post("guilds/join", { guildId: guild.id }, p.token);
   const state = await store.readSocial();

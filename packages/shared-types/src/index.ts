@@ -782,7 +782,31 @@ export interface PartyFightRecord {
   encounter: { kind: "dungeon" | "raid"; id: Id; wave: number };
 }
 
+export interface AdventureStanding {
+  profileId: string;
+  displayName: string;
+  zoneId: string;
+  stage: number;
+  cleared: boolean;
+  rank: number;
+  clanName?: string;
+}
+
+/** Visible equipment and training only. No inventory or item instance IDs. */
+export interface ClanBuild {
+  classId: string;
+  level: number;
+  masteryRank: number;
+  stats: { hp: number; attack: number; armor: number; attackRateMilli: number; critBp: number };
+  equipment: Partial<Record<SlotId, string>>;
+  talentIds: string[];
+  riftArt?: EquippedRiftArt;
+  promoted?: boolean;
+  artifactAttackBp?: number;
+}
+
 export interface ClanMember {
+  buildKey?: string;
   name: string;
   level: number;
   classId: string;

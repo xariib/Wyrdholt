@@ -1,3 +1,5 @@
+import { linkFixture } from "./login-fixture.mjs";
+import { createInstance } from "@emberbound/game-core";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -63,7 +65,7 @@ try {
   await community.getByRole("button", { name: "Leaderboard", exact: true }).tap();
   assert.equal(await page.getByLabel("Server origin").isVisible(), false);
   assert.equal(await page.getByLabel("Account key", { exact: true }).isVisible(), false);
-  await page.getByText("No player has submitted a score this event.").waitFor();
+  await page.getByText("No synced Adventure results yet.").waitFor();
   await page.getByRole("button", { name: "Clans", exact: true }).tap();
   await page.getByText("No clan has earned renown this week.").waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
@@ -108,10 +110,18 @@ try {
   await button("Confirm log out").tap();
 
   // Controlled late-game fixtures through the test store. Browser actions use normal APIs.
-  const allies = await Promise.all(["warrior", "ranger"].map(activeClassId => call("register", { name: `QA ${activeClassId}`, activeClassId, alternateClassId: "mage" })));
+  const login = (name, cls) => linkFixture(call, config.content, name, cls, Date.now() + offset);
+  const allies = await Promise.all(["warrior", "ranger"].map(cls => login("QA " + cls, cls)));
   for (const token of [key, ...allies.map(ally => ally.token)]) {
     const id = store.authenticate(createHash("sha256").update(token).digest("hex"));
     const row = await store.read(id);
+    if (token === allies[0].token) {
+      const tree = config.content.talentTrees.get("warrior");
+      row.profile.character.talents = { warrior: [tree.branches[0].nodes[0].id, tree.statTracks[0].ranks[0].id] };
+      for (const item of config.content.snapshot.items.filter(item => item.classId === "warrior" && item.rarity === "rare")) {
+        row.profile.equipment[item.slot] ??= createInstance(row.profile, item.id, { isNew: false }).id;
+      }
+    }
     row.profile.adventure.activity = "idle";
     row.profile.adventure.run = null;
     row.profile.character.level = 30;
@@ -128,7 +138,7 @@ try {
   const visitors = await call("guilds", { name: "QA Visitors", open: true }, allies[0].token);
   const extras = [];
   for (const name of ["Alder", "Hearth", "Moon"]) {
-    const hero = await call("register", { name, activeClassId: "mage", alternateClassId: "monk" });
+    const hero = await login(name, "mage");
     await call("guilds/join", { guildId: visitors.guild.id }, hero.token);
     extras.push(hero);
   }
@@ -142,12 +152,29 @@ try {
   await page.getByLabel("Recovery key", { exact: true }).fill(key);
   await button("Log in to restore").tap();
   await button("Replace device save").tap();
+  await page.getByRole("img", { name: "Adventure rank 1" }).waitFor();
+  await page.screenshot({ path: resolve(out, "rank-header.png") });
   await community.getByRole("button", { name: "Clan", exact: true }).tap();
   await button("4 members").tap();
   const preview = page.getByRole("dialog", { name: "QA Visitors" });
   await preview.getByText("QA warrior").waitFor();
   assert.equal(await preview.locator(".hero-activity").count(), 0);
   await page.screenshot({ path: resolve(out, "directory-preview.png"), animations: "disabled" });
+  await preview.getByRole("button", { name: /QA warrior/ }).tap();
+  const build = page.getByRole("dialog", { name: "QA warrior · Build" });
+  await build.getByText("Bloodletter", { exact: true }).waitFor();
+  assert.equal(await build.locator("summary").count(), 6);
+  assert.equal(await build.getByRole("button", {name: "Remove member"}).count(), 0);
+  for (const [width, height] of [[320,568], [360,740], [390,844]]) {
+    await page.setViewportSize({ width, height });
+    assert(await build.evaluate(node => node.scrollWidth <= node.clientWidth));
+    await page.screenshot({ path: resolve(out, "build-" + width + ".png"), animations: "disabled" });
+  }
+  await build.getByText("Bloodletter", { exact: true }).tap();
+  await build.getByRole("list", { name: "Item stats" }).waitFor();
+  await build.getByRole("button", { name: "Skills" }).tap();
+  await build.getByText("Notching Cut").waitFor();
+  await build.getByRole("button", { name: "Back" }).tap();
   await preview.getByRole("button", { name: "Back" }).tap();
   await page.getByRole("button", { name: "Join QA Visitors" }).tap();
   await page.getByRole("heading", { name: "QA Visitors", exact: true }).waitFor();
@@ -160,12 +187,28 @@ try {
   assert.equal(await members.getByRole("listitem").count(), 5);
   assert.equal(await members.getByText("Build shared").count(), 1);
   await capture("members");
+  await members.getByRole("button", { name: /QA warrior/ }).tap();
+  await build.getByText("Bloodletter", { exact: true }).waitFor();
+  await build.getByRole("button", { name: "Back" }).tap();
   await page.getByText(/Clan hall · Raid training/).tap();
   await page.getByRole("button", { name: "Leave clan", exact: true }).tap();
   await page.getByText("Start a clan", { exact: true }).tap();
   await page.getByLabel("Clan name", { exact: true }).fill("QA Expedition");
   await page.getByRole("button", { name: "Create clan", exact: true }).tap();
   await page.getByRole("heading", { name: "QA Expedition", exact: true }).waitFor();
+  await page.getByText("Add member", { exact: true }).tap();
+  await page.getByLabel("Character code", { exact: true }).fill(allies[1].profileId);
+  await button("Invite to clan").tap();
+  await page.getByText("Invitation sent").waitFor();
+  const guildId = (await store.readSocial()).memberships[profileId];
+  await call("guilds/join", { guildId }, allies[1].token);
+  await button("Back to Wyrdholt").tap();
+  await community.getByRole("button", { name: "Clan", exact: true }).tap();
+  await members.getByRole("button", { name: /QA ranger/ }).tap();
+  await button("Remove member").tap();
+  await button("Confirm removal").tap();
+  await page.getByText("Member removed").waitFor();
+  assert.equal((await store.readSocial()).memberships[allies[1].profileId], undefined);
   await button("Browse clans").tap();
   const browse = page.getByRole("dialog", { name: "Browse clans" });
   await browse.getByRole("button", { name: "4 members" }).tap();
@@ -204,8 +247,8 @@ try {
   await page.getByRole("heading", { name: "Clan", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: resolve(out, "clan.png") });
   await nav.getByRole("button", { name: "Leaderboard", exact: true }).tap();
-  await page.getByRole("button", { name: "Submit my score" }).tap();
-  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("12 Seals").waitFor();
+  assert.equal(await page.getByRole("button", { name: /Submit/ }).count(), 0);
+  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("✓ Cleared").waitFor();
   await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("QA Expedition").waitFor();
   await capture("players");
   await page.getByRole("button", { name: "Clans", exact: true }).tap();
@@ -218,7 +261,7 @@ try {
   await page.getByRole("button", { name: "Back to Wyrdholt" }).tap();
   await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Menu", exact: true }).tap();
   await community.getByRole("button", { name: "Leaderboard", exact: true }).tap();
-  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("12 Seals").waitFor();
+  await page.getByRole("listitem").filter({ hasText: "Online QA" }).getByText("✓ Cleared").waitFor();
   // Keep the first selection when choosing a companion from another page.
   for (const extra of extras) {
     await call("friends", { profileId, add: true }, extra.token);

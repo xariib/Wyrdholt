@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { authorityRequest, type OnlineAccount } from "../../platform/onlineAccount";
 import { dispatchBack, registerBackAction } from "../../platform/backNavigation";
 import { session, type Toast } from "../../game/session";
 import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core";
-import { MasteryIcon, SpriteImage } from "./icons";
+import { MasteryIcon, NavIcon, SpriteImage } from "./icons";
 import { compactNumber, number } from "../format";
 
 export function Bar({ value, max, kind, label }: { value: number; max: number; kind?: "mastery" | "hp"; label?: string }) {
@@ -14,6 +15,23 @@ export function Bar({ value, max, kind, label }: { value: number; max: number; k
       <span style={{ width: `${width}%` }} />
     </div>
   );
+}
+
+function WorldRank() {
+  const { account, linked, lastSync } = useSyncExternalStore(session.cloud.subscribe, session.cloud.snapshot);
+  const [result, setResult] = useState<{ account: OnlineAccount; rank: number | null }>();
+  useEffect(() => {
+    if (!linked || document.hidden) return;
+    let active = true;
+    void authorityRequest<{ rank: number | null }>(account, "leaderboard/me")
+      .then(({ rank }) => { if (active) setResult({ account, rank }); })
+      .catch(() => { if (active) setResult(undefined); });
+    return () => { active = false; };
+  }, [account, linked, lastSync]);
+  if (!linked || result?.account !== account || !result.rank) return null;
+  return <span className="world-rank" role="img" aria-label={"Adventure rank " + result.rank}>
+    <NavIcon name="leaderboard" />#{result.rank}
+  </span>;
 }
 
 export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () => void }) {
@@ -28,7 +46,7 @@ export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () =>
       </div>
       <div className="header-brand"><img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" /></div>
       <div className="header-main">
-        <div className="header-name">{c.name}</div>
+        <div className="hero-identity"><div className="header-name">{c.name}</div><WorldRank /></div>
         <div className="header-sub">
           <b>Lv. {c.level}</b> · {cls.name} <span data-testid="header-mastery" className="header-rank">
             <MasteryIcon /><span className="sr-only">Mastery </span>{masteryRank(content, cls.id, c.masteryXp[cls.id] ?? 0)}

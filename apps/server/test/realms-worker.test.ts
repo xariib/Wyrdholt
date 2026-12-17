@@ -41,6 +41,14 @@ class TestDatabase {
   }
 }
 
+function loginFixture(name: string, bestStage = 1) {
+  const at = Date.now();
+  const profile = createProfile(loadLiveConfig().content, { name, activeClassId: "monk", alternateClassId: "ranger", masterSeed: 11, nowWallMs: at });
+  profile.adventure.zones.greenfields!.bestStage = bestStage;
+  const token = createHash("sha256").update(crypto.randomUUID()).digest("base64url");
+  return { token, data: { username: name.toLowerCase().replaceAll(" ", "_"), salt: "a".repeat(32), save: serializeSave(profile, at) } };
+}
+
 describe("hosted clan and rankings service", () => {
   const databases: TestDatabase[] = [];
   function fixture() { const db = new TestDatabase(); databases.push(db); return db; }
@@ -123,9 +131,10 @@ describe("hosted clan and rankings service", () => {
     expect(await directory.json()).toEqual({ guilds: [], nextOffset: null });
     expect((await call("profile")).status).toBe(401);
     async function register(name: string) {
-      const response = await call("register", { name, activeClassId: "monk", alternateClassId: "ranger" });
+      const { token, data } = loginFixture(name);
+      const response = await call("cloud/link", data, token);
       expect(response.status).toBe(201);
-      return await response.json() as { token: string; profileId: string };
+      return { token, ...await response.json() as { profileId: string } };
     }
     const [leader, other] = [await register("Keeper"), await register("Tracker")];
     expect((await call("presence", {})).status).toBe(401);
@@ -140,10 +149,20 @@ describe("hosted clan and rankings service", () => {
     const members = "guilds/members?id=" + opened.guild.id;
     expect((await call(members)).status).toBe(401);
     const visitor = await register("Guest");
-    expect(await (await call(members, undefined, visitor.token)).json()).toEqual({ ok: true, members: [
-      { name: "Keeper", leader: true, level: 1, classId: "monk" },
-      { name: "Tracker", leader: false, level: 1, classId: "monk" },
+    const roster = await (await call(members, undefined, visitor.token)).json() as {members: { buildKey: string }[]};
+    expect(roster).toEqual({ ok: true, members: [
+      { buildKey: expect.any(String), name: "Keeper", leader: true, level: 1, classId: "monk" },
+      { buildKey: expect.any(String), name: "Tracker", leader: false, level: 1, classId: "monk" },
     ] });
+    const legacy = await (await call("register", { name: "Legacy", activeClassId: "monk", alternateClassId: "mage" })).json() as {token: string; profileId: string};
+    expect((await call("guilds", { name: "Legacy clan" }, legacy.token)).status).toBe(409);
+    expect((await call("guilds/join", { guildId: opened.guild.id }, legacy.token)).status).toBe(409);
+    expect((await call("guilds/invite", { profileId: legacy.profileId }, leader.token)).status).toBe(409);
+    const buildPath = "guilds/build?id=" + opened.guild.id + "&member=" + roster.members[1]!.buildKey;
+    expect((await call(buildPath)).status).toBe(401);
+    const inspected = await (await call(buildPath, undefined, visitor.token)).json();
+    expect(inspected).toMatchObject({ build: { classId: "monk", equipment: {}, masteryRank: 1 } });
+    expect(JSON.stringify(inspected)).not.toMatch(/profileId|inventory|gold|accountId|cursor|masterSeed|salt/);
     expect((await snapshot(other.token)).roster).toMatchObject([
       { id: leader.profileId, online: true, minutesAway: 0, leader: true, sharing: false },
       { id: other.profileId, online: false, leader: false },
@@ -151,6 +170,15 @@ describe("hosted clan and rankings service", () => {
     expect((await snapshot(other.token)).borrowable).toEqual([]);
     expect(db.db.prepare("SELECT COUNT(*) AS n FROM presence").get()?.n).toBe(1);
     expect(db.db.prepare("SELECT MAX(revision) AS r FROM profiles").get()?.r).toBe(0);
+    const remove = (token: string, profileId: string) => call("guilds/remove", { guildId: opened.guild.id, profileId }, token);
+    expect((await remove(other.token, leader.profileId)).status).toBe(409);
+    expect((await remove(leader.token, leader.profileId)).status).toBe(409);
+    expect((await remove(leader.token, visitor.profileId)).status).toBe(409);
+    expect((await remove(leader.token, other.profileId)).status).toBe(200);
+    expect((await call(buildPath, undefined, visitor.token)).status).toBe(404);
+    expect((await call("guilds/join", { guildId: opened.guild.id }, other.token)).status).toBe(409);
+    expect((await call("guilds/invite", { profileId: other.profileId }, leader.token)).status).toBe(200);
+    expect((await call("guilds/join", { guildId: opened.guild.id }, other.token)).status).toBe(200);
     await call("guilds/leave", {}, other.token);
     expect((await snapshot(other.token)).roster).toHaveLength(1);
     await call("friends", { profileId: leader.profileId, add: true }, other.token);
@@ -167,6 +195,43 @@ describe("hosted clan and rankings service", () => {
     expect(await (await call("leaderboard?season=field_0")).json()).toEqual({ entries: [] });
   });
 
+  it("ranks synced records across zones and pages, sharing ties and retaining earlier bests", async () => {
+    const db = fixture();
+    const store = new RealmsStore(db);
+    const call = (path: string, token?: string, data?: object) => worker.fetch(new Request("https://wyrdholt.test/v1/" + path, {
+      method: data ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+      body: data && JSON.stringify(data),
+    }), { DB: db });
+    const add = async (name: string, stage: number) => {
+      const { token, data } = loginFixture(name, stage);
+      const { profileId } = await (await call("cloud/link", token, data)).json() as {profileId: string};
+      return { token, profileId };
+    };
+    const read = async (path: string, token?: string) => await (await call(path, token)).json() as Record<string, any>;
+    const winner = await add("Willow", 20);
+    const next = await add("Root", 20);
+    for (const id of [winner.profileId, next.profileId]) {
+      const row = (await store.readProfile(id))!;
+      row.profile.adventure.zones.greenfields!.cleared = true;
+      Object.assign(row.profile.adventure.zones.darkwood!, { unlocked: true, bestStage: id === winner.profileId ? 1 : 0 });
+      expect(await store.commit(row.revision, { ...row, revision: row.revision + 1 })).toBe(true);
+    }
+    for (let i = 0; i < 19; i++) await add("Tie " + i, 20);
+    const last = await add("Acorn", 2);
+    const guest = await add("Invalid", 999);
+    expect((await call("leaderboard/me")).status).toBe(401);
+    expect(await read("leaderboard/me", guest.token)).toEqual({ rank: null });
+    expect(await read("leaderboard/me", last.token)).toEqual({ rank: 22 });
+    const page = await read("leaderboard");
+    expect(page.nextOffset).toBe(20);
+    expect(page.entries.slice(0, 3)).toMatchObject([
+      { rank: 1, displayName: "Willow", zoneId: "darkwood", stage: 1 },
+      { rank: 2, displayName: "Root", zoneId: "greenfields", cleared: true },
+      { rank: 3, zoneId: "greenfields", stage: 20, cleared: false },
+    ]);
+    expect(await read("leaderboard?offset=20")).toMatchObject({ entries: [{ rank: 3 }, { rank: 22, displayName: "Acorn" }], nextOffset: null });
+  });
+
   it("requires a fresh response from every client before a shared D1 raid attack", async () => {
     const db = fixture();
     const store = new RealmsStore(db);
@@ -178,8 +243,11 @@ describe("hosted clan and rankings service", () => {
       expect(response.ok).toBe(true);
       return await response.json() as Record<string, any>;
     }
-    const team = [];
-    for (let i = 1; i <= 6; i++) team.push(await post("register", { name: "Team " + i, activeClassId: "monk", alternateClassId: "mage" }));
+    const team: {token: string; profileId: string}[] = [];
+    for (let i = 1; i <= 6; i++) {
+      const { data, token } = loginFixture("Team " + i);
+      team.push({ profileId: (await post("cloud/link", data, token)).profileId, token });
+    }
     const leader = team[0]!;
     const { guild } = await post("guilds", { name: "Oak", open: true }, leader.token);
     for (const ally of team.slice(1)) await post("guilds/join", { guildId: guild.id }, ally.token);

@@ -7,7 +7,7 @@ import { isRefinedEnemy } from "../../art/refinedEnemies";
 import type { ItemDef, SlotId, ZoneDef } from "@emberbound/shared-types";
 import type { Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass } from "../../art/gearSkins";
+import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass, type HeroAppearance } from "../../art/gearSkins";
 import { gearIcon, portraitAtlas } from "../../art/gearArt";
 import { loadRefinedHero, refinedReady, REFINED_PIXEL_SCALE } from "../../art/refinedPixelArt";
 import { ICONS } from "../../art/placeholderIcons";
@@ -108,8 +108,10 @@ export function SpriteImage({ name, className, portrait = false, profile, equipm
   return <LegacySprite name={name} className={className} />;
 }
 
-function EquippedSprite({ name, className, portrait, profile, equipment }: { name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
-  const look = profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content);
+export function EquippedSprite({ name, className, portrait, profile, equipment, appearance }: {
+  name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"]; appearance?: HeroAppearance;
+}) {
+  const look = appearance ?? (profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content));
   const dressed = Object.keys(look.slots).length > 0;
   const ready = useRefinedHero(name, dressed);
   const images = useMemo(() => {
