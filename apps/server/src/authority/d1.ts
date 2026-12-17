@@ -2,6 +2,7 @@ import type { CommandJournalEntry } from "./commands";
 import { decodeProfile } from "@emberbound/game-core";
 import { hostedBody, type AuthorityProfile, type AuthorityStore, type LeaderboardEntry, type ProfileChange } from "./profiles";
 import { emptySocialState, type GuildDirectoryRecord, type SocialState } from "../social/state";
+import { pulseSql, rosterSql, type RosterRow } from "./presence";
 
 type BoundValue = string | number | null;
 interface Statement {
@@ -60,6 +61,14 @@ export class RealmsStore implements AuthorityStore {
   }
   read(accountId: string) { return this.profile("SELECT body FROM profiles WHERE account_id = ?", accountId); }
   readProfile(profileId: string) { return this.profile("SELECT body FROM profiles WHERE profile_id = ?", profileId); }
+
+  async pulse(accountId: string, atMs: number) {
+    await this.db.prepare(pulseSql).bind(atMs, accountId).run();
+  }
+
+  async roster(ids: string[]) {
+    return (await this.db.prepare(rosterSql).bind(JSON.stringify(ids)).all<RosterRow>()).results;
+  }
 
   async insert(record: AuthorityProfile, credentialHash?: string) {
     if (!credentialHash) return false;

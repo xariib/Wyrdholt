@@ -48,7 +48,11 @@ Before switching phones, tap **Sync now** and check the last sync time. On the n
 
 Open **Party**, **Clan** or **Leaderboard** in **Menu**. Taller screens also show these shortcuts above Adventure. Browse clans, weekly clan standings and event rankings as a guest. Link your save to join a clan, borrow builds or submit a score. Rankings count Seals earned after linking. All earlier rewards remain in your save.
 
-- **Party → Dungeon** · After Greenfields, take two friends or clanmates who shared their builds into Briar Vault. They can be offline.
+**Clan** lists online members first, then the most recently seen. Tap **All members** on longer lists. **Party → Friends** shows mutual friends and lets you share your dungeon build. Friends and clanmates see your status while your linked game is open and the time since your last contact afterward. “Online” can linger for about 90 seconds after closing the game. “Last seen unknown” means the server has yet to receive a status update.
+
+Player standings show each hero's current clan. With a linked save, tap a member count in **Leaderboard → Clans** or the clan directory to see the leader and members. **Clan → Browse clans** opens the directory without leaving your current clan.
+
+- **Party → Dungeon** · After Greenfields, tap two shared builds to take friends or clanmates into Briar Vault. They can be offline. Tap a selected hero again to remove them.
 - **Party → Raid** · The clan leader opens Cinder Breach after building the Expedition Table. Three to six clanmates join the same lobby. Everyone taps **Ready** and stays there. One eligible player taps **Start raid**. The server checks every connection and shows everyone the same automatic combat result.
 
 For local browser development, enable registration and start a disposable authority service.

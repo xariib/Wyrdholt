@@ -81,6 +81,10 @@ try {
   await old.evaluate(value => localStorage.setItem("testClock", String(value)), offset);
   await old.reload();
   await tab(old, "Menu").waitFor();
+  const offline = old.getByRole("dialog", { name: "Offline rewards" });
+  await old.addLocatorHandler(offline, () => button(offline, "Continue").tap());
+  const result = old.getByRole("dialog", { name: /^(Defeated|Out of time)$/ });
+  await old.addLocatorHandler(result, () => result.getByRole("button", { name: /^Keep farming/ }).tap());
   await old.unroute(origin + "/**");
   await tab(old, "Menu").tap();
   await old.getByRole("button", { name: /^Cloud save/ }).tap();

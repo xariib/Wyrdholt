@@ -3,6 +3,7 @@ import type { ContentSnapshot } from "@emberbound/shared-types";
 import type { CommandJournalEntry } from "./commands";
 import type { AuthorityProfile, AuthorityStore, ProfileChange } from "./profiles";
 import { emptySocialState, type SocialState } from "../social/state";
+import { pulseSql, rosterSql, type RosterRow } from "./presence";
 
 function readJson<T>(row: Record<string, unknown> | undefined): T | null {
   return typeof row?.body === "string" ? JSON.parse(row.body) as T : null;
@@ -28,11 +29,20 @@ export class SqliteAuthorityStore implements AuthorityStore {
         singleton INTEGER PRIMARY KEY CHECK (singleton = 1), revision INTEGER NOT NULL, body TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS content_archive (hash TEXT PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS presence (profile_id TEXT PRIMARY KEY NOT NULL, seen_at INTEGER NOT NULL);
     `);
     this.db.prepare("INSERT OR IGNORE INTO social VALUES (1, 0, ?)").run(JSON.stringify(emptySocialState()));
   }
 
   close(): void { this.db.close(); }
+
+  async pulse(accountId: string, atMs: number) {
+    this.db.prepare(pulseSql).run(atMs, accountId);
+  }
+
+  async roster(ids: string[]) {
+    return this.db.prepare(rosterSql).all(JSON.stringify(ids)) as unknown as RosterRow[];
+  }
 
   authenticate(credentialHash: string): string | null {
     const row = this.db.prepare("SELECT account_id FROM profiles WHERE credential_hash = ?").get(credentialHash);

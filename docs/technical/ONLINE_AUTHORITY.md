@@ -22,6 +22,10 @@ Existing clients can still use `/v1/register` and the revisioned `/v1/commands` 
 
 ## Friends, dungeons and raids
 
+Linked games send an authenticated `POST /v1/presence` on link or restore, when returning to the foreground or reconnecting, and every 40 seconds while visible. A separate table holds one server timestamp per character. It has no effect on cloud revisions, social transactions, raid readiness or offline simulation. An update less than 90 seconds old counts as online. Missing timestamps mean unknown activity. The community screens refresh every 15 seconds.
+
+`GET /v1/social` returns the player, mutual friends and current clanmates in `roster`. Activity is limited to these relationships. The older `borrowable` list remains restricted to eligible companions. Pending requests have names and codes only. Signed-in clan visitors use `GET /v1/guilds/members?id=<guildId>` for character names, levels, classes and leader status. Public leaderboard entries include the current clan name when applicable. Activity labels on the board come from the viewer's authenticated roster.
+
 Players share their character codes to form mutual friendships or join an invited guild. A player can opt in to let friends and guildmates borrow their build for dungeons only. A dungeon records the leader and two distinct borrowed characters. A raid records three to six distinct online clanmates. Both capture the current profile revisions and equipped gear. Each character attacks, uses mechanics and takes damage independently in game-core. The party starts each wave at full HP. The stored snapshots, server-generated fight seeds and content hash reproduce the fight after equipment or membership changes.
 
 Briar Vault opens after Greenfields. A character can lead one dungeon per UTC day. Victories grant up to three Gold rewards per participant per day, including borrowed characters. A victory also grants 20 marks to the leader's guild. The database commits all eligible rewards with the attempt receipt.

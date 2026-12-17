@@ -1,11 +1,12 @@
 import { grantPartyGold, huntWeekAt, partySnapshot, replayPartyFight, runPartyDungeon, type ContentIndex } from "@emberbound/game-core";
-import type { PartyFightRecord } from "@emberbound/shared-types";
+import type { ClanMember, PartyFightRecord, SocialHero } from "@emberbound/shared-types";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
 import { alreadyLed, PRESENCE_MS, pruneLobby, publicRaid } from "./lobby";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const PROJECT_COST = 60;
+const ONLINE_WINDOW_MS = 90_000;
 const REQUEST_ID = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
 const PROFILE_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const error = (message: string) => ({ ok: false as const, error: message });
@@ -53,6 +54,17 @@ export class SocialAuthority {
     return { guilds: matches.slice(start, start + 20), nextOffset: start + 20 < matches.length ? start + 20 : null };
   }
 
+  async members(guildId: string) {
+    if (!PROFILE_ID.test(guildId)) return error("Unknown clan.");
+    const guild = (await this.store.readSocial()).guilds[guildId];
+    if (!guild?.members.length) return error("This clan has disbanded.");
+    const rows = await this.store.roster(guild.members);
+    // Visitors can inspect a clan without obtaining character codes or activity.
+    const members: ClanMember[] = rows.map(({ name, classId, level, id }) =>
+      ({ name, classId, level, leader: id === guild.ownerId }));
+    return { ...ok, members: members.sort((a, b) => Number(b.leader) - Number(a.leader) || a.name.localeCompare(b.name)) };
+  }
+
   private commit(state: SocialState, profiles: ProfileChange[] = []) {
     return this.store.commitSocial(state.revision, { ...state, revision: state.revision + 1 }, profiles);
   }
@@ -71,13 +83,23 @@ export class SocialAuthority {
     const friends = state.friendRequests[id] ?? [];
     const guilds = Object.values(state.guilds);
     const invitations = guilds.filter(g => g.invites.includes(id)).map(g => ({ id: g.id, name: g.name }));
-    const roster = [...new Set([...friends.filter(friend => areFriends(state, id, friend)), ...(guild?.members ?? [])])]
-      .filter(candidate => candidate !== id && state.borrowing[candidate] === true);
-    const borrowable = await Promise.all(roster.map(async candidate => {
-      const record = await this.store.readProfile(candidate);
-      return record && { id: candidate, name: record.profile.character.name, classId: record.profile.character.activeClassId, level: record.profile.character.level };
-    }));
+    const mutual = new Set(friends.filter(friend => areFriends(state, id, friend)));
+    const friendRequests = Object.entries(state.friendRequests)
+      .filter(([from, recipients]) => recipients.includes(id) && !mutual.has(from)).map(([from]) => from);
+    const contacts = new Set([id, ...mutual, ...(guild?.members ?? [])]);
+    const rows = await this.store.roster([...new Set([...contacts, ...friendRequests])]);
+    const names = new Map(rows.map(row => [row.id, row.name]));
     const atMs = this.now();
+    const roster: SocialHero[] = rows.filter(hero => contacts.has(hero.id)).map(({ seenAt, ...hero }) => {
+      const age = seenAt === null ? null : Math.max(0, atMs - seenAt);
+      const clan = this.guildFor(state, hero.id);
+      return { ...hero, friend: mutual.has(hero.id), clanName: clan?.name, leader: clan?.ownerId === hero.id,
+        sharing: state.borrowing[hero.id] === true, online: age !== null && age < ONLINE_WINDOW_MS,
+        minutesAway: age === null ? null : Math.floor(age / 60_000) };
+    });
+    roster.sort((a, b) => Number(b.online) - Number(a.online)
+      || (a.minutesAway ?? Infinity) - (b.minutesAway ?? Infinity) || a.name.localeCompare(b.name));
+    const borrowable = roster.filter(person => person.id !== id && person.sharing);
     const day = Math.floor(atMs / DAY);
     const week = huntWeekAt(atMs);
     const duty = state.duties?.[id];
@@ -93,8 +115,8 @@ export class SocialAuthority {
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
-      ...ok, guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, borrowable: borrowable.filter(Boolean),
-      friendRequests: Object.entries(state.friendRequests).filter(([from, recipients]) => recipients.includes(id) && !areFriends(state, id, from)).map(([from]) => from),
+      ...ok, guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
+      friendRequests, requestNames: Object.fromEntries(friendRequests.map(from => [from, names.get(from)])),
       dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold,
         guildMarks: d.guildMarks, ledToday: (state.lastDungeonStart[id] ?? -1) >= day,
         unlocked: profile.profile.adventure.zones[d.unlockZoneId]?.cleared === true })),

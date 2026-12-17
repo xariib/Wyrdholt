@@ -59,7 +59,15 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
     const path = url.pathname;
     try {
       if (req.method === "GET" && path === "/v1/events") return respond(200, liveEvents(config, now()));
-      if (req.method === "GET" && path === "/v1/leaderboard") return respond(200, { entries: await profiles.leaderboard(url.searchParams.get("season") ?? "") });
+      if (req.method === "GET" && path === "/v1/leaderboard") {
+        const entries = await profiles.leaderboard(url.searchParams.get("season") ?? "");
+        if (!entries.length) return respond(200, { entries });
+        const { memberships, guilds } = await store.readSocial();
+        return respond(200, { entries: entries.map(entry => {
+          const guildId = memberships[entry.profileId];
+          return guildId ? { ...entry, clanName: guilds[guildId]?.name } : entry;
+        }) });
+      }
 
       if (req.method === "GET" && path === "/v1/guilds") return respond(200, await social.directory(url.searchParams.get("name") ?? "", Number(url.searchParams.get("offset"))));
 
@@ -93,11 +101,18 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
       if (req.method === "GET" && path === "/v1/cloud") return respond(200, await cloud.download(accountId));
       if (req.method === "GET" && path === "/v1/profile") return respond(200, await profiles.view(identity));
       if (req.method === "GET" && path === "/v1/social") return respond(200, await social.view(identity));
+      if (req.method === "GET" && path === "/v1/guilds/members") {
+        const result = await social.members(url.searchParams.get("id") ?? "");
+        return respond(result.ok ? 200 : 404, result);
+      }
       if (req.method !== "POST") return respond(404, invalid("Unknown route."));
       const input = await req.readBody();
       const field = (key: string) => typeof input[key] === "string" ? input[key] as string : "";
       let result: { ok: boolean };
       switch (path) {
+        case "/v1/presence":
+          await store.pulse(accountId, now());
+          return respond(200, { ok: true });
         case "/v1/cloud/sync": result = await cloud.sync(accountId, input); break;
         case "/v1/commands": result = await profiles.submit(identity, input); break;
         case "/v1/leaderboard": result = await profiles.submitLeaderboard(identity, {

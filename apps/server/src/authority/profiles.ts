@@ -5,6 +5,7 @@ import {
 } from "@emberbound/game-core";
 import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry } from "./commands";
 import type { GuildDirectoryRecord, SocialState } from "../social/state";
+import type { RosterRow } from "./presence";
 
 /** The transport supplies the authenticated account id. Requests carry no owner id. */
 export interface AccountIdentity { accountId: string }
@@ -47,6 +48,8 @@ export interface AuthorityProfile {
 export interface AuthorityStore {
   read(accountId: string): Promise<AuthorityProfile | null>;
   readProfile(profileId: string): Promise<AuthorityProfile | null>;
+  pulse(accountId: string, atMs: number): Promise<void>;
+  roster(ids: string[]): Promise<RosterRow[]>;
   insert(record: AuthorityProfile, credentialHash?: string): Promise<boolean>;
   commit(expectedRevision: number, record: AuthorityProfile, journal?: CommandJournalEntry): Promise<boolean>;
   rankings(seasonId: string): Promise<LeaderboardEntry[]>;

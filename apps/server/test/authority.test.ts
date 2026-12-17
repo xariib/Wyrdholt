@@ -224,6 +224,15 @@ describe("party and live authority over HTTP", () => {
         expect((await call("guilds/invite", leader!.token, { profileId: ally.profileId })).ok).toBe(true);
         expect((await call("guilds/join", ally.token, { guildId: guild.guild.id })).ok).toBe(true);
       }
+      const before = (await store.readSocial()).revision;
+      await call("presence", first!.token, {});
+      now += 89_999;
+      expect((await call("social", leader!.token)).roster[0]).toMatchObject({ id: first!.profileId, online: true });
+      now++;
+      const away = await call("social", leader!.token);
+      expect(away.roster[0]).toMatchObject({ id: first!.profileId, online: false, minutesAway: 1 });
+      expect(away.borrowable).toHaveLength(2);
+      expect((await store.readSocial()).revision).toBe(before);
       expect((await call("guilds/project", leader!.token, {})).ok).toBe(false);
       const alliesFor = (account: Api) => accounts.filter(ally => ally !== account).map(ally => ally.profileId);
       const attempt = { requestId: "briar-1", dungeonId: "briar_vault", allies: alliesFor(leader!) };
@@ -349,6 +358,8 @@ describe("party and live authority over HTTP", () => {
       expect(settled.ok).toBe(true);
       const ranked = await call("leaderboard", leader!.token, { format: "wyrdholt-leaderboard-submission/1", seasonId: season.boss.id, revision: settled.revision, tier: 999 });
       expect(ranked.entry.tier).toBe(1);
+      expect((await call(`leaderboard?season=${season.boss.id}`)).entries).toEqual([{ ...ranked.entry, clanName: "Cinder Council" }]);
+      await call("guilds/leave", leader!.token, {});
       expect((await call(`leaderboard?season=${season.boss.id}`)).entries).toEqual([ranked.entry]);
       expect(store.archivedContent(fight.record.contentHash)).toEqual(content.snapshot);
     } finally {

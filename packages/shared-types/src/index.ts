@@ -782,6 +782,23 @@ export interface PartyFightRecord {
   encounter: { kind: "dungeon" | "raid"; id: Id; wave: number };
 }
 
+export interface ClanMember {
+  name: string;
+  level: number;
+  classId: string;
+  leader: boolean;
+}
+
+/** Only shared with the character, mutual friends and current clanmates. */
+export interface SocialHero extends ClanMember {
+  id: string;
+  friend: boolean;
+  clanName?: string;
+  sharing: boolean;
+  online: boolean;
+  minutesAway: number | null;
+}
+
 export interface RaidLobbyView {
   round: number;
   players: { id: string; name: string; level: number; classId: string; ready: boolean }[];

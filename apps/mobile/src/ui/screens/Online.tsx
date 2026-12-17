@@ -1,13 +1,15 @@
 import { bossProgress, fieldMissionBoard, FIRST_FIELD_EVENT, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { SocialHero } from "@emberbound/shared-types";
 import { session } from "../../game/session";
 import { authorityRequest as request, type OnlineAccount as Account } from "../../platform/onlineAccount";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { NavIcon } from "../components/icons";
 import { ClanDirectory, WorldStandings } from "../components/WorldStandings";
+import { ActivityAvailable, Companion, SocialRoster } from "../components/SocialRoster";
 import { RaidLobby, type OnlineRaid } from "../components/RaidLobby";
 import { FieldMissionBoard } from "../components/FieldMissionBoard";
-import { DetailPage } from "../components/Common";
+import { DetailPage, MenuPages } from "../components/Common";
 import { CloudSave, useCloud } from "./CloudSave";
 import { number } from "../format";
 import "../../styles/world.css";
@@ -15,7 +17,9 @@ import "../../styles/world.css";
 interface SocialView {
   borrowing: boolean;
   friendRequests: string[];
-  borrowable: { id: string; name: string; level: number; classId: string }[];
+  requestNames?: Record<string, string>;
+  roster?: SocialHero[];
+  borrowable: SocialHero[];
   invitations: { id: string; name: string }[];
   claimableRaids: { id: string; name: string }[];
   guildDuty: { day: number; goal: number; progress: number; accepted: boolean; closed: boolean };
@@ -56,6 +60,7 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
   const { account, linked, error } = useCloud();
   const server = account.origin;
   const [online, setOnline] = useState<OnlineState | null>(null);
+  const [unavailable, setUnavailable] = useState("");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,6 +72,7 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
     const [social, events] = await Promise.all([
       request<SocialView & { profileId: string }>(account, "social"), request<EventsView>(account, "events"),
     ]);
+    setUnavailable("");
     setOnline({ profileId: social.profileId, social, events });
   }
 
@@ -88,15 +94,16 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
 
   const community = section !== "account";
   useEffect(() => {
-    if (!linked || !community) { setOnline(null); return; }
+    if (!linked || !community) { setOnline(null); setUnavailable(""); return; }
     let mounted = true;
     const update = () => {
       if (!mounted || document.hidden || running.current) return;
-      void connect().catch(e => { if (mounted) setMessage(e.message); });
+      void connect().catch(e => { if (mounted) setUnavailable(e.message); });
     };
     update();
     const timer = setInterval(update, 15_000);
-    return () => { mounted = false; clearInterval(timer); };
+    document.addEventListener("visibilitychange", update);
+    return () => { mounted = false; clearInterval(timer); document.removeEventListener("visibilitychange", update); };
   }, [account, linked, community]);
 
   const mutate: Action = (path, body) => perform(async () => {
@@ -131,20 +138,21 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
       <button key={value} aria-current={section === value ? "page" : undefined} onClick={() => {
         setResult(""); setMessage(""); onSection(value);
       }}>{value === "account" ? "Login" : sectionLabels[value]}</button>)}</nav>}
-    {message && <p className="panel small" role="alert">{message}</p>}
+    {(message || unavailable) && <p className="panel small" role="alert">{message || unavailable}</p>}
     {result && <p className="panel small" role="status">{result}</p>}
-    {section === "account" ? <CloudSave profile={profile} onRestored={onRestored} /> : <>
+    {section === "account" ? <CloudSave profile={profile} onRestored={onRestored} /> : <ActivityAvailable.Provider value={!unavailable}>
       {server && section === "leaderboard" && <WorldStandings origin={server} profileId={online?.profileId} guildId={online?.social.guild?.id}
+        account={linked ? account : undefined} roster={online?.social.roster}
         busy={busy} canSubmit={Boolean(missionBoard && missionBoard.earnedSeals > 0)} onSubmit={() => submit("field_" + missionBoard!.event)} />}
       {linked && online && profile ? <>
         {section === "clan" && <OnlineSocial profileId={online.profileId} social={online.social} busy={busy} mutate={mutate}
-          missionBoard={missionBoard} now={online.events.atMs} gold={profile.gold} command={command} origin={server} openParty={() => onSection("party")} />}
+          missionBoard={missionBoard} now={online.events.atMs} gold={profile.gold} command={command} account={account} openParty={() => onSection("party")} />}
         {section === "party" && <PartyScreen account={account} online={online} character={profile.character} busy={busy} mutate={mutate}
-          onSection={onSection} onBack={onBack} refresh={() => void perform(refresh)} />}
+          onSection={onSection} onBack={onBack} clearResult={() => setResult("")} refresh={() => void perform(refresh)} />}
         {section === "leaderboard" && online.events.events.map(season => <SeasonScores key={season.id} account={account} season={season}
           cleared={bossProgress(profile, season.id)?.highestClearedTier ?? 0} busy={busy} submit={() => submit(season.id)} />)}
       </> : linked ? <section className="panel stack">
-        {error || message ? <button className="btn" disabled={busy} onClick={() => void perform(connect)}>Retry sync</button>
+        {error || message || unavailable ? <button className="btn" disabled={busy} onClick={() => void perform(connect)}>Retry sync</button>
           : <p className="small" role="status">Syncing your save…</p>}
       </section> : <>
         <section className="panel stack">
@@ -154,14 +162,14 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
         </section>
         {server && section === "clan" && <ClanDirectory origin={server} busy={busy} />}
       </>}
-    </>}
+    </ActivityAvailable.Provider>}
   </main>;
 }
 
 function SeasonScores({ account, season, cleared, busy, submit }: {
   account: Account; season: EventsView["events"][number]; cleared: number; busy: boolean; submit: () => Promise<ActionResult>;
 }) {
-  const [rankings, setRankings] = useState<{ displayName: string; profileId: string; tier: number }[]>([]);
+  const [rankings, setRankings] = useState<{ displayName: string; profileId: string; tier: number; clanName?: string }[]>([]);
   const [error, setError] = useState("");
   async function load() {
     try {
@@ -172,14 +180,14 @@ function SeasonScores({ account, season, cleared, busy, submit }: {
   return <details className="panel world-settings"><summary>{season.name} · Tier {cleared}</summary><div className="stack">
     <button className="btn block" disabled={busy || !cleared} onClick={async () => { if ((await submit()).ok) await load(); }}>Submit season result</button>
     <button className="btn block" disabled={busy} onClick={() => void load()}>View season leaderboard</button>
-    {rankings.map((entry, index) => <p className="small" key={entry.profileId}>{index + 1}. {entry.displayName} · Tier {entry.tier}</p>)}
+    {rankings.map((entry, index) => <p className="small" key={entry.profileId}>{index + 1}. {entry.displayName} · {entry.clanName ?? "No clan"} · Tier {entry.tier}</p>)}
     {error && <p role="alert" className="small">{error}</p>}
   </div></details>;
 }
 
-function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold, command, origin, openParty }: {
+function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold, command, account, openParty }: {
   profileId: string; social: SocialView; busy: boolean; mutate: Action; missionBoard?: ReturnType<typeof fieldMissionBoard>; now: number;
-  gold: number; command: Command; origin: string; openParty: () => void;
+  gold: number; command: Command; account: Account; openParty: () => void;
 }) {
   const [openClan, setOpenClan] = useState(true);
   const [guildName, setGuildName] = useState("");
@@ -192,9 +200,10 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
     {social.claimableRaids.map(r => <button className="btn primary block" key={r.id} disabled={busy} onClick={() => void mutate("raids/claim", { raidId: r.id })}>Claim {r.name} reward</button>)}
     {guild ? <section className="panel stack" aria-label="Clan and raids">
         <h2>{guild.name}</h2>
-        <p className="small">{guild.members.length} {guild.members.length === 1 ? "member" : "members"} · {number(guild.marks)} clan marks</p>
+        <p className="small gold">{number(guild.marks)} clan marks{social.myGuildRank > 0 && ` · #${social.myGuildRank} this week`}</p>
+        {social.roster && <SocialRoster key={guild.id} heroes={social.roster.filter(hero => guild.members.includes(hero.id))} self={profileId} />}
         <button className="btn block" onClick={openParty}>{raid && !raid.complete
-          ? `${definition?.name} · ${raid.lobby?.players.length ?? 0}/6 online` : "Dungeon & raid"}</button>
+          ? `${definition?.name} · ${raid.lobby?.players.length ?? 0}/6 in lobby` : "Dungeon & raid"}</button>
         {guild.expeditionTable && !raid && leader && social.raids.map(value => <button className="btn primary block" key={value.id} disabled={busy} onClick={() => void mutate("raids", { raidId: value.id })}>Open {value.name}</button>)}
         {social.guildDuty && <article className="hunt-row stack">
           <h3>Daily clan duty</h3>
@@ -222,6 +231,7 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
         {raid?.complete && <p className="small">Raid complete. The current window ends {new Date(raid.endsAtMs).toLocaleDateString()}.</p>}
         <button className="btn block" disabled={busy} onClick={() => void mutate("guilds/leave", {})}>Leave clan</button>
         </div></details>
+        <DetailPage title="Browse clans"><ClanDirectory origin={account.origin} account={account} busy={busy} /></DetailPage>
     </section> : <>
       {social.invitations.length > 0 && <section className="panel stack"><h2>Invitations</h2>
         {social.invitations.map(guild => <button className="btn block" key={guild.id} disabled={busy} onClick={() => void mutate("guilds/join", { guildId: guild.id })}>Accept invitation to {guild.name}</button>)}
@@ -231,13 +241,13 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
         <label className="row"><input type="checkbox" checked={openClan} onChange={e => setOpenClan(e.target.checked)} />Open to anyone</label>
         <button className="btn primary block" disabled={busy || guildName.trim().length < 3} onClick={() => void mutate("guilds", { name: guildName, open: openClan })}>Create clan</button>
       </div></details>
-      <ClanDirectory origin={origin} busy={busy} onJoin={guildId => void mutate("guilds/join", { guildId })} />
+      <ClanDirectory origin={account.origin} account={account} busy={busy} onJoin={guildId => void mutate("guilds/join", { guildId })} />
     </>}
   </>;
 }
 
-function PartyScreen({ account, online, character, busy, mutate, onSection, refresh, onBack }: {
-  character: Profile["character"]; onBack: () => void;
+function PartyScreen({ account, online, character, busy, mutate, onSection, refresh, onBack, clearResult }: {
+  character: Profile["character"]; onBack: () => void; clearResult: () => void;
   account: Account; online: OnlineState; busy: boolean; mutate: Action; onSection: (section: OnlineSection) => void; refresh: () => void;
 }) {
   const { social, profileId, events } = online;
@@ -245,14 +255,17 @@ function PartyScreen({ account, online, character, busy, mutate, onSection, refr
   const definition = raid && social.raids.find(r => r.id === raid.raidId);
   const [tab, setTab] = useState(raid && !raid.complete ? "Raid" : "Dungeon");
   const [friend, setFriend] = useState("");
-  const [first, setFirst] = useState("");
-  const [second, setSecond] = useState("");
-  const allies = [first, second];
-  const partyReady = first !== second && allies.every(id => social.borrowable.some(person => person.id === id));
+  const [picked, setPicked] = useState<string[]>([]);
+  const [page, setPage] = useState(0);
+  const allies = picked.filter(id => social.borrowable.some(person => person.id === id));
+  const partyReady = allies.length === 2;
+  const pages = Math.ceil(social.borrowable.length / 4);
+  const current = Math.max(0, Math.min(page, pages - 1));
+  const friends = social.roster?.filter(person => person.friend) ?? [];
   return <>
     <div className="world-segments" role="group" aria-label="Party activities">
       {["Dungeon", "Raid", "Friends"].map(value =>
-        <button key={value} className="btn" aria-pressed={tab === value} onClick={() => setTab(value)}>
+        <button key={value} className="btn" aria-pressed={tab === value} onClick={() => { clearResult(); setTab(value); }}>
           {value}{value === "Friends" && social.friendRequests.length > 0 && ` (${social.friendRequests.length})`}
         </button>)}
     </div>
@@ -267,23 +280,35 @@ function PartyScreen({ account, online, character, busy, mutate, onSection, refr
       {social.claimableRaids.map(r => <button className="btn primary block" key={r.id} disabled={busy} onClick={() => void mutate("raids/claim", { raidId: r.id })}>Claim {r.name} reward</button>)}
     </>}
     {tab === "Friends" && <section className="panel stack">
-      <label>Your character code<input value={profileId} readOnly onFocus={e => e.target.select()} /></label>
       <label className="row"><input type="checkbox" checked={social.borrowing} disabled={busy} onChange={e => void mutate("borrowing", { enabled: e.target.checked })} />Share my dungeon build with friends &amp; clan</label>
-      {social.friendRequests.map(id => <button className="btn block" key={id} disabled={busy} onClick={() => void mutate("friends", { profileId: id, add: true })}>Accept {id.slice(0, 8)}…</button>)}
+      {friends.length > 0 && <SocialRoster heroes={friends} self={profileId} friends />}
+      {social.friendRequests.map(id => <button className="btn block" key={id} disabled={busy} onClick={() => void mutate("friends", { profileId: id, add: true })}>
+        Accept {social.requestNames?.[id]} · {id.slice(0, 8)}…
+      </button>)}
+      <label>Your character code<input value={profileId} readOnly onFocus={e => e.target.select()} /></label>
       <label>Friend character code<input value={friend} onChange={e => setFriend(e.target.value)} /></label>
       <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: true })}>Send friend request</button>
       <button className="btn block" disabled={busy || !friend.trim()} onClick={() => void mutate("friends", { profileId: friend.trim(), add: false })}>Remove friend or request</button>
     </section>}
-    {tab === "Dungeon" && social.dungeons.map(dungeon => <section key={dungeon.id} className="panel stack">
+    {tab === "Dungeon" && social.dungeons.map(dungeon => <section key={dungeon.id} className="panel stack dungeon-party">
       <header className="journal-heading">
         <MenuBackdrop scene="darkwood" />
         <h2>{dungeon.name}</h2>
         <span className="small gold">{dungeon.rewardGold} Gold{dungeon.guildMarks && ` · ${dungeon.guildMarks} clan marks`}</span>
       </header>
-      <div className="row spread"><strong>{character.name} · Lv {character.level}</strong><span>Party {1 + allies.filter(id => social.borrowable.some(p => p.id === id)).length}/3</span></div>
-      {[{ value: first, set: setFirst }, { value: second, set: setSecond }].map(({ value, set }, index) => <label key={index}>Companion {index + 1}<select value={value} onChange={e => set(e.target.value)}>
-        <option value="">Choose companion</option>{social.borrowable.map(person => <option key={person.id} value={person.id} disabled={allies[1 - index] === person.id}>{person.name} · Lv {person.level} {person.classId}</option>)}
-      </select></label>)}
+      <div className="row spread"><strong>{character.name} · Lv {character.level}</strong><span role="status">Party {1 + allies.length}/3</span></div>
+      <p className="small muted">Pick two shared builds. Offline heroes can join.</p>
+      <MenuPages page={current} pages={pages} onChange={setPage} noun="heroes" />
+      {social.borrowable.length > 0 && <div className="hero-list" role="group" aria-label="Dungeon companions">
+        {social.borrowable.slice(current * 4, current * 4 + 4).map(hero => {
+          const selected = allies.includes(hero.id);
+          return <Companion key={hero.id} hero={hero} clanmate={!!social.guild?.members.includes(hero.id)}
+            selected={selected} disabled={busy || (!selected && partyReady)}
+            toggle={() => setPicked(selected ? allies.filter(id => id !== hero.id) : [...allies, hero.id])} />;
+        })}
+      </div>}
+      {pages > 1 && <div className="world-segments">{allies.map(id => <button className="btn small" key={id} disabled={busy}
+        onClick={() => setPicked(allies.filter(value => value !== id))}>Remove {social.borrowable.find(hero => hero.id === id)?.name}</button>)}</div>}
       {social.borrowable.length < 2 && <button className="btn block" onClick={() => setTab("Friends")}>Find friends · Shared builds</button>}
       {dungeon.unlocked ? <button className="btn primary block" disabled={busy || !partyReady || dungeon.ledToday}
         onClick={() => void mutate("dungeons", { dungeonId: dungeon.id, requestId: crypto.randomUUID(), allies })}>

@@ -128,12 +128,37 @@ describe("hosted clan and rankings service", () => {
       return await response.json() as { token: string; profileId: string };
     }
     const [leader, other] = [await register("Keeper"), await register("Tracker")];
+    expect((await call("presence", {})).status).toBe(401);
+    expect((await call("presence", { profileId: other.profileId, atMs: 1 }, leader.token)).status).toBe(200);
+    expect((await call("presence", {}, leader.token)).status).toBe(200);
+    const snapshot = async (token: string) => await (await call("social", undefined, token)).json() as Record<string, any>;
+    expect((await snapshot(other.token)).roster).toMatchObject([{ id: other.profileId, online: false, minutesAway: null }]);
     const opened = await (await call("guilds", { name: "Fen Watch", open: true }, leader.token)).json() as {guild: {id: string}};
     expect((await call("guilds/join", { guildId: opened.guild.id }, other.token)).status).toBe(200);
     const search = await (await call("guilds?name=Fen")).json();
     expect(search).toEqual({ guilds: [{ id: opened.guild.id, name: "Fen Watch", open: true, score: 0, memberCount: 2, rank: 0 }], nextOffset: null });
+    const members = "guilds/members?id=" + opened.guild.id;
+    expect((await call(members)).status).toBe(401);
+    const visitor = await register("Guest");
+    expect(await (await call(members, undefined, visitor.token)).json()).toEqual({ ok: true, members: [
+      { name: "Keeper", leader: true, level: 1, classId: "monk" },
+      { name: "Tracker", leader: false, level: 1, classId: "monk" },
+    ] });
+    expect((await snapshot(other.token)).roster).toMatchObject([
+      { id: leader.profileId, online: true, minutesAway: 0, leader: true, sharing: false },
+      { id: other.profileId, online: false, leader: false },
+    ]);
+    expect((await snapshot(other.token)).borrowable).toEqual([]);
+    expect(db.db.prepare("SELECT COUNT(*) AS n FROM presence").get()?.n).toBe(1);
+    expect(db.db.prepare("SELECT MAX(revision) AS r FROM profiles").get()?.r).toBe(0);
     await call("guilds/leave", {}, other.token);
+    expect((await snapshot(other.token)).roster).toHaveLength(1);
+    await call("friends", { profileId: leader.profileId, add: true }, other.token);
+    expect((await snapshot(other.token)).roster).toHaveLength(1);
+    await call("friends", { profileId: other.profileId, add: true }, leader.token);
+    expect((await snapshot(other.token)).roster[0]).toMatchObject({ name: "Keeper", friend: true, online: true });
     await call("guilds/leave", {}, leader.token);
+    expect((await call(members, undefined, visitor.token)).status).toBe(404);
     expect((await call("guilds/join", { guildId: opened.guild.id }, other.token)).status).toBe(409);
     const closed = await (await call("guilds", { name: "Lanterns" }, leader.token)).json() as {guild: {id: string}};
     expect((await call("guilds/join", { guildId: closed.guild.id }, other.token)).status).toBe(409);

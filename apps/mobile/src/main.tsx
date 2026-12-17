@@ -7,6 +7,7 @@ import { prewarmOfflineWorker } from "./game/offlineRunner";
 import { DEV_TOOLS } from "./platform/device";
 import { dispatchBack, watchNativeBack } from "./platform/backNavigation";
 import { watchLifecycle } from "./platform/lifecycle";
+import { authorityRequest, type OnlineAccount } from "./platform/onlineAccount";
 import { clearRetiredEncounterAlerts } from "./platform/retiredEncounterAlerts";
 import { perfMonitor } from "./platform/perfMonitor";
 import "./styles/app.css";
@@ -36,11 +37,33 @@ perfMonitor.start();
 prewarmOfflineWorker();
 
 watchNativeBack();
+// Keep presence independent of cloud replay, party eligibility and raid readiness.
+let foreground = !document.hidden;
+let reporting: OnlineAccount | undefined;
+let pulseTimer: number | undefined;
+function pulse() {
+  if (reporting && foreground && !document.hidden && navigator.onLine) {
+    void authorityRequest(reporting, "presence", {}).catch(() => undefined);
+  }
+}
+function updatePresence() {
+  const { linked, account } = session.cloud.snapshot();
+  const next = foreground && linked ? account : undefined;
+  if (next === reporting) return;
+  reporting = next;
+  window.clearInterval(pulseTimer);
+  if (next) {
+    pulse();
+    pulseTimer = window.setInterval(pulse, 40_000);
+  }
+}
+session.cloud.subscribe(updatePresence);
 watchLifecycle({
-  onBackground: () => session.handleBackground(),
-  onForeground: () => void session.handleForeground(),
+  onBackground: () => { foreground = false; updatePresence(); session.handleBackground(); },
+  onForeground: () => { foreground = true; updatePresence(); void session.handleForeground(); },
 });
 window.addEventListener("online", () => {
+  pulse();
   if (session.cloud.snapshot().linked) void session.cloud.sync().catch(() => undefined);
 });
 
