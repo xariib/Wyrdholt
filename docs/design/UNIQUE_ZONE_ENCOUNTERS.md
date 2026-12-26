@@ -16,7 +16,7 @@ During offline catch-up, the same clock advances through the sighting, the prepa
 
 ## Roster and gear
 
-Every class can equip all 30 pieces. Each encounter draws one of its six pieces with equal odds. Every item in a pool carries the rarity shown below. Damage and healing percentages below use the wearer's current Attack unless another stat is named.
+Every class can equip all 30 drops. Each encounter draws one of its six pieces with equal odds. Every piece in a pool matches the highest rarity in the zone's ordinary drop tables, including its repeat-clear cache. Damage and healing percentages below use the wearer's current Attack unless another stat is named.
 
 ### Greenfields · Harvest Hart · Rare
 
@@ -44,7 +44,7 @@ Every third bite from the silver spider webs the hero, delaying the hero's next 
 | Loomstone Ring | Ring | **Threaded Hex.** Every fourth basic hit adds 75% magic damage against a target carrying three or more stacks of the wearer’s damaging statuses. |
 | Cocoon Mitts | Gloves | **Shed Silk.** Every fourth basic hit removes one hostile damage-over-time effect and its stacks. Cooldown 6 s. |
 
-### Ashen Mountains · Kilnback · Epic
+### Ashen Mountains · Kilnback · Legendary
 
 The mountain tortoise closes its kiln shell for the first 2 seconds of each 6-second cycle, reducing direct strikes by 30%. Damaging status ticks pass through the shell.
 
@@ -70,7 +70,7 @@ On its first attack at half health or less, the floating lantern rekindles for 8
 | Lamplighter's Mitts | Gloves | **Pass the Flame.** A basic killing blow grants 22% attack speed for 3 s. Cooldown 5 s. |
 | Ferryglass Signet | Ring | **Second Wick.** The first surviving basic strike that crosses 35% HP from above heals 9% of maximum HP. |
 
-### Cinder Spire · The Bell Keeper · Legendary
+### Cinder Spire · The Bell Keeper · Mythic
 
 This knight strikes with its bell helm's clapper. Every third blow applies a burning knell that ticks after 1 and 2 seconds for 18% of the Keeper's base strike power each time.
 
@@ -84,6 +84,8 @@ This knight strikes with its bell helm's clapper. Every third blow applies a bur
 | Dissonant Crown | Head | **Broken Cadence.** A critical basic hit delays the struck enemy’s next basic by 0.8 s. Cooldown 7 s. Status ticks keep their timing. |
 
 Each basic attack advances the hit counters once. Extra strikes and status ticks cannot advance them or trigger another round of gear effects. Cooldowns use the combat clock and persist across target changes within a fight. Reapplying the same haste refreshes its duration. Ward absorbs incoming damage before HP, and healing restores HP up to the wearer's maximum.
+
+The Legendary Kilnback and Mythic Bell Keeper drops have 20% higher base stats than their earlier counterparts, rounded up per stat. Their traits keep the same triggers and limits. Copies already earned keep their original rarity, stats and locks.
 
 ## Boss-relative tuning
 
@@ -111,7 +113,7 @@ An arrival holds the next ordinary stage at its existing HP, rest and run settin
 
 Active play and offline catch-up use the same settlement and the existing 24-hour offline cap. Only simulated milliseconds advance combat or the deadline. On a win, one ownership record, its lock and its receipt are written together. The inventory grows dynamically. Reserving its ID at entry allows delivery even if another operation allocates a later copy before the fight ends. Pending build changes apply at a safe boundary. Ordinary run rewards, HP and settings survive the interruption. A manual departure closes the occurrence and starts the chosen activity.
 
-The new copy arrives locked and marked new. Forge, single salvage and bulk salvage respect that lock. An owner may explicitly unlock a copy for consumption under the ordinary rules, including Forge's last-effect protection. Exclusive pieces are absent from ordinary loot, caches, milestone choices and Forge outputs. Existing saves acquire the preparation schema at their first new warning. A saved preparation or battle from either earlier catalog keeps its original two- or four-piece pool and selected gear. Legacy sightings that were waiting on a device alert now advance from their saved preparation time.
+The new copy arrives locked and marked new. Forge, single salvage and bulk salvage respect that lock. An owner may explicitly unlock a copy for consumption under the ordinary rules, including Forge's last-effect protection. Exclusive pieces are absent from ordinary loot, caches, milestone choices and Forge outputs. Existing saves acquire the preparation schema at their first new warning. A saved preparation or battle from an earlier catalog keeps its original pool and selected gear. Legacy sightings that were waiting on a device alert now advance from their saved preparation time.
 
 The roster covers every playable Adventure zone. The hidden test zone and endless Solo Boss tiers are separate activities. Adding a playable zone requires its own encounter and disjoint multi-piece pool, checked when the catalog loads. [Encounter definitions and tuning](../../packages/game-content/src/uniqueEncounters.ts)
 

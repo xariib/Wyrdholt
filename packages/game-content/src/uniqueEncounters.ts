@@ -216,6 +216,10 @@ export function withUniqueEncounters(prior: ContentSnapshot, contentVersion: str
   const items = [...prior.items];
   const pools: Record<string, string[]> = {};
   const preparedPools: Record<string, string[]> = {};
+  const offlinePools: Record<string, string[]> = {};
+  const tiers = [...prior.rarities].sort((a, b) => b.order - a.order);
+  const rarityOrder = new Map(tiers.map(tier => [tier.id, tier.order]));
+  const lootTables = new Map(prior.lootTables.map(table => [table.id, table]));
   const zones = prior.zones.map(zone => {
     if (!zone.implemented || zone.hidden) return zone;
     const hunt = roster[zone.id];
@@ -224,13 +228,31 @@ export function withUniqueEncounters(prior: ContentSnapshot, contentVersion: str
     pools[zone.id] = hunt.gear.map(gear => gear.id);
     preparedPools[zone.id] = [...hunt.gear, ...hunt.additionalGear].map(piece => piece.id);
     const gear = [...hunt.gear, ...hunt.additionalGear, ...hunt.newGear];
-    items.push(...gear.map(piece => ({ ...piece, rarity: hunt.rarity, uniqueEncounterId: hunt.enemy.id, minEncounterLevel })));
-    return { ...zone, uniqueEncounter: { ...hunt.enemy, sprite: hunt.enemy.id, lootPool: gear.map(piece => piece.id) } };
+    offlinePools[zone.id] = gear.map(piece => piece.id);
+    const tables = [zone.lootTableId, zone.bossLootTableId, zone.cacheLootTableId ?? zone.bossLootTableId, zone.id + "_elite"]
+      .flatMap(id => lootTables.get(id) ?? []);
+    const rarity = tiers.find(tier => tables.some(table =>
+      table.dropChanceBp > 0 && (table.weights[tier.id] ?? 0) > 0 && tier.order <= (rarityOrder.get(table.maxRarity) ?? -1)));
+    if (!rarity) throw new Error("Missing drop rarity for " + zone.id);
+    const legacy = gear.map(piece => ({ ...piece, rarity: hunt.rarity, uniqueEncounterId: hunt.enemy.id, minEncounterLevel }));
+    items.push(...legacy);
+    const lootPool = rarity.id === hunt.rarity ? offlinePools[zone.id]! : legacy.map(piece => {
+      // Separate IDs keep already-earned copies at their original rarity and out
+      // of the new loot pool. The ID is independent of the Forge promotion path.
+      const id = piece.id + "_encounter_" + rarity.id;
+      items.push({ ...piece, id, rarity: rarity.id,
+        stats: Object.fromEntries(Object.entries(piece.stats).map(([stat, value]) => [stat, Math.ceil(value * 120 / 100)])),
+        effect: { ...piece.effect, mechanics: piece.effect.mechanics.map(m => ({ ...m, id: m.id + "_" + rarity.id })) },
+      });
+      return id;
+    });
+    return { ...zone, uniqueEncounter: { ...hunt.enemy, sprite: hunt.enemy.id, lootPool } };
   });
   const tuning = { intervalMs: 60_000, chanceBp: 100, durationMs: 90_000 };
   const preparation = { ...tuning, preparationMs: 300_000 };
   return { ...prior, previousEncounterVersion: prior.contentVersion, contentVersion, zones, items,
     previousUniquePools: { contentVersion: "emberbound-content/0.17.0-unique-encounters", pools, tuning },
     previousPreparedUniquePools: { contentVersion: "emberbound-content/0.18.0-encounter-preparation", pools: preparedPools, tuning: preparation },
+    previousOfflineUniquePools: { contentVersion: "emberbound-content/0.19.0-offline-encounters", pools: offlinePools, tuning: preparation },
     config: { ...prior.config, uniqueEncounters: preparation } };
 }

@@ -44,7 +44,7 @@ describe("exclusive gear in automatic combat", () => {
       const { id, lootPool } = zone.uniqueEncounter!;
       expect(lootPool).toHaveLength(6);
       expect(new Set(lootPool.map(id => content.item(id).rarity))).toEqual(new Set([
-        ({ greenfields: "rare", darkwood: "epic", ashen_mountains: "epic", wisp_fen: "legendary", cinder_spire: "legendary" } as Record<string, string>)[zone.id],
+        ({ greenfields: "rare", darkwood: "epic", ashen_mountains: "legendary", wisp_fen: "legendary", cinder_spire: "mythic" } as Record<string, string>)[zone.id],
       ]));
       const counts = new Map(lootPool.map(id => [id, 0]));
       let previous: string | undefined, backToBack = false;
@@ -78,7 +78,7 @@ describe("exclusive gear in automatic combat", () => {
       input.startHp100 = null;
       input.enemies.forEach(e => { e.hitDamage100 = 1; });
     }
-    if (itemId === "vesper_helm") input.enemies.forEach(e => { e.hitDamage100 = input.hero.maxHp100 * 3; });
+    if (itemId === "vesper_helm_encounter_mythic") input.enemies.forEach(e => { e.hitDamage100 = input.hero.maxHp100 * 3; });
     const { result } = play(input);
     for (const m of content.item(itemId).effect!.mechanics) expect(result.counters.procs[m.id], m.id).toBeGreaterThan(0);
   });
@@ -291,7 +291,11 @@ describe("zone enemy budgets, behaviors and replay", () => {
   it("reconstructs the Android 0.14.0 catalog and its original four-piece pools", () => {
     const old = content.forFightVersion(content.snapshot.previousPreparedUniquePools!.contentVersion);
     expect(old.hash).toBe("84077ad8a921d9b5069b9b13c98d32bc45498c060a47e670f4e0a58d978a7cf9");
-    for (const zone of zones) expect(old.zone(zone.id).uniqueEncounter!.lootPool).toEqual(zone.uniqueEncounter!.lootPool.slice(0, 4));
+    const offline = content.forFightVersion(content.snapshot.previousOfflineUniquePools!.contentVersion);
+    expect(offline.hash).toBe("96221ec6363ef936c834b60ec2ca68a5d6c3020f21ddcd01e760d30178c60678");
+    for (const zone of zones) {
+      expect(old.zone(zone.id).uniqueEncounter!.lootPool).toEqual(offline.zone(zone.id).uniqueEncounter!.lootPool.slice(0, 4));
+    }
   });
   it("settles a saved 0.17 encounter using its original two-piece draw and combat record", () => {
     const old = content.forFightVersion("emberbound-content/0.17.0-unique-encounters");
@@ -299,7 +303,7 @@ describe("zone enemy budgets, behaviors and replay", () => {
     const oldFixture = runSelfTest(old, null, () => 0, ["unique-shuttlewidow-thread-and-glaze"]);
     expect(oldFixture[0]!.actual).toBe("89c6281d25dacef0fb1e815389358df609ffc27130be4954f720e9cd6a1d39d7");
     expect(old.snapshot.config.uniqueEncounters?.preparationMs).toBeUndefined();
-    for (const z of zones) expect(old.zone(z.id).uniqueEncounter!.lootPool).toEqual(z.uniqueEncounter!.lootPool.slice(0, 2));
+    for (const z of zones) expect(old.zone(z.id).uniqueEncounter!.lootPool).toEqual(content.snapshot.previousPreparedUniquePools!.pools[z.id]!.slice(0, 2));
     const p = newProfile(93);
     p.contentVersion = old.snapshot.contentVersion;
     setLevel(p, 40);
