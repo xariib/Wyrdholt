@@ -36,7 +36,7 @@ Append `emberbound-content/0.13.0-build-progression` after the start date for th
 
 ### Unique Zone Encounters
 
-Each playable zone has a rare enemy with a five-minute warning and a dedicated automatic fight. Change gear and skills during preparation. Defeat the enemy before its 90-second escape timer to receive exactly one random locked piece from its four-piece pool. Consecutive victories can award the same piece. [Encounter roster, notifications, traits and boss comparisons](UNIQUE_ZONE_ENCOUNTERS.md)
+Each playable zone has a rare enemy with a five-minute preparation window and a dedicated automatic fight. You can change gear and skills if you return before the fight. Offline catch-up can finish the fight and award loot without input. Defeat the enemy before its 90-second escape timer to receive exactly one random locked piece from its six-piece pool. Consecutive victories can award the same piece. [Encounter roster, traits and boss comparisons](UNIQUE_ZONE_ENCOUNTERS.md)
 
 ## IMPLEMENTED — gear and loot
 

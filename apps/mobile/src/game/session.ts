@@ -41,7 +41,6 @@ import { CapacitorSaveFs, storageDescription, withStorageOwnership, type SaveOwn
 import { SaveGuard, initialSaveGate, type GateInfo, type SaveOutcome, type ActionOutcome, type SaveIntent, type SaveSlot } from "./saveGuard";
 export type { GateInfo, SaveOutcome, ActionOutcome, SaveIntent, SaveSlot } from "./saveGuard";
 import { runOfflineCatchUp } from "./offlineRunner";
-import { notificationStatus, setEncounterAlert, deliveredEncounterWarning } from "../platform/encounterNotifications";
 import { resumeAfterDefeat, settlementTelemetry, type SettlementTelemetry } from "./settlement";
 import { buildState, recordAttempt, setRetryTarget } from "./attempts";
 
@@ -161,7 +160,6 @@ export class GameSession {
   private toastSeq = 0;
   private catchingUp = false;
   private foreground = true;
-  private alertGeneration = 0;
   private foregroundTask: Promise<void> | null = null;
   private savedActionTask: Promise<CommandResult> | null = null;
   private catchUpTask: Promise<void> | null = null;
@@ -173,7 +171,6 @@ export class GameSession {
     this.fs = options.fs ?? new CapacitorSaveFs();
     this.guard = new SaveGuard(this.fs, RULES_VERSION, options.ownership ?? withStorageOwnership, (gate) => {
       if (gate.mode === "blocked" || gate.mode === "uninspected") {
-        ++this.alertGeneration;
         this.ownerEpoch += 1;
         this.actionOwner = null;
         this.pauseLive();
@@ -250,34 +247,6 @@ export class GameSession {
 
   get profile(): Profile | null {
     return this.ui.profile;
-  }
-
-  /** Forecast only the next earned warning. The disposable worker result never
-   * replaces the character. The actual simulation must discover the same enemy. */
-  refreshEncounterAlert(): void {
-    const generation = ++this.alertGeneration;
-    const current = () => generation === this.alertGeneration;
-    const profile = this.profile;
-    if (!profile || !this.canPlay()) return;
-    if (profile.uniqueEncounters?.preparation || profile.uniqueEncounters?.active) return;
-    void (async () => {
-      if (await notificationStatus() !== "granted" || !current()) return;
-      if (!profile.adventure.run && !activeBossAttempt(profile)) {
-        await setEncounterAlert(undefined, false, current);
-        return;
-      }
-      const copy = cloneProfile(profile);
-      const start = copy.clock.lastSettledWallMs;
-      const horizon = this.content.snapshot.config.offlineCapMs;
-      const forecast = await runOfflineCatchUp(copy, horizon, start + horizon, { content: this.content });
-      if (!current()) return;
-      const pending = forecast.profile.uniqueEncounters?.preparation;
-      await setEncounterAlert(pending ? {
-        owner: copy.masterSeed, occurrenceId: pending.occurrenceId, zoneId: pending.zoneId,
-        uniqueId: pending.uniqueId, name: this.content.zone(pending.zoneId).uniqueEncounter!.name,
-        atWallMs: start + forecast.summary.simulatedMs,
-      } : undefined, false, current);
-    })().catch(() => { /* An unforecast encounter keeps its full window on return. */ });
   }
 
   // -------------------------------------------------------------- lifecycle
@@ -487,11 +456,8 @@ export class GameSession {
       this.bump({ phase: "catching-up", busy: reason === "startup" ? "Returning to your adventure…" : "Catching up…" });
     }
     try {
-      const pendingReceipt = deliveredEncounterWarning(working.masterSeed);
-      const deliveredWarning = pendingReceipt && await pendingReceipt;
       const result = await runOfflineCatchUp(working, elapsed, nowWallMs, {
         content: this.content,
-        ...(deliveredWarning ? { deliveredWarning } : {}),
         mainThreadUpToMs: MAIN_THREAD_CATCH_UP_MS,
       });
       if (this.profile !== profile || epoch !== this.ownerEpoch || !this.canSettle()) return;
@@ -560,7 +526,6 @@ export class GameSession {
   private startClock(): void {
     if (this.running || !this.profile || !this.foreground || this.catchingUp || this.ui.phase !== "playing" || !this.canPlay()) return;
     this.running = true;
-    this.refreshEncounterAlert();
     this.lastTick = performance.now();
     this.carryMs = 0;
     const loop = (now: number): void => {
@@ -712,14 +677,9 @@ export class GameSession {
         case "uniqueWarning": {
           const hunt = this.content.zone(e.zoneId).uniqueEncounter!;
           uniqueToast = this.makeToast(hunt.name + " arrives in five minutes. Review your build.", "info");
-          ++this.alertGeneration;
-          void setEncounterAlert({ owner: profile.masterSeed, occurrenceId: e.occurrenceId,
-            zoneId: e.zoneId, uniqueId: hunt.id, name: hunt.name, atWallMs: Date.now() }, true);
           break;
         }
         case "uniqueStarted":
-          ++this.alertGeneration;
-          void setEncounterAlert();
           uniqueToast = this.makeToast(`Unique encounter · ${this.content.zone(e.zoneId).uniqueEncounter!.name} appeared!`, "info");
           break;
         case "uniqueSettled": {
@@ -788,7 +748,6 @@ export class GameSession {
     this.bump({ toast: uniqueToast ?? lootToast ?? toast ?? this.ui.toast, runResult });
     if (events.some(e => e.type === "uniqueStarted" || e.type === "uniqueWarning")) void this.saveNow();
     else this.scheduleSave();
-    if (events.some(e => e.type === "uniqueSettled" || e.type === "runEnded")) this.refreshEncounterAlert();
   }
 
   private makeToast(text: string, tone: Toast["tone"]): Toast {
@@ -881,7 +840,6 @@ export class GameSession {
       name: "Activity change", busy: "Saving activity…", preserveLiveTime: true,
       apply: candidate => applyCommand(candidate, this.content, { type, zoneId }, { contentTimeMs: Date.now() }),
       onSaved: candidate => {
-        void setEncounterAlert();
         if (type === "startPush") setRetryTarget(candidate, null);
         this.bump({ runResult: null });
       },
@@ -892,7 +850,6 @@ export class GameSession {
     return this.saveProfileAction({
       name: "Leave encounter", busy: "Leaving encounter…", preserveLiveTime: true,
       apply: candidate => applyCommand(candidate, this.content, { type: "leaveUniqueEncounter", occurrenceId }, { contentTimeMs: Date.now() }),
-      onSaved: () => { void setEncounterAlert(); },
     });
   }
 
@@ -981,10 +938,6 @@ export class GameSession {
     }
     this.bump(patch);
     this.scheduleSave();
-    if (result.ok && ["startPush", "startFarm", "setActiveClass", "equip", "cancelPending"].includes(command.type)) {
-      if (!profile.uniqueEncounters?.preparation && !profile.uniqueEncounters?.active) void setEncounterAlert();
-      this.refreshEncounterAlert();
-    }
     return result;
   }
 
@@ -1157,7 +1110,6 @@ export class GameSession {
       this.lastFight = null;
       this.lastSettlement = null;
       this.acknowledge(receipt);
-      void setEncounterAlert();
       this.bump({ profile: result.profile, phase: "playing", runResult: null, offline: null, notice: null, error: null });
       return { status: "imported", receipt };
     } catch {
@@ -1192,8 +1144,6 @@ export class GameSession {
     try {
       const result = await this.track(this.guard.reset(resetIntent, () => epoch === this.ownerEpoch));
       if (result.status !== "reset") return result;
-      ++this.alertGeneration;
-      void setEncounterAlert();
       if (epoch !== this.ownerEpoch) return { status: "skipped", reason: "stale-generation" };
       this.cache.clearFights();
       this.lastFight = null;

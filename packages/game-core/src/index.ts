@@ -45,7 +45,7 @@ export { ASHEN_KING_ID, createBossFightRecord } from "./boss/attempt";
 export { ASHEN_CROWN, ashenCrownAt } from "./boss/artifact";
 export { prepareBossFight, type BossFightCache, type PreparedBossFight } from "./boss/ladder";
 export { advanceGame, type AdvanceGameOptions } from "./game";
-export { announceUniqueWarning, prepareUniqueEncounter, uniqueEncounterSeed, selectedUniqueGear } from "./adventure/unique";
+export { prepareUniqueEncounter, uniqueEncounterSeed, selectedUniqueGear } from "./adventure/unique";
 export {
   canUseItem,
   findInstance,
@@ -77,7 +77,7 @@ export {
   type AdvanceOptions,
 } from "./adventure/run";
 export { applyCommand, type Command, type CommandResult } from "./commands/commands";
-export { simulateOffline, settleOffline, type OfflineSummary, type OfflineOptions, type DeliveredUniqueWarning } from "./offline/offline";
+export { simulateOffline, settleOffline, type OfflineSummary, type OfflineOptions } from "./offline/offline";
 export { createProfile, validateNewCharacter, type NewCharacterInput } from "./profile/create";
 export { cloneProfile } from "./profile/clone";
 export { uniqueEncounterContentValid } from "./save/uniqueEncounter";

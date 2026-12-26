@@ -82,6 +82,10 @@ export type MechanicDef =
       /** Only triggers when the struck target is at or below this share of its max HP (C2). */
       requiresTargetHpBelowBp?: Bp;
       requiresTargetDot?: true;
+      requiresOwnDotStacks?: number;
+      requiresHeroHpAboveBp?: Bp;
+      requiresWard?: true;
+      spendWardBp?: Bp;
       armorBonus?: { potencyBp: Bp; attackCapBp: Bp };
     }
   | {
@@ -135,6 +139,10 @@ export type MechanicDef =
   | { kind: "overheal_ward"; id: Id; potencyBp: Bp; capBp: Bp }
   | { kind: "survive_strike"; id: Id; thresholdBp: Bp }
   | { kind: "nth_hit_delay"; id: Id; every: number; delayMs: number; cooldownMs: number }
+  | { kind: "basic_finish"; id: Id; healBp?: Bp; haste?: { potencyBp: Bp; durationMs: number }; cooldownMs: number }
+  | { kind: "purge_dot"; id: Id; every: number; cooldownMs: number }
+  | { kind: "health_threshold"; id: Id; thresholdBp: Bp; wardBp?: Bp; healBp?: Bp }
+  | { kind: "critical_delay"; id: Id; delayMs: number; cooldownMs: number }
   // --- C2 (Warrior, Ranger) ---------------------------------------------------
   | {
       /**
@@ -596,6 +604,8 @@ export interface ContentSnapshot {
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
   previousEncounterVersion?: string;
   previousUniquePools?: { contentVersion: string; pools: Record<Id, Id[]>; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
+  /** Four-piece pools used by the first release with preparation. */
+  previousPreparedUniquePools?: NonNullable<ContentSnapshot["previousUniquePools"]>;
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;

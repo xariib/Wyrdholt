@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@emberbound/game-core";
 import type { ZoneDef } from "@emberbound/shared-types";
 import { session } from "../../game/session";
-import { notificationStatus, requestEncounterNotifications } from "../../platform/encounterNotifications";
 import { zoneScenery } from "../../art/scenery";
 import { CombatView } from "../components/CombatView";
 import { MenuBackdrop } from "../components/MenuArt";
@@ -36,35 +35,6 @@ export function PreparationBanner({ preparation, onOpen }: { preparation: Prepar
   return <button type="button" className="prep-banner" onClick={onOpen}>
     <b>{zone.uniqueEncounter!.name}</b><span>Battle in <PreparationTimer preparation={preparation} /> ›</span>
   </button>;
-}
-
-export function EncounterAlerts() {
-  const [status, setStatus] = useState<Awaited<ReturnType<typeof notificationStatus>>>();
-  const [requesting, setRequesting] = useState(false);
-  useEffect(() => {
-    let current = true;
-    const refresh = () => { void notificationStatus().then(value => { if (current) setStatus(value); }).catch(() => { if (current) setStatus("unavailable"); }); };
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => { current = false; window.removeEventListener("focus", refresh); };
-  }, []);
-  if (!status) return null;
-  if (status !== "prompt") {
-    const label = status === "granted" ? "Encounter notifications enabled." : status === "denied"
-      ? "Allow notifications in your device or browser settings to receive encounter alerts."
-      : "Device notifications are unavailable here. Encounter warnings appear in the game.";
-    return <p className="small muted">{label}</p>;
-  }
-  return <button className="btn small" disabled={requesting} onClick={async () => {
-    setRequesting(true);
-    try {
-      const permission = await requestEncounterNotifications();
-      setStatus(permission);
-      if (permission === "granted") await session.refreshEncounterAlert();
-    }
-    catch { setStatus("unavailable"); }
-    finally { setRequesting(false); }
-  }}>Enable encounter notifications</button>;
 }
 
 export function QuarryHeading({ zone, detail }: { zone: ZoneDef; detail: string }) {
@@ -103,10 +73,9 @@ export function UniqueEncounterScreen({ profile, onGear, onReturn }: { profile: 
     </> : <QuarryHeading zone={zone} detail={prep ? "Battle approaching" : result?.outcome === "victory" ? "Victory" : "Encounter ended"} />}
     {prep && <section className="prep-card stack" aria-label="Encounter preparation">
       <div className="row spread"><h2>Battle begins in</h2><strong><PreparationTimer preparation={prep} /></strong></div>
-      <p>Your {zone.name} run is paused. Equip gear or adjust your skills before the battle starts automatically.</p>
+      <p>Your {zone.name} run is paused. Equip gear or adjust your skills before the battle starts. It will go ahead while you are away.</p>
       <div className="row"><button className="btn primary" onClick={onGear}>Change gear</button>
         {tree && <button className="btn" onClick={() => setSkills(true)}>Edit skills</button>}</div>
-      <EncounterAlerts />
       {skills && tree && <SkillTree profile={profile} tree={tree} onClose={() => setSkills(false)} />}
     </section>}
     {(prep || attempt) && <UniqueHuntGuide zone={zone} active content={content} />}

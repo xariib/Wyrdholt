@@ -312,8 +312,6 @@ export type AdventureEvent =
   | { type: "stopped"; reason: string };
 
 export interface AdvanceOptions {
-  /** A delivered OS notification translated to this simulation clock by offline settlement. */
-  warningDelivery?: { occurrenceId: number; zoneId: string; uniqueId: string; atSimulatedMs: number };
   /** Offline catch-up: a failed Push falls back to safe Farm instead of stopping. */
   offline: boolean;
   /** Time used to evaluate content availability windows. */
@@ -349,9 +347,7 @@ export function advanceAdventure(
     if (adv.activity === "idle" || !run) break;
 
     if (profile.uniqueEncounters?.preparation) {
-      const step = advanceUniquePreparation(profile, content, run, remaining, options);
-      if (step === 0) break;
-      remaining -= step;
+      remaining -= advanceUniquePreparation(profile, content, run, remaining, options);
       continue;
     }
 

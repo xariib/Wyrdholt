@@ -90,7 +90,7 @@ export interface UniqueEncounterPreparation extends UniqueRewardReservation {
   uniqueId: string;
   contentVersion: string;
   remainingMs: number;
-  /** Offline discovery waits for the warning to be delivered before spending preparation time. */
+  /** Legacy save field. Older builds could leave a sighting unannounced. */
   announced: boolean;
 }
 

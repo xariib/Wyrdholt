@@ -207,6 +207,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     for (const m of stats.mechanics) {
       if (m.kind === "periodic_guard") actor.guard = { rule: m, readyAt: 0 };
       if (m.kind === "survive_strike") actor.lastStand = m;
+      if (m.kind === "health_threshold" && m.wardBp) {
+        actor.hasWard = true;
+        actor.wardCap100 = Math.max(actor.wardCap100, mulDivFloor(stats.maxHp100, m.wardBp, BP));
+      }
       if (m.kind === "overheal_ward") {
         actor.overhealWard = m;
         actor.hasWard = true;
@@ -531,6 +535,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     counters.heroAttacks += 1;
     if (rec) emit({ t, type: "attack", src: hero.id, tgt: target.id });
     const basicCrit = dealDamage(hero, target, hero.attack100, hero.damageType, "basic", "basic");
+    const basicKilled = !target.alive;
     hero.hitCount += 1;
     counters.heroHits += 1;
 
@@ -557,10 +562,18 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           const tgt = aliveOr(target);
           if (!tgt) break;
           if (m.requiresTargetDot && !tgt.statuses.some(status => status.kind === "dot")) break;
+          if (m.requiresOwnDotStacks && tgt.statuses.reduce((count, status) =>
+            count + (status.kind === "dot" && status.ownerId === (input.companions ? hero.id : undefined) ? status.stacks : 0), 0) < m.requiresOwnDotStacks) break;
+          if (m.requiresHeroHpAboveBp !== undefined && hero.hp100 * BP <= m.requiresHeroHpAboveBp * hero.maxHp100) break;
+          if (m.requiresWard && hero.ward100 <= 0) break;
           if (m.requiresTargetHpBelowBp !== undefined && tgt.hp100 * BP > m.requiresTargetHpBelowBp * tgt.maxHp100) break;
           const armorBonus = m.armorBonus ? Math.min(mulDivRound(hero.armor * HP_SCALE, m.armorBonus.potencyBp, BP),
             mulDivRound(hero.attack100, m.armorBonus.attackCapBp, BP)) : 0;
-          dealDamage(hero, tgt, mulDivRound(hero.attack100, m.potencyBp, BP) + armorBonus, m.damageType, m.id, kind);
+          const wardSpent = m.spendWardBp ? Math.min(hero.ward100, mulDivRound(hero.attack100, m.spendWardBp, BP)) : 0;
+          if (m.spendWardBp && wardSpent <= 0) break;
+          hero.ward100 -= wardSpent;
+          if (wardSpent && rec) emit({ t, type: "ward", tgt: hero.id, amt: -wardSpent, via: m.id, ward: hero.ward100, cap: hero.wardCap100 });
+          dealDamage(hero, tgt, mulDivRound(hero.attack100, m.potencyBp, BP) + armorBonus + wardSpent, m.damageType, m.id, kind);
           bump(m.id);
           break;
         }
@@ -678,6 +691,31 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           timedStatus(target, m.id, m.delayMs, kind);
           break;
         }
+        case "basic_finish":
+          // Check the basic itself. A separate item proc can never trigger a finish.
+          if (!basicKilled || t < (readyAt[i] ?? 0)) break;
+          if (m.healBp) heal(hero, mulDivRound(hero.attack100, m.healBp, BP), m.id);
+          if (m.haste) timedStatus(hero, m.id, m.haste.durationMs, kind, m.haste.potencyBp);
+          readyAt[i] = t + m.cooldownMs;
+          bump(m.id);
+          break;
+        case "purge_dot": {
+          if (hero.hitCount % m.every !== 0 || t < (readyAt[i] ?? 0)) break;
+          const hostile = hero.statuses.find(status => status.kind === "dot" && status.sourceKind === "enemy");
+          if (!hostile) break;
+          removeStatus(hero, hostile);
+          readyAt[i] = t + m.cooldownMs;
+          bump(m.id);
+          break;
+        }
+        case "critical_delay":
+          if (!basicCrit || !target.alive || t < (readyAt[i] ?? 0)) break;
+          target.nextAttackAt += m.delayMs;
+          readyAt[i] = t + m.cooldownMs;
+          timedStatus(target, m.id, m.delayMs, kind);
+          bump(m.id);
+          break;
+        case "health_threshold":
         case "on_damaged_retaliate":
         case "execute":
         case "armor_pierce":
@@ -728,6 +766,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (hero.hp100 === hpBefore) return;
     for (let i = 0; i < mechanics.length; i += 1) {
       const m = mechanics[i];
+      if (m?.kind === "health_threshold" && hero.alive && !readyAt[i]
+        && hpBefore * BP > hero.maxHp100 * m.thresholdBp && hero.hp100 * BP <= hero.maxHp100 * m.thresholdBp) {
+        readyAt[i] = NEVER;
+        if (m.wardBp) gainWard(hero, mulDivFloor(hero.maxHp100, m.wardBp, BP), m.id);
+        if (m.healBp) {
+          heal(hero, mulDivRound(hero.maxHp100, m.healBp, BP), m.id);
+          bump(m.id);
+        }
+      }
       if (m?.kind === "wounded_haste" && hero.alive && hero.hp100 * BP <= hero.maxHp100 * m.thresholdBp && t >= (readyAt[i] ?? 0)) {
         timedStatus(hero, m.id, m.durationMs, sources[i] ?? "class", m.hasteBp);
         readyAt[i] = t + m.cooldownMs;

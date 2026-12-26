@@ -19,7 +19,7 @@ import { GearScreen, type GearFocus } from "./ui/screens/Gear";
 import { OnlineScreen } from "./ui/screens/Online";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
-import { EncounterAlerts, PreparationBanner, UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
+import { PreparationBanner, UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
@@ -236,7 +236,6 @@ export function App() {
             <span><b>Encyclopedia</b><small>Classes, gear, creatures, and regions</small></span>
           </button>
           <AppUpdates menuOpen={tab === "menu"} />
-          {tab === "menu" && <EncounterAlerts />}
         </section>
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
       </main>
