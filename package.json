@@ -27,6 +27,7 @@
     "replay": "tsx apps/server/src/replay-cli.ts",
     "authority": "tsx apps/server/src/serve.ts",
     "bench:offline": "tsx tools/bench-offline.ts",
+    "check:devtools": "node tools/perf/devtools-check.mjs",
     "sim:classes": "bun tools/sim/class-report.ts",
     "sim:multi-target": "bun tools/sim/multi-target-report.ts",
     "dev": "npm run dev -w @emberbound/mobile",
@@ -43,6 +44,7 @@
   "devDependencies": {
     "@types/node": "^22.20.3",
     "@types/selenium-webdriver": "^4.35.7",
+    "chrome-devtools-mcp": "1.17.0",
     "esbuild": "~0.28.2",
     "playwright": "^1.56.0",
     "selenium-webdriver": "^4.49.0",

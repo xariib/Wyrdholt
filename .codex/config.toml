@@ -4,3 +4,8 @@ url = "https://api.pixellab.ai/mcp"
 
 [mcp_servers.retro_diffusion]
 url = "https://mcp.retrodiffusion.ai/mcp"
+
+[mcp_servers.chrome-devtools]
+command = "node"
+args = ["tools/perf/devtools-server.mjs"]
+tool_timeout_sec = 90

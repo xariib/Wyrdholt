@@ -40,6 +40,16 @@ npm run build:web
 
 Run `npm run dev` for development or `npm run preview:web` to play the built game. The build is written to `apps/mobile/dist`.
 
+### Browser profiling and pull request checks
+
+After `npm run build:web`, run `npm run check:devtools` from the repository root with Chrome 149 or newer. Set `CHROMIUM_EXECUTABLE_PATH` to select Chrome for Testing. On Windows the launcher also looks for `artifacts/test-browsers/chrome-win64/chrome.exe` before using the system installation.
+
+The check starts a local preview and a fresh Chrome profile, creates a disposable character and records five seconds of Adventure at 360 × 640. It verifies the viewport, one combat canvas, horizontal fit and console errors. Open the compressed trace from `tools/perf/out/` in Chrome DevTools Performance. The reported p95 measures the interval between animation callbacks during tracing. Compare repeated runs on the same machine and verify gameplay on physical Android separately.
+
+For interactive debugging, start `npm exec -w @emberbound/mobile -- vite preview --host 127.0.0.1` and give the project’s `chrome-devtools` MCP server the printed URL and port. Use the `emulate` tool to set the exact phone viewport. The server uses an isolated profile, restricts page traffic to that loopback host and disables usage reporting and CrUX queries.
+
+[Pull request checks](.github/workflows/review.yml) run against proposed changes to main. The separate read-only Codex review uses the repository Actions secret `OPENAI_API_KEY` for eligible same-repository, non-draft pull requests. Configuring it enables billable API calls. Without it, the workflow reports the skipped review and continues testing. Findings appear in the Actions summary. The workflow has no signing, publishing or merge steps.
+
 ## Online play
 
 Play one character with two classes, online and offline. Open **Menu → Cloud save & login → Link save** to create a login for the adventure already on your phone. The signed Android build uses Wyrdholt Realms. Play continues without a network connection. The game syncs again when you reconnect.
