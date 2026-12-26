@@ -1,5 +1,3 @@
-import { Capacitor } from "@capacitor/core";
-
 export interface OnlineAccount { origin: string; key: string }
 
 const storageKey = "wyrdholt.online.account.v1";
@@ -22,8 +20,7 @@ export function savedConnection(): OnlineAccount {
       return { origin: authorityOrigin(saved.origin), key: saved.key };
     }
   } catch { /* An invalid preference cannot select an authority. */ }
-  const configured = import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL
-    ?? (Capacitor.getPlatform() === "android" ? "https://wyrdholt-realms.xarib.chatgpt.site" : "");
+  const configured = import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL;
   if (configured) {
     try { return { origin: authorityOrigin(configured), key: "" }; } catch { /* Show the unconfigured state. */ }
   }

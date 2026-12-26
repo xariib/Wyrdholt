@@ -45,6 +45,7 @@ jobs:
       WYRDHOLT_VERSION_NAME: ${{ inputs.version_name }}
       WYRDHOLT_VERSION_CODE: ${{ inputs.version_code }}
       WYRDHOLT_RELEASE: "1"
+      VITE_WYRDHOLT_AUTHORITY_URL: https://wyrdholt-realms.xarib.chatgpt.site
       EMBERBOUND_DEV_TOOLS: "false"
     steps:
       - uses: actions/checkout@v4

@@ -28,7 +28,7 @@ Guild standings rank the current week’s renown. They reset at Monday 00:00 UTC
 
 ## Hosted Android world
 
-The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. A player presents the game-issued bearer credential for changes to their online character. Directory and standings reads require no game credential.
+The Android release workflow sets `VITE_WYRDHOLT_AUTHORITY_URL` to `https://wyrdholt-realms.xarib.chatgpt.site`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. A player presents the game-issued bearer credential for changes to their online character. Directory and standings reads require no game credential.
 
 For a server release, open the registered Wyrdholt Realms Site source checkout, run `node tools/deploy/build-realms.mjs <checkout>` from this repository, then package the checkout and publish its verified commit through Sites. The bundle includes the current simulation and the ordered database migrations in `apps/server/realms/drizzle`. Verify public reads from the Android origin `https://localhost` and use a disposable test instance for gameplay checks.
 
