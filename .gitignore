@@ -21,6 +21,7 @@ tools/smoke/out/
 tools/perf/out/
 
 # Local credentials, generated QA output, and release artifacts.
+/.codex-attachments/
 .env
 .env.*
 !.env.example
