@@ -1,0 +1,265 @@
+WYRDHOLT: IDLE — GEAR, SEASON MARKET, CLAN MISSIONS, CLAN SHOP AND SKILL TREES
+Implementation prompt for Codex
+
+Work in xariib/Wyrdholt. Implement and verify all ten sections in the game. Work in testable stages, keep each change playable and run the combined regression suite before reporting completion. A design document alone is insufficient. Read AGENTS.md, check the working tree and compare with current main. Preserve unrelated work. Follow the project’s testing, artwork and release instructions within the permissions of this session. Keep the existing English UI, portrait layout, fantasy pixel art, automatic combat and offline play.
+
+PRIMARY DESIGN REQUIREMENT — BUILD DIVERSITY
+
+A six-piece set must never be the automatic best choice for every activity. Give players a reason to spend hours hunting a specific exclusive item because its unique effect opens up a different way to play. A player should sometimes want to break a complete set, even for a lower-rarity item, and sometimes want to put the full set back on.
+
+Make that decision depend on the fight. For example, sacrificing a six-piece area attack for a ward-powered single-target strike could help a Mage beat a boss while slowing down wave farming. Keep the sacrifice visible in the comparison. Avoid making any exclusive mandatory for progression or universally superior through higher base stats alone.
+
+PLAYER OUTCOME
+
+When I see a green arrow on Gear, I want to know which slot has something worth inspecting. Once I look, the alert must disappear even if I keep my current item. When I find a higher-rarity ring, I want to know exactly which set bonuses I would sacrifice, what the new ring enables and where I could farm an alternative. I want to save distinct builds for bosses, farming and survival.
+
+Design around an actual choice. A Mage with six Glassfire pieces finds Lamplit Husk Mantle. Before equipping, show the change from six to five Glassfire pieces, the loss of Stray Spark and Kiln Bloom, the retained Glass Veil and the new ward-spending attack. Then show what replacing a second slot could accomplish. The player might keep six for clearing packs and take four plus two independent items for a boss. Verify the current definitions before using these names or effects.
+
+1. CHECK THE CURRENT IMPLEMENTATION
+
+Read GEAR_BUILD_OPTIONS.md, GAMEPLAY_SYSTEMS.md and UNIQUE_ZONE_ENCOUNTERS.md under docs/design, plus docs/reports/CLASS_UNIQUE_ITEM_CATALOG.md. Trace the data through these starting points and their tests.
+
+- apps/mobile/src/App.tsx, ui/gearModel.ts, ui/screens/Gear.tsx and ui/components/ItemInspection under apps/mobile/src
+- packages/game-content/src/gearSets.ts, classWardrobes.ts, dailyChallenges.ts, social.ts and the current catalog
+- packages/game-core/src/character/stats.ts, inventory commands, combat mechanics, reward settlement, offline simulation and party replay
+- The authority service, cloud save validation and versioned catalogs for party and dungeon rewards
+
+Use the current code as the source of truth. Reuse gearAttention, slotViews, markReviewed, existing instance IDs, equippedSetCounts, SetTrack, comparison, encyclopedia and three named loadouts per learned class where available. Extend the existing screens and logic. Avoid a second inventory, set engine, notification database or reward service.
+
+2. MAKE THE GREEN ARROW SLOT-SPECIFIC AND DISMISSIBLE BY VIEWING
+
+The current gearAttention scan can keep finding a higher rarity even when the comparison already marked it reviewed. Fix the data selection and the presentation together.
+
+- Derive one ordered list of qualifying unseen candidates grouped by slot. Use the same result for bottom navigation and slot cards. Check active class, actual usability, ownership and retained inventory. Compare against the higher rarity of the equipped and queued pieces as today. For an empty slot, a new usable piece qualifies. Exclude equipped, queued, salvaged, merged-away and unusable copies. Apply the unseen filter before picking the best candidate so a reviewed higher item cannot hide an unseen one.
+- Prefer the existing saved isNew / markReviewed path. Verify all acquisition paths and what marks items reviewed. Preserve ordinary New filtering. Only introduce separate persisted state if existing semantics demonstrably cannot express this, with migration and cleanup tests.
+- One slot shows a green arrow plus the actual slot icon or short name on Gear, e.g. “↑ Ring”. Multiple slots show the first slot and a count of additional distinct slots, e.g. “↑ Ring +2”. Use stable slot ordering, show all affected slots in Gear and expose every name to assistive technology. Keep the navigation label readable and the tap target intact.
+- Tapping Gear with a single alert should take me directly to that comparison or clearly focus that slot in one tap. With several, show the marked slots first or provide a compact tappable row. Highlight the matching slot and unseen candidate in the slot list. Avoid silently changing inventory filters or disrupting navigation from other screens.
+- Viewing means the relevant candidate comparison or item details have actually been displayed. A slot view that shows the full comparison counts. A generic Gear overview, a collapsed list, an offscreen render or a background refresh does not. Mark only the displayed instance IDs reviewed, without requiring Equip, confirmation, a second tap or closing the sheet. For identical grouped copies review the represented copies together. Never silently review different rolls, another class or later arrivals.
+- Remove the arrow immediately when the last qualifying candidate in that slot has been seen. If others remain, preserve their markers and make the next one easy to inspect. When no slots remain, restore the normal Gear state or existing amber Forge badge. Do not clear unrelated alerts.
+- Review must survive leaving Gear, restarting, saving, cloud restore, offline catch-up and class/loadout changes under existing synchronization rules. A fresh qualifying drop can alert again. Swapping to weaker equipment must never resurrect reviewed items. No writes each frame and no duplicate review dispatch loop.
+- The arrow means “unseen higher rarity”. Never promise a net improvement. A lower-rarity piece completing a build can be better. Use a separate subtle set-completion hint inside Gear for that situation.
+
+3. PUT SET BONUSES ON THE MAIN GEAR SCREEN
+
+Keep the six real slots — Weapon, Head, Chest, Gloves, Boots and Ring. Reuse existing named sets and give each a recognizable emblem, short role, distinct visual identity and a compact 2 / 4 / 6 progress display. Do not make players open Build → Effects to discover their active bonuses.
+
+- Show equipped set names, counts and active benefits above or adjacent to the slot grid. Fit mixed sets without burying equipment below a wall of text. Example at four pieces, subject to the live catalog
+  Precision 4/6 · Critical hits
+  ✓ 2  Four equipped traits active
+  ✓ 4  True Aim · Direct hits ignore 8% of enemy armor
+  ○ 6  Weak Point + Last Word · 2 pieces needed
+- Tap the set to see each eligible slot, worn / owned / missing status, exact stats, individual traits, next threshold, six-piece effect, complete-set talent and source for each missing item. Distinguish worn, queued and previewed builds. Color must be reinforced by icons and readable state text.
+- Preserve base stats from the first piece. At two, enable the equipped matching pieces’ individual traits. At four, retain those and add the named combat effect. At six, retain previous effects and add both the six-piece effect and complete talent. Mix rarities. Count only legally equipped slots. A standalone’s own power works immediately and contributes zero set pieces.
+- Show numerical values, stacking rules, caps, cooldowns and trigger conditions from the same definitions used by combat. Clearly separate passive stats, conditional effects and set totals. At two pieces show exactly which two traits turned on. Never imply a permanent stat increase from a conditional proc.
+- Before Equip, resolve the complete before/after build with the same core calculations as combat. Show gained, retained and lost effects, counts for every affected set, numerical stat deltas and the standalone talent. Highlight 6→5, 4→3 and 2→1 losses, including traits disabled on items still worn. A 5→4 change keeps the four-piece effect. Show the post-queue result if changes are pending. Preview must be side-effect free except for the review acknowledgement.
+- Extend search/filter to include set, slot, source, standalone and mechanic. Keep named loadouts usable from Build and show a small set breakdown per saved build. Preserve item locks and reservations.
+
+4. MAKE DIFFERENT BUILDS ACTUALLY PLAY DIFFERENTLY
+
+Research basis from The Division 2 community builds
+- Four Striker pieces with a critical-hit chest and Coyote’s Mask demonstrate how two independent decisions change a damage build.
+- Hunter’s Fury with Memento and a chest talent trades some damage for sustain during solo fights.
+- Eclipse Protocol with Vile and an additional status-focused piece shows the value of amplifying one mechanic across different gear sources.
+
+Translate these principles into original Wyrdholt mechanics. Use its own art, lore, names, UI and combat model. Keep six-piece sets worthwhile. Support 6, 4+2, 4+1+1, 2+2+2, 2+2+1+1 and standalone builds. A single off-set set piece below its threshold has only its applicable base benefits. Do not count it as a standalone talent.
+
+Start with these identities and preserve working mechanics where they already deliver them.
+- Precision — critical hits, penetration and finishing wounded enemies.
+- Tempo — rapid attacks, repeated triggers and wave damage.
+- Bulwark — armor, ward, recovery and retaliation.
+- Stillbell / Monk — convert excess healing into ward and sustain attacks while protected.
+- Anvilwatch / Warrior — armor scaling, Bleed and counterattacks.
+- Glassfire / Mage — spend ward for burst or preserve it for safety, combine burn and splash.
+- Thornrunner / Ranger — Poison, switching targets and clearing groups.
+
+Make slot choice matter even between two builds wearing four pieces of the same set. A chest that produces ward competes with one that spends it. A weapon applying Poison competes with one rewarding fresh targets. Existing item traits should do most of this work. Audit repeated bonuses such as Precision and Thornrunner armor penetration or Glassfire and Bulwark opening ward. If two builds play identically, differentiate the weakest overlap with a tested conditional effect. Keep existing IDs and historical gameplay reproducible.
+
+Build and test these concrete loadouts using real obtainable item instances. Adapt only if live definitions require it. Report all six slots and the actual trade-off for each.
+- Mage wave clear — full Glassfire. Compare with Glassfire weapon, gloves, boots and ring plus Harvest Hart’s Seedseer Hood and Lamplit Husk Mantle for critical burns and ward spending. Check whether enough ward is actually available when the effect triggers.
+- Warrior boss pressure — Anvilwatch head, chest, gloves and boots plus Oakhide Falchion and Hawthorn Seal. Compare sustained Bleed and counters against six Anvilwatch and four Anvilwatch plus two Bulwark. Verify which effects require taking health damage and which are suppressed by ward.
+- Ranger pack farming — Thornrunner weapon, head, gloves and boots plus Haytrail Jack and Vetchseed Ring. Check target-switch haste against packs and whether a single boss supports enough damaging stacks. Try a different ring or weapon if the triggers conflict.
+- Monk sustain — Stillbell head, gloves, boots and ring with Cloverbound Handwraps and Fallow Grove Vest. Check whether low-health healing can really produce excess healing. Compare with a consistent heal source and with full Stillbell.
+- For each class also compare a 2+2+2 build, a combination using a Hunt or Rift item, a dungeon hybrid and a practical no-set build. Include at least one strong character accessible without social play.
+
+5. EXCLUSIVE GEAR AND PURPOSEFUL FARMING
+
+Show a “Where to find” action on every set piece and standalone. Show activity, zone, enemy, class, unlock, availability, reward eligibility and honest odds when known. A tap opens the relevant activity or its locked preview without spending an attempt, changing zones or starting combat. Allow one tracked item per class and indicate its source in the existing activity menu. Tracking is informational and must not secretly alter probabilities.
+
+- Keep Adventure unique encounters exclusive to their zone and earned class. Preserve the current ten-item pool per zone/class, independent 10% selection per item on a timely win, one locked reward, 90-second deadline, eligibility, duplicate rules, reserved reward and offline parity if still current. Distinguish appearance chance from item chance conditional on a win. No ordinary loot, Forge, seasonal store or dungeon shortcut for those items.
+- Surface the real exclusive gear from Challenges → Hunts and Rifts. Show rotation, next availability, entry class and claimed status. Preserve existing rewards and daily limits.
+- Add a real reason to farm Party → Dungeon → Briar Vault. Verify the present authority reward path. If the dungeon lacks independent build-changing drops, implement the following two original dungeon-only items with fitted art and valid class equivalents for all four classes. Keep existing Gold and Guild Marks. These are starting designs for simulation, not promises of final balance.
+
+  Briarheart Seal · Ring · Stored Thorn
+  Every fourth basic hit checks for ward and spends up to 2% of maximum HP in available ward. Strike the surviving target for the ward spent, capped at 35% of Attack. No ward means no extra hit. Trade protection for focused damage.
+
+  Wayfarer’s Treads · Boots · Second Wind
+  On a genuine change of basic-attack target after defeating the previous target, recover 2% of maximum HP and gain 10% attack speed for 2 seconds. Internal cooldown 5 seconds. The first target never triggers it. Useful in waves and weak against isolated bosses.
+
+  Match base stats to comparable source-tier items. Keep both independent of sets. Use the existing eligible reward recipient and their recorded combat class. Begin simulations with one 15% bonus roll per eligible victorious settlement, split equally between the two pieces. At those proposed odds a specified piece averages 13.33 eligible wins. Measure actual time and entry limits before final tuning. If repeat runs are unrestricted, check farming throughput and apply an appropriate existing reward window or tune the odds. Show the final rules. Never grant a roll for defeat, preview, replay, reconnection or lending an offline snapshot alone. Make grants authoritative, idempotent and safe across retries, inventory limits and synchronization. Preserve previous receipts. Never create client-only rewards.
+
+- Add more equipment where a tested gap exists. If an archetype lacks a viable complete set, create an original named six-slot set with a clear 2/4/6 progression, a full talent, item art, source and two viable partial builds. Prefer useful choices over near-identical reskins. Quantify any dilution of existing loot pools first. Keep current encounter pools intact. Keep the gear economy free of new currencies, rarities, equipment slots and blanket power increases. The only new currency in this prompt is the personal Clan Token in section 8.
+
+6. BALANCE AND VERIFICATION
+
+Use versioned, deterministic game-core behavior. Keep the UI presentation-only. Preserve ongoing fights, class switching, queued builds, old saves, owned rolls, discoveries, loadouts, forge protection, cloud sync, historical replay and Android identity. No proc may trigger itself, duplicate settlement, bypass caps or create an infinite feedback loop. Explicitly test simultaneous ward spenders, damage-over-time source ownership, trigger ordering, enemy death and target changes.
+
+Run matched deterministic comparisons across all four classes at realistic early, middle and late progression. Match level, skills, stat ranks, Rift Art and obtainable rarity budgets. Use identical seeds per comparison, with at least 100 paired seeds per representative stochastic scenario. Include short packs, armored elites, a long boss, a timed unique and dungeon waves. Compare pre-change and candidate builds. Record clear rate, median clear time on wins, ending HP, actual proc counts, damage sources and farming clears per hour where supported. Separate scarcity from combat power. Never declare a build superior using sheet power alone.
+
+Aim for at least one competitive full set and two distinct useful hybrids per class. Flag and retune a universal winner, an always-correct exclusive, a dead talent or a mandatory social drop. Treat the following comparison as a required acceptance test for each class.
+
+Compare the same full set and the same hybrid using one or two exclusive standalone items across two relevant activities. Keep the other slots, skills, progression and paired seeds fixed. Choose the primary metric for each activity before testing. Demonstrate a repeatable advantage for the full set in one activity and the hybrid in another. For example, measure successful waves per hour and boss clear rate. Report the actual differences and uncertainty. A single lucky run is insufficient.
+
+Repeat the hybrid test with the exclusive talent disabled in the simulator while retaining identical base stats. Show how much of the advantage comes from its mechanic. If the talent never matters or one build dominates both activities, tune the interaction and rerun the comparison. Document the item, source, effect gained, set bonuses sacrificed and measured outcome. Flag any class that still fails this test as unresolved.
+
+7. EXPAND CHALLENGES → SEASONS → MARKET
+
+Implement this alongside the gear work. Borrow the useful choices from The Tower’s Events and Guild Store. Use original Wyrdholt art, rewards and language. Seasons should reward individual play. Clan should reward working together. Neither shop may sell exclusive combat drops, skill points, Hunt credit, paid power, extra reward attempts or a shortcut around a gear prerequisite.
+
+Trace packages/game-core/src/progression/fieldMissions.ts, apps/mobile/src/ui/components/FieldMissionBoard.tsx, LongTermChallenges, Online.tsx, profile validation and command replay. Extend the recurring field event that actually renders Market. Keep older dated boss seasons and their saves intact.
+
+Preserve the current 14-day schedule, two event missions per day on days 1–8, six catch-up days, three reward tiers per mission, eight-hour daily order waves, personal weekly chests and reward trail. At the inspected rates, 16 × (12 + 16 + 20) = 768 possible mission Seals. Validate against current main. Preserve milestones at 72, 216 and 420 earned Seals and current permanent relics, charms, tonic charges and claims. Do not count daily Gold as Seals.
+
+Let unspent Vigil Seals carry over for future events. Keep the spendable wallet separate from Seals earned this event. Previous savings never advance a new reward trail and buying something never reverses progress. Migrate the live balance once. Never recreate expired historical balances. Update expiry copy, per-event bounds, wallet validation, offline transition, cloud restore and purchase counters together. Preserve current purchases during rollout. Show “Available”, “Earned this event” and “Market refresh” separately.
+
+Ship at least 12 real offers in every rotation. Organize them under Featured, Supplies and Collection in a single compact Market. The following are initial prices in Vigil Seals. Tune from measured progression. Keep the two current offers and avoid retroactive price changes.
+
+  01 Current theme relic — 48, once per theme, preserve the current +10% base reward effect.
+  02 Pathfinder’s Tonic — 12, retain the current ten boosted Adventure wins and current stacking rules.
+  03 Gold purse — 120 Gold, three purchases costing 12 / 20 / 32.
+  04 Smith’s bundle — 12 Forge Scrap, three purchases at 16 / 24 / 36.
+  05 Rift supplies — 1 existing Rift Art Shard, twice at 32 / 64 after Rifts unlock. Preserve activity gates. If Shards are source-exclusive, replace with a themed victory effect at 64.
+  06 Returning collector’s item — 120, one missed season cosmetic from a rotating archive. Seed the first archive with original art.
+  07 Hero appearance — 160, themed outfit usable on every class with class-appropriate silhouettes.
+  08 Adventure backdrop — 180, cosmetic scene variant with unchanged combat readability.
+  09 Portrait frame — 64, visible on Character and shared profiles.
+  10 Nameplate — 48, themed title treatment for profiles and standings.
+  11 Camp music — 100, original looping track with preview and mute support.
+  12 Lantern familiar — 140, cosmetic companion with an idle animation and reduced-motion support.
+
+Give each existing event theme a distinct visual collection. Include previews, ownership and equip controls. Maintain a permanent collection after rollover. Keep returning cosmetic offers available on a published rotation. Never charge for duplicates. When owned stock is exhausted, show ownership clearly. No infinite permanent stat stacking or purchases without a working use. Keep the collection useful when a theme repeats. Show the next purchase price, quantity, stock, reset time, prerequisites and permanent versus consumable status. Confirm large purchases with the item and exact cost. Include an affordable choice for a new player and a meaningful reason to save across events.
+
+8. CLAN → MISSIONS, WEEKLY CHESTS AND SHOP
+
+Extend the existing Clan screen, its server commands and persistent state. Keep membership, daily clan duty, personal daily orders, dungeon Marks, Renown, rankings, Expedition Table, training and raid rules intact. Preserve shared Clan Marks exclusively for existing clan projects. Add one personal currency, Clan Tokens, for member purchases. Do not add a second currency for the shop. Contribution is a weekly score and cannot be spent.
+
+Use three compact views inside Clan — Overview, Missions and Shop. Keep the next shared chest and my contribution visible from Overview. Show all mission tiers, a weekly progress bar with four chest icons, my eligible claims, reset countdown and a contribution list. Include Claim All for ready rewards. Distinguish the existing personal order chests from clan-wide chests. Use a separate clan alert only for available claims. No permanent red dot for unpurchased stock.
+
+WEEKLY MISSIONS
+Start Monday at 00:00 UTC. Count validated activity automatically from eligibility. Keep the explicit accept/turn-in behavior of the existing daily duty. A claimed duty may count toward weekly progress without repeating its Marks or Renown payout. Start with five cumulative mission tracks, each with three tiers.
+
+  Quartermaster — claim 3 / 8 / 16 daily orders.
+  Trailkeeper — win 20 / 80 / 200 eligible Adventure stages, including validated offline wins.
+  Camp Steward — turn in 1 / 3 / 5 daily clan duties.
+  Beast Warden — win 1 / 3 / 5 Hunts or Rifts. Offer an equivalent elite-victory track at 2 / 6 / 12 for locked accounts.
+  Expedition — complete 1 / 2 / 3 eligible dungeon or raid victories as a participant. Provide a contribution route through 1 / 3 / 5 Adventure boss victories for small clans. Count the higher tier reached on either route once. Borrowed snapshots never create passive rewards.
+
+Each tier pays 5, 7 and 8 additional contribution respectively and 2 personal Tokens per tier. Full completion gives 100 contribution and 30 Tokens per player each week. Apply contribution on verified completion even if the player has not opened Clan. A later claim only collects the reward. Do not make leadership, rare drops, purchases, clan chat or simultaneous attendance prerequisites for completing the track.
+
+WEEKLY CLAN CHESTS
+At week start lock N to the number of eligible active members during the previous seven days, minimum one, bounded by the actual clan capacity. Use founding roster size for a new clan. For new clans created late in a week, display the partial week clearly. Avoid roster tricks and rerolling targets. Test inactive rosters, returning members and small clans before fixing this rule in production.
+
+  Chest I    10 × N contribution     5 personal Tokens + 40 Gold
+  Chest II   25 × N contribution    10 personal Tokens + 4 Forge Scrap
+  Chest III  45 × N contribution    15 personal Tokens + 80 Gold
+  Chest IV   70 × N contribution    20 personal Tokens + 8 Forge Scrap
+
+All four together give 50 personal Tokens per eligible member. A two-person clan needs 20 / 50 / 90 / 140 points. Two regular players can reach the last chest without a raid. Show unlock requirements before joining. Eligibility requires 10 personal contribution in that clan during the week. Allow catch-up on already unlocked chests after meeting that threshold. Settle earned unclaimed rewards once at rollover or next login. Protect earned rewards when a member leaves. Lock weekly contribution to the first clan contributed to that week. Explain any wait before switching. Never duplicate a payout by changing clan, class, device or character loadout.
+
+CLAN SHOP
+Rotate featured stock every eight weeks, independent of the two-week solo events. Personal tokens carry over. Membership changes never delete purchases or wallet balances. Only current members may make new purchases. The starting maximum is 30 + 50 = 80 Tokens a week, 640 in eight weeks. Give regular members concrete short and long goals. Start with at least these ten working offers.
+
+  Weekly stock per player
+  01 100 Gold — 6 then 10 Tokens, twice per week.
+  02 10 Forge Scrap — 8 then 14 Tokens, twice per week.
+  03 Pathfinder’s Tonic — 12 Tokens, once per week.
+
+  Eight-week collection, each purchased once per cosmetic ID
+  04 Clan portrait border — 40 Tokens.
+  05 Herald’s title — 60 Tokens.
+  06 Personal banner pattern — 80 Tokens, never edits the shared clan crest.
+  07 Campfire backdrop — 110 Tokens.
+  08 Class-fitted expedition outfit — 150 Tokens.
+  09 Cosmetic spirit companion — 160 Tokens, usable without any Season Market purchase.
+  10 Returning clan cosmetic — 100 Tokens, replace stock on the next rotation.
+
+Give the two shops distinct original art and catalog IDs. Show the member’s personal balance beside Shop and the shared treasury only where projects are managed. Keep acquired appearances usable outside the clan. No leader may spend a member’s Tokens. No member purchase may drain the treasury. No token exchange into Seals or shared Marks. The new shop must not make joining a clan mandatory for the strongest combat build.
+
+9. CLASS SKILL TREES — SHORTER GAPS AND MORE CHOICES
+
+MANDATORY DESIGN RULE — ONE ACTIVE SPECIALIZATION PER CLASS
+
+Players must never be able to max out all skill trees at the same time. Even at level 40 with every reward earned, each class can fully develop only one of its four combat paths at a time. Choosing a specialization must change which gear is worth farming and which strengths the player gives up.
+
+All four paths share one skill-point budget per class. Once the first point is spent, the other three paths remain previewable but locked for spending until a respec or loadout switch. Show this rule before the first purchase and explain how to switch. Keep the separate Stat tree and Mastery progression independent.
+
+Saved loadouts may store different fully developed builds. They are alternative allocations of the same points. Only the active allocation grants effects. Validate the entire replacement before applying it, then replace the previous allocation and all path-specific effects together at the legal combat boundary. Never combine skills, passives, capstones or Hunt modifiers across paths. Preserve the current fight’s original snapshot until settlement.
+
+Address both the dead levels between unlocks and excessive visual spacing on mobile. Check the actual branch definitions, automatic extendPath logic, TALENT_POINT_LEVELS, TALENT_TIER_LEVELS, skillTreeModel, SkillTree, class switching, skill badges, respec, loadouts, completion simulations and server validation. Remove assumptions that there are exactly two branches or seven nodes. Preserve the separate Stat tree, Mastery and existing level cap.
+
+At the inspected baseline a player can go from level 16 to 30 without a new combat node. Replace this with a testable starting curve of 14 core tiers at levels 2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38 and 40. Award one core point per learned class at each listed level. Eligibility and spending opportunities must align. Newly learned classes receive the same earned budget for the current character level. No core interval exceeds three levels. Also measure real elapsed time between unlocks using the existing progression simulator. Do not accelerate global XP to mask a long wait.
+
+Permit free preview, reset, redistribution and switching through existing controls. The first spend commits the path after a clear preview. Unlock the next tier only after spending in its predecessor and reaching its level. At tiers 4, 8 and 12 give a mutually exclusive choice between two distinct mechanical upgrades for one point. Either option opens the next tier. Include a signature action by level 5 and a defining capstone at 40. Core points cap at 14. Preserve the additional earned first-Hunt point as a permanent, separate choice of one of two path-specific utility modifiers, available immediately upon choosing a path and earning the point. Keep that reward valuable without blocking a core tier behind a social action. Never sell the Hunt point.
+
+Keep both existing paths and add two complete paths per class. Ship four playable paths per class, sixteen total. Use original icons, unique mechanics and inspectable numbers for every path. These are working concepts to refine against the combat engine.
+
+  Warrior — keep Red Blade and Shieldwall.
+  Ironbound — gain a capped charge from absorbing damage with ward. Spend charges on an armor-scaled strike. Choose between conserving ward and spending it for a faster burst. Strong under steady pressure, slower against infrequent attacks.
+  Breaker — consecutive basic hits fracture armor on one target. Consume fractures for a heavy blow or maintain them for sustained penetration. Switching targets loses the buildup. Distinct from Bleed.
+
+  Monk — keep Gale Fist and Stone Form.
+  Dawn Palm — store a bounded fraction of overhealing. Spend it to empower a basic strike or protect against the next heavy blow. Include a reliable healing source within this path.
+  Hollow Bell — alternate a measured sequence of light and heavy attacks. Release stored resonance as a single-target burst or spread it through a pack. Avoid healing and haste as the main payoff.
+
+  Mage — keep Cinderweaving and Mirrorcraft.
+  Stormcall — build static charges on basic casts, then chain lightning across enemies. Allow a weaker single-target discharge when no second enemy exists. Secondary strikes cannot generate charges.
+  Frostscript — build chill on repeated casts. Choose between short attack delays and consuming chill for shatter damage. Cap control and convert it to bounded damage on control-resistant bosses. Never permanently disable an enemy.
+
+  Ranger — keep Forked Bow and Adder Fang.
+  Deadeye — staying on one target builds focus for a guaranteed precision shot. Choose armor penetration or an execution window. Reset focus when changing target.
+  Trailblazer — mark fresh targets and use kills to enhance the next opening shot. Choose short haste or recovery when transferring the mark. Excel in waves at the cost of sustained boss damage.
+
+Each path must function in automatic, offline and replayed combat without a specific rare item. Specify trigger, base magnitude, frequency, duration, cap, target, reset, exclusions and interaction with gear for every mechanic. Redistribute the existing power budget across the new tiers. Avoid doubling total strength or filling the gaps with repeated flat stat ranks. Provide one full-set and one hybrid synergy per path. Preserve the equal-gear comparison tests above. No single path should dominate all tested activities.
+
+MOBILE PRESENTATION
+Use a compact 2×2 path selector with icon, role and selected state. Show one expanded path at a time with a small compare action. Use short connectors, 8–12 px gaps between adjacent rows and at least 44×44 CSS px touch targets. Show earned points, next unlock level, remaining levels and prerequisite in a compact header. Auto-focus the next available tier on entry, keep manual scrolling stable and place exact effects and before/after values in a tap-open sheet. No four-column miniature tree, long blank connectors or horizontal page scroll. Keep Save, Discard and Reset accessible above the safe area. Require confirmation only for changes that actually discard allocations. An unspendable point must never light up the ready badge.
+
+MIGRATION
+Preserve existing skill IDs where possible. Map the seven old tiers at 2 / 8 / 16 / 30 / 32 / 36 / 40 onto eligible new tiers at 2 / 8 / 14 / 29 / 32 / 35 / 40. Retain the old path, earned effects, class-specific Hunt entitlement, unspent value and every saved loadout. Credit the difference in earned points once. A previously spent Hunt point must be accounted for once under the new budget. Never remove an owned skill or silently pick a new fork. If a mapped skill spans a new fork, keep its existing effect active and let the player fill the missing earlier choices with credited points. Block further advancement until the gaps are filled. Preserve old in-progress fights with their starting definitions. Prove repeated migration cannot grant extra points or overwrite a second class.
+
+10. REQUIRED CHECKS FOR SEASONS, CLAN AND SKILLS
+
+- Make shop prices, offer limits, mission tiers and deadlines data-driven. All purchases and claims must atomically validate eligibility, item ID, period, quantity, price, funds and receipt identity. Reuse trusted game commands and authority settlement. The server owns shared clan state. Keep existing offline solo behavior and reconcile accepted activity exactly once. Never credit unverified client totals.
+- Test purchases with insufficient funds, simultaneous devices, stale offers, retries, restored saves, time rollback, mid-event migration, event/week/shop boundaries, late claims, leaving and rejoining. Never double-spend, double-grant or lose an earned reward. Verify all cosmetics actually render, persist and can be unequipped.
+- Simulate at least two eight-week rotations, casual and active play, missed weeks and 1-, 2-, 5-member and full clans. Report actual earn rates, time to first useful purchase, example baskets and final balances. Check all arithmetic and avoid excessive acceleration of Forge, XP, Mastery and Rift progression. Verify solo players retain access to all core combat progression.
+- Required specialization test for every class at level 40 with all rewards earned. Maximize path A, then try spending points in B, C and D without resetting. Verify the UI and authoritative validation reject each attempt without changing the build. Switch to a saved path B build during combat. After settlement, compare stats and triggered effects with a clean path B build under the same seed. Repeat after save and reload, offline catch-up and class switching. Reject a mixed-path allocation even when its total cost fits the budget. A free reset must restore the exact earned budget once.
+- Test all 16 paths, both alternatives at each fork, prerequisites, respec refunds, Hunt rewards, legacy profiles at levels 2, 5, 8, 16, 23, 30, 32, 36 and 40, saved builds, pending changes and class switching. Confirm level 40 can finish exactly one active path, that rapid switching never stacks talents and no automatic combat loop stalls.
+- Capture phone-width evidence for both markets, weekly chest progress, the path selector and a mid-tree choice. Deliver final catalogs, mission and chest tables, point curve, migration evidence and balance measurements with the gear results. Report each incomplete feature explicitly.
+
+Minimum automated and browser acceptance checks for gear
+[ ] One new higher-rarity ring shows Ring on the bottom bar and corresponding slot. Inspect, close without equipping, restart. No arrow. Original item remains equipped.
+[ ] Ring and Boots both alert. Inspect Ring. Only Boots remains. Inspect Boots. Forge can reappear. A new qualifying Ring alerts again.
+[ ] Two different unseen candidates in a slot, grouped duplicates, reviewed higher item hiding an unseen one, empty slot, queued change, other class, mid-view arrival, inventory cleanup and offline returns behave correctly.
+[ ] Navigation alone never clears unseen alerts. Reviewing does not modify combat, equipment or loot. Existing reviewed inventories do not flood with old alerts after upgrade.
+[ ] Exercise every set at 0–6 pieces, all threshold crossings, mixed rarity, independent items, class restrictions and a simultaneous gain and loss across two sets. Compare preview against actual resolved results after equip and after a queued change.
+[ ] Verify source exclusivity, probabilities, reward locking, retries, old catalogs, offline versus live results, loadout restoration, authority validation and replay.
+[ ] Check 320, 360, 390 and 430 px portrait widths, long names, safe areas, accessible names, touch targets, scrolling and Back navigation. Provide screenshots of alerts, mixed sets, the 6→5 comparison and a dungeon reward source. Use disposable profiles only.
+
+Run repository-required checks including typecheck, purity, tests, art checks, web build and relevant authority/browser suites. Distinguish simulated results from browser checks, physical Android tests and human playtesting. Do not use the owner’s live save or an emulator on their PC.
+
+Deliver the working changes for all ten sections, concise player-facing notes, an exact final set and exclusive-drop table, measured example builds for each class, before/after evidence and test results. State what remains unverified. Only report a release as available if actually verified.
+
+Reference links for design context
+Ubisoft — set thresholds and slot talents
+https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/4mrYiFPIyKpzpoqshDQk80/the-division-2-red-horizon
+Ubisoft — targeted loot
+https://www.ubisoft.com/en-ca/game/the-division/the-division-2/news-updates/6uOlQXZAsGfBJQNG7T811Q/target-specific-loot-in-title-update-6
+Community examples — Striker, Hunter’s Fury and Eclipse Protocol
+https://www.reddit.com/r/thedivision/comments/17wvi07/
+https://www.reddit.com/r/Division2/comments/1hltenl/
+https://www.reddit.com/r/thedivision/comments/1lbk724/
+
+The Tower — reference mechanics for the recurring market, mission tiers, shared chests and rotating guild inventory. All Wyrdholt prices, mission goals, skill curves and rewards above are proposals to test.
+https://www.tower-hub.com/wiki/system/events
+https://the-tower-idle-tower-defense.fandom.com/wiki/Currency/Medals
+https://www.tower-hub.com/wiki/system/guilds
+https://the-tower-idle-tower-defense.fandom.com/wiki/Guilds

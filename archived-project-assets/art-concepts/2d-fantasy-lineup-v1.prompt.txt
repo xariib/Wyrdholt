@@ -1,0 +1,18 @@
+Generated with the built-in image_gen tool.
+Status: art-direction preview; not integrated into the game.
+
+Use case: stylized-concept.
+Asset type: a cohesive four-character art-direction lineup for Wyrdholt, a dark woodland fantasy 2D RPG.
+
+Primary request: create appealing, professional HAND-PAINTED 2D FANTASY GAME CHARACTERS. Smooth hand-drawn silhouettes, confident clean ink contours, expressive faces, broad well-designed painted color shapes, selective brush texture within cloth and metal. This is illustrated 2D game art with a little storybook character, not pixel art, not photorealism, and not 3D-rendered models. Slightly stylized anatomy around five-and-a-half heads tall, clear hands and faces, believable weighted poses. Rich character design but restrained ornament. Design each silhouette to remain readable as a small combat character.
+
+Wide landscape composition: FOUR separate full-body characters in one evenly spaced row, ordered MONK, WARRIOR, MAGE, RANGER. All at a matching artistic scale and lighting, feet aligned along one baseline. Each character faces three-quarter right, with room around the complete body and held equipment. No overlap, no cropping. Character shapes must dominate the image; generous space only between figures. A simple uniform dark desaturated teal backdrop with subtle grounding shadows, no scenery, no interface panels.
+
+MONK: agile, compact, shaved head, warm brown skin, calm focused expression. Beautifully draped ivory and muted ochre martial wraps, cloth sash, loose dark trousers, forearm wraps, leather sandals. A balanced ready stance with loosely raised fists, no staff or sword. Clear asymmetric cloth folds and strong forearm silhouette.
+WARRIOR: broad-shouldered, swept-back dark brown hair, short beard, warm weathered face. Practical sculpted steel breastplate and articulated shoulders, rolled ivory undershirt, dark leather belt and gloves, sturdy boots, a short deep-moss mantle. Holds a believable steel sword downward. Steel has broad cool highlights and warm worn edges, no chrome shine and no giant spikes.
+MAGE: tall and lean elderly scholar, silver hair and neatly shaped long beard. Layered desaturated blue and charcoal robes, warm ivory lining, modest brass fastenings. Carries a beautifully shaped wooden staff with a small amber crystal. Intelligent gentle face, composed stance. Distinct long robe silhouette with elegant folds. No giant hat, no oversized glow.
+RANGER: lean, quick woodland scout with tied auburn hair and an alert expressive face. Short moss-green hooded cloak, fitted leather and cloth layers, practical gloves and boots, a compact quiver and curved wooden bow held at rest. Distinct asymmetrical cape and clear agile stance. Natural materials with designed seams and carefully placed detail.
+
+Unified art direction: dark forest fantasy, moss green, ivory, weathered leather brown, muted steel blue, restrained warm amber. Soft directional illumination from upper left, readable midtones, subtle cool shadows. Hand-painted material shading with smooth crisp contours. Original appealing game-character design; avoid generic AI-fantasy over-decoration.
+
+Text: small understated heading at the top, exactly 'WYRDHOLT · 2D FANTASY'. Small clean labels below each figure, exactly 'MONK', 'WARRIOR', 'MAGE', 'RANGER'. No other text, no watermark, no logos, no decorative card borders, no gradients of bright magic, no pixelation. This is an equipped-character STYLE PREVIEW, not an animation sheet.

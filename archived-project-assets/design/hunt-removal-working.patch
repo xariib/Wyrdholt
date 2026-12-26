@@ -1,0 +1,1054 @@
+diff --git a/apps/mobile/src/game/session.ts b/apps/mobile/src/game/session.ts
+index 24ece6c..467220e 100644
+--- a/apps/mobile/src/game/session.ts
++++ b/apps/mobile/src/game/session.ts
+@@ -5,6 +5,9 @@ import {
+   RULES_VERSION,
+   ASHEN_KING_ID,
+   activeBossAttempt,
++  activeHuntAttempt,
++  prepareHuntFight,
++  type HuntFightCache,
+   advanceGame,
+   applyCommand,
+   bossProgress,
+@@ -129,6 +132,7 @@ export class GameSession {
+   private initRequest = 0;
+   private readonly cache = new FightCache(6);
+   private readonly bossCache: BossFightCache = new WeakMap();
++  private readonly huntCache: HuntFightCache = new WeakMap();
+   private ui: UiState = {
+     version: 0,
+     phase: "loading",
+@@ -414,7 +418,7 @@ export class GameSession {
+         ? `${failed.mode} ${this.content.zone(failed.zoneId).name} failed at stage ${failed.stage}; started ${resumed.mode} ${this.content.zone(resumed.zoneId).name}`
+         : null;
+     const resumedRetry = resumed && failed?.mode === "push" ? { zoneId: failed.zoneId, stage: failed.stage } : null;
+-    if (elapsed === 0 || !activeBossAttempt(working) && (elapsed < 1_000 || working.adventure.activity === "idle")) {
++    if (elapsed === 0 || !activeBossAttempt(working) && !activeHuntAttempt(working) && (elapsed < 1_000 || working.adventure.activity === "idle")) {
+       if (resumedRetry) setRetryTarget(working, resumedRetry);
+       working.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
+       this.bump({ profile: working, phase: "playing" });
+@@ -463,7 +467,7 @@ export class GameSession {
+           buildState(profile, this.content),
+         );
+       }
+-      const show = elapsed >= SHOW_OFFLINE_SUMMARY_MS || result.summary.push.status !== "none" || Boolean(result.summary.boss?.result);
++      const show = elapsed >= SHOW_OFFLINE_SUMMARY_MS || result.summary.push.status !== "none" || Boolean(result.summary.boss?.result || result.summary.huntResult || result.summary.huntsDiscovered);
+       this.bump({
+         profile: result.profile,
+         phase: "playing",
+@@ -530,6 +534,14 @@ export class GameSession {
+     const events: AdventureEvent[] = [];
+     const wallNow = Date.now();
+     if (step > 0) {
++      const hunt = activeHuntAttempt(profile);
++      if (hunt) {
++        const fight = prepareHuntFight(this.content, hunt, true, this.huntCache);
++        if (!fight || hunt.elapsedMs + step >= fight.summary.durationMs) {
++          this.saveHuntBoundary(step, wallNow);
++          return;
++        }
++      }
+       const attempt = activeBossAttempt(profile);
+       if (attempt) {
+         const fight = prepareBossFight(this.content, attempt, true, this.bossCache);
+@@ -555,11 +567,25 @@ export class GameSession {
+       recordEvents: true,
+       cache: this.cache,
+       bossCache: this.bossCache,
++      huntCache: this.huntCache,
+       onEvent: (e) => events.push(e),
+     });
+     profile.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, wallNow);
+   }
+ 
++  private saveHuntBoundary(step: number, wallNow: number): void {
++    const events: AdventureEvent[] = [];
++    void this.saveProfileAction({
++      name: "Hunt result", busy: "Saving Hunt result…", preserveLiveTime: true,
++      apply: candidate => { this.advanceLive(candidate, step, wallNow, events); return { ok: true, queued: false }; },
++      onSaved: () => {
++        // The persistent result and next decision are already visible. Keep the
++        // small-screen route buttons clear of a redundant toast.
++        if (events.length) this.handleEvents(events);
++      },
++    });
++  }
++
+   private saveBossBoundary(step: number, wallNow: number, bossId: string): void {
+     const events: AdventureEvent[] = [];
+     const bossName = this.content.soloBosses.get(bossId)?.name ?? "Challenge";
+@@ -587,8 +613,11 @@ export class GameSession {
+     if (!profile || this.frameListeners.size === 0) return;
+     const run = profile.adventure.run;
+     const attempt = activeBossAttempt(profile);
++    const hunt = activeHuntAttempt(profile);
+     let fight: CombatFrame["fight"] = null;
+-    if (attempt) {
++    if (hunt) {
++      fight = prepareHuntFight(this.content, hunt, true, this.huntCache);
++    } else if (attempt) {
+       fight = prepareBossFight(this.content, attempt, true, this.bossCache);
+     } else if (run && run.phase === "fight" && profile.adventure.activity !== "idle") {
+       fight = prepareFight(profile, this.content, run, { contentTimeMs: wallNow, recordEvents: true, cache: this.cache });
+@@ -599,7 +628,7 @@ export class GameSession {
+       run,
+       fight,
+       lastFight: this.lastFight,
+-      elapsedMs: attempt?.elapsedMs ?? run?.elapsedMs ?? 0,
++      elapsedMs: hunt?.elapsedMs ?? attempt?.elapsedMs ?? run?.elapsedMs ?? 0,
+       heroMaxHp100: heroStatsFor(profile, this.content, this.cache).maxHp100,
+       carriedHp100: run?.hp100 ?? null,
+       frameId: (this.frameId += 1),
+@@ -701,6 +730,20 @@ export class GameSession {
+     return this.saveItemCommand({ type: "bulkSalvage", input: input && { ...input, copies: Array.isArray(input.copies) ? input.copies.map(c => c && { ...c }) : input.copies } });
+   }
+ 
++  startHunt(command: Extract<Command, { type: "startHunt" }>): Promise<CommandResult> {
++    const input = { ...command };
++    return this.saveProfileAction({
++      name: "Hunt entry", busy: "Preparing Hunt…", preserveLiveTime: false,
++      apply: candidate => {
++        const now = Date.now();
++        const result = applyCommand(candidate, this.content, input, { contentTimeMs: now });
++        if (result.ok) candidate.clock.lastSettledWallMs = Math.max(candidate.clock.lastSettledWallMs, now);
++        return result;
++      },
++      onSaved: () => { this.lastFight = null; this.currentFightKey = ""; this.bump({ runResult: null }); },
++    });
++  }
++
+   startBoss(tier: number, autoPush: boolean, bossId = ASHEN_KING_ID): Promise<CommandResult> {
+     const bossName = this.content.soloBosses.get(bossId)?.name ?? "Challenge";
+     return this.saveProfileAction({
+@@ -781,6 +824,7 @@ export class GameSession {
+   }
+ 
+   dispatch(command: Command): CommandResult {
++    if (command.type === "startHunt") return { ok: false, error: "Use the saved Hunt entry flow." };
+     if (command.type === "forge") return { ok: false, error: "Use the saved Forge confirmation flow." };
+     if (command.type === "salvage" || command.type === "bulkSalvage") return { ok: false, error: "Use the saved salvage confirmation flow." };
+     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
+@@ -788,7 +832,7 @@ export class GameSession {
+     if (!this.canPlay() || this.catchingUp) return { ok: false, error: "Save access or settlement is paused; no command was applied." };
+     const profile = this.profile;
+     if (!profile) return { ok: false, error: "No character." };
+-    if (command.type === "advance" && activeBossAttempt(profile)) return { ok: false, error: "The session clock advances challenge attempts." };
++    if (command.type === "advance" && (activeBossAttempt(profile) || activeHuntAttempt(profile))) return { ok: false, error: "The session clock advances challenge attempts." };
+     const result = applyCommand(profile, this.content, command, { contentTimeMs: Date.now(), forgeConfig: FORGE_V1, allowDevForge: DEV_TOOLS });
+     const patch: Partial<UiState> = {};
+     if (!result.ok) {
+@@ -918,7 +962,7 @@ export class GameSession {
+ 
+   currentFightRecord(): CombatRecord | null {
+     const profile = this.profile;
+-    const attempt = profile && activeBossAttempt(profile);
++    const attempt = profile && (activeHuntAttempt(profile) || activeBossAttempt(profile));
+     if (attempt) return attempt.record;
+     const run = profile?.adventure.run;
+     if (!profile || !run) return this.lastFight?.record ?? null;
+diff --git a/apps/mobile/src/game/settlement.ts b/apps/mobile/src/game/settlement.ts
+index fd3224b..e636ffd 100644
+--- a/apps/mobile/src/game/settlement.ts
++++ b/apps/mobile/src/game/settlement.ts
+@@ -1,5 +1,6 @@
+ import {
+   activeBossAttempt,
++  activeHuntAttempt,
+   applyCommand,
+   masteryRank,
+   offlineFallback,
+@@ -83,7 +84,7 @@ export function settlementTelemetry(
+  * the result screen. Returns the zone and mode started, or null when nothing was needed.
+  */
+ export function resumeAfterDefeat(profile: Profile, content: ContentIndex, contentTimeMs: number): { zoneId: string; mode: RunMode } | null {
+-  if (activeBossAttempt(profile)) return null;
++  if (activeBossAttempt(profile) || activeHuntAttempt(profile)) return null;
+   const adv = profile.adventure;
+   const failed = adv.lastResult;
+   if (adv.activity !== "idle" || !failed || failed.kind === "cleared") return null;
+diff --git a/apps/mobile/src/ui/overlays/Overlays.tsx b/apps/mobile/src/ui/overlays/Overlays.tsx
+index df00ebe..d76e065 100644
+--- a/apps/mobile/src/ui/overlays/Overlays.tsx
++++ b/apps/mobile/src/ui/overlays/Overlays.tsx
+@@ -105,6 +105,11 @@ export function OfflineOverlay({
+           <AttemptTrail profile={data.profileAfter} zoneId={s.push.zoneId} />
+         </div>
+       )}
++      {(s.huntsDiscovered || s.huntResult) && <div className="panel small stack">
++        {!!s.huntsDiscovered && <b>{s.huntsDiscovered} Hunt{s.huntsDiscovered === 1 ? "" : "s"} discovered while farming.</b>}
++        {s.huntResult && <span>Hunt encounter {s.huntResult.outcome === "victory" ? "cleared" : "ended"}. Your rewards are kept and the next decision waits for you.</span>}
++        {data.kept && <button className="btn block" onClick={onChallenges}>View Hunts</button>}
++      </div>}
+       {s.boss && (
+         <div className="panel small stack">
+           <b>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name ?? "Challenge"} · {s.boss.result ? bossResultLabel(s.boss.result) : `Tier ${s.boss.tier} still in progress`}</b>
+diff --git a/apps/mobile/src/ui/screens/Adventure.tsx b/apps/mobile/src/ui/screens/Adventure.tsx
+index 8e392b8..30b1d38 100644
+--- a/apps/mobile/src/ui/screens/Adventure.tsx
++++ b/apps/mobile/src/ui/screens/Adventure.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useState, type ReactNode } from "react";
+-import { ASHEN_KING_ID, activeBossAttempt, type Profile } from "@emberbound/game-core";
++import { ASHEN_KING_ID, activeBossAttempt, activeHuntAttempt, type Profile } from "@emberbound/game-core";
+ import { session } from "../../game/session";
+ import { safeFarmZone, zoneViews, type ZoneView } from "../adventureModel";
+ import { CombatView } from "../components/CombatView";
+@@ -15,11 +15,13 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
+ }) {
+   const [zonesOpen, setZonesOpen] = useState(false);
+   const boss = activeBossAttempt(profile);
+-  const canShowZones = active && !boss;
++  const hunt = activeHuntAttempt(profile);
++  const canShowZones = active && !boss && !hunt;
+   useEffect(() => {
+     if (!canShowZones) setZonesOpen(false);
+   }, [canShowZones]);
+ 
++  if (hunt) return <section className="panel stack"><h2>Hunt in progress</h2><p className="small muted">Safe farming resumes after this encounter.</p><button className="btn primary block" onClick={onChallenges}>Watch Hunt in Challenges</button></section>;
+   if (boss) {
+     const name = session.content.soloBosses.get(boss.record.encounter.bossId)?.name ?? "Challenge";
+     return (
+@@ -65,6 +67,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
+ 
+   return (
+     <>
++      {!!profile.hunts?.queue.length && <section className="panel stack small" aria-label="Hunts ready"><b>{profile.hunts.queue.length} Hunt{profile.hunts.queue.length === 1 ? "" : "s"} waiting</b><span className="muted">Choose a route and earn gear for the slot you need.</span><button className="btn block" onClick={onChallenges}>View Hunts</button></section>}
+       <section className="adventure-world">
+         <div className="zone-card world-zone zone-context">
+           <div className="row spread">
+diff --git a/apps/mobile/src/ui/screens/LongTermChallenges.tsx b/apps/mobile/src/ui/screens/LongTermChallenges.tsx
+index 968809a..fc04cc8 100644
+--- a/apps/mobile/src/ui/screens/LongTermChallenges.tsx
++++ b/apps/mobile/src/ui/screens/LongTermChallenges.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useState } from "react";
+-import { activeBossAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
++import { activeBossAttempt, activeHuntAttempt, bossProgress, currentSeason, masteryRank, seasonTierOpenAt, type BossResult, type Profile } from "@emberbound/game-core";
+ import { session } from "../../game/session";
+ import { bossResultLabel, hp, pct } from "../format";
+ 
+@@ -34,7 +34,7 @@ export function LongTermChallenges({ profile, active }: { profile: Profile; acti
+   const seasonProgress = season && bossProgress(profile, season.boss.id);
+   const rank = seasonProgress?.highestClearedTier ?? 0;
+   const nextTier = rank + 1;
+-  const busy = starting !== null || Boolean(activeBossAttempt(profile));
++  const busy = starting !== null || Boolean(activeBossAttempt(profile) || activeHuntAttempt(profile));
+   const isCleared = (zoneId: string) => profile.adventure.zones[zoneId]?.cleared === true;
+ 
+   async function start(id: string, tier: number): Promise<void> {
+diff --git a/apps/mobile/test/session-saveguard.test.ts b/apps/mobile/test/session-saveguard.test.ts
+index 9ca9e61..aefb04c 100644
+--- a/apps/mobile/test/session-saveguard.test.ts
++++ b/apps/mobile/test/session-saveguard.test.ts
+@@ -48,7 +48,7 @@ function changedPayload(save: string, change: (value: Record<string, unknown>) =
+   change(payload); envelope.schema = schema; envelope.payload = JSON.stringify(payload); envelope.checksum = sha256Hex(envelope.payload);
+   return JSON.stringify(envelope);
+ }
+-const unsupported = (schema = 6, savedAt = 100) => changedPayload(text("Original", savedAt), p => { p.schema = schema; }, schema);
++const unsupported = (schema = 7, savedAt = 100) => changedPayload(text("Original", savedAt), p => { p.schema = schema; }, schema);
+ class ProbeFs extends MemorySaveFs {
+   readonly mutations: string[] = [];
+   readonly reads = new Map<string, number>();
+@@ -97,7 +97,7 @@ afterEach(async () => {
+ });
+ 
+ describe("SG01–SG07 strict refusal preserves every slot", () => {
+-  it.each([0, 6, 99].flatMap(schema => [50, 100, 500].map(savedAt => ({ schema, savedAt }))))("SG04/05 refuses schema $schema savedAt $savedAt in each slot", async ({ schema, savedAt }) => {
++  it.each([0, 7, 99].flatMap(schema => [50, 100, 500].map(savedAt => ({ schema, savedAt }))))("SG04/05 refuses schema $schema savedAt $savedAt in each slot", async ({ schema, savedAt }) => {
+     for (const slot of ["main", "temp", "backup"] as const) {
+       const fs = new ProbeFs(); fs.files.set(paths.main, text("Main", 100)); fs.files.set(paths.backup, text("Backup", 100));
+       fs.files.set(paths[slot], unsupported(schema, savedAt)); const original = filesSnapshot(fs);
+@@ -443,7 +443,7 @@ describe("SAVE-GUARD-001A-R1 observed main and revoked owners", () => {
+     expect(["error", "storage-blocked"]).toContain(s.getSnapshot().phase);
+     expect(fs.mutations).toEqual([]); expect(s.dispatch({ type: "devUnlockZones" }).ok).toBe(false);
+   });
+-  const lateCases = ["schema6", "schema99", "inventory", "compatible", "present-to-missing", "missing-to-present"];
++  const lateCases = ["schema7", "schema99", "inventory", "compatible", "present-to-missing", "missing-to-present"];
+   it.each(["memory", "capacitor"].flatMap(adapter => lateCases.map(kind => ({ adapter, kind }))))(
+     "$adapter preserves $kind observed after temp-write, with an honest partial receipt", async ({ adapter, kind }) => {
+       const memory = new ProbeFs();
+@@ -454,7 +454,7 @@ describe("SAVE-GUARD-001A-R1 observed main and revoked owners", () => {
+       const s = new GameSession({ fs: adapter === "capacitor" ? new CapacitorSaveFs() : memory }); sessions.push(s);
+       await s.init(); expect(s.getSnapshot().phase).toBe("playing");
+       const beforeMetadata = { ...s.getSnapshot().save };
+-      const external = kind === "present-to-missing" ? null : kind === "schema6" ? unsupported(6)
++      const external = kind === "present-to-missing" ? null : kind === "schema7" ? unsupported(7)
+         : kind === "schema99" ? unsupported(99) : kind === "inventory" ? changedPayload(text(), p => { delete p.inventory; }) : text("External");
+       const changeMain = () => { if (external === null) files.delete(paths.main); else files.set(paths.main, external); };
+       if (adapter === "capacitor") bridge.writeHook = path => { if (path === paths.temp) changeMain(); };
+diff --git a/apps/server/src/authority/commands.ts b/apps/server/src/authority/commands.ts
+index 497b192..06fd177 100644
+--- a/apps/server/src/authority/commands.ts
++++ b/apps/server/src/authority/commands.ts
+@@ -1,5 +1,5 @@
+ import { FORGE_V1 } from "@emberbound/game-content";
+-import { applyCommand, canonicalJson, cloneProfile, settleOffline, sha256Hex, upgradeClassGearIfSafe, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
++import { applyCommand, canonicalJson, cloneProfile, settleOffline, sha256Hex, upgradeClassGearIfSafe, ContentIndex, type Command, type CommandResult, type Profile } from "@emberbound/game-core";
+ import { SLOT_ORDER } from "@emberbound/shared-types";
+ 
+ export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
+@@ -16,6 +16,8 @@ export function isPlayerCommand(value: unknown): value is PlayerCommand {
+   if (!record(value)) return false;
+   const input = value.input;
+   switch (value.type) {
++    case "startHunt": return positive(value.discoveryId) && (value.slot === undefined || slot(value.slot))
++      && (value.route === undefined || ["direct", "raid", "weakness"].includes(value.route as string));
+     case "startPush":
+     case "startFarm": return id(value.zoneId);
+     case "startBoss": return positive(value.tier) && typeof value.autoPush === "boolean" && (value.bossId === undefined || id(value.bossId));
+@@ -72,7 +74,7 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile,
+     : applyCommand(profile, content, request.command, { contentTimeMs: atMs, forgeConfig: FORGE_V1, authorityForgeSeed: forgeSeed });
+   if (!result.ok) return result;
+   const entry: CommandJournalEntry = {
+-    request, atMs, contentHash: content.longTermHash,
++    request, atMs, contentHash: content.authorityHash,
+     beforeHash: sha256Hex(canonicalJson(before)), afterHash: sha256Hex(canonicalJson(profile)), result,
+     ...(forgeSeed === undefined ? {} : { forgeSeed }),
+   };
+@@ -82,7 +84,11 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile,
+ /** Recompute the result and state from a trusted prior profile and the journal. */
+ export function verifyAuthorityReplay(content: ContentIndex, before: Profile, entry: CommandJournalEntry): Profile | null {
+   const request = parseCommandEnvelope(entry.request);
+-  if (!request || entry.contentHash !== content.longTermHash || !Number.isSafeInteger(entry.atMs)
++  if (entry.contentHash === content.longTermHash && !before.hunts) {
++    const { hunts: _hunts, ...legacy } = content.snapshot;
++    content = new ContentIndex(legacy);
++  }
++  if (!request || entry.contentHash !== content.authorityHash || !Number.isSafeInteger(entry.atMs)
+     || entry.atMs < before.clock.lastSettledWallMs || entry.beforeHash !== sha256Hex(canonicalJson(before))) return null;
+   const { forgeSeed } = entry;
+   if (forgeSeed !== undefined && (request.command?.type !== "forge" || !Number.isInteger(forgeSeed)
+diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
+index 809aff1..69c808f 100644
+--- a/apps/server/src/http.ts
++++ b/apps/server/src/http.ts
+@@ -39,6 +39,7 @@ export function createAuthorityHttp(store: SqliteAuthorityStore, config: ReturnT
+   const profiles = new ProfileAuthority(config.content, store, now);
+   const social = new SocialAuthority(config.content, store, now);
+   store.archiveContent(config.content.longTermHash, config.content.snapshot);
++  store.archiveContent(config.content.authorityHash, config.content.snapshot);
+   store.archiveContent(config.content.socialHash, config.content.snapshot);
+   store.archiveContent(config.content.promotionHash, config.content.snapshot);
+   for (const hash of config.content.seasonHashes.values()) store.archiveContent(hash, config.content.snapshot);
+diff --git a/docs/design/GAMEPLAY_SYSTEMS.md b/docs/design/GAMEPLAY_SYSTEMS.md
+index 3220bd0..4d1167a 100644
+--- a/docs/design/GAMEPLAY_SYSTEMS.md
++++ b/docs/design/GAMEPLAY_SYSTEMS.md
+@@ -69,6 +69,16 @@ The Ashen King unlocks after the first Ashen Mountains clear and has five perman
+ 
+ The Ashen Crown grants both classes a permanent Attack bonus that upgrades at tiers 1, 3, and 5. The first attempt creates a schema 4 save. [C4 rules and validation](C4_SOLO_BOSSES.md)
+ 
++## IMPLEMENTED / HUMAN PLAYTEST OPEN — Hunts
++
++Cleared-zone farming discovers short, manually entered Hunts. The first discovery
++is immediate; later discoveries take four hours of farming, with three waiting
++and no expiry. Choose a gear slot, clear the approach, then choose a direct boss
++route, an extra-loot detour, or a detour that weakens the boss. Combat is automatic;
++earned rewards survive defeat, retries are free, and safe farming resumes at each
++decision. Offline simulation finishes only the active encounter. First discovery
++adds save schema 6. [Rules, tuning, compatibility and playtest](HUNTS.md).
++
+ ## OPEN — balance
+ 
+ The next C1 pacing playtest is on the REDMAGIC 11 Pro. Short-fight drop scaling awaits a decision. Do not translate an old Godot feature into an IMPLEMENTED claim for TypeScript.
+diff --git a/packages/game-content/src/index.ts b/packages/game-content/src/index.ts
+index 5090a06..ea0e6c1 100644
+--- a/packages/game-content/src/index.ts
++++ b/packages/game-content/src/index.ts
+@@ -1,5 +1,6 @@
+ import type { ContentConfig, ContentSnapshot, RarityDef, RuleDef } from "@emberbound/shared-types";
+ import { SOLO_BOSSES } from "./bosses";
++import { HUNTS } from "./hunts";
+ import { CLASSES, mageTrack, monkTrack, rangerTrack, warriorTrack } from "./classes";
+ import { ENEMIES } from "./enemies";
+ import { ITEMS, STARTER_ITEMS, STARTER_WEAPONS } from "./items";
+@@ -73,6 +74,7 @@ const rules: RuleDef[] = [
+ ];
+ 
+ export const CONTENT: ContentSnapshot = {
++  hunts: HUNTS,
+   contentVersion: CONTENT_VERSION,
+   config,
+   rarities,
+diff --git a/packages/game-core/src/adventure/run.ts b/packages/game-core/src/adventure/run.ts
+index 8acecd0..9a5db78 100644
+--- a/packages/game-core/src/adventure/run.ts
++++ b/packages/game-core/src/adventure/run.ts
+@@ -14,6 +14,7 @@ import { executeRecord } from "../replay/replay";
+ import { resolveActiveRuleIds } from "../rules/modifiers";
+ import { LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
+ import { activeBossAttempt } from "../boss/progress";
++import { activeHuntAttempt, discoverHunts } from "../hunts/discovery";
+ 
+ // ---------------------------------------------------------------------------
+ // Seeds
+@@ -239,7 +240,7 @@ export function leaveCurrentRun(profile: Profile): void {
+ 
+ export function isFightActive(profile: Profile): boolean {
+   const adv = profile.adventure;
+-  return Boolean(activeBossAttempt(profile)) || (adv.activity !== "idle" && adv.run !== null && adv.run.phase === "fight");
++  return Boolean(activeBossAttempt(profile) || activeHuntAttempt(profile)) || (adv.activity !== "idle" && adv.run !== null && adv.run.phase === "fight");
+ }
+ 
+ export function upgradeClassGearIfSafe(profile: Profile, content: ContentIndex): void {
+@@ -342,11 +343,11 @@ export function advanceAdventure(
+     if (run.phase === "rest") {
+       const need = run.restMs - run.elapsedMs;
+       if (remaining < need) {
+-        consume(profile, run, remaining, options);
++        consume(profile, content, run, remaining, options);
+         remaining = 0;
+         break;
+       }
+-      consume(profile, run, need, options);
++      consume(profile, content, run, need, options);
+       remaining -= need;
+       // Fight boundary: queued build changes apply before the fight starts.
+       if (applyPendingBuild(profile, content)) {
+@@ -365,21 +366,22 @@ export function advanceAdventure(
+     });
+     const need = fight.summary.durationMs - run.elapsedMs;
+     if (remaining < need) {
+-      consume(profile, run, remaining, options);
++      consume(profile, content, run, remaining, options);
+       remaining = 0;
+       break;
+     }
+-    consume(profile, run, need, options);
++    consume(profile, content, run, need, options);
+     remaining -= need;
+     settleFight(profile, content, run, fight, options);
+   }
+ }
+ 
+-function consume(profile: Profile, run: RunState, ms: number, options: AdvanceOptions): void {
++function consume(profile: Profile, content: ContentIndex, run: RunState, ms: number, options: AdvanceOptions): void {
+   if (ms <= 0) return;
+   run.elapsedMs += ms;
+   run.runElapsedMs += ms;
+   profile.clock.simulatedMs += ms;
++  if (run.mode === "farm") discoverHunts(profile, content, run.zoneId, ms);
+   options.onTime?.(run.mode, run.zoneId, ms);
+ }
+ 
+diff --git a/packages/game-core/src/boss/ladder.ts b/packages/game-core/src/boss/ladder.ts
+index 01d5319..ebc1c62 100644
+--- a/packages/game-core/src/boss/ladder.ts
++++ b/packages/game-core/src/boss/ladder.ts
+@@ -9,6 +9,7 @@ import type { BossAttempt, BossProgress, BossResult, Profile } from "../profile/
+ import { checkRecordCompatibility, executeRecord, ReplayMismatchError, type ExecutedFight } from "../replay/replay";
+ import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION } from "../rules/version";
+ import { createBossFightRecord } from "./attempt";
++import { activeHuntAttempt } from "../hunts/discovery";
+ import { ASHEN_KING_ID, activeBossAttempt, bossProgress, seasonTierOpenAt } from "./progress";
+ 
+ export interface PreparedBossFight extends ExecutedFight<BossEncounterSetup> {
+@@ -43,7 +44,7 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier:
+   if (!boss || (bossId !== ASHEN_KING_ID && !bossId.startsWith("trial_") && !content.seasons.has(bossId))) return "Unknown challenge.";
+   const progress = bossProgress(profile, bossId);
+   if (!profile.adventure.zones[boss.unlockZoneId]?.cleared) return `Clear ${content.zone(boss.unlockZoneId).name} to challenge ${boss.name}.`;
+-  if (activeBossAttempt(profile)) return "A challenge attempt is already in progress.";
++  if (activeBossAttempt(profile) || activeHuntAttempt(profile)) return "A challenge attempt is already in progress.";
+   const nextTier = (progress?.highestClearedTier ?? 0) + 1;
+   if (nextTier > boss.tiers.length) return `You have cleared ${boss.name}.`;
+   if (tier !== nextTier || typeof autoPush !== "boolean" || (autoPush && bossId !== ASHEN_KING_ID)) return "Choose the next available challenge tier.";
+@@ -72,7 +73,7 @@ export function startBossAttempt(profile: Profile, content: ContentIndex, tier:
+   } else {
+     const longTerm = profile.longTerm ??= { version: 1, ladders: {} };
+     longTerm.ladders[bossId] = state;
+-    profile.schema = LONG_TERM_SAVE_SCHEMA_VERSION;
++    profile.schema = Math.max(profile.schema, LONG_TERM_SAVE_SCHEMA_VERSION);
+   }
+   beginAttempt(profile, content, state, bossId, tier, autoPush);
+   return null;
+diff --git a/packages/game-core/src/commands/commands.ts b/packages/game-core/src/commands/commands.ts
+index 4577939..abbacfa 100644
+--- a/packages/game-core/src/commands/commands.ts
++++ b/packages/game-core/src/commands/commands.ts
+@@ -1,4 +1,6 @@
+-import type { ForgeConfig, ForgeInput, SlotId } from "@emberbound/shared-types";
++import type { ForgeConfig, ForgeInput, HuntRoute, SlotId } from "@emberbound/shared-types";
++import { startHunt } from "../hunts/hunts";
++import { activeHuntAttempt } from "../hunts/discovery";
+ import {
+   applyPendingBuild,
+   isFightActive,
+@@ -22,6 +24,7 @@ import type { Profile } from "../profile/types";
+  * so a future server can validate a command log by replaying it.
+  */
+ export type Command =
++  | { type: "startHunt"; discoveryId: number; slot?: SlotId; route?: HuntRoute }
+   | { type: "bulkSalvage"; input: BulkSalvageInput }
+   | { type: "salvage"; input: SalvageInput }
+   | { type: "setItemLock"; instanceId: number; locked: boolean }
+@@ -52,6 +55,10 @@ export function applyCommand(
+   options: Omit<AdvanceGameOptions, "offline"> & { offline?: boolean; forgeConfig?: ForgeConfig; allowDevForge?: boolean; authorityForgeSeed?: number },
+ ): CommandResult {
+   switch (command.type) {
++    case "startHunt": {
++      const error = startHunt(profile, content, command.discoveryId, command.slot, command.route);
++      return error ? { ok: false, error } : OK;
++    }
+     case "bulkSalvage":
+       return salvageItems(profile, content, command.input);
+     case "salvage":
+@@ -125,7 +132,7 @@ export function applyCommand(
+ }
+ 
+ function startActivity(profile: Profile, content: ContentIndex, zoneId: string, kind: "push" | "farm"): CommandResult {
+-  if (activeBossAttempt(profile)) return { ok: false, error: "Adventure resumes when the challenge attempt ends." };
++  if (activeBossAttempt(profile) || activeHuntAttempt(profile)) return { ok: false, error: "Adventure resumes when the challenge attempt ends." };
+   const zone = content.zones.get(zoneId);
+   if (!zone || zone.hidden) return { ok: false, error: "Unknown zone." };
+   if (!zone.implemented) return { ok: false, error: `${zone.name} is not playable in this build.` };
+diff --git a/packages/game-core/src/content/index.ts b/packages/game-core/src/content/index.ts
+index 600ee71..eddce1a 100644
+--- a/packages/game-core/src/content/index.ts
++++ b/packages/game-core/src/content/index.ts
+@@ -3,6 +3,7 @@ import type {
+   ContentSnapshot,
+   DungeonDef,
+   EnemyArchetypeDef,
++  HuntDef,
+   ItemDef,
+   LootTableDef,
+   MasteryTrackDef,
+@@ -35,6 +36,9 @@ export class ContentIndex {
+   readonly promotionHash: string;
+   readonly longTermHash: string;
+   readonly socialHash: string;
++  readonly huntHash: string;
++  readonly authorityHash: string;
++  readonly hunts = new Map<string, HuntDef>();
+   readonly promotions = new Map<string, PromotionDef>();
+   readonly seasons = new Map<string, SeasonDef>();
+   readonly seasonHashes = new Map<string, string>();
+@@ -57,12 +61,15 @@ export class ContentIndex {
+   constructor(snapshot: ContentSnapshot) {
+     this.snapshot = snapshot;
+     // canonicalJson also enforces "integers only" across all content.
+-    const { soloBosses = [], longTerm, social, ...adventure } = snapshot;
++    const { soloBosses = [], longTerm, social, hunts, ...adventure } = snapshot;
+     this.hash = sha256Hex(canonicalJson(adventure));
+     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
+     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
+     this.longTermHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, longTerm: longTerm ?? null }));
+     this.socialHash = sha256Hex(canonicalJson({ promotionHash: this.promotionHash, social: social ?? null }));
++    this.huntHash = sha256Hex(canonicalJson({ promotionHash: this.promotionHash, hunts: hunts ?? null }));
++    this.authorityHash = hunts ? sha256Hex(canonicalJson({ longTermHash: this.longTermHash, huntHash: this.huntHash })) : this.longTermHash;
++    for (const hunt of hunts?.definitions ?? []) addUnique(this.hunts, hunt.id, hunt, "hunt");
+     for (const c of snapshot.classes) addUnique(this.classes, c.id, c, "class");
+     for (const t of snapshot.masteryTracks) addUnique(this.tracks, t.id, t, "mastery track");
+     for (const i of snapshot.items) addUnique(this.items, i.id, i, "item");
+@@ -128,6 +135,18 @@ export class ContentIndex {
+   }
+ 
+   private validate(): void {
++    const hunts = this.snapshot.hunts;
++    if (hunts && (!Number.isSafeInteger(hunts.intervalMs) || hunts.intervalMs < 1
++      || !Number.isSafeInteger(hunts.capacity) || hunts.capacity < 1 || hunts.capacity > 3 || !hunts.definitions.length)) throw new Error("Invalid Hunt cadence");
++    for (const hunt of this.hunts.values()) {
++      const zone = this.zone(hunt.zoneId);
++      if (!zone.implemented || zone.hidden || hunt.weakenedDamageBp <= 0 || hunt.weakenedDamageBp > 10_000) throw new Error("Invalid Hunt");
++      for (const [index, stage] of [hunt.approach, hunt.detour, hunt.boss].entries()) {
++        if (stage.index !== index || stage.hpBudget <= 0 || stage.dpsBudget100 <= 0 || stage.level < 1
++          || !stage.enemies.length || stage.enemies.length > 3) throw new Error("Invalid Hunt encounter");
++        for (const enemy of stage.enemies) this.enemy(enemy);
++      }
++    }
+     for (const dungeon of this.dungeons.values()) {
+       if (!this.zone(dungeon.unlockZoneId).implemented || !dungeon.waves.length || dungeon.rewardGold < 1 || dungeon.guildMarks < 0) {
+         throw new Error(`Invalid dungeon ${dungeon.id}`);
+diff --git a/packages/game-core/src/game.ts b/packages/game-core/src/game.ts
+index 154977b..fe063e5 100644
+--- a/packages/game-core/src/game.ts
++++ b/packages/game-core/src/game.ts
+@@ -3,16 +3,22 @@ import { advanceBoss, type BossFightCache } from "./boss/ladder";
+ import { activeBossAttempt } from "./boss/progress";
+ import type { ContentIndex } from "./content";
+ import type { BossResult, Profile } from "./profile/types";
++import { advanceHunt, type HuntFightCache } from "./hunts/hunts";
++import { activeHuntAttempt } from "./hunts/discovery";
++import type { HuntResult } from "./hunts/types";
+ 
+ export interface AdvanceGameOptions extends AdvanceOptions {
++  huntCache?: HuntFightCache;
++  onHuntResult?: (result: HuntResult) => void;
+   bossCache?: BossFightCache;
+   onBossResult?: (result: BossResult) => void;
+ }
+ 
+-/** Advance the current activity, returning the time spent fighting Solo Bosses. */
++/** Advance the current activity, returning time spent in Solo Boss or Hunt encounters. */
+ export function advanceGame(profile: Profile, content: ContentIndex, deltaMs: number, options: AdvanceGameOptions): number {
+   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error(`Invalid delta ${deltaMs}`);
+-  const remaining = activeBossAttempt(profile) ? advanceBoss(profile, content, deltaMs, options) : deltaMs;
++  const remaining = activeBossAttempt(profile) ? advanceBoss(profile, content, deltaMs, options)
++    : activeHuntAttempt(profile) ? advanceHunt(profile, content, deltaMs, options) : deltaMs;
+   if (remaining > 0) advanceAdventure(profile, content, remaining, options);
+   return deltaMs - remaining;
+ }
+diff --git a/packages/game-core/src/index.ts b/packages/game-core/src/index.ts
+index 66b9224..c3d9154 100644
+--- a/packages/game-core/src/index.ts
++++ b/packages/game-core/src/index.ts
+@@ -7,7 +7,10 @@
+  * this package with `lib: ["ES2022"]` and no ambient types.
+  */
+ 
+-export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION } from "./rules/version";
++export { RULES_VERSION, LONG_TERM_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, HUNT_SAVE_SCHEMA_VERSION, HUNT_RULES_VERSION } from "./rules/version";
++export { activeHuntAttempt, discoverHunts } from "./hunts/discovery";
++export { startHunt, prepareHuntFight, huntSeed, type HuntFightCache } from "./hunts/hunts";
++export type { HuntState, HuntDiscovery, HuntAttempt, HuntResult } from "./hunts/types";
+ export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seasonTierOpenAt } from "./boss/progress";
+ export { partySnapshot, replayPartyFight, runPartyDungeon } from "./replay/party";
+ export { BP, HP_SCALE, mulDivRound, mulDivFloor, applyBp, geometricCurveTotals, stepTotals } from "./math/fixed";
+diff --git a/packages/game-core/src/offline/offline.ts b/packages/game-core/src/offline/offline.ts
+index 5645408..47d9daf 100644
+--- a/packages/game-core/src/offline/offline.ts
++++ b/packages/game-core/src/offline/offline.ts
+@@ -4,8 +4,12 @@ import { ASHEN_KING_ID, activeBossAttempt } from "../boss/progress";
+ import { advanceGame } from "../game";
+ import { findInstance } from "../items/inventory";
+ import type { Activity, BossResult, Profile, RunMode } from "../profile/types";
++import { activeHuntAttempt } from "../hunts/discovery";
++import type { HuntResult } from "../hunts/types";
+ 
+ export interface OfflineSummary {
++  huntsDiscovered?: number;
++  huntResult?: HuntResult;
+   requestedMs: number;
+   simulatedMs: number;
+   capped: boolean;
+@@ -72,6 +76,7 @@ export function simulateOffline(
+     stoppedReason: null,
+   };
+   const found: number[] = [];
++  const discoveriesBefore = profile.hunts?.nextDiscoveryId ?? 1;
+ 
+   const onEvent = (event: AdventureEvent): void => {
+     hooks?.onEvent?.(event);
+@@ -125,7 +130,7 @@ export function simulateOffline(
+   const goldBefore = profile.gold;
+   const masteryBefore = sumValues(profile.character.masteryXp);
+   const activeBoss = activeBossAttempt(profile);
+-  if (simulatedMs > 0 && (activeBoss || adv.activity !== "idle")) {
++  if (simulatedMs > 0 && (activeBoss || activeHuntAttempt(profile) || adv.activity !== "idle")) {
+     const bossId = activeBoss?.record.encounter.bossId;
+     const boss = activeBoss ? {
+       ...(bossId && bossId !== ASHEN_KING_ID ? { bossId } : {}),
+@@ -138,6 +143,14 @@ export function simulateOffline(
+       reuseFights: false,
+       onEvent,
+       onTime,
++      onHuntResult: result => {
++        summary.huntResult = result;
++        found.push(...result.itemIds);
++        if (result.outcome !== "interrupted") {
++          summary.fights++;
++          if (result.outcome === "victory") summary.victories++; else summary.defeats++;
++        }
++      },
+       onBossResult: (result) => {
+         if (boss) boss.result = result;
+         if (result.outcome === "interrupted") return;
+@@ -155,6 +168,8 @@ export function simulateOffline(
+   summary.gold = profile.gold - goldBefore;
+   summary.mastery = sumValues(profile.character.masteryXp) - masteryBefore;
+   summary.levelAfter = profile.character.level;
++  const discoveries = (profile.hunts?.nextDiscoveryId ?? 1) - discoveriesBefore;
++  if (discoveries > 0) summary.huntsDiscovered = discoveries;
+   summary.itemsFound = found.length;
+   summary.notableInstanceIds = pickNotable(profile, content, found);
+   summary.otherItems = found.length - summary.notableInstanceIds.length;
+diff --git a/packages/game-core/src/profile/types.ts b/packages/game-core/src/profile/types.ts
+index 8eaa0a6..7a8a6a2 100644
+--- a/packages/game-core/src/profile/types.ts
++++ b/packages/game-core/src/profile/types.ts
+@@ -123,6 +123,7 @@ export interface BossProgress {
+  * the previous state must clone it first (cloneProfile or a save round-trip).
+  */
+ export interface Profile {
++  hunts?: import("../hunts/types").HuntState;
+   /** Permanent Ashen King ladder. Present from the first attempt (schema 4). */
+   ashenKing?: BossProgress;
+   longTerm?: { version: 1; ladders: Record<string, BossProgress> };
+diff --git a/packages/game-core/src/replay/replay.ts b/packages/game-core/src/replay/replay.ts
+index e0a9304..b7e75e3 100644
+--- a/packages/game-core/src/replay/replay.ts
++++ b/packages/game-core/src/replay/replay.ts
+@@ -8,6 +8,8 @@ import { sha256Hex } from "../hash/sha256";
+ import { combineRuleEffects } from "../rules/modifiers";
+ import { ASHEN_KING_ID } from "../boss/progress";
+ import { LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
++import { HUNT_RULES_VERSION } from "../rules/version";
++import { buildHuntEncounter } from "../hunts/encounter";
+ 
+ export class ReplayMismatchError extends Error {}
+ 
+@@ -42,6 +44,7 @@ export function executeRecord(
+   const effects = combineRuleEffects(content, record.activeRuleIds);
+   const setup = record.format === "emberbound-boss-fight-record/1"
+     ? buildBossEncounter(content, record.encounter, effects)
++    : record.format === "emberbound-fight-record/4" ? buildHuntEncounter(content, record, effects)
+     : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects);
+   const sink = options.recordEvents ? new ArraySink() : NULL_SINK;
+   const summary = simulateFight(
+@@ -72,6 +75,22 @@ export interface ReplayResult<RecordType extends CombatRecord = FightRecord> {
+ 
+ export function checkRecordCompatibility(content: ContentIndex, record: CombatRecord): void {
+   const format = record.format;
++  if (format === "emberbound-fight-record/4") {
++    const ref = record.hunt;
++    const hunt = ref && content.hunts.get(ref.huntId);
++    if (!hunt || !ref || !Number.isSafeInteger(ref.discoveryId) || ref.discoveryId < 1
++      || ![0, 1, 2].includes(ref.step) || record.encounter.zoneId !== hunt.zoneId || record.encounter.stageIndex !== ref.step
++      || (ref.step === 0 ? ref.route !== null : !["direct", "raid", "weakness"].includes(ref.route ?? ""))
++      || ref.step === 1 && ref.route === "direct" || record.activeRuleIds.length !== 0
++      || record.build.seasonRelicAttackBp !== undefined || record.rulesVersion !== HUNT_RULES_VERSION
++      || record.contentVersion !== content.snapshot.contentVersion || record.contentHash !== content.huntHash
++      || record.build.promoted !== undefined && (record.build.promoted !== true || !content.promotions.has(record.build.classId))
++      || record.build.artifactAttackBp !== undefined && (!Number.isSafeInteger(record.build.artifactAttackBp) || record.build.artifactAttackBp <= 0 || record.build.artifactAttackBp > 10_000)) {
++      throw new ReplayMismatchError("Hunt record or content mismatch");
++    }
++    return;
++  }
++  if (record.hunt !== undefined) throw new ReplayMismatchError("Unexpected Hunt metadata");
+   if (format !== "emberbound-fight-record/1" && format !== "emberbound-fight-record/2" && format !== "emberbound-fight-record/3" && format !== "emberbound-boss-fight-record/1") {
+     throw new ReplayMismatchError(`Unsupported record format ${String(format)}`);
+   }
+diff --git a/packages/game-core/src/rules/version.ts b/packages/game-core/src/rules/version.ts
+index 2fa8cf6..5f0727c 100644
+--- a/packages/game-core/src/rules/version.ts
++++ b/packages/game-core/src/rules/version.ts
+@@ -11,3 +11,5 @@ export const LONG_TERM_RULES_VERSION = "emberbound-rules/0.4.0-c5";
+ export const SAVE_SCHEMA_VERSION = 1;
+ export const BOSS_SAVE_SCHEMA_VERSION = 4;
+ export const LONG_TERM_SAVE_SCHEMA_VERSION = 5;
++export const HUNT_SAVE_SCHEMA_VERSION = 6;
++export const HUNT_RULES_VERSION = "emberbound-rules/0.5.0-hunts";
+diff --git a/packages/game-core/src/save/codec.ts b/packages/game-core/src/save/codec.ts
+index d55be1d..7c7655f 100644
+--- a/packages/game-core/src/save/codec.ts
++++ b/packages/game-core/src/save/codec.ts
+@@ -3,7 +3,8 @@ import { ASHEN_KING_ID, bossFightSeed } from "../boss/attempt";
+ import { canonicalJson } from "../hash/canonical";
+ import { sha256Hex } from "../hash/sha256";
+ import type { Profile } from "../profile/types";
+-import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION } from "../rules/version";
++import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, HUNT_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION } from "../rules/version";
++import { huntSeed } from "../hunts/hunts";
+ import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
+ 
+ /**
+@@ -79,7 +80,7 @@ export function serializeSave(profile: Profile, savedAtWallMs: number): string {
+   const payload = canonicalJson(encodeProfile(stripPlainProvenance(profile)));
+   const envelope: SaveEnvelope = {
+     format: SAVE_FORMAT,
+-    schema: profile.longTerm ? LONG_TERM_SAVE_SCHEMA_VERSION
++    schema: profile.hunts ? HUNT_SAVE_SCHEMA_VERSION : profile.longTerm ? LONG_TERM_SAVE_SCHEMA_VERSION
+       : profile.ashenKing ? BOSS_SAVE_SCHEMA_VERSION
+       : profile.itemLocks ? ITEM_LOCK_SAVE_SCHEMA_VERSION
+       : profile.forge ? FORGE_SAVE_SCHEMA_VERSION : SAVE_SCHEMA_VERSION,
+@@ -257,7 +258,7 @@ export function parseSave(text: string): ParseResult {
+   const envelope = rawEnvelope as unknown as SaveEnvelope;
+   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
+   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
+-  if (envelope.schema > LONG_TERM_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
++  if (envelope.schema > HUNT_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+   let encoded: unknown;
+   try {
+     encoded = JSON.parse(envelope.payload);
+@@ -276,8 +277,10 @@ export function parseSave(text: string): ParseResult {
+     || envelope.schema === ITEM_LOCK_SAVE_SCHEMA_VERSION && migrated.schema !== ITEM_LOCK_SAVE_SCHEMA_VERSION)) {
+     return { ok: false, reason: "invalid:item-locks-schema" };
+   }
+-  if ((envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.longTerm !== undefined)
+-    || (envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.schema === LONG_TERM_SAVE_SCHEMA_VERSION)) {
++  if ((envelope.schema === HUNT_SAVE_SCHEMA_VERSION) !== (migrated.hunts !== undefined)
++    || (envelope.schema === HUNT_SAVE_SCHEMA_VERSION) !== (migrated.schema === HUNT_SAVE_SCHEMA_VERSION)) return { ok: false, reason: "invalid:hunt-schema" };
++  if (envelope.schema < HUNT_SAVE_SCHEMA_VERSION && ((envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.longTerm !== undefined)
++    || (envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.schema === LONG_TERM_SAVE_SCHEMA_VERSION))) {
+     return { ok: false, reason: "invalid:long-term-schema" };
+   }
+   if (envelope.schema < LONG_TERM_SAVE_SCHEMA_VERSION && ((envelope.schema === BOSS_SAVE_SCHEMA_VERSION) !== (migrated.ashenKing !== undefined)
+@@ -295,7 +298,7 @@ export function parseSave(text: string): ParseResult {
+ /** Old formats are read without rewriting them. First use of a new domain upgrades the save. */
+ function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null {
+   if (schema === SAVE_SCHEMA_VERSION || schema === FORGE_SAVE_SCHEMA_VERSION || schema === ITEM_LOCK_SAVE_SCHEMA_VERSION
+-    || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION) return encoded;
++    || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION || schema === HUNT_SAVE_SCHEMA_VERSION) return encoded;
+   return null;
+ }
+ 
+@@ -345,7 +348,7 @@ function bossRecordProblem(record: unknown, bossId: string, tier: number, attemp
+ 
+   const { build } = record;
+   if (stateFieldsProblem(build, "build", [["characterLevel", "positive"], ["classId", "string"], ["masteryXp", "counter"]])) return true;
+-  if (build.promoted !== undefined && (build.promoted !== true || profile.schema !== LONG_TERM_SAVE_SCHEMA_VERSION)) return true;
++  if (build.promoted !== undefined && (build.promoted !== true || profile.schema < LONG_TERM_SAVE_SCHEMA_VERSION)) return true;
+   if (bossId.startsWith("trial_") && (tier !== 1 || bossId !== `trial_${build.classId}` || build.promoted !== undefined)) return true;
+   if (build.seasonRelicAttackBp !== undefined && (!season || tier < 2 || !Number.isSafeInteger(build.seasonRelicAttackBp)
+     || (build.seasonRelicAttackBp as number) <= 0 || (build.seasonRelicAttackBp as number) > 10_000)) return true;
+@@ -393,6 +396,53 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
+   return hp > 0 && hp <= max ? null : "solo-boss-result";
+ }
+ 
++function huntsProblem(profile: Profile): string | null {
++  const state: unknown = profile.hunts;
++  if (state === undefined) return profile.schema === HUNT_SAVE_SCHEMA_VERSION ? "hunt-schema" : null;
++  if (profile.schema !== HUNT_SAVE_SCHEMA_VERSION || !isRecord(state) || state.version !== 1
++    || stateFieldsProblem(state, "hunt", [["progressMs", "counter"], ["nextDiscoveryId", "positive"], ["completed", "counter"]])
++    || !Array.isArray(state.queue) || state.queue.length > 3) return "hunt-state";
++  const ids = new Set<number>();
++  let started = 0;
++  for (const entry of state.queue) {
++    if (!isRecord(entry) || stateFieldsProblem(entry, "hunt", [["id", "positive"], ["huntId", "string"], ["step", "counter"], ["hp100", "hp"]])
++      || (entry.step as number) > 2 || (entry.id as number) >= (state.nextDiscoveryId as number) || ids.has(entry.id as number)
++      || entry.slot !== null && !(SLOT_ORDER as readonly unknown[]).includes(entry.slot)
++      || entry.route !== null && !["direct", "raid", "weakness"].includes(entry.route as string)
++      || entry.step === 0 && entry.route !== null || entry.step === 1 && entry.route === "direct" || entry.step === 2 && entry.route === null
++      || entry.slot === null && (entry.step !== 0 || entry.hp100 !== null)) return "hunt-discovery";
++    ids.add(entry.id as number);
++    if (entry.slot !== null) started++;
++  }
++  if (started > 1 || (state.completed as number) + state.queue.length !== (state.nextDiscoveryId as number) - 1) return "hunt-counter";
++  const active = state.active;
++  if (active !== null) {
++    if (!isRecord(active) || stateFieldsProblem(active, "hunt", [["elapsedMs", "counter"]])
++      || profile.adventure?.activity !== "idle" || profile.adventure.run !== null || profile.ashenKing?.active
++      || Object.values(profile.longTerm?.ladders ?? {}).some(l => l?.active)) return "hunt-attempt";
++    const record = active.record;
++    if (!isRecord(record) || !isRecord(record.hunt) || record.format !== "emberbound-fight-record/4"
++      || !isRecord(record.encounter) || typeof record.encounter.zoneId !== "string"
++      || stateFieldsProblem(record, "record", [["startHp100", "hp"]])) return "hunt-record";
++    const ref = record.hunt;
++    const entry = state.queue.find(e => e.id === ref.discoveryId);
++    if (!entry || entry.slot === null || ref.huntId !== entry.huntId || ref.step !== entry.step || ref.route !== entry.route
++      || record.encounter.stageIndex !== entry.step || record.seed !== huntSeed(profile.masterSeed, entry.id, entry.step)) return "hunt-record";
++    // Reuse the common pinned-build/item validation, after checking Hunt-specific fields above.
++    const normalized = { ...record, format: "emberbound-boss-fight-record/1", startHp100: null,
++      encounter: { bossId: ASHEN_KING_ID, tier: 1 }, seed: bossFightSeed(profile.masterSeed, ASHEN_KING_ID, 1, 1) };
++    if (bossRecordProblem(normalized, ASHEN_KING_ID, 1, 1, profile)) return "hunt-build";
++  }
++  const result = state.lastResult;
++  if (result !== null && (!isRecord(result) || stateFieldsProblem(result, "hunt-result", [
++    ["discoveryId", "positive"], ["huntId", "string"], ["step", "counter"], ["gold", "counter"],
++    ["outcome", ["victory", "defeat", "timeout", "interrupted"]], ["enemyHp100", "counter"], ["enemyMaxHp100", "counter"],
++  ]) || (result.step as number) > 2 || (result.discoveryId as number) >= (state.nextDiscoveryId as number)
++    || (result.enemyHp100 as number) > (result.enemyMaxHp100 as number) || !Array.isArray(result.itemIds) || result.itemIds.length > 1
++    || result.itemIds.some(id => !Number.isSafeInteger(id) || id < 1 || id >= profile.inventory.nextInstanceId))) return "hunt-result";
++  return null;
++}
++
+ function bossProgressProblem(profile: Profile): string | null {
+   const longTerm: unknown = profile.longTerm;
+   if (profile.ashenKing === undefined ? profile.schema === BOSS_SAVE_SCHEMA_VERSION : profile.schema < BOSS_SAVE_SCHEMA_VERSION) {
+@@ -401,12 +451,12 @@ function bossProgressProblem(profile: Profile): string | null {
+   const permanentProblem = profile.ashenKing === undefined ? null : ladderProblem(profile, profile.ashenKing, ASHEN_KING_ID);
+   if (permanentProblem) return permanentProblem;
+   if (longTerm === undefined) return profile.schema === LONG_TERM_SAVE_SCHEMA_VERSION ? "long-term-schema" : null;
+-  if (profile.schema !== LONG_TERM_SAVE_SCHEMA_VERSION || !isRecord(longTerm) || longTerm.version !== 1 || !isRecord(longTerm.ladders)) {
++  if (profile.schema < LONG_TERM_SAVE_SCHEMA_VERSION || !isRecord(longTerm) || longTerm.version !== 1 || !isRecord(longTerm.ladders)) {
+     return "long-term-schema";
+   }
+   const ladders = Object.entries(longTerm.ladders);
+   if (!ladders.length) return "long-term-progress";
+-  let active = profile.ashenKing?.active ? 1 : 0;
++  let active = (profile.ashenKing?.active ? 1 : 0) + (profile.hunts?.active ? 1 : 0);
+   for (const [id, value] of ladders) {
+     if (!/^(?:trial|season)_[a-z0-9_]+$/.test(id) || ladderProblem(profile, value, id)) return "long-term-progress";
+     if (isRecord(value) && value.active !== null) active += 1;
+@@ -415,6 +465,8 @@ function bossProgressProblem(profile: Profile): string | null {
+ }
+ 
+ export function validateProfile(profile: Profile): string | null {
++  const hunt = huntsProblem(profile);
++  if (hunt) return hunt;
+   if (!Number.isSafeInteger(profile.masterSeed)) return "seed";
+   if (!isRecord(profile.character) || typeof profile.character.activeClassId !== "string") return "character";
+   if (!Number.isSafeInteger(profile.gold) || profile.gold < 0) return "gold";
+@@ -427,7 +479,7 @@ export function validateProfile(profile: Profile): string | null {
+   }
+   if (profile.itemLocks !== undefined) {
+     const locks: unknown = profile.itemLocks;
+-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > LONG_TERM_SAVE_SCHEMA_VERSION) return "item-locks-schema";
++    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > HUNT_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
+     let previous = 0;
+     const owned = new Set(profile.inventory.instances.map(i => i.id));
+diff --git a/packages/game-core/src/selftest/fixtures.ts b/packages/game-core/src/selftest/fixtures.ts
+index 28be9fd..bfff7ed 100644
+--- a/packages/game-core/src/selftest/fixtures.ts
++++ b/packages/game-core/src/selftest/fixtures.ts
+@@ -3,7 +3,10 @@ import { prepareFight, startRun, zoneProgress } from "../adventure/run";
+ import { createBossFightRecord } from "../boss/attempt";
+ import { prepareBossFight } from "../boss/ladder";
+ import { applyCommand } from "../commands/commands";
+-import type { ContentIndex } from "../content";
++import { ContentIndex } from "../content";
++import { discoverHunts } from "../hunts/discovery";
++import { startHunt, prepareHuntFight } from "../hunts/hunts";
++import { advanceGame } from "../game";
+ import { canonicalJson } from "../hash/canonical";
+ import { sha256Hex } from "../hash/sha256";
+ import { canUseItem, createInstance } from "../items/inventory";
+@@ -446,6 +449,31 @@ export const SELF_TEST_CASES: readonly SelfTestCase[] = [
+       };
+     },
+   },
++  ...["direct", "raid", "weakness"].map((route): SelfTestCase => ({
++  id: `hunt-${route}-offline`,
++  description: `Hunt ${route} route, pinned fights, rewards and offline farming`,
++  run(content) {
++    const p = baseProfile(content, 7_501, "ranger", "mage");
++    setLevel(content, p, 30); setMastery(content, p, "ranger", 20);
++    equipNew(content, p, content.snapshot.items.filter(i => i.rarity === "legendary" && canUseItem(i, "ranger")).map(i => i.id));
++    Object.assign(zoneProgress(p, "darkwood"), { unlocked: true, cleared: true, bestStage: 10, completions: 1 });
++    discoverHunts(p, content, "darkwood", 1);
++    if (startHunt(p, content, 1, "weapon")) throw new Error("Hunt did not start");
++    const fights: string[] = [];
++    while (p.hunts?.active) {
++      const fight = prepareHuntFight(content, p.hunts.active, false)!;
++      fights.push(replayCase(content, fight.record).hash);
++      advanceGame(p, content, fight.summary.durationMs, { offline: true, contentTimeMs: 0 });
++      if (p.hunts.lastResult?.outcome !== "victory") throw new Error("Hunt fixture lost");
++      if (p.hunts.queue.length) {
++        const error = startHunt(p, content, 1, undefined, p.hunts.queue[0]!.route === null ? route as "direct" | "raid" | "weakness" : undefined);
++        if (error) throw new Error(error);
++      }
++    }
++    const summary = simulateOffline(p, content, 4 * 60 * 60_000, 0);
++    return { hash: profileHash(p, { fights, summary }), detail: `${fights.length} encounters, ${p.hunts!.completed} Hunt cleared, ${p.hunts!.queue.length} discovery waiting` };
++  },
++})),
+ ];
+ 
+ export function runSelfTest(
+@@ -455,12 +483,16 @@ export function runSelfTest(
+   only?: readonly string[],
+ ): SelfTestResult[] {
+   const results: SelfTestResult[] = [];
++  // Historical scenarios pin their pre-Hunt domain. New cases exercise the added
++  // discovery/save flow without replacing any existing combat or profile golden.
++  const { hunts: _hunts, ...legacySnapshot } = content.snapshot;
++  const legacyContent = new ContentIndex(legacySnapshot);
+   for (const c of SELF_TEST_CASES) {
+     if (only && !only.includes(c.id)) continue;
+     const started = now();
+     const expected = golden?.cases[c.id] ?? null;
+     try {
+-      const out = c.run(content);
++      const out = c.run(c.id.startsWith("hunt-") ? content : legacyContent);
+       results.push({
+         id: c.id,
+         description: c.description,
+diff --git a/packages/game-core/src/selftest/golden.json b/packages/game-core/src/selftest/golden.json
+index b9a0495..07c7937 100644
+--- a/packages/game-core/src/selftest/golden.json
++++ b/packages/game-core/src/selftest/golden.json
+@@ -2,7 +2,7 @@
+   "rulesVersion": "emberbound-rules/0.3.0",
+   "contentVersion": "emberbound-content/0.6.0-class-gear",
+   "contentHash": "68bb986b69e0f2702f9604dfd90b9dc955df49f3b042f6f4a612617623fd1dc3",
+-  "generatedBy": "node v24.20.0",
++  "generatedBy": "node v24.22.1",
+   "cases": {
+     "fight-c5-season-tier-1": "c243ec8f9b5df228d1c20f77bd02f0529c4707464fc26d6ec93b567e9902bf37",
+     "fight-c7-briar-vault-party": "d2ba31b7f0200f12aece4fc1281a1e1f612ab66760bb6b862fdeb3a7107697b2",
+@@ -34,6 +34,9 @@
+     "adventure-ranger-warrior-offline": "51ab4fbb63314dc784205c817f7eef4dd7b19714e114cf13860436e0d2f8dcb8",
+     "adventure-push-12min-chunked": "ad653518481cf15f7013442619e2a9a0dd4056cec6e410aab7d363334a25e9c9",
+     "offline-2h-push-fallback": "b0e6f14852cd2379a814315acc1f2af25d5b725f1cc432a3471b2e9f925ada70",
+-    "build-snapshot-rule": "56a0a068fdbd81501c8695f1aad361e6120a727b3c5116ca27a929f7a3d29b5e"
++    "build-snapshot-rule": "56a0a068fdbd81501c8695f1aad361e6120a727b3c5116ca27a929f7a3d29b5e",
++    "hunt-direct-offline": "5f2aa4e9d00069f13abf9e4097e704a424aa4c5a6e1aa6c2ef35b06728d9ece8",
++    "hunt-raid-offline": "7e806ae9f32f1638767f88ecf03243aa12a624811dd86fc0f7aa05d702331723",
++    "hunt-weakness-offline": "20eaabd636cd996c044d4723c3ba5701de3804d512d9160e6669a974200d39c1"
+   }
+ }
+diff --git a/packages/game-core/test/c3-item-effects.test.ts b/packages/game-core/test/c3-item-effects.test.ts
+index 7d0ad48..1ea0bf5 100644
+--- a/packages/game-core/test/c3-item-effects.test.ts
++++ b/packages/game-core/test/c3-item-effects.test.ts
+@@ -36,7 +36,7 @@ describe("C3 item effects", () => {
+     expect(added).toHaveLength(10);
+     expect(CONTENT.items.filter(i => ["epic", "legendary"].includes(i.rarity)).every(i => i.effect?.mechanics.length)).toBe(true);
+     const { contentVersion: _old, items: oldItems, ...oldRest } = C2_CONTENT;
+-    const { contentVersion: _new, items: newItems, soloBosses: _c4, longTerm: _c5, social: _coop, starterWeapons, ...newRest } = CONTENT;
++    const { contentVersion: _new, items: newItems, soloBosses: _c4, longTerm: _c5, social: _coop, hunts: _hunts, starterWeapons, ...newRest } = CONTENT;
+     expect([starterWeapons?.warrior, ...newRest.starterItems]).toEqual(oldRest.starterItems);
+     expect({ ...newRest, starterItems: oldRest.starterItems }).toEqual(oldRest);
+     for (const old of oldItems) {
+diff --git a/packages/game-core/test/save-write-validation.test.ts b/packages/game-core/test/save-write-validation.test.ts
+index e769428..61c07b5 100644
+--- a/packages/game-core/test/save-write-validation.test.ts
++++ b/packages/game-core/test/save-write-validation.test.ts
+@@ -81,7 +81,7 @@ describe("SAVE-001 parser boundaries and compatibility", () => {
+     expect(parsed.profile.clock).toEqual(payload.clock);
+   });
+ 
+-  it.each([6, 99])("rejects future schema %i", (schema) => {
++  it.each([7, 99])("rejects future schema %i", (schema) => {
+     expect(parseSave(JSON.stringify({ ...envelope(), schema }))).toEqual({ ok: false, reason: "newer-schema" });
+   });
+   it("keeps the existing unsupported-schema result", () => {
+diff --git a/packages/shared-types/src/index.ts b/packages/shared-types/src/index.ts
+index 619d570..3eba520 100644
+--- a/packages/shared-types/src/index.ts
++++ b/packages/shared-types/src/index.ts
+@@ -346,6 +346,19 @@ export interface PartyWaveDef extends SoloBossTierDef {
+   ruleIds?: Id[];
+ }
+ 
++export type HuntRoute = "direct" | "raid" | "weakness";
++export interface HuntDef {
++  id: Id;
++  name: string;
++  zoneId: Id;
++  description: string;
++  trait: string;
++  approach: StageDef;
++  detour: StageDef;
++  boss: StageDef;
++  weakenedDamageBp: Bp;
++}
++
+ export interface DungeonDef {
+   id: Id;
+   name: string;
+@@ -485,6 +498,7 @@ export interface ContentConfig {
+ }
+ 
+ export interface ContentSnapshot {
++  hunts?: { intervalMs: number; capacity: number; definitions: HuntDef[] };
+   contentVersion: string;
+   config: ContentConfig;
+   rarities: RarityDef[];
+@@ -555,7 +569,9 @@ export interface EncounterRef {
+ /** Everything needed to reproduce one fight exactly. */
+ export interface FightRecord {
+   /** Version 2 adds a snapshotted Artifact bonus. */
+-  format: "emberbound-fight-record/1" | "emberbound-fight-record/2" | "emberbound-fight-record/3";
++  format: "emberbound-fight-record/1" | "emberbound-fight-record/2" | "emberbound-fight-record/3" | "emberbound-fight-record/4";
++  /** Present only in format 4. A Hunt pins its own content and seed stream. */
++  hunt?: { huntId: Id; discoveryId: number; step: number; route: HuntRoute | null };
+   rulesVersion: string;
+   contentVersion: string;
+   contentHash: string;
+diff --git a/tools/c3-playtest/flow.mjs b/tools/c3-playtest/flow.mjs
+index 57293c8..e836f2a 100644
+--- a/tools/c3-playtest/flow.mjs
++++ b/tools/c3-playtest/flow.mjs
+@@ -78,7 +78,7 @@ try{
+   await expect(effectCard).toContainText('1 NEW matching');
+   await expect(sheet.getByRole('region',{name:'Manage inventory copies'})).toHaveCount(0);
+   await sheet.getByRole('button',{name:'Clear filters',exact:true}).click();await manage(sheet,starter.id);
+-  const locked=weapon[0].id;await lock(sheet,locked,true);const lockedState=await snapshot('locked');assert.equal(lockedState.schema,3);assert(lockedState.inventory.instances.find(i=>i.id===locked).isNew);
++  const locked=weapon[0].id;await lock(sheet,locked,true);const lockedState=await snapshot('locked');assert.equal(lockedState.schema,6);assert.equal(lockedState.hunts.version,1);assert(lockedState.inventory.instances.find(i=>i.id===locked).isNew);
+   for(const id of [initial.equipment.weapon,locked])await expect(sheet.getByRole('checkbox',{name:`Select for salvage copy #${id}`,exact:true})).toBeDisabled();
+   await manage(sheet,effect.baseId);await expect(sheet.getByRole('checkbox',{name:`Select for salvage copy #${effect.id}`,exact:true})).toBeDisabled();
+   await sheet.getByRole('button',{name:'Close inventory',exact:true}).click();

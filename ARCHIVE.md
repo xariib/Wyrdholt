@@ -39,3 +39,11 @@ The file trees in these local worktrees matched these commits already on GitHub.
 | painted-character-release | [119233e](https://github.com/xariib/Wyrdholt/commit/119233e581651e0f3b04cef860f05c75e8cc1315) |
 | pixel-gear-release | [ab77d4a](https://github.com/xariib/Wyrdholt/commit/ab77d4ab9ab250d9fe69087480dfb7e5d0ddbd2a) |
 | unarmed-gear-release | [9062d16](https://github.com/xariib/Wyrdholt/commit/9062d16415bd8e06e3c9d3c9b228a9eb8d9fd83c) |
+
+## Additional project material
+
+- [Character concept art and prompts](archived-project-assets/art-concepts)
+- [Trailer editing and original score source](archived-project-assets/trailer)
+- [Three original trailer exports](archived-project-assets/trailer/exports)
+- [Art tooling](archived-project-assets/art-tools)
+- [Gear implementation brief and Hunt work-in-progress patch](archived-project-assets/design)
