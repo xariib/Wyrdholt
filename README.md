@@ -2,6 +2,8 @@
 
 Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, farm for gear, and adjust your build before trying again. The browser and Capacitor apps share the same deterministic game core.
 
+For development with Claude, start on `main` with [CLAUDE.md](CLAUDE.md) and [the project guide](AGENTS.md).
+
 ## Play on Android
 
 [**Download Wyrdholt for Android**](https://github.com/xariib/Wyrdholt/releases/latest/download/Wyrdholt-Idle.apk) · [Latest release notes](https://github.com/xariib/Wyrdholt/releases/latest)
