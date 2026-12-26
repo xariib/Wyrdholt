@@ -24,14 +24,9 @@ export async function openFixtureSave(page, base, profile, now, liveClock = fals
   const access = process.env.WYRDHOLT_ADVENTURE_SITE_ACCESS;
   if (access && process.env.WYRDHOLT_ADVENTURE_TEST_SITE && new URL(process.env.WYRDHOLT_ADVENTURE_TEST_SITE).origin === base) {
     await page.context().route(base + '/**', async route => {
-      try {
-        const response = await route.fetch({ maxRedirects: 0,
-          headers: { ...route.request().headers(), 'OAI-Sites-Authorization': 'Bearer ' + access } });
-        await route.fulfill({ response });
-      } catch (error) {
-        if (page.isClosed() || /target.*closed/i.test(String(error).split('\n')[0])) return;
-        throw new Error('Could not load the test Site resource ' + new URL(route.request().url()).pathname);
-      }
+      const response = await route.fetch({ maxRedirects: 0,
+        headers: { ...route.request().headers(), 'OAI-Sites-Authorization': 'Bearer ' + access } });
+      await route.fulfill({ response });
     });
   }
   await page.route('**/fixture', route => route.fulfill({ contentType: 'text/html', body: '<title>Disposable save</title>' }));
