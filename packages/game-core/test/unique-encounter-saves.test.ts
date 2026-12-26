@@ -49,6 +49,19 @@ describe("unique encounter save recovery", () => {
       expect(saved.ok && uniqueEncounterContentValid(saved.profile, content)).toBe(false);
     }
   });
+  it("honors a pre-wardrobe warning when newly available gear is worn at entry", () => {
+    const p = warningSave(), warning = p.uniqueEncounters!.preparation!;
+    warning.contentVersion = content.snapshot.previousEquipmentCatalog!.contentVersion;
+    expect(uniqueEncounterContentValid(p, content)).toBe(true);
+    p.equipment.weapon = createInstance(p, "stillbell_wraps", { isNew: false }).id;
+    advanceAdventure(p, content, warning.remainingMs, { offline: false, contentTimeMs: 0 });
+    const fight = p.uniqueEncounters!.active!;
+    expect(fight.rewardBaseId).toBe(warning.rewardBaseId);
+    expect(fight.reservedInstanceId).toBe(warning.reservedInstanceId);
+    expect(fight.record.itemInstances.map(copy => copy.baseId)).toContain("stillbell_wraps");
+    expect(uniqueEncounterContentValid(p, content)).toBe(true);
+  });
+
   it("falls back to the last valid file when an attempt references an already-owned reserved ID", async () => {
     const p = activeSave();
     const fs = new MemorySaveFs();

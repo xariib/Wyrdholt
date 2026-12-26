@@ -30,10 +30,7 @@ export function pixelsOf(canvas: HTMLCanvasElement, finishColors = false): Pixel
     }
     return { canvas, width: canvas.width, height: canvas.height, rgba: image.data };
 }
-function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: [string, string, string, string, string]): PixelRaster {
-    const margin = 6;
-    const frame = raster(source.width + margin * 2, source.height);
-    const ctx = frame.canvas.getContext("2d")!;
+function tint(ctx: CanvasRenderingContext2D, source: PixelRaster, palette: readonly string[], x: number) {
     const pixels = ctx.createImageData(source.width, source.height);
     const colors = palette.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
     for (let i = 0; i < source.rgba.length; i += 4) {
@@ -46,7 +43,18 @@ function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: 
         }
         pixels.data[i + 3] = source.rgba[i + 3]!;
     }
-    ctx.putImageData(pixels, margin, 0);
+    ctx.putImageData(pixels, x, 0);
+}
+export function dyedIllustration(source: PixelRaster, palette: readonly string[]): PixelRaster {
+    const frame = raster(source.width, source.height);
+    tint(frame.canvas.getContext("2d")!, source, palette, 0);
+    return pixelsOf(frame.canvas, true);
+}
+function riftIllustration(source: PixelRaster, slot: "chest" | "ring", palette: [string, string, string, string, string]): PixelRaster {
+    const margin = 6;
+    const frame = raster(source.width + margin * 2, source.height);
+    const ctx = frame.canvas.getContext("2d")!;
+    tint(ctx, source, palette, margin);
     const pen = new Pixels(ctx);
     const y = Math.floor(source.height * .32);
     for (const side of [-1, 1]) {

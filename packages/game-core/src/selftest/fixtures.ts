@@ -132,6 +132,16 @@ function profileHash(profile: Profile, extra: unknown): string {
 
 export const SELF_TEST_CASES: readonly SelfTestCase[] = [
   {
+    id: "fight-glassfire-ward",
+    description: "Glassfire Staff and Robe in an Ashen pack, with ward-gated bolts and Scattered Sparks",
+    run(content) {
+      const p = baseProfile(content, 3921, "mage", "monk");
+      setLevel(content, p, 12);
+      equipNew(content, p, ["glassfire_staff", "glassfire_robe", "glassfire_loop"]);
+      return replayCase(content, fightRecordFor(content, p, "ashen_mountains", 9, null, 2));
+    },
+  },
+  {
     id: "unique-hart-preparation",
     description: "Prepare for the Harvest Hart, wear Bellows Grips at entry, and settle the reserved single drop",
     run(content) {

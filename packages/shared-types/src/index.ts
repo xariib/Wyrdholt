@@ -82,6 +82,7 @@ export type MechanicDef =
       /** Only triggers when the struck target is at or below this share of its max HP (C2). */
       requiresTargetHpBelowBp?: Bp;
       requiresTargetDot?: true;
+      requiresWard?: true;
       armorBonus?: { potencyBp: Bp; attackCapBp: Bp };
     }
   | {
@@ -595,6 +596,8 @@ export interface ContentConfig {
 export interface ContentSnapshot {
   /** Previous catalog with the encounter expansion removed, for in-flight records. */
   previousEncounterVersion?: string;
+  /** The class wardrobes append ordinary items after this historical loot pool. */
+  previousEquipmentCatalog?: { contentVersion: string; itemCount: number };
   previousUniquePools?: { contentVersion: string; pools: Record<Id, Id[]>; tuning: NonNullable<ContentConfig["uniqueEncounters"]> };
   previousCatalog?: ContentSnapshot;
   contentVersion: string;

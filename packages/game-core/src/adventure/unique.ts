@@ -111,7 +111,11 @@ export function advanceUniquePreparation(profile: Profile, content: ContentIndex
   profile.clock.simulatedMs += step;
   options.onTime?.(run.mode, run.zoneId, step);
   if (warning.remainingMs === 0) {
-    enterUniqueEncounter(profile, content.forFightVersion(warning.contentVersion), warning, options);
+    // A wardrobe-only update keeps the reserved drop and encounter intact.
+    // The fight starts now, so gear fitted during the countdown must resolve.
+    const catalog = content.snapshot.previousEquipmentCatalog?.contentVersion === warning.contentVersion
+      ? content : content.forFightVersion(warning.contentVersion);
+    enterUniqueEncounter(profile, catalog, warning, options);
   }
   return step;
 }

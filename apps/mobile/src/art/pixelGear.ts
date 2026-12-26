@@ -1,5 +1,6 @@
 import type { GearSkin } from "./gearSkins";
 import { Pixels, type PixelPoint as Point } from "./pixels";
+import { hasBackPanel } from "./chestFit";
 const ink = "#202829";
 export function head(p: Pixels, s: GearSkin) {
     const { base, shade, light, trim, family: f, classId: c } = s, v = s.design.variant;
@@ -97,20 +98,19 @@ export function head(p: Pixels, s: GearSkin) {
         }
     }
 }
+export function cape(p: Pixels, s: GearSkin) {
+    if (!hasBackPanel(s)) return;
+    const end = s.classId === "mage" ? -4 : -8;
+    p.poly(ink, [[-7, -29], [-11, -25], [-13, end], [-7, end - 2], [-3, end + 1], [4, end - 1], [5, -26]]);
+    p.poly(s.shade, [[-7, -28], [-10, -24], [-12, end - 1], [-7, end - 3], [-3, end], [3, end - 2], [4, -25]]);
+    p.line(s.base, [-8, -26], [-10, end - 2]);
+    p.line(s.trim, [-12, end - 2], [-8, end - 4]);
+}
 export function chest(p: Pixels, s: GearSkin) {
     const { classId: c, family: f, base, shade, light, trim } = s;
     const robe = c === "mage", wrap = c === "monk", plate = c === "warrior";
-    const cloak = ["rootwoven_coat", "ironbark_mantle", "cinderweave", "last_light_vest", "spellweave_robe"].includes(f);
-    const hem = robe ? -3 : wrap ? -9 : c === "ranger" ? -10 : -12;
+    const hem = robe ? -3 : hasBackPanel(s) ? -14 : wrap ? -9 : c === "ranger" ? -10 : -12;
     const split = f === "rootwoven_coat" ? 4 : f === "cinderweave" ? 3 : 1;
-    if (cloak) {
-        const end = f === "last_light_vest" ? -5 : f === "rootwoven_coat" ? -8 : -10;
-        p.poly(ink, [[-7, -29], [-11, -25], [-13, end], [-7, end - 2], [-3, end + 1], [4, end - 1], [5, -26]]);
-        p.poly(shade, [[-7, -28], [-10, -24], [-12, end - 1], [-7, end - 3], [-3, end], [3, end - 2], [4, -25]]);
-        p.line(base, [-8, -26], [-10, end - 2]);
-        if (c === "ranger")
-            p.line(trim, [-10, -22], [-11, end - 3]);
-    }
     p.poly(ink, [[-7, -29], [4, -29], [9, -25], [5, -17], [8, hem - 1], [2, hem], [-1, hem - split], [-9, hem], [-7, -18], [-10, -25]]);
     p.poly(shade, [[-6, -28], [4, -28], [8, -25], [4, -17], [7, hem - 2], [2, hem - 1], [-1, hem - split - 1], [-8, hem - 1], [-6, -19], [-9, -25]]);
     p.poly(base, [[-5, -28], [1, -28], [6, -25], [2, -18], [4, hem - 2], [0, hem - 2], [-3, -18], [-6, -23]]);

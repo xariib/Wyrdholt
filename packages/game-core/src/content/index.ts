@@ -61,6 +61,7 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousCatalog?: ContentIndex;
+  private previousEquipmentContent?: ContentIndex;
   private preEncounterContent?: ContentIndex;
   private previousUniqueContent?: ContentIndex;
   private previousTalentContent?: ContentIndex;
@@ -75,6 +76,15 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (this.snapshot.previousEquipmentCatalog) {
+      if (!this.previousEquipmentContent) {
+        const { previousEquipmentCatalog, items, ...shared } = this.snapshot;
+        this.previousEquipmentContent = new ContentIndex({ ...shared, contentVersion: previousEquipmentCatalog.contentVersion,
+          items: items.slice(0, previousEquipmentCatalog.itemCount) });
+      }
+      const prior = this.previousEquipmentContent.forFightVersion(version);
+      return prior.snapshot.contentVersion === version ? prior : this;
+    }
     const archivePools = this.snapshot.previousUniquePools;
     if (archivePools && version === archivePools.contentVersion) {
       if (!this.previousUniqueContent) {
@@ -160,7 +170,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
