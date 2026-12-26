@@ -119,6 +119,15 @@ jobs:
           [[ "$signer" == "fc4252be43679975154230c0a90dad8f1853dcef2f7530809d9fd2ecdbf3ea93" ]]
           badging="$("$tools/aapt2" dump badging "$apk")"
           [[ "$badging" == *"package: name='com.xariib.wyrdholt' versionCode='$WYRDHOLT_VERSION_CODE' versionName='$WYRDHOLT_VERSION_NAME'"* ]]
+          [[ "$badging" != *"application-debuggable"* ]]
+          [[ "$badging" == *"targetSdkVersion:'36'"* ]]
+          permissions="$("$tools/aapt2" dump permissions "$apk")"
+          requested="$(sed -n "s/^uses-permission.*name='\([^']*\)'.*/\1/p" <<< "$permissions" | sort -u)"
+          expected="$(printf '%s\n' android.permission.INTERNET com.xariib.wyrdholt.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | sort)"
+          if [[ "$requested" != "$expected" ]]; then
+            printf 'Unexpected Android permissions:\n%s\n' "$permissions"
+            exit 1
+          fi
           (( $(stat -c '%s' "$apk") <= 256 * 1024 * 1024 ))
           cp "$apk" Wyrdholt-Idle.apk
           sha256sum Wyrdholt-Idle.apk > Wyrdholt-Idle.apk.sha256
