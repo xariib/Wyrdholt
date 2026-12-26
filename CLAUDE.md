@@ -5,10 +5,8 @@
 ## Start here
 
 Use the latest `main` in [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt)
-for game work. Check `git status --short --branch` and `git log -5 --oneline`
-before editing. Start from the user's next task. The
-[`tooling/devtools-review` branch](https://github.com/xariib/Wyrdholt/tree/tooling/devtools-review)
-contains separate work on Chrome profiling and pull request checks.
+as the baseline. Check `git status --short --branch` and `git log -5 --oneline`
+before editing. Start from the user's next task.
 
 Wyrdholt is a portrait idle RPG for the browser and Android. The latest game
 work on `main` at handoff includes equipment comparisons and build previews,
