@@ -3,8 +3,28 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { productionAssets, environments } from "../apps/mobile/src/art/manifest";
 import { validateArt, ART_BUDGET } from "../apps/mobile/src/art/types";
+import { PAINTED_SHEETS } from "../apps/mobile/src/art/paintedSources";
+import { CONTENT } from "@emberbound/game-content";
+import { gearSkin, isHeroClass } from "../apps/mobile/src/art/gearSkins";
+import { REFINED_CLASSES, REFINED_LINEUP, refinedGearSource, refinedGearFamilies, wardrobeFamilies, wardrobeSource } from "../apps/mobile/src/art/refinedPixelSources";
+import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
 
 const errors = validateArt(productionAssets);
+const classItems = CONTENT.items.filter(item => item.classId && isHeroClass(item.classId));
+for (const source of [REFINED_LINEUP, ...REFINED_CLASSES.map(refinedGearSource), ...REFINED_CLASSES.map(wardrobeSource), ...Object.values(ENEMY_SOURCES)]) {
+  try {
+    const png = readFileSync(resolve("apps/mobile/public", source.file));
+    if (png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a" || png[25] !== 6 || png.readUInt32BE(16) !== source.width || png.readUInt32BE(20) !== source.height) throw new Error("Invalid refined pixel PNG contract");
+  } catch(error) { errors.push(`${source.file}: ${String(error)}`); }
+}
+for (const item of classItems) {
+  try { if (item.classId && isHeroClass(item.classId)) {
+    const skin=gearSkin(item,item.classId);
+    if (![...refinedGearFamilies(item.classId), ...wardrobeFamilies(item.classId)].includes(skin.illustration))
+      throw new Error("Missing illustrated equipment cell");
+  } }
+  catch (error) { errors.push(`${item.id}: ${String(error)}`); }
+}
 const pack = JSON.parse(readFileSync("docs/art/darkwood-production-v1/MANIFEST.json", "utf8")) as { approved_production_files: { path: string; sha256: string; bytes: number }[] };
 if (pack.approved_production_files.length !== 187) errors.push("Darkwood must contain 187 approved files");
 for (const file of pack.approved_production_files) {
@@ -29,5 +49,13 @@ for (const [zone, layers] of Object.entries(environments)) {
     if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) errors.push(`${zone}: invalid layer opacity`);
   }
 }
+for (const sheet of Object.values(PAINTED_SHEETS)) {
+  try {
+    const png = readFileSync(resolve("apps/mobile/public", sheet.file));
+    if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" || png.toString("ascii", 12, 16) !== "IHDR") throw new Error("not a PNG");
+    if (png.readUInt32BE(16) !== sheet.width || png.readUInt32BE(20) !== sheet.height) throw new Error("dimensions differ from painted source contract");
+    if (![4, 6].includes(png[25]!)) throw new Error("painted source requires transparency");
+  } catch (error) { errors.push(`${sheet.file}: ${String(error)}`); }
+}
 if (errors.length) { console.error(errors.join("\n")); process.exitCode = 1; }
-else console.log(`Art validation PASS: ${productionAssets.length} approved assets. Zero means placeholder-only, not approved production art.`);
+else console.log(`Art validation PASS: ${productionAssets.length} approved assets, ${classItems.length} named pixel gear designs and ${Object.keys(PAINTED_SHEETS).length} archived painted sheets.`);

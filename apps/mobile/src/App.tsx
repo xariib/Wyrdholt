@@ -1,17 +1,17 @@
 import { activeBossAttempt } from "@emberbound/game-core";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
 import { retryTarget } from "./game/attempts";
 import { DEV_TOOLS } from "./platform/device";
-import { Busy, Header, ToastView } from "./ui/components/Common";
+import { Busy, Header, Sheet, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
 import { totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
 import { OfflineOverlay, RunResultOverlay } from "./ui/overlays/Overlays";
 import { AdventureScreen } from "./ui/screens/Adventure";
-import { ChallengesScreen } from "./ui/screens/Challenges";
+import { ChallengesScreen, type ChallengeSection } from "./ui/screens/Challenges";
 import { CharacterScreen } from "./ui/screens/Character";
 import { CreateCharacterScreen } from "./ui/screens/CreateCharacter";
 import { GearScreen, type GearFocus } from "./ui/screens/Gear";
@@ -43,9 +43,23 @@ function readOverlayPref(): boolean {
 
 export function App() {
   const ui = useUi();
-  const [tab, setTab] = useState<Tab>("adventure");
+  const [tab, showTab] = useState<Tab>("adventure");
+  const routes = useRef<Tab[]>(["adventure"]);
+  const setTab = useCallback((next: Tab) => {
+    if (routes.current.at(-1) === next) return;
+    routes.current = [...routes.current.slice(-31), next];
+    showTab(next);
+  }, []);
+  const goBack = useCallback(() => {
+    if (routes.current.length <= 1) return false;
+    routes.current.pop();
+    showTab(routes.current.at(-1)!);
+    return true;
+  }, []);
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
+  const [saveToolsOpen, setSaveToolsOpen] = useState(false);
+  const [challengeSections, setChallengeSections] = useState<ChallengeSection[]>(["boss"]);
   const [overlay, setOverlayState] = useState(readOverlayPref);
   const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
   const clearFocus = useCallback(() => setGearFocus(null), []);
@@ -55,10 +69,8 @@ export function App() {
       setOnlineOpen(false);
       return true;
     }
-    if (tab === "adventure") return false;
-    setTab(tab === "encyclopedia" ? "menu" : "adventure");
-    return true;
-  }), [tab, onlineOpen]);
+    return goBack();
+  }), [goBack, onlineOpen]);
 
   const setOverlay = (value: boolean) => {
     setOverlayState(value);
@@ -106,7 +118,7 @@ export function App() {
   }
 
   const { profile, runResult } = ui;
-  const newCount = totalNew(profile);
+  const newCount = totalNew(profile, session.content);
   const retry = activeBossAttempt(profile) ? null : retryTarget(profile, session.content);
   const openGear = (focus: GearFocus | "new" | null) => {
     setGearFocus(focus);
@@ -147,12 +159,13 @@ export function App() {
       )}
       {tab === "gear" && (
         <main className="screen gear-screen">
-          <GearScreen profile={profile} focus={gearFocus} onFocusHandled={clearFocus} retryAction={ui.offline || runResult ? null : retryAction} />
+          <GearScreen key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus} retryAction={ui.offline || runResult ? null : retryAction} />
         </main>
       )}
       {tab === "challenges" && (
         <main className="screen">
-          <ChallengesScreen profile={profile} active={!debugOpen} onReviewGear={() => openGear(null)} />
+          <ChallengesScreen profile={profile} active={!debugOpen} onReviewGear={() => openGear(null)}
+            sections={challengeSections} setSections={setChallengeSections} />
         </main>
       )}
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
@@ -164,10 +177,14 @@ export function App() {
           </button>
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
-        {tab === "menu" && <SaveTools onChanged={() => setTab("adventure")} />}
+        <button className="btn block" onClick={() => setSaveToolsOpen(true)}>Save management</button>
+        {tab === "menu" && saveToolsOpen && <Sheet label="Save management" onClose={() => setSaveToolsOpen(false)}>
+          <div className="row spread"><h2>Save management</h2><button className="btn ghost sheet-close" aria-label="Close save management" onClick={() => setSaveToolsOpen(false)}>×</button></div>
+          <SaveTools onChanged={() => { setSaveToolsOpen(false); setTab("adventure"); }} />
+        </Sheet>}
         {!ONLINE_PLAY_ENABLED && <p className="small muted">Online Play is temporarily disabled.</p>}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen onBack={() => setTab("menu")} />}
+      {tab === "encyclopedia" && <EncyclopediaScreen classId={profile.character.activeClassId} onBack={goBack} />}
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {

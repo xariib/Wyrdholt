@@ -43,7 +43,7 @@ export function createInstance(
 }
 
 export function canUseItem(item: ItemDef, classId: string): boolean {
-  return item.classId === undefined || item.classId === classId;
+  return !item.classVariants && (item.classId === undefined || item.classId === classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -79,13 +79,14 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
       }
     }
   }
-  if (profile.equipment.weapon === undefined && content.snapshot.starterWeapons) {
-    const weapon = profile.inventory.instances.find(i => {
+  for (const slot of SLOT_ORDER) {
+    if (profile.equipment[slot] !== undefined || !content.snapshot.starterWeapons) continue;
+    const replacement = profile.inventory.instances.find(i => {
       const item = content.item(i.baseId);
-      return item.slot === "weapon" && canUseItem(item, classId);
+      return item.slot === slot && canUseItem(item, classId);
     });
-    if (weapon) {
-      profile.equipment.weapon = weapon.id;
+    if (replacement) {
+      profile.equipment[slot] = replacement.id;
       changed = true;
     }
   }
@@ -95,7 +96,21 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
-  const changed = reconcileEquipment(profile, content, true);
+  let migrated = false;
+  for (const instance of profile.inventory.instances) {
+    const item = content.item(instance.baseId);
+    const queued = profile.pending?.equipment?.[item.slot] === instance.id && profile.equipment[item.slot] !== instance.id;
+    const classId = (queued ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
+    const replacement = item.classVariants?.[classId];
+    if (replacement) { instance.baseId = replacement; migrated = true; }
+  }
+  // A content update alone must not equip deliberately empty slots. Only the
+  // legacy shared-item/class conversion needs equipment reconciliation.
+  const incompatible = SLOT_ORDER.some(slot => {
+    const instance = findInstance(profile, profile.equipment[slot] ?? 0);
+    return instance && !canUseItem(content.item(instance.baseId), profile.character.activeClassId);
+  });
+  const changed = (migrated || incompatible ? reconcileEquipment(profile, content, true) : false) || migrated;
   discardIncompatiblePendingGear(profile, content, profile.pending?.activeClassId ?? profile.character.activeClassId);
   profile.contentVersion = content.snapshot.contentVersion;
   return changed;
@@ -122,6 +137,7 @@ export function currentBuild(profile: Profile): BuildSnapshot {
     if (id !== undefined) equipment[slot] = id;
   }
   const crown = profile.ashenKing && ashenCrownAt(profile.ashenKing.highestClearedTier);
+  const talentIds = profile.character.talents?.[classId];
   return {
     characterLevel: profile.character.level,
     classId,
@@ -130,6 +146,8 @@ export function currentBuild(profile: Profile): BuildSnapshot {
     artifactId: crown ? ASHEN_CROWN.id : null,
     ...(crown ? { artifactAttackBp: crown.attackBp } : {}),
     ...(promotionCleared(profile, classId) ? { promoted: true } as const : {}),
+    ...(talentIds?.length ? { talentIds: [...talentIds] } : {}),
+    ...(talentIds?.length && profile.character.huntTalentClasses?.includes(classId) ? { huntTalentPoint: true } as const : {}),
   };
 }
 
@@ -153,5 +171,6 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
  */
 export function buildKey(build: BuildSnapshot, masteryPart: number = build.masteryXp): string {
   const e = build.equipment;
-  return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}`;
+  const talents = build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "";
+  return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
 }

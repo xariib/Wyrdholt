@@ -3,7 +3,8 @@ import { ASHEN_KING_ID, bossFightSeed } from "../boss/attempt";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import type { Profile } from "../profile/types";
-import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION } from "../rules/version";
+import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RULES_VERSION, SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { MASTERY_TALENT_POINTS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
 
 /**
@@ -79,7 +80,8 @@ export function serializeSave(profile: Profile, savedAtWallMs: number): string {
   const payload = canonicalJson(encodeProfile(stripPlainProvenance(profile)));
   const envelope: SaveEnvelope = {
     format: SAVE_FORMAT,
-    schema: profile.longTerm ? LONG_TERM_SAVE_SCHEMA_VERSION
+    schema: profile.schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION ? profile.schema
+      : profile.longTerm ? LONG_TERM_SAVE_SCHEMA_VERSION
       : profile.ashenKing ? BOSS_SAVE_SCHEMA_VERSION
       : profile.itemLocks ? ITEM_LOCK_SAVE_SCHEMA_VERSION
       : profile.forge ? FORGE_SAVE_SCHEMA_VERSION : SAVE_SCHEMA_VERSION,
@@ -173,13 +175,22 @@ function totalsProblem(value: unknown, path: string): string | null {
   ]);
 }
 
-/** Structural gate for the three persisted state domains, not full Profile or
+/** Structural gate for persisted character and runtime state, not full Profile or
  * content validation. Sparse zones and unknown extensions are left intact.
  * Diagnostic paths deliberately omit user-controlled zone keys/save contents.
  */
 function profileStateProblem(value: unknown): string | null {
   if (!isRecord(value)) return "profile";
-  const { clock, stats, adventure } = value;
+  const { character, clock, stats, adventure } = value;
+  if (!isRecord(character)) return "character";
+  const characterProblem = stateFieldsProblem(character, "character", [
+    ["name", "string"], ["activeClassId", "string"], ["alternateClassId", "string"],
+    ["xp", "counter"], ["level", "positive"],
+  ]);
+  if (characterProblem) return characterProblem;
+  if (!isRecord(character.masteryXp) || Object.values(character.masteryXp).some(xp => !Number.isSafeInteger(xp) || (xp as number) < 0)) {
+    return "character.masteryXp";
+  }
   if (!isRecord(clock)) return "clock";
   if (!isRecord(stats)) return "stats";
   if (!isRecord(adventure)) return "adventure";
@@ -257,12 +268,30 @@ export function parseSave(text: string): ParseResult {
   const envelope = rawEnvelope as unknown as SaveEnvelope;
   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
-  if (envelope.schema > LONG_TERM_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+  if (envelope.schema > TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
   let encoded: unknown;
   try {
     encoded = JSON.parse(envelope.payload);
   } catch {
     return { ok: false, reason: "payload-not-json" };
+  }
+  // Android 0.5.0 wrote schema 6. Retire only its Hunt state; all character,
+  // inventory, rewards and other progression domains remain unchanged.
+  if (envelope.schema === 6) {
+    if (!isRecord(encoded) || encoded.schema !== 6 || !isRecord(encoded.hunts)
+      || encoded.hunts.version !== 1 || !Array.isArray(encoded.hunts.queue)) {
+      return { ok: false, reason: "newer-schema" };
+    }
+    const retired = { ...encoded };
+    delete retired.hunts;
+    retired.schema = retired.longTerm !== undefined ? LONG_TERM_SAVE_SCHEMA_VERSION
+      : retired.ashenKing !== undefined ? BOSS_SAVE_SCHEMA_VERSION
+      : retired.itemLocks !== undefined ? ITEM_LOCK_SAVE_SCHEMA_VERSION
+      : retired.forge !== undefined ? FORGE_SAVE_SCHEMA_VERSION : SAVE_SCHEMA_VERSION;
+    const payload = JSON.stringify(retired);
+    // Re-enter the ordinary parser so every surviving domain is still validated.
+    return parseSave(JSON.stringify({ ...envelope, schema: retired.schema,
+      payload, checksum: sha256Hex(payload) }));
   }
   const encodedProblem = encodedProfileProblem(encoded);
   if (encodedProblem) return { ok: false, reason: `invalid:${encodedProblem}` };
@@ -276,8 +305,11 @@ export function parseSave(text: string): ParseResult {
     || envelope.schema === ITEM_LOCK_SAVE_SCHEMA_VERSION && migrated.schema !== ITEM_LOCK_SAVE_SCHEMA_VERSION)) {
     return { ok: false, reason: "invalid:item-locks-schema" };
   }
-  if ((envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.longTerm !== undefined)
-    || (envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.schema === LONG_TERM_SAVE_SCHEMA_VERSION)) {
+  if ((envelope.schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION) !== (migrated.schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION)) {
+    return { ok: false, reason: "invalid:talents-and-hunts-schema" };
+  }
+  if (envelope.schema <= LONG_TERM_SAVE_SCHEMA_VERSION && ((envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.longTerm !== undefined)
+    || (envelope.schema === LONG_TERM_SAVE_SCHEMA_VERSION) !== (migrated.schema === LONG_TERM_SAVE_SCHEMA_VERSION))) {
     return { ok: false, reason: "invalid:long-term-schema" };
   }
   if (envelope.schema < LONG_TERM_SAVE_SCHEMA_VERSION && ((envelope.schema === BOSS_SAVE_SCHEMA_VERSION) !== (migrated.ashenKing !== undefined)
@@ -295,7 +327,7 @@ export function parseSave(text: string): ParseResult {
 /** Old formats are read without rewriting them. First use of a new domain upgrades the save. */
 function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null {
   if (schema === SAVE_SCHEMA_VERSION || schema === FORGE_SAVE_SCHEMA_VERSION || schema === ITEM_LOCK_SAVE_SCHEMA_VERSION
-    || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION) return encoded;
+    || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION || schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION) return encoded;
   return null;
 }
 
@@ -331,6 +363,29 @@ function forgeProblem(profile: Profile): string | null {
   return receipt.inputKey === inputKey ? null : "forge-receipt";
 }
 
+function talentIdsValid(ids: unknown, classId: string, huntPoint: boolean): boolean {
+  const cap = huntPoint ? MAX_TALENT_POINTS : MASTERY_TALENT_POINTS;
+  return Array.isArray(ids) && ids.length <= cap && ids.every((id, index) =>
+    typeof id === "string" && id.length <= 80 && /^[a-z0-9_]+$/.test(id) && id.startsWith(`${classId}_`)
+    && (index === 0 || ids[index - 1] < id));
+}
+
+function huntTalentClassesValid(profile: Profile): boolean {
+  const { activeClassId, alternateClassId, huntTalentClasses: classes } = profile.character;
+  if (classes === undefined) return true;
+  return profile.schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
+    && Array.isArray(classes) && classes.length >= 1 && classes.length <= 2
+    && classes.every((id, index) => (id === activeClassId || id === alternateClassId) && (index === 0 || classes[index - 1]! < id));
+}
+
+function talentsValid(profile: Profile, value: unknown): boolean {
+  if (value === undefined) return true;
+  if (profile.schema !== TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION || !isRecord(value)) return false;
+  const { activeClassId, alternateClassId } = profile.character;
+  return Object.entries(value).every(([id, ids]) =>
+    (id === activeClassId || id === alternateClassId) && talentIdsValid(ids, id, profile.character.huntTalentClasses?.includes(id) ?? false));
+}
+
 function bossRecordProblem(record: unknown, bossId: string, tier: number, attemptIndex: number, profile: Profile): boolean {
   const season = bossId.startsWith("season_");
   if (!isRecord(record) || record.format !== "emberbound-boss-fight-record/1" || record.startHp100 !== null
@@ -345,7 +400,13 @@ function bossRecordProblem(record: unknown, bossId: string, tier: number, attemp
 
   const { build } = record;
   if (stateFieldsProblem(build, "build", [["characterLevel", "positive"], ["classId", "string"], ["masteryXp", "counter"]])) return true;
-  if (build.promoted !== undefined && (build.promoted !== true || profile.schema !== LONG_TERM_SAVE_SCHEMA_VERSION)) return true;
+  if (build.promoted !== undefined && (build.promoted !== true || profile.schema < LONG_TERM_SAVE_SCHEMA_VERSION)) return true;
+  const hasHuntPoint = build.huntTalentPoint === true;
+  const classId = build.classId as string;
+  if (build.huntTalentPoint !== undefined && (!hasHuntPoint || build.talentIds === undefined
+    || !profile.character.huntTalentClasses?.includes(classId))) return true;
+  if (build.talentIds !== undefined && (profile.schema !== TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
+    || !talentIdsValid(build.talentIds, classId, hasHuntPoint))) return true;
   if (bossId.startsWith("trial_") && (tier !== 1 || bossId !== `trial_${build.classId}` || build.promoted !== undefined)) return true;
   if (build.seasonRelicAttackBp !== undefined && (!season || tier < 2 || !Number.isSafeInteger(build.seasonRelicAttackBp)
     || (build.seasonRelicAttackBp as number) <= 0 || (build.seasonRelicAttackBp as number) > 10_000)) return true;
@@ -374,6 +435,14 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
   const cleared = value.highestClearedTier as number;
   const attempts = value.attemptCount as number;
   const { active, lastResult } = value;
+  const hunt = bossId.startsWith("hunt_");
+  const { huntWeek, huntCompletedWeek } = value;
+  if (hunt) {
+    if (profile.schema !== TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION || cleared !== 0
+      || typeof huntWeek !== "number" || !Number.isSafeInteger(huntWeek) || huntWeek < 0
+      || (huntCompletedWeek !== undefined && (typeof huntCompletedWeek !== "number" || !Number.isSafeInteger(huntCompletedWeek)
+        || huntCompletedWeek < 0 || huntCompletedWeek > huntWeek || (active !== null && huntCompletedWeek === huntWeek)))) return "hunt-progress";
+  } else if (huntWeek !== undefined || huntCompletedWeek !== undefined) return "hunt-progress";
   if (cleared > attempts - (active === null ? 0 : 1) || (bossId.startsWith("trial_") && cleared > 1)) return "solo-boss-progress";
   if (active !== null && (!isRecord(active) || stateFieldsProblem(active, "active", [["elapsedMs", "counter"], ["autoPush", "boolean"]])
     || profile.adventure?.activity !== "idle" || profile.adventure.run !== null
@@ -387,7 +456,17 @@ function ladderProblem(profile: Profile, value: unknown, bossId: string): string
   ]) || active !== null && attempts < 2) return "solo-boss-result";
   const hp = lastResult.enemyHp100 as number;
   const max = lastResult.enemyMaxHp100 as number;
-  if (lastResult.outcome === "victory") return lastResult.tier === cleared && hp === 0 && max > 0 ? null : "solo-boss-result";
+  const rewardId = lastResult.huntRewardId;
+  if (hunt && lastResult.outcome === "victory") {
+    if (typeof rewardId !== "number" || !Number.isSafeInteger(rewardId) || rewardId < 1 || rewardId >= profile.inventory.nextInstanceId) {
+      return "hunt-reward";
+    }
+  } else if (rewardId !== undefined) return "hunt-reward";
+  if (lastResult.outcome === "victory") {
+    return (hunt ? lastResult.tier === 1 && huntCompletedWeek !== undefined && (active !== null || huntCompletedWeek === huntWeek)
+      : lastResult.tier === cleared) && hp === 0 && max > 0 ? null : "solo-boss-result";
+  }
+  if (hunt && huntCompletedWeek === huntWeek) return "hunt-progress";
   if (lastResult.tier !== cleared + 1) return "solo-boss-result";
   if (lastResult.outcome === "interrupted") return hp === 0 && max === 0 ? null : "solo-boss-result";
   return hp > 0 && hp <= max ? null : "solo-boss-result";
@@ -401,14 +480,14 @@ function bossProgressProblem(profile: Profile): string | null {
   const permanentProblem = profile.ashenKing === undefined ? null : ladderProblem(profile, profile.ashenKing, ASHEN_KING_ID);
   if (permanentProblem) return permanentProblem;
   if (longTerm === undefined) return profile.schema === LONG_TERM_SAVE_SCHEMA_VERSION ? "long-term-schema" : null;
-  if (profile.schema !== LONG_TERM_SAVE_SCHEMA_VERSION || !isRecord(longTerm) || longTerm.version !== 1 || !isRecord(longTerm.ladders)) {
+  if (profile.schema < LONG_TERM_SAVE_SCHEMA_VERSION || !isRecord(longTerm) || longTerm.version !== 1 || !isRecord(longTerm.ladders)) {
     return "long-term-schema";
   }
   const ladders = Object.entries(longTerm.ladders);
   if (!ladders.length) return "long-term-progress";
   let active = profile.ashenKing?.active ? 1 : 0;
   for (const [id, value] of ladders) {
-    if (!/^(?:trial|season)_[a-z0-9_]+$/.test(id) || ladderProblem(profile, value, id)) return "long-term-progress";
+    if (!/^(?:trial|season|hunt)_[a-z0-9_]+$/.test(id) || ladderProblem(profile, value, id)) return "long-term-progress";
     if (isRecord(value) && value.active !== null) active += 1;
   }
   return active <= 1 ? null : "multiple-active-challenges";
@@ -419,6 +498,8 @@ export function validateProfile(profile: Profile): string | null {
   if (!isRecord(profile.character) || typeof profile.character.activeClassId !== "string") return "character";
   if (!Number.isSafeInteger(profile.gold) || profile.gold < 0) return "gold";
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId)) return "inventory";
+  if (!huntTalentClassesValid(profile) || !talentsValid(profile, profile.character.talents)
+    || !talentsValid(profile, profile.pending?.talents)) return "talents";
   let last = 0;
   for (const i of profile.inventory.instances) {
     if (!Number.isSafeInteger(i.id) || i.id <= last) return "instance-order";
@@ -427,7 +508,7 @@ export function validateProfile(profile: Profile): string | null {
   }
   if (profile.itemLocks !== undefined) {
     const locks: unknown = profile.itemLocks;
-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > LONG_TERM_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION) return "item-locks-schema";
     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
     let previous = 0;
     const owned = new Set(profile.inventory.instances.map(i => i.id));

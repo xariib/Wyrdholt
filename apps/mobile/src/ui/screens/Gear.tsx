@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
 import { canUseItem, findInstance, isFightActive, isItemLocked, previewSalvage, previewBulkSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { Sheet } from "../components/Common";
+import { MenuPages, Sheet } from "../components/Common";
+import { inventoryPage } from "../inventoryModel";
 import { ItemIcon, SpriteImage } from "../components/icons";
-import { buildSummary, filterGearGroups, groupsForSlot, pickInstance, slotViews, statRows, type GearFilters, type ItemGroup } from "../gearModel";
+import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, statRows, type GearFilters, type ItemGroup } from "../gearModel";
 import { SLOT_LABELS, number, pct, rarityColor, rate } from "../format";
 
 export interface GearFocus {
@@ -22,6 +23,8 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const content = session.content;
   const [openSlot, setOpenSlot] = useState<SlotId | null>(null);
   const [initialBase, setInitialBase] = useState<string | undefined>(undefined);
@@ -29,10 +32,14 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
   const slots = slotViews(profile, content);
   const summary = buildSummary(profile, content);
   const s = summary.stats.display;
+  const equippedCount = slots.filter(slot => slot.equipped).length;
+  const hasQueuedChanges = !!profile.pending?.activeClassId || Object.keys(profile.pending?.equipment ?? {}).length > 0;
 
   useEffect(() => {
     if (!focus) return;
     setForgeOpen(false);
+    setSummaryOpen(false);
+    setAppearanceOpen(false);
     if (focus === "new") {
       setOpenSlot(null);
       setInventory(current => ({ newOnly: true, key: (current?.key ?? 0) + 1 }));
@@ -50,14 +57,20 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
       <section className="hero-loadout stack">
         <div className="row spread">
           <h2 style={{ fontSize: 20 }}>Loadout</h2>
-          <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
+          <span className="small muted">{content.classDef(profile.character.activeClassId).name}</span>
         </div>
         {!inventory && !forgeOpen && !openSlot && retryAction}
-        <button className="btn gold block inventory-entry" onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {number(profile.inventory.instances.length)} copies · all slots</button>
-        <div className="loadout-stage">
-          <svg className="loadout-links" viewBox="0 0 360 320" preserveAspectRatio="none" aria-hidden="true"><g stroke="currentColor" fill="none"><path d="M95 55H145L180 85 M265 55H215L195 120 M95 155H145L165 160 M265 155H215L200 160 M95 265H145L180 230 M265 265H225L204 178"/></g></svg>
-          <div className="loadout-hero"><SpriteImage name={content.classDef(profile.character.activeClassId).sprite} portrait/><span>Lv. {profile.character.level} · {content.classDef(profile.character.activeClassId).name}</span></div>
-        <div className="loadout">
+        <div className="gear-shortcuts">
+          <button className="btn gold inventory-entry" aria-label={`Inventory · ${number(classInventory(profile, content).length)} copies`} onClick={() => setInventory({ newOnly: false, key: 0 })}>Inventory · {number(classInventory(profile, content).length)}</button>
+          <button className="btn" onClick={() => setForgeOpen(true)}>Forge</button>
+          <button className="btn" onClick={() => setSummaryOpen(true)}>Build summary</button>
+          <button className="btn" onClick={() => setAppearanceOpen(true)}>Appearance</button>
+        </div>
+        <div className="loadout-overview">
+          <span className="small muted">{equippedCount} / {slots.length} slots equipped</span>
+          <span className="small muted">Tap a slot to compare</span>
+        </div>
+        <div className="loadout compact-loadout">
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
             return (
@@ -65,21 +78,19 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
                 key={v.slot}
                 data-slot={v.slot}
                 className="slot-card"
+                aria-label={`${SLOT_LABELS[v.slot]}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}`}
                 onClick={() => {
                   setInitialBase(undefined);
                   setInitialInstance(undefined);
                   setOpenSlot(v.slot);
                 }}
               >
-                <ItemIcon icon={item?.icon ?? "blade"} rarityColor={item ? rarityColor(content, item.rarity) : "#28324a"} />
+                {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={36} />
+                  : <span className="item-icon item-icon-empty" aria-hidden="true">+</span>}
                 <span style={{ minWidth: 0 }}>
                   <div className="slot-label">{SLOT_LABELS[v.slot]}</div>
                   <div className="item-name">{item?.name ?? "Empty"}</div>
-                  {item && (
-                    <div className="rarity" style={{ color: rarityColor(content, item.rarity) }}>
-                      {content.rarity(item.rarity).name}
-                    </div>
-                  )}
+                  {item?.effect && <div className="slot-effect" title={item.effect.name}>{item.effect.name}</div>}
                   {v.queued && <div className="queued-slot" title={v.queued.item.name}>Change queued</div>}
                   {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
                 </span>
@@ -88,37 +99,77 @@ export function GearScreen({ profile, focus, onFocusHandled, retryAction }: {
             );
           })}
         </div>
-        </div>
       </section>
 
-      <section className="build-summary stack">
-        <div className="panel-title">Build summary</div>
+      {appearanceOpen && <Sheet label="Appearance" onClose={() => setAppearanceOpen(false)}>
+        <div className="row spread"><h2>Appearance</h2><button className="btn ghost sheet-close" aria-label="Close appearance" onClick={() => setAppearanceOpen(false)}>×</button></div>
+        <div className="gear-appearance"><SpriteImage name={content.classDef(profile.character.activeClassId).sprite} profile={profile} portrait /></div>
+        <p className="small muted">Lv. {profile.character.level} · {content.classDef(profile.character.activeClassId).name} · Current equipment</p>
+      </Sheet>}
+      {summaryOpen && <Sheet label="Build summary" onClose={() => setSummaryOpen(false)}>
+        <div className="row spread"><h2>Build summary</h2><button className="btn ghost sheet-close" aria-label="Close build summary" onClick={() => setSummaryOpen(false)}>×</button></div>
+      <section className="build-summary stack" aria-label="Build summary">
+        <div className="build-summary-heading">
+          <span className="small muted">{content.classDef(profile.character.activeClassId).name} · Current loadout</span>
+        </div>
         <div className="stat-grid">
-          <Stat label="Health" value={String(s.hp)} />
-          <Stat label="Attack" value={String(s.attack)} />
-          <Stat label="Armor" value={String(s.armor)} />
+          <Stat label="Health" value={number(s.hp)} />
+          <Stat label="Attack" value={number(s.attack)} />
+          <Stat label="Armor" value={number(s.armor)} />
           <Stat label="Attack rate" value={rate(s.attackRateMilli)} />
           <Stat label="Crit" value={pct(s.critBp)} />
           <Stat label="Mastery" value={`M${summary.stats.masteryRank}`} />
         </div>
-        <div className="small muted">Active effects</div>
-        <div className="chips">
-          {summary.stats.activeEffects.map((e) => (
-            <span key={`${e.source}-${e.name}`} className={`tag ${e.source === "item" ? "gold" : ""}`}>
-              {e.name}
-            </span>
-          ))}
-        </div>
+        {hasQueuedChanges && <p className="build-queue-note small">Showing current equipment. Queued changes apply after this fight.</p>}
         {summary.tags.length > 0 && (
-          <div className="chips">
-            {summary.tags.map((t) => (
-              <span key={t} className="tag">
-                {t}
-              </span>
-            ))}
+          <div className="build-traits">
+            <h3 className="small muted">Gear traits</h3>
+            <div className="chips">
+              {summary.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}
+            </div>
           </div>
         )}
+        <section className="active-effects" aria-label="Active effects">
+          <details className="menu-disclosure"><summary>Class effects · {summary.classEffects.length}</summary>
+          <ul className="active-effect-list class-effect-list" aria-label="Class effects">
+            {summary.classEffects.map(effect => (
+              <li key={effect.id} className="active-effect class-effect" data-source="class">
+                <strong>{effect.name}</strong>
+                <p className="small muted">{effect.description}</p>
+              </li>
+            ))}
+          </ul>
+          </details>
+          <details className="menu-disclosure"><summary>Gear effects · {summary.activeEffects.length} active</summary>
+          {summary.activeEffects.length === 0 && <p className="small muted effects-empty">No gear effects equipped yet. Inspect gear in Inventory to find effects for your build.</p>}
+          <ul className="active-effect-list" aria-label="Gear effects">
+            {summary.activeEffects.map(effect => {
+              const item = content.item(effect.baseId);
+              return (
+                <li key={effect.id} className="active-effect" data-source={effect.source}>
+                  <button className="active-effect-source" aria-label={`Inspect ${effect.sourceLabel}`} onClick={() => {
+                    setSummaryOpen(false);
+                    setInitialBase(effect.baseId);
+                    setInitialInstance(undefined);
+                    setOpenSlot(effect.slot);
+                  }}>
+                    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={36} />
+                    <span className="active-effect-title">
+                      <strong className="gold">{effect.name}</strong>
+                      <span className="small muted">{effect.sourceLabel}</span>
+                    </span>
+                    <span className="active-effect-open" aria-hidden="true">›</span>
+                  </button>
+                  <p className="small muted">{effect.description}</p>
+                </li>
+              );
+            })}
+          </ul>
+          </details>
+        </section>
+        <details className="menu-disclosure"><summary>About build traits</summary><p className="small muted">Mix Precision for critical hits, Tempo for faster attacks, and Bulwark for health and armor. Compare each piece's tradeoffs.</p></details>
       </section>
+      </Sheet>}
 
       {inventory && <InventorySheet key={inventory.key} profile={profile} initiallyNewOnly={inventory.newOnly} retryAction={retryAction}
         onClose={() => setInventory(null)} renderComparison={(focus, selection, back, equipped) =>
@@ -156,7 +207,9 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   const content = session.content;
   const groups = groupsForSlot(profile, content, slot);
   const [filters, setFilters] = useState<GearFilters>({ search: "", rarityId: "", newOnly: false });
+  const [page, setPage] = useState(0);
   const visibleGroups = filterGearGroups(groups, filters);
+  const pagination = inventoryPage(visibleGroups, page, 6);
   const hasFilters = filters.search.trim() !== "" || filters.rarityId !== "" || filters.newOnly;
   const equipped = groups.find((g) => g.equippedHere) ?? null;
   const [selected, setSelected] = useState<string | null>(
@@ -189,7 +242,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
   }, [candidate, profile, selectedInstance]);
 
   return (
-    <Sheet onClose={onClose} label="Equipment" scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : selected}>
+    <Sheet onClose={onClose} label="Equipment" scrollKey={bulkQuote ? "bulk-salvage" : salvage ? `salvage-${salvage.instanceId}` : `${selected}-${pagination.page}`}>
       <div className="row spread">
         <h2 style={{ fontSize: 22 }}>{candidate && !candidate.equippedHere ? `Compare ${(SLOT_LABELS[slot] ?? slot).toLowerCase()}` : SLOT_LABELS[slot]}</h2>
         <button className="btn small ghost sheet-close" aria-label="Close equipment" onClick={onClose}>
@@ -217,7 +270,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
           )}
         </div>
       )}
-      <section className="stack" aria-label="Bulk salvage selection">
+      {bulkIds.size > 0 && <section className="stack" aria-label="Bulk salvage selection">
         <p className="small">{bulkIds.size.toLocaleString()} copies selected for salvage. Select copies manually in Manage copies; selection stays across pages and item types{selection ? " and slots in Inventory" : " in this slot"}.</p>
         {selection && <p className="small">{selection.hiddenCount.toLocaleString()} selected copies outside current Inventory filters.</p>}
         <button className="btn gold block" disabled={!bulkIds.size} onClick={() => {
@@ -227,7 +280,7 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         }}>Review selected salvage</button>
         <button className="btn ghost block" disabled={!bulkIds.size} onClick={() => { setBulkIds(new Set()); setBulkError(""); }}>Clear salvage selection</button>
         {bulkError && <p role="alert">{bulkError}</p>}
-      </section>
+      </section>}
       {(group ?? equipped) && <CopyControls key={(group ?? equipped)!.baseId} profile={profile} slot={slot}
         group={(group ?? equipped)!} selectedInstance={selectedInstance}
         bulkIds={bulkIds} onToggleSalvage={id => setBulkIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
@@ -237,26 +290,27 @@ function SlotSheet({ profile, slot, initialBaseId, initialInstanceId, selection,
         <div className="gear-filters">
           <label className="gear-search">
             <span>Search gear</span>
-            <input type="search" value={filters.search} placeholder="Item name or effect" onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+            <input type="search" value={filters.search} placeholder="Name, effect or build trait" onChange={(e) => { setPage(0); setFilters({ ...filters, search: e.target.value }); }} />
           </label>
           <label>
             <span>Rarity</span>
-            <select aria-label="Rarity" value={filters.rarityId} onChange={(e) => setFilters({ ...filters, rarityId: e.target.value })}>
+            <select aria-label="Rarity" value={filters.rarityId} onChange={(e) => { setPage(0); setFilters({ ...filters, rarityId: e.target.value }); }}>
               <option value="">All rarities</option>
               {content.raritiesByOrder.map((rarity) => <option key={rarity.id} value={rarity.id}>{rarity.name}</option>)}
             </select>
           </label>
           <label className="gear-new-filter">
-            <input type="checkbox" checked={filters.newOnly} onChange={(e) => setFilters({ ...filters, newOnly: e.target.checked })} />
+            <input type="checkbox" checked={filters.newOnly} onChange={(e) => { setPage(0); setFilters({ ...filters, newOnly: e.target.checked }); }} />
             <span>Only NEW</span>
           </label>
-          {hasFilters && <button className="btn ghost gear-clear" onClick={() => setFilters({ search: "", rarityId: "", newOnly: false })}>Clear filters</button>}
+          {hasFilters && <button className="btn ghost gear-clear" onClick={() => { setPage(0); setFilters({ search: "", rarityId: "", newOnly: false }); }}>Clear filters</button>}
         </div>
         <div className="small muted gear-result-count" role="status">
           {visibleGroups.length} of {groups.length} item types · {number(visibleGroups.reduce((sum, g) => sum + g.ids.length, 0))} copies
         </div>
+      <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} />
       <div className="list slot-inventory">
-        {visibleGroups.map((g) => (
+        {pagination.rows.map((g) => (
           <GroupRow key={g.baseId} profile={profile} group={g} selected={g.baseId === selected} onSelect={() => { setSelected(g.baseId); setSelectedInstance(undefined); }} />
         ))}
         {groups.length === 0 && <div className="small muted">No items for this slot yet.</div>}
@@ -274,7 +328,7 @@ function GroupRow({ profile, group, selected, onSelect }: { profile: Profile; gr
   const color = rarityColor(content, group.item.rarity);
   return (
     <button className={`list-item ${selected ? "selected" : ""} ${group.equippedHere ? "equipped" : ""}`} onClick={onSelect}>
-      <ItemIcon icon={group.item.icon} rarityColor={color} size={40} />
+      <ItemIcon item={group.item} icon={group.item.icon} rarityColor={color} size={40} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <div className="item-name">
           {group.item.name}
@@ -300,11 +354,19 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
   const inFight = isFightActive(profile);
   const classId = (inFight ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
   const canEquip = canUseItem(candidate.item, classId);
+  const hero = profile.character.activeClassId;
+  const preview = canUseItem(candidate.item, hero)
+    ? { ...profile.equipment, [slot]: pickInstance(profile, candidate, slot) }
+    : undefined;
   return (
     <div className="stack">
       <div className="compare item-compare-head">
-        <ItemColumn title="CURRENT" item={current} />
-        <ItemColumn title="NEW" item={candidate.item} />
+        <ItemColumn title="CURRENT" item={current}>
+          {preview && <SpriteImage name={hero} profile={profile} className="compare-portrait" />}
+        </ItemColumn>
+        <ItemColumn title="NEW" item={candidate.item}>
+          {preview && <SpriteImage name={hero} profile={profile} equipment={preview} className="compare-portrait" />}
+        </ItemColumn>
       </div>
       <div className="comparison-stats">{rows.map(r=><div className="comparison-stat" key={r.key}><div className="small muted">{r.label}</div><div className="comparison-values"><span>{r.current ? r.format(r.current) : "—"}</span><span className={r.candidate>r.current?"delta-up":r.candidate<r.current?"delta-down":""}>{r.candidate ? r.format(r.candidate) : "—"} {r.candidate>r.current?"▲":r.candidate<r.current?"▼":""}</span></div></div>)}</div>
       <div className="compare comparison-effects"><div><div className="slot-label">CURRENT EFFECT</div><strong>{current?.effect?.name ?? "None"}</strong><p>{current?.effect?.description}</p></div><div><div className="slot-label">NEW EFFECT</div><strong>{candidate.item.effect?.name ?? "None"}</strong><p>{candidate.item.effect?.description}</p></div></div>
@@ -316,15 +378,23 @@ function Compare({ profile, slot, current, candidate, onDone }: { profile: Profi
           if (result.ok) onDone();
         }}
       >
-        {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : `Requires ${session.content.classDef(candidate.item.classId!).name}`}
+        {candidate.queuedHere ? "Queued for next fight" : canEquip ? `Equip ${candidate.item.name}` : candidate.item.classVariants ? "Adapts after this fight" : `Requires ${session.content.classDef(candidate.item.classId!).name}`}
       </button>
       {inFight && <div className="small faint">A fight is in progress: the change applies when it ends.</div>}
     </div>
   );
 }
 
-function ItemColumn({ title, item }: { title: string; item: ItemDef | null }) {
+function ItemColumn({ title, item, children }: { title: string; item: ItemDef | null; children?: ReactNode }) {
   const content = session.content;
   const color = item ? rarityColor(content,item.rarity) : "var(--text-faint)";
-  return <div className="compare-col"><div className="slot-label">{title}</div><div className="item-name">{item?.name ?? "Nothing"}</div><div className="rarity" style={{color}}>{item?content.rarity(item.rarity).name:"Empty slot"}</div></div>;
+  return <div className="compare-col">
+    <div className="slot-label">{title}</div>
+    <div className="compare-art">
+      {children}
+      {item && <ItemIcon item={item} icon={item.icon} rarityColor={color} size={32} />}
+    </div>
+    <div className="item-name">{item?.name ?? "Nothing"}</div>
+    <div className="rarity" style={{ color }}>{item ? content.rarity(item.rarity).name : "Empty slot"}</div>
+  </div>;
 }

@@ -5,6 +5,8 @@ export interface ProductionClip {
   frame: number[]; anchor: number[]; ms: number[]; loop: boolean;
   frames: { file: string; ms: number }[]; sprite_strip: string;
   impact_frame?: number; hold_frame?: number; min_ms?: number[]; crit_hold_ms?: number;
+  /** Full-body travel may span several fast logged hits; impacts still play for every hit. */
+  min_cycle_ms?: number;
   fx_projectile_spawn?: number[];
 }
 export interface ProductionActor { animations: Record<Pose, ProductionClip>; hit_flash: string }
@@ -13,7 +15,24 @@ export interface ProductionFx {
   ms: number[] | Record<string, number | number[]>; segments?: Record<string, number[]>;
 }
 export const darkwoodMeta = meta;
-export const actorPack: Record<string, ProductionActor> = { ...meta.heroes, wolf: meta.enemies.dire_wolf, spider: meta.enemies.gloom_spider };
+/** Give breathing and attacks weight without changing the authoritative combat clock. */
+export function pacedClip(clip: ProductionClip, pose: Pose): ProductionClip {
+  const scale = pose === "idle" ? 2.5 : pose === "attack" ? 2 : 1;
+  const ms = clip.ms.map(t => Math.round(t * scale));
+  return { ...clip, ms, frames: clip.frames.map((f, i) => ({ ...f, ms: ms[i]! })),
+    ...(pose === "attack" ? {
+      // Keep a visible return even when a fast build compresses the clip.
+      min_ms: ms.map((_, i) => Math.max(60, clip.min_ms?.[i] ?? 60)),
+      crit_hold_ms: Math.round((clip.crit_hold_ms ?? clip.ms[2]!) * scale),
+    } : {}),
+  };
+}
+export const actorPack: Record<string, ProductionActor> = Object.fromEntries(
+  Object.entries({ ...meta.heroes, wolf: meta.enemies.dire_wolf, spider: meta.enemies.gloom_spider }).map(([name, actor]) => [name, {
+    ...actor, animations: Object.fromEntries(Object.entries(actor.animations).map(([pose, clip]) =>
+      [pose, pacedClip(clip, pose as Pose)])) as Record<Pose, ProductionClip>,
+  }]),
+);
 export const fxPack = meta.vfx as Record<string, ProductionFx>;
 export const productionUrl = (file: string): string => `./art/darkwood/${file}`;
 const poses: Pose[] = ["idle", "attack", "hit", "death"];
@@ -52,14 +71,16 @@ darkwoodAssets.push(entry("backgrounds/darkwood", bg.file, bg.size, [0, 0], [1],
 
 /** Presentation duration fitting; never changes attack or damage timestamps. */
 export function attackDurations(c: ProductionClip, interval: number, crit = false): number[] {
+  interval = Math.max(interval, c.min_cycle_ms ?? 0);
   const ms = [...c.ms];
   if (crit && c.hold_frame !== undefined) ms[c.hold_frame] = c.crit_hold_ms ?? ms[c.hold_frame]!;
-  let excess = Math.max(0, ms.reduce((a, b) => a + b, 0) - interval);
-  for (const i of [3, 0, 2]) {
-    const remove = Math.min(excess, Math.max(0, ms[i]! - (c.min_ms?.[i] ?? 0)));
-    ms[i] = ms[i]! - remove; excess -= remove;
-  }
-  return ms;
+  const total = ms.reduce((a, b) => a + b, 0);
+  if (total <= interval) return ms;
+  const minimum = ms.map((t, i) => Math.min(t, c.min_ms?.[i] ?? 0));
+  const floor = minimum.reduce((a, b) => a + b, 0);
+  // Compress the flexible time proportionally, preserving anticipation and recovery.
+  const ratio = total > floor ? Math.max(0, interval - floor) / (total - floor) : 0;
+  return ms.map((t, i) => minimum[i]! + Math.floor((t - minimum[i]!) * ratio));
 }
 export function sequenceIndex(ms: readonly number[], elapsed: number, loop = false): number {
   const total = ms.reduce((a, b) => a + b, 0);

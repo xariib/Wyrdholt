@@ -10,6 +10,11 @@ Open the downloaded APK on your Android device and follow the installation promp
 
 Open **Menu** for the encyclopedia, backup export, backup restore, or a confirmed restart. On Android 10 and later, **Back up save** exports a JSON file to **Downloads/Wyrdholt**. A backup can also be restored from the character creation screen.
 
+Open **Character → Skill tree** to spend points from your class Mastery. After
+clearing a region, open **Challenges → Hunts** for its weekly boss and exclusive
+gear. Android Back, including a system swipe from either edge, closes the top
+sheet or returns to the previous menu.
+
 This repository starts from the game snapshot identified as `81153feef35d1bad949fe11329ecfe4223b7ac59` in the source ZIP. The active branch is `main`.
 
 ## Build and test
@@ -48,6 +53,97 @@ npm run test:save:web
 The tests serve the built game locally and use disposable browser contexts. They cover save recovery, offline catch-up, the C3 inventory, Forge, and salvage flow, and C4 boss entry and settlement across reloads. To use an installed Chromium-based browser, set `CHROMIUM_EXECUTABLE_PATH` to its executable. Reports go to `tools/smoke/out` by default.
 
 Run `node --import tsx tools/smoke/online-check.mjs` against a build made with `VITE_WYRDHOLT_ONLINE_PLAY=true` to check the local authority flow.
+
+## Visual regression checks
+
+Menus use a compact six-slot Gear overview, separate build/appearance sheets,
+collapsed descriptions and category buttons in Challenges. Inventory and slot lists
+show six item types per page, copy management shows four copies, and Encyclopedia
+shows eight entries; paging controls sit above each list. Filters and manual salvage
+selections stay intact when changing pages or returning from comparison.
+Run `node --import tsx tools/visual/menu-navigation-check.mjs` after building to check
+these routes at four viewport sizes. Evidence stays in ignored
+`tools/smoke/out/menu-navigation`; browser checks do not replace device validation
+or human playtesting.
+
+All 16 enemy types use matching detailed pixel art, with distinct idle and attack
+illustrations. See the [enemy art contract](docs/design/REFINED_PIXEL_ENEMIES.md).
+Run `node --import tsx tools/visual/enemy-art-check.mjs` to check all enemy poses,
+native-scale formations, shared textures and disposal in a real browser. Evidence
+stays in ignored `tools/smoke/out/enemy-art`.
+
+The four heroes use detailed pixel artwork in combat and portraits, with separate
+illustrated idle/attack poses and 356 individually illustrated class items.
+Each class has 14–16 looks per slot. Gear comparison shows both outfits side by
+side before equipping a piece.
+See the [refined pixel character contract](docs/design/REFINED_PIXEL_CHARACTERS.md)
+for source artwork, reference credits, equipment attachment and rendering details.
+
+After building, run `node --import tsx tools/visual/mobile-review.mjs` for disposable-fixture screenshots at six phone/tablet sizes, including short landscape, large balances, safe areas, equipment sheets and boss combat. Run `node tools/visual/combat-layout-check.mjs` to check all four classes and poses against the actual canvas clipping bounds in three backgrounds. Both tools start a local preview, accept `CHROMIUM_EXECUTABLE_PATH`, and keep evidence under ignored `tools/smoke/out`.
+
+Short browser viewports scroll instead of shrinking away the combat area. Android remains portrait. Browser screenshots do not replace physical-device visual acceptance.
+
+Run `node --import tsx tools/visual/character-animation-check.mjs` to verify empty starting inventories and equipment, unarmed attack movement, steady health labels, animated portraits and reduced-motion support for all four classes.
+
+Run `node --import tsx tools/visual/attack-readability-check.mjs` to check eight visual
+attack keys per class, all weapon variants, mage staff/face clearance, Pixi playback
+and texture memory. It starts a local Vite server and saves a frame sheet and animation
+video under ignored `tools/smoke/out/attack-readability`.
+
+Run `node --import tsx tools/visual/gear-skins-check.mjs` to check equipped appearances:
+all four classes from empty slots through Legendary gear and mixed outfits, distinct
+shapes/details for every named item and class in grayscale, equipment
+attachment in every pose, integer pixels, matching combat/portrait layers, pose clipping, queued equipment
+through the real Gear UI, and appearances after reload. It also checks four distinct
+unarmored silhouettes and produces a class body/attack comparison sheet. It starts a local Vite server
+and writes a visual review sheet and disposable-fixture screenshots to ignored
+`tools/smoke/out/gear-skins`. This browser check does not replace device testing or
+human art acceptance.
+
+Run `node --import tsx tools/visual/unarmed-combat-check.mjs` after building to verify
+all four classes with empty Weapon slots: melee approach, fist hits without weapon
+effects, all four attack poses with a smooth recovery, queued weapon equips, the
+restored weapon animation, and reload behavior.
+It uses disposable browser saves and keeps evidence in `tools/smoke/out/unarmed-combat`.
+
+Bare-handed full-body movement keeps a 960 ms step and return. Faster logged hits
+still apply damage and impact effects immediately while that movement finishes.
+Run `node tools/visual/damage-attachment-check.mjs` after building to check incoming
+damage during movement for all four classes: health updates, flashes matching the
+visible pose, and impacts following the moving character. Screenshots and reports
+stay in ignored `tools/smoke/out/damage-attachment`; physical-device acceptance
+and human animation review remain separate.
+
+Run `node --import tsx tools/visual/class-gear-check.mjs` to check mixed-class
+inventories through the actual Gear, Inventory and Forge screens, including all
+six slots, copy counts, class switching, preserved ownership and reload. It starts
+a local Vite server and writes disposable-fixture evidence to
+`tools/smoke/out/class-gear`.
+
+Run `node --import tsx tools/visual/build-gear-check.mjs` after building to check
+Precision, Tempo and Bulwark on all four classes: all 216 added item icons,
+trait/rarity search, all six slots through the real comparison/equip UI, distinct
+materials, mobile widths and reload. Evidence stays in ignored
+`tools/smoke/out/build-gear`. New build tuning still needs human balance testing.
+
+Run `node --import tsx tools/visual/hunt-regressions.mjs` after building to check
+repeated backup restores with reused item IDs (combat stats, skins and health bars)
+and the living, healed pose during rest after a defeat. It uses disposable saves;
+reports and screenshots stay in ignored `tools/smoke/out/hunt-regressions`.
+
+Run `node --import tsx tools/visual/active-effects-check.mjs` after building to check
+equipment effect descriptions and sources, the Build summary shortcut, effect
+inspection and class effect descriptions for all four classes at three
+viewport sizes, including scrolling and reload. It uses
+disposable browser saves; evidence stays in ignored `tools/smoke/out/active-effects`.
+
+## Mobile performance checks
+
+After `npm run build:web`, run `node tools/perf/combat-profile.mjs`. It serves the build locally and checks all four classes at 360 × 640 with six-times CPU throttling. The report records combat-art decoded bytes, health/status geometry rebuilds, HUD mutations, and renderer timings while Adventure is visible and hidden. Set `CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium browser. Reports stay in ignored `tools/perf/out`.
+
+For before/after comparisons, preserve the earlier build and pass its directory and a report name: `node tools/perf/combat-profile.mjs artifacts/performance/before-dist before`. Startup profiling is available through `node tools/perf/startup-profile.mjs http://127.0.0.1:4173/ --rate=6 --runs=3` against a running preview.
+
+Browser throttling is a comparison tool, not an older-phone guarantee. Validate the Android build on a physical budget phone as well: cold start, a two-minute combat measurement including three enemies and Mage ward, navigation with a large inventory, offline return, background/resume, and a longer session for heat and battery use. The build compatibility check retains the Chrome/WebView 97 target.
 
 ## Project guide
 

@@ -1,14 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
 
-import { actorPack, productionUrl } from "../../art/darkwood";
+import { actorPack } from "../../art/darkwood";
+import type { ItemDef } from "@emberbound/shared-types";
+import type { Profile } from "@emberbound/game-core";
+import { session } from "../../game/session";
+import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass } from "../../art/gearSkins";
+import { gearIcon, portraitAtlas } from "../../art/gearArt";
+import { loadRefinedHero, refinedReady, REFINED_PIXEL_SCALE } from "../../art/refinedPixelArt";
 import { ICONS } from "../../art/placeholderIcons";
 import { asset, actorId } from "../../art/manifest";
 import { ArtScope, frameCanvas } from "../../art/load";
 import type { ArtId } from "../../art/types";
 
 const cache = new Map<string, string>();
+
+function useRefinedHero(name: HeroClass): boolean {
+  const [ready, setReady] = useState(() => refinedReady(name));
+  useEffect(() => {
+    let active = true; setReady(refinedReady(name));
+    void loadRefinedHero(name).then(() => { if (active) setReady(true); }).catch(() => {});
+    return () => { active = false; };
+  }, [name]);
+  return ready && refinedReady(name);
+}
 
 function iconUrl(name: string): string {
   let url = cache.get(name);
@@ -45,7 +61,20 @@ function useArt(id: ArtId, fallback: string): string {
   return loaded?.id === id ? loaded.url : fallback;
 }
 
-export function ItemIcon({ icon, rarityColor, size = 44 }: { icon: string; rarityColor: string; size?: number }) {
+export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string; item?: ItemDef | null; rarityColor: string; size?: number }) {
+  if (item && isHeroClass(item.classId ?? "")) return <EquippedItemIcon item={item} rarityColor={rarityColor} size={size} />;
+  return <LegacyItemIcon icon={icon} rarityColor={rarityColor} size={size} />;
+}
+
+function EquippedItemIcon({ item, rarityColor, size }: { item: ItemDef; rarityColor: string; size: number }) {
+  const ready = useRefinedHero(item.classId as HeroClass);
+  const src = useMemo(() => gearIcon(gearSkin(item, item.classId as HeroClass)).toDataURL(), [item, ready]);
+  return <span className="item-icon" data-gear-skin={item.id} style={{ borderColor: rarityColor, width: size, height: size }}>
+    <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
+  </span>;
+}
+
+function LegacyItemIcon({ icon, rarityColor, size }: { icon: string; rarityColor: string; size: number }) {
   const fallback = useMemo(() => iconUrl(icon), [icon]);
   const src = useArt(`icons/${icon}`, fallback);
   return (
@@ -55,14 +84,72 @@ export function ItemIcon({ icon, rarityColor, size = 44 }: { icon: string; rarit
   );
 }
 
-export function SpriteImage({ name, className, portrait = false }: { name: string; className?: string; portrait?: boolean }) {
+export function SpriteImage({ name, className, portrait = false, profile, equipment }: { name: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
+  if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} profile={profile} equipment={equipment} />;
+  return <LegacySprite name={name} className={className} />;
+}
+
+function EquippedSprite({ name, className, portrait, profile, equipment }: { name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
+  const ready = useRefinedHero(name);
+  const look = profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content);
+  const images = useMemo(() => {
+    const atlas = portraitAtlas(name, look);
+    const first = document.createElement("canvas"); first.width = actorPack[name]!.animations.idle.frame[0]! * (ready ? REFINED_PIXEL_SCALE : 1); first.height = atlas.height;
+    first.getContext("2d")!.drawImage(atlas, 0, 0);
+    return { atlas: atlas.toDataURL(), first: first.toDataURL() };
+  }, [name, look.key, ready]);
+  if (portrait) return <AnimatedPortrait key={name} name={name} fallback={images.first} source={images.atlas} appearanceKey={look.key} />;
+  return <img className={`pixelated ${className ?? ""}`} data-appearance={look.key} src={images.first} alt="" draggable={false} />;
+}
+
+function LegacySprite({ name, className }: { name: string; className?: string }) {
   const fallback = useMemo(() => spriteUrl(name, 4), [name]);
   const src = useArt(actorId(name), fallback);
-  if (portrait && actorPack[name]) {
-    const clip = actorPack[name]!.animations.idle;
-    return <span className="production-portrait" data-actor={name} data-logical-height="48" data-visual-height={clip.frame[1]}><img className="pixelated" src={productionUrl(clip.frames[0]!.file)} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = src; }} alt={name} draggable={false} style={{ width: clip.frame[0]! * 3, height: clip.frame[1]! * 3 }}/></span>;
-  }
   return <img className={`pixelated ${className ?? ""}`} src={src} alt="" draggable={false} />;
+}
+
+/** One atlas, no React frame loop; pause hidden portraits and respect reduced motion. */
+function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: string; fallback: string; source: string; appearanceKey: string }) {
+  const clip = actorPack[name]!.animations.idle;
+  const image = useRef<HTMLImageElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const node = image.current;
+    if (!node || failed) return;
+    const total = clip.ms.reduce((sum, ms) => sum + ms, 0);
+    let elapsed = 0;
+    const frames = clip.ms.map((ms, i) => {
+      const keyframe = { transform: `translateX(${-i * clip.frame[0]! * 3}px)`, offset: elapsed / total, easing: "steps(1, end)" };
+      elapsed += ms;
+      return keyframe;
+    });
+    frames.push({ ...frames[frames.length - 1]!, offset: 1 });
+    const animation = node.animate(frames, { duration: total, iterations: Infinity });
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const sync = () => {
+      if (preference.matches) { animation.pause(); animation.currentTime = 0; }
+      else if (visible && !document.hidden) animation.play();
+      else animation.pause();
+    };
+    const observer = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; sync(); });
+    observer.observe(node.parentElement!);
+    preference.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      observer.disconnect(); animation.cancel();
+      preference.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [clip, failed]);
+  return <span className="production-portrait" data-actor={name} data-appearance={appearanceKey} data-logical-height="48" data-visual-height={clip.frame[1]}>
+    <span className="portrait-window" style={{ width: clip.frame[0]! * 3, height: clip.frame[1]! * 3,
+      "--foot-x": `${clip.anchor[0]! * 3}px`, "--foot-y": `${clip.anchor[1]! * 3}px` } as CSSProperties}>
+      <img ref={image} className="pixelated" src={failed ? fallback : source} onError={() => setFailed(true)} alt={name} draggable={false}
+        style={{ width: clip.frame[0]! * 3 * (failed ? 1 : clip.ms.length), height: clip.frame[1]! * 3 }} />
+    </span>
+  </span>;
 }
 
 export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" }) {

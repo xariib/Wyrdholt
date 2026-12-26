@@ -86,18 +86,23 @@
 
 /* The zone route and combat HUD frame the arena. */
 .immersive .adventure-screen{
-  overflow:hidden;
+  overflow-y:auto;
+  overflow-x:hidden;
   padding:0 12px calc(var(--nav-height) + var(--sab) + 8px);
   gap:8px}
 .adventure-world{
   margin:0 -12px}
 .adventure-screen .adventure-world{
   display:flex;
-  flex:1;
+  flex:1 0 auto;
   flex-direction:column;
   min-height:0}
 .immersive .combat-frame{
+  --canvas-floor:66px;
   position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:minmax(220px,1fr) auto;
   height:clamp(280px,53vh,570px);
   aspect-ratio:auto;
   min-height:280px;
@@ -110,13 +115,17 @@
   display:grid;
   flex:1;
   grid-template-columns:minmax(0,1fr) auto;
-  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-rows:minmax(220px,1fr) auto;
   height:auto;
-  min-height:0;
+  min-height:248px;
   background:#0a1824}
-.immersive .adventure-screen .combat-frame[data-background="darkwood"]{
+.immersive .combat-frame[data-background="darkwood"]{
   --canvas-floor:100px}
 .immersive .combat-host{
+  position:relative;
+  grid-column:1 / -1;
+  min-height:220px;
+  overflow:hidden;
   height:100%;
   width:100%}
 .adventure-screen .combat-host{
@@ -124,7 +133,7 @@
   grid-column:1 / -1;
   overflow:hidden}
 /* The 340px minimum canvas includes ground below the actors. Crop that ground to leave room for poses. */
-.adventure-screen .combat-canvas{
+.immersive .combat-frame .combat-canvas{
   --floor-space:clamp(16px,calc(100% - 146px),30px);
   position:absolute;
   bottom:clamp(calc(var(--floor-space) - var(--canvas-floor)),calc(100% - 340px),0px)}
@@ -188,13 +197,12 @@
   text-overflow:ellipsis;
   white-space:nowrap}
 .combat-vitals{
-  position:absolute;
-  bottom:0;
-  left:0;
-  right:0;
+  position:static;
+  min-width:0;
   padding:8px 14px;
   background:#0a1824e8;
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   gap:10px;
   font:12px var(--font-body);
@@ -206,7 +214,7 @@
   background:none}
 .vitals-track{
   height:7px;
-  flex:1;
+  flex:1 0 32px;
   background:#284350}
 .vitals-fill{
   display:block;
@@ -219,6 +227,7 @@
 .vitals-ward[hidden]{
   display:none}
 .run-readout{
+  flex:none;
   gap:4px;
   padding:0 2px}
 .run-readout .row.small{
@@ -326,6 +335,9 @@
   font-size:11px}
 .immersive .slot-card .slot-label{
   font-size:11px}
+.immersive .slot-card>.item-icon{
+  width:36px;
+  height:36px}
 .slot-card[data-slot=head]{
   grid-column:1;
   grid-row:1}
@@ -358,9 +370,14 @@
   padding-top:12px;
   border-top:1px solid var(--line)}
 .build-summary .stat{
-  background:none;
-  border:0;
-  padding:4px 0}
+  min-width:0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius-m);
+  padding:9px 10px}
+.build-summary .stat .value{
+  font-size:18px;
+  overflow-wrap:anywhere}
 .build-summary .stat-grid{
   grid-template-columns:repeat(3,1fr);
   gap:8px}
@@ -371,18 +388,20 @@
 
 /* One native-scrolling sheet, with a reserved swipe handle. */
 .immersive .sheet{
+  max-width:480px;
+  margin-inline:auto;
   background:#10232d;
   border:1px solid #456271;
   border-radius:14px 14px 0 0;
   padding:0 18px calc(16px + var(--sab));
-  max-height:90%;
+  max-height:96%;
   overscroll-behavior:contain}
 .sheet-drag{
   position:sticky;
   top:0;
   z-index:3;
   background:#10232d;
-  height:32px;
+  height:20px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -398,7 +417,7 @@
   padding:0!important}
 .immersive .sheet > .sheet-drag + .row.spread{
   position:sticky;
-  top:32px;
+  top:20px;
   z-index:2;
   background:#10232d}
 .slot-inventory[hidden]{
@@ -467,6 +486,8 @@
   border:0;
   border-top:1px solid var(--line)}
 .immersive .modal{
+  max-width:452px;
+  margin-inline:auto;
   background:#10232d;
   border:1px solid #456271;
   border-radius:8px}
@@ -501,6 +522,7 @@
 /* Logical body rows 12–59 never crop the visual frame, plume, staff or bow. */
 .production-portrait{display:block;position:relative;box-sizing:content-box;width:192px;height:192px;padding:8px;overflow:visible;flex:none}
 .production-portrait img{display:block;max-width:none!important;max-height:none!important;object-fit:initial!important;image-rendering:pixelated}
+.portrait-window{display:block;overflow:hidden}
 .loadout-hero{left:50%;width:208px;transform:translateX(-50%);top:48px}
 .class-card .class-head{flex-wrap:wrap}
 .class-card .production-class-art{width:100%;height:208px;background:none;border:0;overflow:visible}
@@ -561,7 +583,8 @@
 .inventory-selection { padding-block:12px; border-block:1px solid #3c6068; }
 .inventory-item p { margin-block:6px 0; }
 
-.immersive .boss-combat { height:clamp(245px,46vh,420px); min-height:245px; }
+.immersive .boss-combat { height:clamp(280px,46vh,420px); min-height:280px; }
+.boss-combat .combat-vitals { grid-column:1 / -1; }
 .immersive .boss-combat .combat-banner { top:16px; }
 .boss-auto-push { justify-content:flex-start; min-height:44px; cursor:pointer; }
 .boss-auto-push input { width:20px; height:20px; margin:0; accent-color:var(--gold); }
@@ -580,4 +603,72 @@
   color: inherit;
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+
+/* Short menu overviews; descriptions and long collections open on demand. */
+.screen:not(.adventure-screen) > * { flex-shrink:0; }
+.sheet > * { flex-shrink:0; }
+.screen p, .sheet p { margin-block:4px; }
+.gear-shortcuts, .menu-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.gear-shortcuts .btn { min-height:44px; padding:6px; font-size:13px; white-space:normal; }
+.menu-sections { grid-template-columns:repeat(4,minmax(0,1fr)); position:sticky; top:-12px; z-index:4; background:var(--bg); padding-block:6px; }
+.menu-sections .btn { padding-inline:6px; min-height:44px; font-size:13px; }
+.menu-sections [aria-pressed="true"] { color:var(--gold); border-color:var(--gold-deep); background:var(--panel-3); }
+.talent-branches, .talent-actions, .class-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.class-actions .btn { padding-inline:4px; font-size:12px; }
+.talent-branches section { display:grid; gap:5px; align-content:start; }
+.talent-branches h3, .hunt-row h3 { font-size:14px; }
+.talent-node { min-height:44px; padding:6px; font-size:12px; }
+.talent-node[data-learned="true"] { color:var(--green-bright); }
+.talent-node[aria-pressed="true"] { border-color:var(--gold); }
+.hunt-row { border-top:1px solid var(--line); padding-top:8px; }
+.immersive .compact-loadout { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:6px; }
+.immersive .compact-loadout .slot-card { grid-column:auto; grid-row:auto; display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; align-self:stretch; gap:4px 6px; min-height:80px; padding:7px 6px; border:1px solid var(--line); border-radius:var(--radius-m); background:var(--panel); }
+.compact-loadout .slot-card .slot-label { font-size:10px; letter-spacing:0; }
+.compact-loadout .slot-card .item-name { font-size:12px; }
+.compact-loadout .slot-effect { margin-top:2px; font-size:10px; }
+.immersive .compact-loadout .badge-dot { position:absolute; left:6px; bottom:5px; top:auto; right:auto; width:36px; margin:0; line-height:1; font-size:8px; text-align:center; }
+.compact-loadout .slot-card > .item-icon { align-self:start; margin-top:5px; }
+.gear-appearance { display:grid; place-items:center; min-height:220px; }
+.compare-portrait { display:block; width:100%; height:clamp(76px, 14vh, 128px); object-fit:contain; }
+.compare-art { display:grid; align-items:end; }
+.compare-art > * { grid-area:1 / 1; }
+.compare-art .item-icon { justify-self:end; }
+.gear-appearance .portrait-window {
+  background: radial-gradient(ellipse 43px 5px at var(--foot-x) var(--foot-y),
+    rgb(3 10 13 / 65%) 0%, rgb(3 10 13 / 33%) 54%, transparent 100%);
+}
+.build-summary { border:0; padding-top:0; }
+.menu-disclosure { border-top:1px solid var(--line); }
+.menu-disclosure > summary { min-height:44px; padding:12px 4px; cursor:pointer; font-size:13px; color:var(--text-dim); }
+.menu-disclosure > summary:focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
+.menu-pages { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; padding-block:6px; background:var(--panel); scroll-margin-top:90px; }
+.menu-pages .btn { min-height:44px; padding:6px; font-size:12px; }
+.menu-pages > span { white-space:nowrap; text-align:center; }
+.inventory-toolbar.gear-filters { grid-template-columns:minmax(0,2fr) minmax(0,1fr); margin:0; gap:8px; }
+.inventory-toolbar .gear-search { grid-column:auto; }
+.inventory-filters-disclosure { margin:0; }
+.inventory-filters-disclosure > .gear-filters { margin-top:0; }
+.inventory-item { padding:8px; gap:4px; }
+.inventory-item .chips:empty { display:none; }
+.inventory-item-details > summary { padding:8px 0; }
+.inventory-item .gear-copy-actions { margin:0; gap:6px; }
+.gear-result-count, .menu-result-count { margin:0; }
+.character-screen .class-head { flex-wrap:nowrap; }
+.character-screen .compact-class-art { width:48px; height:64px; flex:none; }
+.character-screen .compact-class-art img { width:48px; height:64px; object-fit:contain; }
+.character-screen .class-card { gap:6px; padding-block:6px 10px!important; }
+.character-screen > .panel:first-child { padding-block:0; }
+.comparison-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.comparison-stat { min-width:0; padding:6px; background:var(--panel-2); border-radius:var(--radius-m); }
+.comparison-values { font-size:15px; gap:8px; font-variant-numeric:tabular-nums; }
+.comparison-effects { gap:12px!important; margin:4px 0; }
+.comparison-effects strong { margin-top:3px; }
+.item-compare-head .item-name { font-size:15px; }
+.forge-promise { padding-block:8px; gap:4px; }
+.forge-item { padding-block:8px; gap:6px; }
+.sheet .save-tools > h2 { display:none; }
+@media(max-height:700px) {
+  .immersive .header { padding-block:4px; }
+  .immersive .header-brand { display:none; }
 }

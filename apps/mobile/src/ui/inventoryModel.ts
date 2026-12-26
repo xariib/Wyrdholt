@@ -1,5 +1,5 @@
 import { SLOT_ORDER, type ItemDef, type SlotId } from "@emberbound/shared-types";
-import { findInstance, isItemLocked, previewSalvage, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { canUseItem, findInstance, isItemLocked, previewSalvage, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { filterGearGroups, isEquippedDuplicate, type GearFilters, type ItemGroup } from "./gearModel";
 
 export interface InventoryFilters extends GearFilters {
@@ -23,6 +23,7 @@ export function inventoryGroups(profile: Profile, content: ContentIndex): Invent
   const equipped = new Map(SLOT_ORDER.map(slot => [slot, findInstance(profile, profile.equipment[slot] ?? 0)]));
   for (const instance of profile.inventory.instances) {
     const item = content.item(instance.baseId);
+    if (!canUseItem(item, profile.character.activeClassId)) continue;
     let group = groups.get(item.id);
     if (!group) {
       const worn = equipped.get(item.slot);
@@ -67,8 +68,8 @@ export function inventorySelectionCounts(ids: ReadonlySet<number>, visible: Inve
   return { total: ids.size, matching, hidden: ids.size - matching };
 }
 
-export function inventoryPage<T>(rows: T[], requested: number) {
-  const pages = Math.max(1, Math.ceil(rows.length / INVENTORY_PAGE_SIZE));
+export function inventoryPage<T>(rows: T[], requested: number, pageSize = INVENTORY_PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.max(0, Math.min(requested, pages - 1));
-  return { page, pages, rows: rows.slice(page * INVENTORY_PAGE_SIZE, (page + 1) * INVENTORY_PAGE_SIZE) };
+  return { page, pages, rows: rows.slice(page * pageSize, (page + 1) * pageSize) };
 }

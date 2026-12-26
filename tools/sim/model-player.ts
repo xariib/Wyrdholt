@@ -439,10 +439,10 @@ function equipUpgrades(profile: Profile, content: ContentIndex): void {
     if (!candidates || candidates.size < 2) continue;
     const build = currentBuild(profile);
     let bestId = build.equipment[slot];
-    let bestScore = bestId === undefined ? -1 : score(profile, content, build.equipment);
+    let bestScore = bestId === undefined ? -1 : scoreEquipment(profile, content, build.equipment);
     for (const id of candidates.values()) {
       if (id === build.equipment[slot]) continue;
-      const s = score(profile, content, { ...build.equipment, [slot]: id });
+      const s = scoreEquipment(profile, content, { ...build.equipment, [slot]: id });
       if (s > bestScore) {
         bestScore = s;
         bestId = id;
@@ -454,7 +454,7 @@ function equipUpgrades(profile: Profile, content: ContentIndex): void {
   }
 }
 
-function score(profile: Profile, content: ContentIndex, equipment: Partial<Record<SlotId, number>>): number {
+export function scoreEquipment(profile: Profile, content: ContentIndex, equipment: Partial<Record<SlotId, number>>): number {
   const build = { ...currentBuild(profile), equipment };
   const instances = new Map<number, (typeof profile.inventory.instances)[number]>();
   for (const id of Object.values(equipment)) {

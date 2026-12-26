@@ -26,17 +26,69 @@ Closing or suspending is not death. Checkpoints reconstruct the run; offline use
 
 Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and uniquely identified owned copies; UI groups duplicates. NEW status persists and comparison marks that group's copies reviewed. Loadout opens a slot-filtered item list, followed by in-place comparison; equip may be queued. Build summary describes stats/effects, not a universal rating. No Equip Best.
 
+## Skill trees and weekly Hunts
+
+Each playable class has two three-node branches. Mastery ranks 3, 6, 9 and 12
+each grant a point for that class. Nodes require their earlier branch nodes.
+Refunds are free, and refunding a node also refunds its descendants. Skills
+edited during combat take effect at the next fight boundary.
+
+Greenfields, Darkwood and Ashen Mountains each unlock a weekly Hunt on clear.
+Enter manually from Challenges. Combat is automatic and victories award XP,
+Mastery XP, gold and the participating class's exclusive drop. Each Hunt can pay
+once per character per week. A loss can be retried and a run that spans the
+Monday 00:00 UTC reset pays against its entry week. Forge and Adventure cannot
+award Hunt drops. The first Hunt victory fought by each learned class also
+awards one permanent point for its skill tree.
+
+The first skill edit or Hunt entry uses save schema 7. Older saves keep earned
+items and progression. The loader still accepts and retires the discontinued
+schema 6 Hunt state using the existing migration.
+
 Monks wield wraps, Mages wield staves, Warriors wield swords, and Rangers wield
-bows. Each class has a weapon at every rarity and two pieces of class-specific
-armor. The rest of the armor and all rings are shared. Adventure drops and clear
+bows. All six slots, including rings, have class-specific gear at every rarity.
+Formerly shared armor and rings have one version per class with identical stats
+and effects. Adventure drops and clear
 caches use the class that fought. Forge results use the active class. Encounter
 level gates and zone rarity ceilings still apply. [Effect contract](C3_ITEM_EFFECTS.md).
 
+From Rare onward, every class and slot also has Precision (attack/crit), Tempo
+(attack speed), and Bulwark (health/armor) alternatives. Pieces can be mixed;
+their stat tradeoffs retain the source item's effect behavior. This is provisional
+build-choice tuning, with human balance validation open. [Build options](GEAR_BUILD_OPTIONS.md).
+
 Gear includes name and effect search, rarity filters, and a NEW filter. A class
-switch keeps shared equipment on and returns incompatible gear to inventory. It
-equips the first compatible owned weapon by acquisition order if the weapon slot
-is empty. In an older save, an incompatible equipped weapon gets a same-rarity
-replacement at a fight boundary. The original copy stays in inventory.
+only sees compatible gear in Loadout, Inventory, Forge and the gear encyclopedia;
+copy counts and NEW badges follow the same active-class view. Other classes' copies
+and review state stay saved and become visible when that class becomes active.
+A class switch returns incompatible gear to inventory and fills empty slots with the
+first compatible owned copy by acquisition order. In an older save, shared copies
+become versions for the active class at a safe fight boundary; an unequipped copy
+queued for the alternate class becomes that class's version. IDs, locks, bonuses,
+and review state are preserved. An incompatible old equipped weapon gets a
+same-rarity replacement, retaining the original copy in inventory. Archived shared
+definitions remain available to replay old fights but cannot drop or be forged.
+
+Combat presentation uses animated poses with idle motion, anticipation, attack
+steps and hit recoil. Health bars remain steady; damage and contact effects still
+follow the deterministic event log. Large character portraits play their idle
+animation and pause when hidden or when reduced motion is requested.
+
+Character appearance follows the six equipped copies in combat, the header, and
+Character/Gear portraits. Each named class item supplies its own visual layer and
+matching inventory icon. Every new character starts with an empty inventory and
+all six equipment slots empty. Empty slots show plain clothing, bare hands/feet, or an
+uncovered head. Mixed rarities remain visibly mixed. Queued equipment appears only
+after it becomes equipped, and current combat uses the fight's pinned build.
+These skins are derived presentation data, with no save fields or stat changes.
+An empty Weapon slot uses a bare-handed guard, melee approach, punch and physical
+contact effects for every class. Equipping a weapon switches the attack pose,
+wind-up and effects to wraps, sword, staff or bow at the same safe build boundary.
+Weaponless attacks do not launch arrows or staff bolts; class mechanics and logged
+damage timing remain authoritative.
+Bare-handed movement uses a longer approach, visible contact and continuous return
+through both recovery poses. Incoming hit reactions wait for that return; health
+and damage effects still update at their logged times.
 
 ## INTEGRATED FOR WEB TESTING / HUMAN VALIDATION OPEN — Forge V1
 
