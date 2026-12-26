@@ -7,6 +7,7 @@ export const ENEMY_SOURCES = {
   greenfields: { file: "art/refined-pixel/enemies/greenfields-source-v1.png", width: 1086, height: 1448, columns: 3, rows: 4 },
   darkwood: { file: "art/refined-pixel/enemies/darkwood-source-v1.png", width: 1086, height: 1448, columns: 3, rows: 4 },
   ashen: { file: "art/refined-pixel/enemies/ashen-source-v1.png", width: 793, height: 1983, columns: 2, rows: 5 },
+  uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
   { name: "slime", zone: "greenfields", cell: [0, 0], height: 42 },
@@ -25,6 +26,11 @@ export const ENEMY_DESIGNS = [
   { name: "golem", zone: "ashen", cell: [0, 2], height: 104 },
   { name: "warlord", zone: "ashen", cell: [0, 3], height: 108 },
   { name: "drake", zone: "ashen", cell: [0, 4], height: 98 },
+  { name: "harvest_hart", zone: "uniques", cell: [0, 0], height: 106 },
+  { name: "shuttlewidow", zone: "uniques", cell: [0, 1], height: 84 },
+  { name: "kilnback", zone: "uniques", cell: [0, 2], height: 88 },
+  { name: "marsh_lantern", zone: "uniques", cell: [0, 3], height: 96 },
+  { name: "bell_keeper", zone: "uniques", cell: [0, 4], height: 104 },
 ] as const;
 export type RefinedEnemy = typeof ENEMY_DESIGNS[number]["name"];
 export const isRefinedEnemy = (name: string): name is RefinedEnemy => ENEMY_DESIGNS.some(d => d.name === name);
@@ -39,6 +45,8 @@ const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
   wisp: [125, 145, 130, 155], brute: [230, 110, 150, 160],
   warden: [250, 140, 190, 160], matron: [200, 80, 115, 145], imp: [145, 65, 80, 110],
   hound: [165, 70, 60, 115], golem: [270, 165, 195, 175], warlord: [240, 110, 135, 160], drake: [195, 125, 160, 115],
+  harvest_hart: [215, 90, 100, 245], shuttlewidow: [120, 75, 120, 185], kilnback: [310, 190, 160, 230],
+  marsh_lantern: [140, 180, 160, 145], bell_keeper: [265, 150, 200, 190],
 };
 export const refinedEnemyActors: Record<string, ProductionActor> = {};
 export const refinedEnemyAssets: ArtAsset[] = [];

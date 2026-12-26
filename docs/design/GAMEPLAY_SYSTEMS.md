@@ -34,6 +34,10 @@ Run `node --import tsx tools/sim/completion.mjs warrior 1 200 twice 2026-11-28` 
 
 Append `emberbound-content/0.13.0-build-progression` after the start date for the preceding balance. After permanent completion, the model compares owned weapons, both skill capstones and both class arts in fixed-seed Sparring. Append `emberbound-content/0.14.0-rift-hunts sparring` to use practice results to choose a weapon before real upper-tier King attempts.
 
+### Unique Zone Encounters
+
+Each playable zone has a rare enemy with a 90-second deadline and its own two-piece gear pool. A timely win delivers exactly one random locked copy. Spawn credit and combat continue through ordinary saves and offline catch-up. [Encounter roster, traits, spawn rates and boss comparisons](UNIQUE_ZONE_ENCOUNTERS.md)
+
 ## IMPLEMENTED — gear and loot
 
 Six slots: Weapon, Head, Chest, Gloves, Boots, Ring. Fixed named definitions and uniquely identified owned copies; UI groups duplicates. NEW status persists and comparison marks that group's copies reviewed. Loadout opens a slot-filtered item list, followed by in-place comparison; equip may be queued. Build summary describes stats/effects, not a universal rating. No Equip Best.

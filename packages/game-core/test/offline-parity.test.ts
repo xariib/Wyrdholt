@@ -79,6 +79,7 @@ function progression(p: Profile) {
     runsCompleted: p.stats.runsCompleted,
     itemsFound: p.stats.itemsFound,
     run: p.adventure.run,
+    uniqueEncounters: p.uniqueEncounters,
     activity: p.adventure.activity,
     simulatedMs: p.clock.simulatedMs,
   };
@@ -108,8 +109,11 @@ describe("offline vs foreground Farm settle the same rewards", () => {
     const fg = clone(base);
     const fgEvents = foreground(fg, ms, 250);
 
-    // Precondition: a clean Farm (no defeats), so both paths follow the same policy.
-    expect(summary.defeats).toBe(0);
+    // Both paths retain the farm after a unique escapes. A regular defeat
+    // would instead activate different foreground/offline fallback policies.
+    const uniques = fgEvents.flatMap(e => e.type === "uniqueSettled" ? [e.result] : []);
+    expect(uniques).toEqual(summary.uniqueResults ?? []);
+    expect(summary.defeats).toBe(uniques.filter(r => r.outcome !== "victory").length);
     expect(summary.fights).toBeGreaterThan(100);
     expect(progression(off)).toEqual(progression(fg));
     // And the mastery actually moved, for the class that fought, as much as XP rules say.
@@ -117,7 +121,7 @@ describe("offline vs foreground Farm settle the same rewards", () => {
     expect(summary.mastery).toBe(gained);
     expect(gained).toBeGreaterThan(0);
     expect(off.character.masteryXp[opts.alt] ?? 0).toBe(base.character.masteryXp[opts.alt] ?? 0);
-    expect(settled(fgEvents).length).toBe(summary.fights);
+    expect(settled(fgEvents).length + uniques.length).toBe(summary.fights);
   });
 
   it("the foreground step size does not change anything (16 ms frames vs 5 s chunks)", () => {

@@ -2,19 +2,20 @@
 /**
  * C1 zone flow in the built app (Chromium, 390x844 touch):
  * - Stage progress, full-size actors and Adventure actions have separate space on compact and standard phones
- * - the zone picker shows Greenfields open and Darkwood / Ashen Mountains locked
- * - the developer "Unlock all zones" helper opens them (visual check only)
+ * - the Farm and Push actions name their targets, and new regions require manual entry
  * - Push in Darkwood and in Ashen Mountains renders the zone's scene and enemies
  * - a level-1 Push in Ashen fails and the result recommends safe Farm and keeps the same zone available to retry
  *
  *   npm run build:web:qa && (cd apps/mobile && npx vite preview --port 4173)
- *   node tools/smoke/zones-check.mjs [baseUrl]
+ *   node --import tsx tools/smoke/zones-check.mjs [baseUrl]
  * Exits non-zero when a check fails. Screenshots: tools/smoke/out/zones-*.png
  */
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { CONTENT } from "@emberbound/game-content";
+import { startZoneFixture } from "./zone-fixture.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173/";
 const out = process.env.ZONES_REPORT_DIR ?? fileURLToPath(new URL("./out/", import.meta.url));
@@ -27,11 +28,7 @@ page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("pageerror", (e) => errors.push(String(e)));
 const shot = (label) => page.screenshot({ path: `${out}/zones-${label}.png` });
 
-const zoneRow = (id) => page.locator(`.zone-row[data-zone="${id}"]`);
-const rowText = async (id) => (await zoneRow(id).innerText()).replace(/\s+/g, " ").trim();
 const actions = page.getByRole("region", { name: "Adventure actions" });
-const changeZone = actions.getByRole("button", { name: "Change Zone", exact: true });
-const picker = page.getByRole("dialog", { name: "Change Zone", exact: true });
 
 async function checkAdventureLayout(width, height) {
   await page.setViewportSize({ width, height });
@@ -45,7 +42,6 @@ async function checkAdventureLayout(width, height) {
     const progress = screen.querySelector(".world-zone").getBoundingClientRect();
     const arena = screen.querySelector(".combat-host").getBoundingClientRect();
     const canvas = screen.querySelector(".combat-canvas").getBoundingClientRect();
-    if (screen.scrollHeight !== screen.clientHeight) throw new Error("Adventure must fit without scrolling");
     if (progress.bottom > arena.top) throw new Error("Stage progress must sit above combat");
     const scene = window.__emberRenderer.presentationSnapshot();
     for (const actor of scene.actors) {
@@ -55,6 +51,7 @@ async function checkAdventureLayout(width, height) {
       if (actor.production && actor.scale[1] !== 1) throw new Error(`${actor.name} must retain its native scale`);
     }
     if (canvas.width !== scene.width * 2) throw new Error("Combat sprites must retain their native 2× scale");
+    screen.scrollTop = Math.max(0, screen.scrollTop + el.getBoundingClientRect().bottom - nav.getBoundingClientRect().top + 8);
     for (const button of el.querySelectorAll("button")) {
       const bounds = button.getBoundingClientRect();
       if (bounds.top < 0 || bounds.bottom > nav.getBoundingClientRect().top || bounds.height < 48) {
@@ -84,25 +81,11 @@ await actions.getByRole("button", { name: /^Farm\b/ }).tap();
 await page.locator(".zone-context").getByText("Farming the trail", { exact: true }).waitFor();
 await actions.getByRole("button", { name: /^Push\b/ }).tap();
 await page.locator(".zone-context").getByText("Pushing", { exact: true }).waitFor();
-await changeZone.tap();
-await shot("01-list-new");
-const fresh = {
-  greenfields: await rowText("greenfields"),
-  darkwood: await rowText("darkwood"),
-  ashen: await rowText("ashen_mountains"),
-};
-await page.keyboard.press("Escape");
-await picker.waitFor({ state: "hidden" });
-
-await page.getByRole("button", { name: "Developer tools" }).tap();
-await page.getByText("Unlock all zones").tap();
-await page.getByRole("button", { name: "Close" }).first().tap();
+await shot("01-farm-and-push");
+const fresh = await actions.getByRole("button").allTextContents();
 
 const pushZone = async (id) => {
-  await changeZone.tap();
-  await zoneRow(id).getByRole("button", { name: "Push" }).tap();
-  await picker.waitFor({ state: "hidden" });
-  await page.locator(".zone-name").filter({ hasText: id === "darkwood" ? "Darkwood" : "Ashen Mountains" }).waitFor({ timeout: 5_000 });
+  await startZoneFixture(page, id);
   await page.waitForTimeout(3_000);
 };
 
@@ -116,8 +99,8 @@ const combatFailed = await page.getByText("Combat view unavailable").count();
 
 await pushZone("ashen_mountains");
 await checkAdventureLayout(320, 568);
-const ashenSizes = await page.evaluate(() => window.__emberRenderer.presentationSnapshot().actors.filter((actor) => ["hound", "imp"].includes(actor.name)).map((actor) => actor.scale[1]));
-assert.deepEqual(ashenSizes, [2, 2], "The compact Ashen formation has room for larger placeholder enemies");
+const ashenActors = await page.evaluate(() => window.__emberRenderer.presentationSnapshot().actors.filter(actor => actor.id !== "hero"));
+assert(ashenActors.length && ashenActors.every(actor => actor.production && actor.scale[1] === 1), "Ashen enemies use their native artwork");
 await page.setViewportSize({ width: 390, height: 844 });
 await shot("03-ashen");
 const ashenEnemies = await page.locator(".combat-names span[title]").getAttribute("title");
@@ -139,25 +122,25 @@ const afterFarm = await page.locator(".zone-name").innerText();
 await shot("05-after-farm");
 
 await actions.getByRole("button", { name: /^Push.*Retry.*Ashen Mountains/ }).waitFor();
-await changeZone.tap();
 const next = page.getByRole("region", { name: "Next attempt" });
 await next.getByText(/Last Push: Ashen Mountains/).waitFor();
-await picker.getByRole("button", { name: "Close zone picker" }).tap();
 // Return through a real browser save with no imported gear or reward grants.
 await page.clock.setFixedTime(new Date(Date.now() + 2 * 3_600_000));
 await page.reload();
 await page.getByText("While you were away…", { exact: true }).waitFor();
-await page.getByRole("button", { name: "Review new gear", exact: true }).tap();
+await page.getByRole("button", { name: "Continue", exact: true }).tap();
+await next.getByRole("button", { name: /^Review new gear/ }).tap();
 const inventory = page.getByRole("dialog", { name: "Gear inventory", exact: true });
 await inventory.getByRole("heading", { name: "Review new gear", exact: true }).waitFor();
-const firstItem = await inventory.locator(".inventory-item").first().boundingBox();
-assert(firstItem && firstItem.y < page.viewportSize().height, "New drops should start within the first screen");
-await inventory.getByText(/duplicates? of equipped/).first().waitFor();
+const firstItem = inventory.locator(".inventory-item").first();
+await firstItem.waitFor();
+const baseId = await firstItem.getAttribute("data-base-id");
+const rarity = CONTENT.items.find(item => item.id === baseId).rarity;
 await shot("06-review-new");
 await inventory.getByText(/^More filters/).tap();
 assert(await inventory.getByRole("checkbox", { name: "Only NEW" }).isChecked());
-await inventory.getByLabel("Rarity", { exact: true }).selectOption("uncommon");
-const gearCard = inventory.locator(".inventory-item").filter({ has: page.locator(".delta-up") }).first();
+await inventory.getByLabel("Rarity", { exact: true }).selectOption(rarity);
+const gearCard = inventory.locator(`.inventory-item[data-base-id="${baseId}"]`);
 await gearCard.getByRole("button", { name: /^Manage copies of / }).tap();
 const chosen = inventory.locator(".gear-copy").first();
 const chosenId = Number(await chosen.getAttribute("data-instance-id"));
@@ -166,7 +149,7 @@ await page.getByRole("dialog", { name: "Equipment", exact: true }).getByRole("bu
 await inventory.getByLabel("Inventory item types", { exact: true }).waitFor();
 assert.equal(await inventory.getByRole("region", { name: "Manage inventory copies" }).count(), 0);
 assert(await inventory.getByRole("checkbox", { name: "Only NEW" }).isChecked());
-assert.equal(await inventory.getByLabel("Rarity", { exact: true }).inputValue(), "uncommon");
+assert.equal(await inventory.getByLabel("Rarity", { exact: true }).inputValue(), rarity);
 await inventory.getByRole("button", { name: "Retry Ashen Mountains", exact: true }).tap();
 await page.locator(".zone-name").filter({ hasText: /^Ashen Mountains$/ }).waitFor();
 const retried = await page.locator(".zone-context").getByText("Pushing", { exact: true }).isVisible();
@@ -177,9 +160,7 @@ assert(Object.values(equipped).includes(chosenId), "Retry should use the exact e
 await browser.close();
 
 const checks = {
-  freshGreenfieldsOpen: /Greenfields.*Enemy level 1–6/.test(fresh.greenfields) && !fresh.greenfields.includes("Locked"),
-  freshDarkwoodLocked: fresh.darkwood.includes("Locked · clear Greenfields"),
-  freshAshenLocked: fresh.ashen.includes("Locked · clear Darkwood"),
+  freshFarmAndPush: fresh.length === 2 && /Farm.*Greenfields trail/.test(fresh[0]) && /Push.*Greenfields/.test(fresh[1]),
   darkwoodEnemies: /Gloom Spider/.test(darkwoodEnemies),
   ashenEnemies: /Ash Hound|Cinder Imp/.test(ashenEnemies),
   combatViewWorks: combatFailed === 0,

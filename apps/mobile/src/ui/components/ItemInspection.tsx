@@ -6,6 +6,7 @@ import { registerBackAction } from "../../platform/backNavigation";
 import { gearDifferences, statRows } from "../gearModel";
 import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
+import { uniqueGearSource } from "./UniqueEncounter";
 
 function itemColor(item: ItemDef): CSSProperties {
   return { "--item-rarity": rarityColor(session.content, item.rarity), "--item-ink": `var(--w-${item.rarity}, #f4bada)` } as CSSProperties;
@@ -24,6 +25,7 @@ function ItemHeading({ item, showEffect = false, featured = false }: { item: Ite
 }
 
 function ItemProperties({ item }: { item: ItemDef }) {
+  const uniqueSource = item.uniqueEncounterId && uniqueGearSource(item.uniqueEncounterId);
   return <div className="inspect-properties">
     <ul className="inspect-stats" aria-label="Item stats">
       {statRows(null, item, { pct, rate }).map(stat =>
@@ -33,6 +35,7 @@ function ItemProperties({ item }: { item: ItemDef }) {
       <strong>{item.effect.name}</strong>
       <p>{item.effect.description}</p>
     </div> : <span className="small muted">No special effect</span>}
+    {uniqueSource && <p className="small">Exclusive gear · {uniqueSource.uniqueEncounter!.name} in {uniqueSource.name}</p>}
     {(item.signature || item.huntId) && <p className="small">Source · {session.content.soloBosses.get(item.signature?.source ?? item.huntId!)?.name ?? session.content.zones.get(item.signature?.source ?? "")?.name}
       {item.signature && " · " + (session.content.zones.has(item.signature.source) ? "Elite " : "Tier ") + item.signature.minTier + "+"}</p>}
     {item.tags.length > 0 && <div className="inspect-traits" aria-label="Gear traits">{item.tags.join(" · ")}</div>}

@@ -17,6 +17,11 @@ export const enemyMotion = {
   golem:      { lean: 1, breath: 1, fore: 2, reach: 4, recoil: 2, fall: .14 },
   warlord:    { lean: 2, breath: 2, fore: -1, reach: 6, recoil: 3, fall: .21 },
   drake:      { lean: 3, breath: 3, fore: -4, reach: 6, recoil: 4, fall: .24 },
+  harvest_hart: { lean: 3, breath: 2, fore: 3, reach: 7, recoil: 3, fall: .28 },
+  shuttlewidow: { lean: 2, breath: 2, fore: 2, reach: 6, recoil: 4, fall: .30 },
+  kilnback:     { lean: 1, breath: 1, fore: 2, reach: 4, recoil: 2, fall: .15 },
+  marsh_lantern:{ lean: 4, breath: 3, fore: -2, reach: 5, recoil: 4, fall: .36 },
+  bell_keeper:  { lean: 2, breath: 1, fore: -2, reach: 6, recoil: 2, fall: .22 },
 };
 
 // Each column follows the same connected silhouette. The nose and shoulders

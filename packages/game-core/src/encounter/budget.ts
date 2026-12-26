@@ -1,9 +1,10 @@
-import type { BossFightRecord, DamageType, EnemyArchetypeDef, PartyWaveDef, SoloBossDef, SoloBossTierDef, StageDef, ZoneDef } from "@emberbound/shared-types";
+import type { BossFightRecord, DamageType, EnemyArchetypeDef, PartyWaveDef, SoloBossDef, SoloBossTierDef, StageDef, UniqueEnemyBehavior, ZoneDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import type { RuleEffects } from "../rules/modifiers";
 
 export interface EnemyInit {
+  behavior?: UniqueEnemyBehavior;
   id: string;
   index: number;
   archetypeId: string;
@@ -61,6 +62,7 @@ export function buildEncounter(
   stageIndex: number,
   effects: RuleEffects,
   characterLevel?: number,
+  uniqueId?: string,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const stage = zone.stages[stageIndex];
@@ -72,7 +74,27 @@ export function buildEncounter(
     const bonus = Math.min(2, stage.level - characterLevel) * stage.underlevelDamageBpPerLevel;
     effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
   }
-  return { zone, stage, enemies: buildWaveEnemies(content, stage, effects) };
+  const normal = buildWaveEnemies(content, stage, effects);
+  if (uniqueId === undefined) return { zone, stage, enemies: normal };
+  const hunt = zone.uniqueEncounter;
+  if (!hunt || hunt.id !== uniqueId || stage.role !== "boss") throw new Error("Unique encounter does not match the zone boss");
+
+  // The hero attacks in slot order. Adds that survive the lead boss keep damaging
+  // the hero; a defeated lead boss contributes nothing during the cleanup.
+  // Weight each member's DPS by the fraction of total HP consumed before its death.
+  const totalHp = normal.reduce((sum, enemy) => sum + enemy.maxHp100, 0);
+  let clearedHp = 0, averageDps100 = 0, armorHp = 0;
+  for (const enemy of normal) {
+    clearedHp += enemy.maxHp100;
+    armorHp += enemy.armor * enemy.maxHp100;
+    const dps100 = mulDivRound(enemy.hitDamage100, enemy.attackRateMilli, 1_000);
+    averageDps100 += mulDivRound(dps100, clearedHp, totalHp);
+  }
+  const lead = normal[0]!;
+  const unique = enemyInit({ ...lead, id: hunt.id, name: hunt.name, sprite: hunt.sprite,
+    armor: mulDivRound(armorHp, 1, totalHp) }, 0,
+    mulDivRound(totalHp, hunt.hpBp, BP), mulDivRound(averageDps100, hunt.damageBp, BP));
+  return { zone, stage, enemies: [{ ...unique, behavior: hunt.behavior }] };
 }
 
 export function buildWaveEnemies(content: ContentIndex, wave: PartyWaveDef, effects: RuleEffects): EnemyInit[] {

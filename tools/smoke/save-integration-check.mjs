@@ -252,6 +252,7 @@ try {
   await creation.page.clock.pauseAt(creationTime + 500);
   await creation.page.goto(base);
   const begin = creation.page.getByRole("button", { name: "Begin in Greenfields", exact: true }); await begin.waitFor();
+  assert.equal(await creation.page.getByRole("button", { name: /restore a backup/i }).count(), 0);
   await begin.evaluate(button => { button.click(); button.click(); });
   await creation.page.locator(".combat-canvas").waitFor({ timeout: 20_000 });
   const created = parseSave((await storage(creation.observer, {}, true)).main); assert(created.ok);
@@ -320,6 +321,11 @@ try {
   assert(unlocked.ok && unlocked.profile.adventure.zones.ashen_mountains.cleared);
   assert.equal(unlocked.profile.ashenKing, undefined);
   assert.equal(unlocked.profile.adventure.activity, "farm");
+  await unlock.page.getByRole("navigation").getByRole("button", { name: "Adventure", exact: true }).tap();
+  const actions = unlock.page.getByRole("region", { name: "Adventure actions" });
+  assert.equal(await actions.getByRole("button").count(), 2);
+  await actions.getByRole("button", { name: /^Push.*Wisp Fen/ }).tap();
+  await unlock.page.locator(".zone-context").getByRole("heading", { name: "Wisp Fen" }).waitFor();
   report.checks.push({ name: "offline-ashen-clear-links-to-unstarted-ladder", passed: true });
   await close(unlock);
 
@@ -409,6 +415,18 @@ try {
   assert.equal(promotion.schema, 5);
   const trialRecord = promotion.longTerm.ladders.trial_mage.active.record;
   const trialDuration = executeRecord(content, trialRecord, { recordEvents: false }).summary.durationMs;
+  const categories = c5Page.getByRole("group", { name: "Challenge categories" });
+  await categories.getByRole("button", { name: "Hunts", exact: true }).tap();
+  await c5Page.getByRole("region", { name: "Weekly Hunts" }).waitFor();
+  assert.equal(await c5Page.locator("main:visible .combat-host").count(), 0);
+  assert((await readC5()).longTerm.ladders.trial_mage.active);
+  await c5Page.getByRole("navigation").getByRole("button", { name: "Gear", exact: true }).tap();
+  await c5Page.getByRole("navigation").getByRole("button", { name: "Challenges", exact: true }).tap();
+  await c5Page.getByRole("region", { name: "Weekly Hunts" }).waitFor();
+  assert.equal(await c5Page.locator("main:visible .combat-host").count(), 0);
+  await c5Page.getByRole("navigation").getByRole("button", { name: "Adventure", exact: true }).tap();
+  await c5Page.getByRole("button", { name: "Watch Tier 1 in Challenges" }).tap();
+  await c5Page.getByRole("region", { name: "Arcanist Trial combat" }).waitFor();
   await c5Page.getByRole("button", { name: "Character", exact: true }).tap();
   await c5Page.clock.runFor(trialDuration + 1000);
   await c5Page.getByText("Arcanist promotion · +10% Attack", { exact: true }).waitFor();
@@ -462,16 +480,7 @@ try {
   await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
   await menuPage.getByText("Online Play is temporarily disabled.", { exact: true }).waitFor();
   assert.equal(await navigation.getByRole("button", { name: "Menu", exact: true }).getAttribute("aria-current"), "page");
-  const downloadPending = menuPage.waitForEvent("download");
-  await menuPage.getByRole("button", { name: "Save management", exact: true }).tap();
-  await menuPage.getByRole("button", { name: "Back up save", exact: true }).tap();
-  const downloaded = await downloadPending;
-  assert.match(downloaded.suggestedFilename(), /^Wyrdholt-Backup-\d{4}-\d{2}-\d{2}\.json$/);
-  const backup = readFileSync(await downloaded.path());
-  const decoded = parseSave(backup.toString("utf8"));
-  assert(decoded.ok && decoded.profile.character.name === "Backup Tester");
-
-  await menuPage.getByRole("button", { name: "Close save management", exact: true }).tap();
+  assert.equal(await menuPage.getByRole("button", { name: /save management|back up save|restore backup|restart save/i }).count(), 0);
   await menuPage.getByRole("button", { name: /^Encyclopedia/ }).tap();
   const encyclopedia = menuPage.getByRole("main", { name: "Encyclopedia" });
   await encyclopedia.getByText("Mage", { exact: true }).tap();
@@ -481,47 +490,12 @@ try {
   await encyclopedia.getByText("Field Wolf", { exact: true }).tap();
   await encyclopedia.getByText("Appears in Greenfields.", { exact: true }).waitFor();
   await encyclopedia.getByRole("button", { name: "Back to menu" }).tap();
-  await menuPage.getByRole("button", { name: "Save management", exact: true }).tap();
-
-  await menuPage.getByText("Restore backup", { exact: true }).tap();
-  await menuPage.getByLabel("Or paste backup text").fill(fixture("Restore Tester"));
-  await menuPage.getByRole("button", { name: "Review backup text", exact: true }).tap();
-  await menuPage.getByText("Restore Tester · Level 1", { exact: true }).waitFor();
-  const beforeRestore = parseSave((await storage(menu.observer, {}, true)).main);
-  assert(beforeRestore.ok && beforeRestore.profile.character.name === "Backup Tester");
-  await menuPage.getByRole("button", { name: "Confirm restore", exact: true }).tap();
-  await navigation.getByRole("button", { name: "Adventure", exact: true }).and(menuPage.locator('[aria-current="page"]')).waitFor();
-  await menuPage.locator(".header").getByText("Restore Tester", { exact: true }).waitFor();
-  const replaced = parseSave((await storage(menu.observer, {}, true)).main);
-  assert(replaced.ok && replaced.profile.character.name === "Restore Tester");
-  await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
-
-  await menuPage.getByRole("button", { name: "Save management", exact: true }).tap();
-  await menuPage.getByRole("button", { name: "Restart save", exact: true }).tap();
-  await menuPage.getByRole("button", { name: "Cancel restart", exact: true }).tap();
-  assert(parseSave((await storage(menu.observer, {}, true)).main).ok);
-  await menuPage.getByRole("button", { name: "Restart save", exact: true }).tap();
-  await menuPage.getByRole("button", { name: "Confirm restart", exact: true }).tap();
-  await menuPage.getByRole("button", { name: "Begin in Greenfields", exact: true }).waitFor();
-  const empty = await storage(menu.observer, {}, true);
-  assert.deepEqual(empty, { main: null, temp: null, backup: null });
-  assert.equal(await menuPage.getByRole("button", { name: "Open online adventure" }).count(), 0);
-
-  await menuPage.getByRole("button", { name: "Restore a backup", exact: true }).tap();
-  const restore = menuPage.getByRole("dialog", { name: "Restore a backup" });
-  const picker = restore.getByLabel("Choose a Wyrdholt backup file");
-  await picker.setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  await restore.getByText("This backup is invalid or uses an incompatible game version.").waitFor();
-  assert.equal((await storage(menu.observer, {}, true)).main, null);
-  await picker.setInputFiles({ name: downloaded.suggestedFilename(), mimeType: "application/json", buffer: backup });
-  await restore.getByText("Backup Tester · Level 1", { exact: true }).waitFor();
-  assert.equal((await storage(menu.observer, {}, true)).main, null);
-  await restore.getByRole("button", { name: "Confirm restore", exact: true }).tap();
-  await menuPage.getByRole("navigation", { name: "Game navigation" }).waitFor();
+  await menuPage.reload();
+  await navigation.waitFor();
   await menuPage.locator(".header").getByText("Backup Tester", { exact: true }).waitFor();
-  const restored = parseSave((await storage(menu.observer, {}, true)).main);
-  assert(restored.ok && restored.profile.character.name === "Backup Tester");
-  report.checks.push({ name: "player-menu-backup-download-restart-restore-and-encyclopedia", passed: true });
+  const menuSave = parseSave((await storage(menu.observer, {}, true)).main);
+  assert(menuSave.ok && menuSave.profile.character.name === "Backup Tester");
+  report.checks.push({ name: "menu-encyclopedia-and-automatic-save-on-reload", passed: true });
   await close(menu);
 
   const failed = await setup({}, "write"); await failed.page.goto(base);

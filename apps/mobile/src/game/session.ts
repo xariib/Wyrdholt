@@ -17,9 +17,11 @@ import {
   parseSave,
   prepareBossFight,
   prepareFight,
+  prepareUniqueEncounter,
   serializeSave,
   cloneProfile,
   upgradeClassGearIfSafe,
+  uniqueEncounterContentValid,
   type AdventureEvent,
   type BossFightCache,
   type Command,
@@ -274,6 +276,7 @@ export class GameSession {
       || !zone?.stages.length || !profile.equipment || typeof profile.equipment !== "object" || Array.isArray(profile.equipment)) return false;
     const run = adventure.run;
     if (run && (run.zoneId !== zone.id || !zone.stages[run.stageIndex])) return false;
+    if (!uniqueEncounterContentValid(profile, this.content)) return false;
     if (profile.inventory.instances.some(item => !this.content.items.has(item.baseId))) return false;
     for (const slot of SLOT_ORDER) {
       const id = profile.equipment[slot];
@@ -441,7 +444,7 @@ export class GameSession {
         ? `${failed.mode} ${this.content.zone(failed.zoneId).name} failed at stage ${failed.stage}; started ${resumed.mode} ${this.content.zone(resumed.zoneId).name}`
         : null;
     const resumedRetry = resumed && failed?.mode === "push" ? { zoneId: failed.zoneId, stage: failed.stage } : null;
-    if (elapsed === 0 || !activeBossAttempt(working) && (elapsed < 1_000 || working.adventure.activity === "idle")) {
+    if (elapsed === 0 || !activeBossAttempt(working) && !working.uniqueEncounters?.active && (elapsed < 1_000 || working.adventure.activity === "idle")) {
       if (resumedRetry) setRetryTarget(working, resumedRetry);
       working.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
       this.bump({ profile: working, phase: "playing" });
@@ -490,7 +493,7 @@ export class GameSession {
           buildState(profile, this.content),
         );
       }
-      const show = elapsed >= SHOW_OFFLINE_SUMMARY_MS || result.summary.push.status !== "none" || Boolean(result.summary.boss?.result);
+      const show = elapsed >= SHOW_OFFLINE_SUMMARY_MS || result.summary.push.status !== "none" || Boolean(result.summary.boss?.result || result.summary.uniqueResults?.length);
       this.bump({
         profile: result.profile,
         phase: "playing",
@@ -565,6 +568,21 @@ export class GameSession {
           return;
         }
       }
+      const unique = profile.uniqueEncounters?.active;
+      if (unique) {
+        const fight = prepareUniqueEncounter(this.content, unique, true, this.cache);
+        if (unique.elapsedMs + step >= fight.summary.durationMs) {
+          void this.saveProfileAction({
+            name: "Unique encounter result", busy: "Saving encounter result…", preserveLiveTime: true,
+            apply: candidate => {
+              this.advanceLive(candidate, step, wallNow, events);
+              return { ok: true, queued: false };
+            },
+            onSaved: () => this.handleEvents(events),
+          });
+          return;
+        }
+      }
       this.advanceLive(profile, step, wallNow, events);
     }
     if (events.length > 0) this.handleEvents(events);
@@ -624,9 +642,12 @@ export class GameSession {
     if (!profile || this.frameListeners.size === 0) return;
     const run = profile.adventure.run;
     const attempt = activeBossAttempt(profile);
+    const unique = profile.uniqueEncounters?.active;
     let fight: CombatFrame["fight"] = null;
     if (attempt) {
       fight = prepareBossFight(this.content, attempt, true, this.bossCache);
+    } else if (unique) {
+      fight = prepareUniqueEncounter(this.content, unique, true, this.cache);
     } else if (run && run.phase === "fight" && profile.adventure.activity !== "idle") {
       fight = prepareFight(profile, this.content, run, { contentTimeMs: wallNow, recordEvents: true, cache: this.cache });
       if (fight.key !== this.currentFightKey) this.currentFightKey = fight.key;
@@ -636,7 +657,7 @@ export class GameSession {
       run,
       fight,
       lastFight: this.lastFight,
-      elapsedMs: attempt?.elapsedMs ?? run?.elapsedMs ?? 0,
+      elapsedMs: attempt?.elapsedMs ?? unique?.elapsedMs ?? run?.elapsedMs ?? 0,
       heroMaxHp100: heroStatsFor(profile, this.content, this.cache).maxHp100,
       carriedHp100: run?.hp100 ?? null,
       frameId: (this.frameId += 1),
@@ -649,9 +670,21 @@ export class GameSession {
     if (!profile) return;
     let toast: Toast | null = null;
     let lootToast: Toast | null = null;
+    let uniqueToast: Toast | null = null;
     let runResult: RunResult | null = this.ui.runResult;
     for (const e of events) {
       switch (e.type) {
+        case "uniqueStarted":
+          uniqueToast = this.makeToast(`Unique encounter · ${this.content.zone(e.zoneId).uniqueEncounter!.name} appeared!`, "info");
+          break;
+        case "uniqueSettled": {
+          const name = this.content.zone(e.result.zoneId).uniqueEncounter!.name;
+          const drop = e.result.reward && this.content.item(e.result.reward.baseId);
+          uniqueToast = drop
+            ? this.makeToast(`${name} defeated · ${drop.name} earned · ${drop.effect!.name}`, "loot")
+            : this.makeToast(`${name} escaped.`, "info");
+          break;
+        }
         case "fightSettled": {
           const key = this.currentFightKey;
           const cached = key ? this.cache.peek(key) : undefined;
@@ -707,8 +740,9 @@ export class GameSession {
       }
     }
     // A simultaneous level-up, queued equip or zone clear must not hide the actual drop.
-    this.bump({ toast: lootToast ?? toast ?? this.ui.toast, runResult });
-    this.scheduleSave();
+    this.bump({ toast: uniqueToast ?? lootToast ?? toast ?? this.ui.toast, runResult });
+    if (events.some(e => e.type === "uniqueStarted")) void this.saveNow();
+    else this.scheduleSave();
   }
 
   private makeToast(text: string, tone: Toast["tone"]): Toast {
@@ -795,6 +829,18 @@ export class GameSession {
     });
   }
 
+  changeActivity(type: "startPush" | "startFarm", zoneId: string): Promise<CommandResult> {
+    if (!this.profile?.uniqueEncounters?.active) return Promise.resolve(this.dispatch({ type, zoneId }));
+    return this.saveProfileAction({
+      name: "Activity change", busy: "Saving activity…", preserveLiveTime: true,
+      apply: candidate => applyCommand(candidate, this.content, { type, zoneId }, { contentTimeMs: Date.now() }),
+      onSaved: candidate => {
+        if (type === "startPush") setRetryTarget(candidate, null);
+        this.bump({ runResult: null });
+      },
+    });
+  }
+
   private saveItemCommand(command: Extract<Command, { type: "forge" | "setItemLock" | "salvage" | "bulkSalvage" }>): Promise<CommandResult> {
     const forging = command.type === "forge";
     const salvaging = command.type === "salvage" || command.type === "bulkSalvage";
@@ -867,7 +913,7 @@ export class GameSession {
     if (!this.canPlay() || this.catchingUp) return { ok: false, error: "Save access or settlement is paused; no command was applied." };
     const profile = this.profile;
     if (!profile) return { ok: false, error: "No character." };
-    if (command.type === "advance" && activeBossAttempt(profile)) return { ok: false, error: "The session clock advances challenge attempts." };
+    if (command.type === "advance" && (activeBossAttempt(profile) || profile.uniqueEncounters?.active)) return { ok: false, error: "The session clock advances timed encounters." };
     const result = applyCommand(profile, this.content, command, { contentTimeMs: Date.now(), forgeConfig: FORGE_V1, allowDevForge: DEV_TOOLS });
     const patch: Partial<UiState> = {};
     if (!result.ok) {
@@ -1000,6 +1046,7 @@ export class GameSession {
     const profile = this.profile;
     const attempt = profile && activeBossAttempt(profile);
     if (attempt) return attempt.record;
+    if (profile?.uniqueEncounters?.active) return profile.uniqueEncounters.active.record;
     const run = profile?.adventure.run;
     if (!profile || !run) return this.lastFight?.record ?? null;
     return prepareFight(profile, this.content, run, { contentTimeMs: Date.now(), recordEvents: false, cache: this.cache }).record;
@@ -1029,6 +1076,7 @@ export class GameSession {
       const parsed = parseSave(text.trim());
       if (!parsed.ok || parsed.profile.rulesVersion !== RULES_VERSION) return { status: "rejected", reason: "invalid", message: "Import is not compatible with this build." };
       const candidate = cloneProfile(parsed.profile);
+      if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
       resumeAfterDefeat(candidate, this.content, now);
       const elapsed = Math.max(0, now - candidate.clock.lastSettledWallMs);

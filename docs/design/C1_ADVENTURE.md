@@ -112,10 +112,8 @@ The simulation is a measuring stick, not a game feature. Its gear heuristic is *
 
 ## 6. Player-facing flow
 
-- **Adventure** shows a **zone list:** locked (with its requirement), unlocked, or cleared, plus the stage best.
-  - Uncleared unlocked zone: **Push** (resumes its checkpoint).
-  - Cleared zone: **Farm**.
-- **Push success** farms the zone it just cleared. A **Begin <next zone>** card appears; tapping it is the only way into new content.
+- **Adventure** shows the current region, stage best, and the targets for **Farm** and **Push**. Push resumes an uncleared region or offers the next unlocked one.
+- **Push success** starts farming the cleared zone. Tap **Push** to enter the named next region.
 - **Run failure** shows a result with the stage reached, a new best, the last attempts in the zone and what changed since the previous one, and **Retry Push / Change build / Keep farming <safe zone>**. The safe Farm starts at once, so closing the game never stops progress (hotfix).
 - **Farm** always names its target: "Farm <zone>" in a cleared zone, "Safe farm · <strongest cleared zone>" in an uncleared one, "Farm the trail" only before any clear.
 - **Offline:**

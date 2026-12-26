@@ -42,13 +42,11 @@ try {
   await page.waitForFunction(() => window.__emberRenderer?.heroAppearance);
   for (const next of [weak, strong, weak]) {
     const beforeFrame = await page.evaluate(() => window.__emberRenderer.lastFrame.frameId);
-    await page.getByRole('navigation').getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.getByRole('button', { name: 'Save management', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Save management', exact: true }).getByText('Restore backup', { exact: true }).click();
+    await page.getByRole('button', { name: 'Developer tools' }).click();
     next.clock.lastSettledWallMs = Date.now();
-    await page.getByLabel('Or paste backup text').fill(serializeSave(next, Date.now()));
-    await page.getByRole('button', { name: 'Review backup text', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm restore', exact: true }).click();
+    await page.getByLabel('Save text to import').fill(serializeSave(next, Date.now()));
+    await page.getByRole('button', { name: 'Review pasted save', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm replacement', exact: true }).click();
     await page.getByRole('navigation').getByRole('button', { name: 'Adventure', exact: true }).and(page.locator('[aria-current="page"]')).waitFor();
     await page.waitForFunction(before => window.__emberRenderer.lastFrame.frameId > before + 2, beforeFrame);
     const observed = await page.evaluate(() => ({ maxHp100: window.__emberRenderer.lastFrame.heroMaxHp100, vitals: window.__emberRenderer.heroVitals(),

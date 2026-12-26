@@ -61,6 +61,7 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousCatalog?: ContentIndex;
+  private preEncounterContent?: ContentIndex;
   private previousTalentContent?: ContentIndex;
   private previousAdventureContent?: ContentIndex;
   private previousBuildContent?: ContentIndex;
@@ -73,6 +74,16 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (version === this.snapshot.previousEncounterVersion) {
+      if (!this.preEncounterContent) {
+        const { previousEncounterVersion, config, zones, items, ...catalog } = this.snapshot;
+        const { uniqueEncounters: _settings, ...oldConfig } = config;
+        this.preEncounterContent = new ContentIndex({ ...catalog, contentVersion: previousEncounterVersion,
+          config: oldConfig, zones: zones.map(({ uniqueEncounter: _hunt, ...zone }) => zone),
+          items: items.filter(item => !item.uniqueEncounterId) });
+      }
+      return this.preEncounterContent;
+    }
     if (this.snapshot.previousCatalog) {
       this.previousCatalog ??= new ContentIndex(this.snapshot.previousCatalog);
       const prior = this.previousCatalog.forFightVersion(version);
@@ -133,7 +144,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousCatalog: _archive, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousCatalog: _archive, previousEncounterVersion: _encounters, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -217,6 +228,11 @@ export class ContentIndex {
   }
 
   private validate(): void {
+    const tuning = this.snapshot.config.uniqueEncounters;
+    if (tuning && (!Number.isSafeInteger(tuning.intervalMs) || tuning.intervalMs < 1 ||
+      !Number.isSafeInteger(tuning.durationMs) || tuning.durationMs < 1 ||
+      !Number.isSafeInteger(tuning.chanceBp) || tuning.chanceBp < 0 || tuning.chanceBp > 10_000)) throw new Error("Invalid unique encounter tuning");
+    const uniqueIds = new Set<string>();
     const lateXp = this.snapshot.config.lateAdventureXp;
     if (lateXp && (!Number.isSafeInteger(lateXp.fromLevel) || lateXp.fromLevel < 1 || lateXp.fromLevel > this.levelTotals.length
       || !Number.isSafeInteger(lateXp.rateBp) || lateXp.rateBp <= 0 || lateXp.rateBp > 10_000)) throw new Error("Invalid late Adventure XP rate");
@@ -300,6 +316,23 @@ export class ContentIndex {
       if (c.parentClassId !== null) this.classDef(c.parentClassId);
     }
     for (const z of this.snapshot.zones) {
+      const hunt = z.uniqueEncounter;
+      if (tuning && z.implemented && !z.hidden && !hunt) throw new Error("Missing unique encounter in " + z.id);
+      if (hunt) {
+        const behavior = hunt.behavior;
+        if (Object.values(behavior).some(value => typeof value === "number" && value <= 0) ||
+          (behavior.kind === "shell" && (behavior.closedMs >= behavior.cycleMs || behavior.reductionBp >= 10_000)) ||
+          (behavior.kind === "rekindle" && (behavior.thresholdBp > 10_000 || behavior.healBp > 10_000))) {
+          throw new Error("Invalid unique enemy behavior in " + z.id);
+        }
+        if (!tuning || !z.implemented || z.hidden || uniqueIds.has(hunt.id) || !hunt.id || !hunt.name || !hunt.sprite ||
+          z.stages.filter(stage => stage.role === "boss").length !== 1 || hunt.hpBp <= 0 || hunt.damageBp <= 0 ||
+          hunt.lootPool.length < 2 || new Set(hunt.lootPool).size !== hunt.lootPool.length ||
+          hunt.lootPool.some(id => this.item(id).uniqueEncounterId !== hunt.id || !this.item(id).effect?.mechanics.length)) {
+          throw new Error("Invalid unique encounter in " + z.id);
+        }
+        uniqueIds.add(hunt.id);
+      }
       this.lootTable(z.lootTableId);
       this.lootTable(z.bossLootTableId);
       if (z.cacheLootTableId !== undefined) this.lootTable(z.cacheLootTableId);
@@ -318,6 +351,8 @@ export class ContentIndex {
       });
     }
     for (const i of this.snapshot.items) {
+      if (i.uniqueEncounterId && !this.snapshot.zones.some(z => z.uniqueEncounter && z.uniqueEncounter.id === i.uniqueEncounterId &&
+        z.uniqueEncounter.lootPool.includes(i.id))) throw new Error("Unknown exclusive gear source for " + i.id);
       this.rarity(i.rarity);
       if (i.minFindLevel !== undefined && (i.minFindLevel < 1 || i.minFindLevel > this.levelTotals.length)) throw new Error(`Invalid discovery level for ${i.id}`);
       if (i.classId !== undefined) this.classDef(i.classId);

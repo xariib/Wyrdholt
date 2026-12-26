@@ -1,7 +1,6 @@
 import type { SoloBossDef } from "@emberbound/shared-types";
 import { sceneryFile, zoneScenery, type SceneryId } from "../../art/scenery";
 import { session } from "../../game/session";
-import { SpriteImage } from "./icons";
 
 type Interior = "archive" | "armory";
 const classScenes: Record<string, SceneryId> = { monk: "greenfields", warrior: "ashen", ranger: "darkwood", mage: "wisp_fen" };
@@ -19,7 +18,6 @@ export function EncounterHeading({ boss, title = boss.name, detail, minor }: { b
   return <header className="encounter-heading">
     <MenuBackdrop scene={zoneScenery(zone)} />
     <div><Heading>{title}</Heading>{detail && <span className="encounter-detail">{detail}</span>}</div>
-    <span className="encounter-figure" aria-hidden="true"><SpriteImage name={boss.sprite} portrait /></span>
   </header>;
 }
 

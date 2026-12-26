@@ -104,7 +104,7 @@ export function applyCommand(
       if (!options.allowDevForge || !options.forgeConfig) return { ok: false, error: "Forge DEV tools are disabled." };
       if (command.action === "gold" && !Number.isSafeInteger(profile.gold + 50000)) return { ok: false, error: "Gold counter exhausted." };
       const pool = command.action === "grant" ? content.snapshot.items.filter(i =>
-        i.slot === command.slot && i.rarity === command.rarity && canUseItem(i, profile.character.activeClassId)) : [];
+        !i.uniqueEncounterId && i.slot === command.slot && i.rarity === command.rarity && canUseItem(i, profile.character.activeClassId)) : [];
       const count = command.count ?? options.forgeConfig.recipes[command.rarity ?? ""]?.count ?? 1;
       if (command.action === "grant" && (!pool.length || !Number.isSafeInteger(count) || count < 1 || count > 2000
         || (profile.forge?.devItemIds?.length ?? 0) + count > 10000

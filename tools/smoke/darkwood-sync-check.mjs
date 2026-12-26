@@ -1,7 +1,8 @@
 // Real-app check: production attack art must make contact on the logged HIT time.
 // The combat log stamps ATTACK and HIT together (the authoritative contact moment);
 // the renderer winds the clip up early so the melee impact / projectile arrival lands there.
-// Usage: node tools/smoke/darkwood-sync-check.mjs [url] (Chromium; add "webkit" as 3rd arg for WebKit).
+// Usage: node --import tsx tools/smoke/darkwood-sync-check.mjs [url] (Chromium; add "webkit" as 3rd arg for WebKit).
+import { startZoneFixture } from "./zone-fixture.mjs";
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,11 +22,7 @@ for (const engine of engines) {
       await page.locator(".class-option").filter({ hasText: hero }).click();
       await page.getByText("Begin in Greenfields").click();
       await page.locator(".combat-canvas").waitFor();
-      await page.getByRole("button", { name: "Developer tools" }).click();
-      await page.getByRole("button", { name: /Unlock all zones/i }).click();
-      await page.getByRole("button", { name: "Close" }).click().catch(() => {});
-      await page.getByRole("button", { name: "Change Zone", exact: true }).click();
-      await page.locator('.zone-row[data-zone="darkwood"]').getByRole("button", { name: "Push", exact: true }).click();
+      await startZoneFixture(page, "darkwood");
       await page.waitForTimeout(1500);
       await page.evaluate(() => {
         const r = window.__emberRenderer, log = (window.__syncProbe = { hits: [], contacts: [] });

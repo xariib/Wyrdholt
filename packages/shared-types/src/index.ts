@@ -67,6 +67,8 @@ export type MechanicDef =
       every: number;
       potencyBp: Bp;
       cooldownMs: number;
+      /** Check the wearer's current HP after the basic hit. */
+      requiresHpBelowBp?: Bp;
     }
   | {
       kind: "nth_hit_extra_damage";
@@ -78,6 +80,7 @@ export type MechanicDef =
       requiresStatus?: Id;
       /** Only triggers when the struck target is at or below this share of its max HP (C2). */
       requiresTargetHpBelowBp?: Bp;
+      requiresTargetDot?: true;
     }
   | {
       kind: "nth_hit_haste";
@@ -119,6 +122,8 @@ export type MechanicDef =
       potencyBp: Bp;
       damageType: DamageType;
     }
+  | { kind: "critical_heal"; id: Id; potencyBp: Bp; cooldownMs: number }
+  | { kind: "nth_hit_delay"; id: Id; every: number; delayMs: number; cooldownMs: number }
   // --- C2 (Warrior, Ranger) ---------------------------------------------------
   | {
       /**
@@ -189,6 +194,7 @@ export type MechanicDef =
       every: number;
       potencyBp: Bp;
       capBp: Bp;
+      onlyWhenEmpty?: true;
     };
 
 export type MechanicKind = MechanicDef["kind"];
@@ -298,6 +304,7 @@ export interface ItemDef {
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
   huntId?: Id;
+  uniqueEncounterId?: Id;
 }
 
 // ---------------------------------------------------------------------------
@@ -448,7 +455,26 @@ export interface StageDef {
   ruleIds?: Id[];
 }
 
+export type UniqueEnemyBehavior =
+  | { kind: "charge"; every: number; windupMs: number; hitBp: Bp }
+  | { kind: "web"; every: number; delayMs: number }
+  | { kind: "shell"; cycleMs: number; closedMs: number; reductionBp: Bp }
+  | { kind: "rekindle"; thresholdBp: Bp; healBp: Bp }
+  | { kind: "knell"; every: number; tickBp: Bp; ticks: number; tickMs: number };
+
+export interface UniqueZoneEncounterDef {
+  id: Id;
+  name: string;
+  sprite: string;
+  description: string;
+  behavior: UniqueEnemyBehavior;
+  hpBp: Bp;
+  damageBp: Bp;
+  lootPool: Id[];
+}
+
 export interface ZoneDef {
+  uniqueEncounter?: UniqueZoneEncounterDef;
   id: Id;
   name: string;
   description: string;
@@ -525,6 +551,7 @@ export interface RuleDef {
 }
 
 export interface ContentConfig {
+  uniqueEncounters?: { intervalMs: number; chanceBp: Bp; durationMs: number };
   /** Inter-stage recovery after non-final victories. */
   recoveryBp: Bp;
   restMs: number;
@@ -555,6 +582,8 @@ export interface ContentConfig {
 }
 
 export interface ContentSnapshot {
+  /** Previous catalog with the encounter expansion removed, for in-flight records. */
+  previousEncounterVersion?: string;
   previousCatalog?: ContentSnapshot;
   contentVersion: string;
   config: ContentConfig;
@@ -638,6 +667,8 @@ export interface BuildSnapshot {
 export interface EncounterRef {
   zoneId: Id;
   stageIndex: number;
+  /** Only valid on the source zone's normal boss stage. */
+  uniqueId?: Id;
 }
 
 /** Everything needed to reproduce one fight exactly. */

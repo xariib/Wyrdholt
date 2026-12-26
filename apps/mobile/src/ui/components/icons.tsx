@@ -65,7 +65,8 @@ function useArt(id: ArtId, fallback: string): string {
 }
 
 export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string; item?: ItemDef | null; rarityColor: string; size?: number }) {
-  if (item && isHeroClass(item.classId ?? "")) return <EquippedItemIcon item={item} rarityColor={rarityColor} size={size} />;
+  const classId = item?.classId ?? (item?.uniqueEncounterId ? session.profile?.character.activeClassId ?? "monk" : "");
+  if (item && isHeroClass(classId)) return <EquippedItemIcon item={item} classId={classId} rarityColor={rarityColor} size={size} />;
   return <LegacyItemIcon icon={icon} rarityColor={rarityColor} size={size} />;
 }
 
@@ -82,9 +83,9 @@ export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
     src={`${import.meta.env.BASE_URL}${sceneryFile(zoneScenery(zone))}`} width="54" height="40" />;
 }
 
-function EquippedItemIcon({ item, rarityColor, size }: { item: ItemDef; rarityColor: string; size: number }) {
-  const ready = useRefinedHero(item.classId as HeroClass);
-  const src = useMemo(() => gearIcon(gearSkin(item, item.classId as HeroClass)).toDataURL(), [item, ready]);
+function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef; classId: HeroClass; rarityColor: string; size: number }) {
+  const ready = useRefinedHero(classId);
+  const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
   return <span className="item-icon" data-gear-skin={item.id} style={{ borderColor: rarityColor, width: size, height: size }}>
     <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
   </span>;
@@ -167,15 +168,12 @@ function useAtlasMotion(image: RefObject<HTMLImageElement | null>, steps: AtlasS
 }
 
 function EnemyPortrait({ art }: { art: ArtAsset }) {
-  const image = useRef<HTMLImageElement>(null);
-  const steps = useMemo(() => art.clips.idle.frames.map(i => {
-    const f = art.frames[i]!;
-    return { x: 100 * f.x / art.atlasWidth, y: 100 * f.y / art.atlasHeight, duration: f.durationMs };
-  }), [art]);
-  useAtlasMotion(image, steps);
-  return <span className="enemy-portrait" style={{ aspectRatio: art.width + "/" + art.height }}>
-    <img ref={image} alt="" draggable={false} src={import.meta.env.BASE_URL + art.file}
-      style={{ width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%" }} />
+  const frame = art.frames[art.clips.idle.frames[0]!]!;
+  return <span className="enemy-portrait" style={{ aspectRatio: art.width + "/" + art.height,
+    "--foot-x": `${100 * art.anchor.x / art.width}%`, "--foot-y": `${100 * art.anchor.y / art.height}%` } as CSSProperties}>
+    <img alt="" draggable={false} src={import.meta.env.BASE_URL + art.file}
+      style={{ width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%",
+        transform: `translate(${-100 * frame.x / art.atlasWidth}%,${-100 * frame.y / art.atlasHeight}%)` }} />
   </span>;
 }
 
@@ -196,7 +194,7 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "save" | "update" }) {
+export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" }) {
   switch (name) {
     case "adventure":
       return (
@@ -236,10 +234,6 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
     case "book":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1zm0 0v14M5 9l4 1m6 0 4-1" />
-      </svg>;
-    case "save":
-      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
-        <path d="M5 3h14v18H6a2 2 0 0 1-2-2V5zm2 0v15h12M11 3v7l2-2 2 2V3" />
       </svg>;
     case "update":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">

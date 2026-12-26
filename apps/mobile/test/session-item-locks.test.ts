@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FORGE_V1 } from "@emberbound/game-content";
-import { advanceAdventure, cloneProfile, createInstance, DEFAULT_SAVE_PATHS as paths, MemorySaveFs, parseSave, serializeSave, simulateOffline } from "@emberbound/game-core";
+import { advanceAdventure, cloneProfile, createInstance, DEFAULT_SAVE_PATHS as paths, MemorySaveFs, parseSave, serializeSave, simulateOffline, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION } from "@emberbound/game-core";
 import type { ForgeInput } from "@emberbound/shared-types";
 vi.mock("../src/platform/device", () => ({ randomSeed: () => 1042, DEV_TOOLS: true }));
 vi.mock("../src/platform/perfMonitor", () => ({ perfMonitor: { mark: vi.fn(), markStartup: vi.fn(), start: vi.fn(), pause: vi.fn(), recordCatchUp: vi.fn() } }));
@@ -154,6 +154,7 @@ describe("ITEM-LOCKS-007 guarded durable lock commands", () => {
     expect((await imported.importSave(exported, intent.intent)).status).toBe("imported");
     expect(imported.profile!.itemLocks).toEqual(reloaded.profile!.itemLocks);
     expect(imported.profile!.forge!.lastReceipt).toEqual(receipt);
-    expect(JSON.parse(serializeSave(imported.profile!, Date.now())).schema).toBe(3);
+    expect(imported.profile!.uniqueEncounters).toEqual(reloaded.profile!.uniqueEncounters);
+    expect(JSON.parse(serializeSave(imported.profile!, Date.now())).schema).toBe(UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION);
   });
 });

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { bossProgress, canonicalJson, createProfile, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { bossProgress, canonicalJson, createProfile, prepareUniqueEncounter, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry } from "./commands";
 import type { SocialState } from "../social/state";
 
@@ -48,6 +48,27 @@ const receipt = (record: AuthorityProfile) => ({
   ok: true as const, profileId: record.profileId, revision: record.revision, result: record.lastCommand?.result ?? null,
 });
 
+function visibleUniqueEncounter(profile: Profile, content: ContentIndex) {
+  const state = profile.uniqueEncounters;
+  if (!state?.active) return state?.lastResult ? { lastResult: state.lastResult } : undefined;
+  const attempt = state.active;
+  const catalog = content.forFightVersion(attempt.record.contentVersion);
+  const fight = prepareUniqueEncounter(catalog, attempt, true);
+  const enemy = fight.setup.enemies[0]!;
+  let hp100 = enemy.maxHp100;
+  for (const event of fight.events!) {
+    if (event.t > attempt.elapsedMs) break;
+    if (event.tgt === enemy.id && typeof event.hp === "number") hp100 = event.hp;
+  }
+  // Only expose the settled cursor. The replay, future events and selected drop stay on the authority.
+  return {
+    active: { zoneId: fight.setup.zone.id, uniqueId: enemy.archetypeId, name: enemy.name,
+      elapsedMs: attempt.elapsedMs, durationMs: catalog.snapshot.config.uniqueEncounters!.durationMs,
+      hp100, maxHp100: enemy.maxHp100 },
+    ...(state.lastResult ? { lastResult: state.lastResult } : {}),
+  };
+}
+
 export class ProfileAuthority {
   constructor(
     private readonly content: ContentIndex,
@@ -82,8 +103,10 @@ export class ProfileAuthority {
     }));
     if (profile.ashenKing) ladders.push({ id: "ashen_king", cleared: profile.ashenKing.highestClearedTier,
       active: profile.ashenKing.active?.record.encounter.tier ?? null, lastResult: profile.ashenKing.lastResult });
+    const uniqueEncounter = visibleUniqueEncounter(profile, this.content);
     return { ok: true as const, profileId: record.profileId, revision: record.revision,
       character: profile.character, gold: profile.gold, adventure: profile.adventure, ladders,
+      ...(uniqueEncounter ? { uniqueEncounter } : {}),
       equipment: profile.equipment, pendingClassId: profile.pending?.activeClassId ?? null,
       inventory: profile.inventory.instances.map(item => ({ id: item.id, baseId: item.baseId, isNew: item.isNew })),
       lockedItems: profile.itemLocks?.lockedInstanceIds ?? [], forgeTransactionId: profile.forge?.nextTransactionId ?? 1,

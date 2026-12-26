@@ -1,10 +1,11 @@
 import { classScene, MenuBackdrop } from "../components/MenuArt";
-import { ASHEN_CROWN, ashenCrownAt, chosenTalentPath, plannedTalentIds, talentPoints, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
+import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
 import { Bar } from "../components/Common";
 import { SpriteImage } from "../components/icons";
 import { number, pct } from "../format";
+import { pointsLabel, skillTreeProgress } from "../skillTreeModel";
 import { SkillTree } from "./SkillTree";
 
 const COMBAT_CUES: Record<string, string> = {
@@ -65,9 +66,8 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
   const next = nextMilestone(content, classId, rank);
   const promotion = promotionCleared(profile, classId) ? content.promotions.get(classId) : undefined;
   const tree = content.talentTrees.get(classId);
-  const spent = tree ? plannedTalentIds(profile, tree) : [];
-  const path = tree && chosenTalentPath(tree, spent);
-  const available = talentPoints(profile.character.level, profile.character.huntTalentClasses?.includes(classId)) - spent.filter(id => !id.includes("_stat_")).length;
+  const skills = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
+  const path = skills?.path;
   const [treeOpen, setTreeOpen] = useState(false);
   return (
     <section
@@ -101,7 +101,19 @@ function ClassCard({ profile, classId, role, queued }: { profile: Profile; class
         {profile.pending?.talents?.[classId] && " · Next fight"}
       </div>}
       <div className={role === "Alternate" && tree ? "class-actions" : ""}>
-        {tree && <button className="btn block" aria-label={`${cls.name} skill tree`} onClick={() => setTreeOpen(true)}>Skill tree{available > 0 && ` · ${available} free`}</button>}
+        {skills && <button className="btn block class-skill-entry" aria-label={`${cls.name} skill tree`}
+          aria-describedby={`${classId}-skill-status`} onClick={() => setTreeOpen(true)}>
+          <strong>Skill tree <span aria-hidden="true">›</span></strong>
+          <span id={`${classId}-skill-status`} className="class-skill-status">
+            <span data-ready={skills.skillReady}>
+              {skills.skillReady ? path ? "Combat skill ready" : "Choose a combat path"
+                : !skills.nextSkill ? "Combat path complete"
+                : profile.character.level < skills.nextSkill.level ? `${skills.nextSkill.name} at Lv ${skills.nextSkill.level}`
+                : "No skill points"}
+            </span>
+            <span data-ready={skills.statsReady}>{pointsLabel(skills.statAvailable, "stat")}{skills.statsReady && " ready"}</span>
+          </span>
+        </button>}
         {role === "Alternate" && (
           <button className="btn block" disabled={queued} onClick={() => session.dispatch({ type: "setActiveClass", classId })}>
             {queued ? "Switch queued" : `Make ${cls.name} active`}

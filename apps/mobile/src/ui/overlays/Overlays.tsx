@@ -2,6 +2,7 @@ import { ASHEN_KING_ID, heroStatsFor, type Profile, type RunResult } from "@embe
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
 import { MenuBackdrop } from "../components/MenuArt";
+import { UniqueResult } from "../components/UniqueEncounter";
 import { zoneScenery } from "../../art/scenery";
 import { bossResultLabel, duration, hp, number } from "../format";
 import { safeFarmZone } from "../adventureModel";
@@ -60,6 +61,7 @@ export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onCha
     <strong>+{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
     <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : "No gear found"}</div>
     {signature && <p>{signature.name} delivered to inventory.</p>}
+    {s.uniqueResults?.map(result => <UniqueResult key={result.occurrenceId} result={result} />)}
     {s.riftShards && <p>+{s.riftShards} Rift Shards</p>}
     {bossId && <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
       {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
@@ -138,7 +140,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
         ) : (
           <p className="small">Farm {farmName} to gain levels, Mastery and a chance at different gear.</p>
         )}
-        <button className={newCount || hasBuildOption ? "btn block" : "btn primary block"} onClick={() => session.dispatch({ type: "startFarm", zoneId: farmZone.id })}>
+        <button className={newCount || hasBuildOption ? "btn block" : "btn primary block"} onClick={() => void session.changeActivity("startFarm", farmZone.id)}>
           {farmLabel}
         </button>
         {result.mode === "push" && <button className="btn ghost block" onClick={onRetry}>Retry {zone.name}</button>}

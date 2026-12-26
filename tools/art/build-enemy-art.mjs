@@ -16,7 +16,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 1200 } });
   await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);
   const motionModule = '/@fs/' + fileURLToPath(new URL('./enemy-motion.mjs', import.meta.url)).replaceAll('\\', '/');
-  const result = await page.evaluate(async (motionModule) => {
+  const result = await page.evaluate(async ({motionModule, group}) => {
     const { enemyMotion, drawEnemyPose } = await import(motionModule);
     const { ENEMY_SOURCES, ENEMY_DESIGNS, ENEMY_ATLAS, refinedEnemyAssets } = await import('/src/art/refinedEnemies.ts');
     const { applySpritePalette } = await import('/src/art/spritePalette.ts');
@@ -26,6 +26,7 @@ try {
     // Detect connected silhouettes across the entire source: generated layouts do not
     // promise mathematically exact cell borders. Never crop a limb to a nominal grid.
     for (const [zone, source] of Object.entries(ENEMY_SOURCES)) {
+      if (group && group !== zone) continue;
       const image = new Image(); image.src = `/${source.file}`; await image.decode();
       if (image.naturalWidth !== source.width || image.naturalHeight !== source.height) throw Error(`Source dimensions: ${zone}`);
       const c = canvas(source.width, source.height), ctx = context(c); ctx.drawImage(image, 0, 0);
@@ -65,8 +66,10 @@ try {
     document.body.replaceChildren();
     document.body.style.cssText = 'margin:20px;background:#182830;color:#eee2c5;font:14px system-ui;display:grid;grid-template-columns:repeat(4,1fr);gap:14px';
     for (const design of ENEMY_DESIGNS) {
+      if (group && group !== design.zone) continue;
       const [col, row] = design.cell, idle = extracted[`${design.zone}/${col}/${row}`];
-      const strike = extracted[`${design.zone}/${design.zone === 'ashen' ? col + 1 : col}/${design.zone === 'ashen' ? row : row + 1}`];
+      const horizontal = ENEMY_SOURCES[design.zone].columns === 2;
+      const strike = extracted[`${design.zone}/${horizontal ? col + 1 : col}/${horizontal ? row : row + 1}`];
       const assets = refinedEnemyAssets.filter(a => a.id === `enemies/${design.name}` || a.id.startsWith(`enemies/${design.name}/`));
       const minW = Math.min(...assets.map(a => a.width)), minGround = Math.min(...assets.map(a => a.anchor.y));
       // Both illustrated poses use ONE scale. Their anatomy never grows during attacks.
@@ -106,8 +109,8 @@ try {
       files.push({ file: assets[0].file, png: atlas.toDataURL('image/png').split(',')[1] });
     }
     return { files, bounds };
-  }, motionModule);
-  assert.equal(result.files.length, 16);
+  }, {motionModule, group: process.argv[2]});
+  assert.ok(result.files.length > 0);
   for (const file of result.files) writeFileSync(resolve('apps/mobile/public', file.file), Buffer.from(file.png, 'base64'));
   writeFileSync(resolve(out, 'source-bounds.json'), JSON.stringify(result.bounds, null, 2));
   await page.screenshot({ path: resolve(out, 'enemy-lineup.png'), fullPage: true });

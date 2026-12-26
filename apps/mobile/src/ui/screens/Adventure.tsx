@@ -1,12 +1,12 @@
 import { RewardTarget } from "../components/RewardTarget";
-import { useEffect, useState, type ReactNode } from "react";
+import { UniqueFightHud, UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
+import type { ReactNode } from "react";
 import { firstZoneSignature, targetsFor, milestoneGear, zoneMilestoneGold, ASHEN_KING_ID, activeBossAttempt, bossProgress, huntWeekAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
-import { safeFarmZone, zoneViews, type ZoneView } from "../adventureModel";
+import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
-import { Sheet } from "../components/Common";
-import { FarmIcon, NavIcon, PushIcon, RegionThumbnail } from "../components/icons";
+import { FarmIcon, PushIcon } from "../components/icons";
 import { number } from "../format";
 
 export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onChallenges, onRifts }: {
@@ -17,12 +17,7 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   onChallenges: () => void;
   onRifts: () => void;
 }) {
-  const [zonesOpen, setZonesOpen] = useState(false);
   const boss = activeBossAttempt(profile);
-  const canShowZones = active && !boss;
-  useEffect(() => {
-    if (!canShowZones) setZonesOpen(false);
-  }, [canShowZones]);
 
   if (boss) {
     const name = session.content.soloBosses.get(boss.record.encounter.bossId)?.name ?? "Challenge";
@@ -44,6 +39,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
   const scenery = zoneScenery(zone);
   const zp = adv.zones[zone.id];
   const run = adv.run;
+  const unique = profile.uniqueEncounters?.active;
+  const lastUnique = profile.uniqueEncounters?.lastResult;
   const cleared = zp?.cleared === true;
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
@@ -57,14 +54,14 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
         : run?.mode === "trail"
           ? "Farming the trail"
           : "Farming";
-  const zones = zoneViews(profile, content);
-  const nextZone = zones.find((view) => view.status === "open" && zone.unlocks.includes(view.zone.id))?.zone;
-  const pushZone = retryZoneId ? content.zone(retryZoneId) : cleared ? nextZone : zone;
+  const openZones = playableZones(content).filter(candidate => adv.zones[candidate.id]?.unlocked && !adv.zones[candidate.id]?.cleared);
+  const pushZone = retryZoneId ? content.zone(retryZoneId) : !cleared ? zone :
+    openZones.find(candidate => zone.unlocks.includes(candidate.id)) ?? openZones[0];
   // Farming an uncleared zone repeats its first stage (the "trail"): no Elite, Boss or cache,
   // slow fights for its level. From the A40 playtest save, the Darkwood trail paid 56% of the
   // Character XP and 41% of the Mastery XP per hour of a Greenfields Farm. So once any zone is
   // cleared, Farm means the strongest cleared zone; the trail is only the very first fallback.
-  const farmZone = cleared ? zone : safeFarmZone(profile, content);
+  const farmZone = safeFarmZone(profile, content);
   const farmName = `${farmZone.name}${adv.zones[farmZone.id]?.cleared ? "" : " trail"}`;
   const pending = profile.pending;
   const queuedSkills = Object.keys(pending?.talents ?? {}).length > 0;
@@ -80,20 +77,23 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
             <h2 className="zone-name">{zone.name}</h2>
             <span className="tag">{modeLabel}</span>
           </div>
-          <div className="row spread">
+          {!unique && <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />
             <span className="zone-stage">Stage {stageIndex + 1} / {zone.stages.length}{stageRole && <b> · {stageRole}</b>}</span>
-          </div>
+          </div>}
+          {unique && <UniqueFightHud key={unique.occurrenceId} attempt={unique} zone={zone} />}
         </div>
         <div className="combat-frame" data-background={scenery}>
           <CombatView active={active} heroSprite={heroSprite} background={scenery} />
-          {adv.activity !== "idle" && (
+          {!unique && adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}
         </div>
       </section>
 
       <section className="run-readout stack">
+        <UniqueHuntGuide zone={zone} active={!!unique} />
+        {!unique && lastUnique && <UniqueResult result={lastUnique} />}
         <div className="row spread small">
           <span>
             <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
@@ -125,10 +125,11 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
       </section>
 
       <section className="activity" aria-label="Adventure actions">
+        {unique && <p className="small unique-leave">Changing activity lets {zone.uniqueEncounter!.name} escape.</p>}
         <button
           className={`activity-btn ${adv.activity === "farm" && run?.zoneId === farmZone.id ? "active" : ""}`}
           data-testid="farm-button"
-          onClick={() => session.dispatch({ type: "startFarm", zoneId: farmZone.id })}
+          onClick={() => void session.changeActivity("startFarm", farmZone.id)}
         >
           <span>
             <span className="title"><FarmIcon /> Farm</span>
@@ -139,16 +140,13 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
           className={`activity-btn ${adv.activity === "push" ? "active" : ""}`}
           disabled={!pushZone}
           onClick={() => {
-            if (pushZone) session.dispatch({ type: "startPush", zoneId: pushZone.id });
+            if (pushZone) void session.changeActivity("startPush", pushZone.id);
           }}
         >
           <span>
             <span className="title"><PushIcon /> Push</span>
             <span className="sub">{pushZone ? `${retryZoneId ? "Retry · " : ""}${pushZone.name}` : "Zone cleared"}</span>
           </span>
-        </button>
-        <button className="activity-btn" aria-haspopup="dialog" onClick={() => setZonesOpen(true)}>
-          <span className="title"><NavIcon name="adventure" /> Change Zone</span>
         </button>
       </section>
 
@@ -160,64 +158,8 @@ export function AdventureScreen({ profile, active, retryZoneId, nextAttempt, onC
         </section>
       )}
 
-      {canShowZones && zonesOpen && (
-        <Sheet label="Change Zone" onClose={() => setZonesOpen(false)}>
-          <div className="row spread">
-            <h2>Change Zone</h2>
-            <button className="btn small ghost sheet-close" aria-label="Close zone picker" onClick={() => setZonesOpen(false)}>×</button>
-          </div>
-          <div className="list">
-            {zones.map((v) => (
-              <ZoneRow key={v.zone.id} view={v} activity={v.isCurrent ? adv.activity : "idle"} onStart={(type) => {
-                if (session.dispatch({ type, zoneId: v.zone.id }).ok) setZonesOpen(false);
-              }} />
-            ))}
-          </div>
-          {nextAttempt}
-        </Sheet>
-      )}
+      {nextAttempt}
     </>
-  );
-}
-
-function ZoneRow({ view, activity, onStart }: { view: ZoneView; activity: Profile["adventure"]["activity"]; onStart: (type: "startPush" | "startFarm") => void }) {
-  const { zone, status } = view;
-  const stages = zone.stages.length;
-  const detail =
-    status === "locked"
-      ? `Locked · clear ${view.unlockedBy?.name ?? "the previous zone"}`
-      : status === "cleared"
-        ? `Cleared${view.completions > 1 ? ` ×${view.completions}` : ""}`
-        : `Best stage ${view.bestStage}/${stages}`;
-  const action = status === "cleared" ? "farm" : "push";
-  const running = view.isCurrent && activity === action;
-  return (
-    <div className={`list-item zone-row ${status}`} data-zone={zone.id}>
-      <RegionThumbnail zone={zone} />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <div className="item-name">
-          {zone.name}
-          {view.isCurrent && <span className="tag" style={{ marginLeft: 8 }}>Here</span>}
-        </div>
-        <div className="small muted">
-          Enemy level {view.minLevel}–{view.maxLevel} · {detail}
-        </div>
-        {zone.stages.at(-1)?.levelPressure && <div className="small muted">Boss target · level {zone.stages.at(-1)!.levelPressure!.level}</div>}
-      </span>
-      {status === "locked" ? (
-        <button className="btn small" disabled>
-          Locked
-        </button>
-      ) : (
-        <button
-          className={`btn small ${action === "push" ? "primary" : ""}`}
-          disabled={running}
-          onClick={() => onStart(action === "push" ? "startPush" : "startFarm")}
-        >
-          {running ? (action === "push" ? "Pushing" : "Farming") : action === "push" ? "Push" : "Farm"}
-        </button>
-      )}
-    </div>
   );
 }
 

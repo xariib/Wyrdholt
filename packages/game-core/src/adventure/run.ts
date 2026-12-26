@@ -1,6 +1,6 @@
 import { createInstance } from "../items/inventory";
 import { awardTarget, firstZoneSignature, grantSignature, milestoneGear, selectedTarget, zoneMilestoneGold } from "../loot/targets";
-import type { CombatEvent, FightRecord, ItemInstance } from "@emberbound/shared-types";
+import type { CombatEvent, FightRecord } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { masteryRank } from "../character/progression";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
@@ -11,11 +11,12 @@ import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
 import { grantRewards, stageReward } from "../progression/rewards";
-import type { Profile, RewardTotals, RunMode, RunResult, RunState, ZoneProgress } from "../profile/types";
+import type { Profile, RewardTotals, RunMode, RunResult, RunState, UniqueEncounterResult, ZoneProgress } from "../profile/types";
 import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
-import { LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
 import { activeBossAttempt } from "../boss/progress";
+import { adventureFightRecord } from "./record";
+import { advanceUniqueEncounter, creditUniqueEncounterTime, leaveUniqueEncounter } from "./unique";
 
 // ---------------------------------------------------------------------------
 // Seeds
@@ -131,23 +132,9 @@ export function prepareFight(
     if (cached) return cached;
   }
 
-  const instances = equippedInstances(profile, build);
   const hero = heroStatsFor(profile, content, options.cache, build);
-  const record: FightRecord = {
-    format: build.promoted ? "emberbound-fight-record/3" : build.artifactAttackBp === undefined ? "emberbound-fight-record/1" : "emberbound-fight-record/2",
-    rulesVersion: build.promoted ? LONG_TERM_RULES_VERSION : RULES_VERSION,
-    contentVersion: content.snapshot.contentVersion,
-    contentHash: build.promoted ? content.promotionHash : content.hash,
-    seed,
-    build,
-    // Snapshot copies for kept records; offline records are transient and use references.
-    itemInstances: options.recordEvents
-      ? [...instances.values()].map((i): ItemInstance => ({ ...i }))
-      : [...instances.values()],
-    encounter: { zoneId: zone.id, stageIndex: stage.index },
-    startHp100: run.hp100,
-    activeRuleIds: ruleIds,
-  };
+  const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index },
+    run.hp100, ruleIds, seed, options.recordEvents);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
   const prepared: PreparedFight = {
@@ -187,6 +174,9 @@ export function startRun(
   restMs: number,
 ): RunState {
   const zone = content.zone(zoneId);
+  // Public run entry points also retire an interrupted occurrence when a
+  // caller directly replaces the run (normal transitions have none active).
+  leaveUniqueEncounter(profile);
   const zp = zoneProgress(profile, zoneId);
   const adv = profile.adventure;
   let run: RunState;
@@ -231,6 +221,7 @@ export function startRun(
 
 /** Leave the current attempt cleanly. A Push keeps its stage checkpoint. */
 export function leaveCurrentRun(profile: Profile): void {
+  leaveUniqueEncounter(profile);
   const adv = profile.adventure;
   const run = adv.run;
   if (run && run.mode === "push") {
@@ -246,7 +237,8 @@ export function leaveCurrentRun(profile: Profile): void {
 
 export function isFightActive(profile: Profile): boolean {
   const adv = profile.adventure;
-  return Boolean(activeBossAttempt(profile)) || (adv.activity !== "idle" && adv.run !== null && adv.run.phase === "fight");
+  return Boolean(profile.uniqueEncounters?.active || activeBossAttempt(profile))
+    || (adv.activity !== "idle" && adv.run !== null && adv.run.phase === "fight");
 }
 
 export function upgradeClassGearIfSafe(profile: Profile, content: ContentIndex): void {
@@ -293,6 +285,8 @@ function clampHpToBuild(hp100: number | null, maxHp100: number): number | null {
 // ---------------------------------------------------------------------------
 
 export type AdventureEvent =
+  | { type: "uniqueStarted"; occurrenceId: number; zoneId: string }
+  | { type: "uniqueSettled"; result: UniqueEncounterResult }
   | {
       type: "fightSettled";
       zoneId: string;
@@ -350,6 +344,14 @@ export function advanceAdventure(
     const run = adv.run;
     if (adv.activity === "idle" || !run) break;
 
+    if (profile.uniqueEncounters?.active) {
+      remaining -= advanceUniqueEncounter(profile, content, run, remaining, options);
+      if (!profile.uniqueEncounters.active && applyPendingBuild(profile, content)) {
+        run.hp100 = clampHpToBuild(run.hp100, heroStatsFor(profile, content, options.cache).maxHp100);
+      }
+      continue;
+    }
+
     if (run.phase === "rest") {
       const need = run.restMs - run.elapsedMs;
       if (remaining < need) {
@@ -382,7 +384,14 @@ export function advanceAdventure(
     }
     consume(profile, run, need, options);
     remaining -= need;
+    // Unknown historical catalog IDs can replay through the compatibility
+    // fallback, but the stage predates unique encounter eligibility.
+    const earnsUniqueTime = fight.record.contentVersion === profile.contentVersion
+      && fight.summary.outcome === "victory" && fight.setup.stage.role !== "boss" && fight.setup.zone.uniqueEncounter;
     settleFight(profile, content, run, fight, options);
+    if (earnsUniqueTime) {
+      creditUniqueEncounterTime(profile, content, fight.setup.zone.id, fight.summary.durationMs, options);
+    }
   }
 }
 
