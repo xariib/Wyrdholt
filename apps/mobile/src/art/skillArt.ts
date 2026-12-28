@@ -5,6 +5,8 @@ import { finisherIcon, isFinisher } from "./finisherGlyphs";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
+  tidal_surge: "............ .....WWWW... ...WWOOOOW.. ..WOOo..OWW. .WOoo....WW. .WOoo...W... WOooO....... WOooOO...WW. OooooOWWWOoW ooooooOOOooo ..oo...ooo.. ............",
+  ebb: "............ ............ ............ ............ ............ ..WW....WW.. .WOOO..WOOO. WOoooWWOoooW OooooOOooooO ..oo....oo.. ............ ............",
   frost_mantle: ".....oo..... ..O..oo..O.. .OoO.OO.OoO. ..Oo.OO.oO.. ....OooO.... oOOOoWWoOOOo oOOOoWWoOOOo ....OooO.... ..Oo.OO.oO.. .OoO.OO.OoO. ..O..oo..O.. .....oo.....",
   death_knell: ".....YY..... ....Y..Q.... ....YQQQ.... ...YWWYQT... ..YWYYQQTT.. ..YQYYQQTT.. .qYQQQQQTTq. .qYQQQTQTTq. .YWWYYYYQQT. YYYYYQQQQQQT ....QYYT.... .....QQ.....",
   drake_eruption: "...q....q... ...Q...qQ... ...Q..qQe... .q.e..eQ.q.. .Q..qq..eQ.. .e.qYYq.Qe.. ..qYWYQqe... .qQYWYQQq... .QYYWYYQQq.. qQqQYQqqQQq. Qq.eQee.eqQq q...q.....eq",

@@ -1,4 +1,5 @@
 import { FORGE_V1 } from "./forge";
+import { sunkenKingdom } from "./sunkenKingdom";
 import { frostveil } from "./frostveil";
 import { GEAR_SETS, withGearSets } from "./gearSets";
 import { withDailyChallenges } from "./dailyChallenges";
@@ -44,7 +45,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.29.0-frostveil";
+export const CONTENT_VERSION = "emberbound-content/0.30.0-sunken-kingdom";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -190,4 +191,4 @@ const identity: ContentSnapshot = {
   },
 };
 
-export const CONTENT = frostveil(identity, CONTENT_VERSION);
+export const CONTENT = sunkenKingdom(frostveil(identity, "emberbound-content/0.29.0-frostveil"), CONTENT_VERSION);

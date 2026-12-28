@@ -366,6 +366,7 @@ export interface EnemyArchetypeDef {
   rootHeal?: { bossId: Id; telegraphMs: number; pulseTimesMs: number[]; healBp: number };
   cocoon?: { hatchMs: number; tellMs: number; hpBp: number; thresholdBp: number };
   drakeEruption?: { thresholdBp: number; telegraphMs: number; hitBp: number };
+  tidalSurge?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp };
   frostMantle?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp; armor: number };
   /** Share of the stage HP budget relative to other members. */
   hpWeight: number;
@@ -507,6 +508,8 @@ export interface StageDef {
   underlevelDamageBpPerLevel?: Bp;
   /** Additional damage for each level below a telegraphed boss target. */
   levelPressure?: SoloBossTierDef["levelPressure"];
+  /** Optional high tide formation, selected from the recorded fight seed. */
+  floodEnemies?: Id[];
   /** 1–3 archetype ids. Members share the budgets. */
   enemies: Id[];
   ruleIds?: Id[];

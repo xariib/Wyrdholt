@@ -6,7 +6,7 @@ interface Score {
   pulse: number;
   bass: readonly number[];
   phrases: readonly Note[][];
-  voice: "harp" | "hollow" | "horn" | "glass" | "bronze";
+  voice: "harp" | "hollow" | "horn" | "glass" | "bronze" | "conch";
   // Centre frequency, sweep end, Q and level of the filtered noise.
   air: readonly [number, number, number, number];
 }
@@ -62,6 +62,16 @@ const scores = new Map<string, Score>([
       [[0,7,2.1],[3.5,1,1.5],[5,0,2.9]]
     ], air: [175,430,.7,.062],
   }],
+  ["sunken_kingdom", {
+    // The Drowned Bell. A bent low call, a narrow echo and a rising air pocket.
+    tonic: 146.83, pulse: .76, voice: "conch", bass: [0,5,3,7,0,10,5,3],
+    phrases: [
+      [[0,12,2.1],[2.25,15,1.3],[5,7,2.8]],
+      [[.5,10,1.8],[3.5,5,2.6],[6.5,12,1.2]],
+      [[0,19,1.4],[2,12,1.8],[4.5,10,2.4]],
+      [[1,8,2.4],[4,7,1.3],[5.75,3,2]]
+    ], air: [160,510,2.5,.025],
+  }],
   ["frostveil_peaks", {
     // Seventh Star. A distant glass call answered by soft pairs across the pass.
     tonic: 174.61, pulse: .82, voice: "glass", bass: [0,7,2,9,5,0,9,4],
@@ -109,6 +119,10 @@ export function regionPhrase(zone: string, index: number) {
         tone(at,hz,len,.019,.24,"triangle");
         tone(at,hz*1.003,len,.008,.28);
         break;
+      case "conch":
+        tone(at,hz*.979,len,.017,.19,"sine",hz);
+        tone(at+.25,hz*2.01,len*.48,.005,.12);
+        break;
       case "glass":
         tone(at,hz,len,.011,.018);
         tone(at,hz*2.71,len*.36,.003,.01);
@@ -129,6 +143,9 @@ export function regionPhrase(zone: string, index: number) {
   } else if (voice === "glass") {
     tone(2+shift,560,.24,.009,.01,"sine",1020);
     tone(5+shift,730,.16,.006,.01,"sine",990);
+  } else if (voice === "conch") {
+    tone(2+shift,415,.26,.008,.015,"sine",811);
+    tone(2.42+shift,590,.17,.005,.012,"sine",945);
   } else if (voice === "bronze") {
     for (const t of [0,3,5]) tone(t,128,.66,.032,.006,"sine",59);
     tone(3.2+shift,1720,.075,.005,.003,"triangle",510);

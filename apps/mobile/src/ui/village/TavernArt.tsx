@@ -97,6 +97,28 @@ function face(b: Brush, guest: Guest) {
 function portrait(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Tor":
+      coat(b, pine, reed, mist);
+      oval(21,22,20,20,ink);
+      oval(21,22,19,19,brass);
+      oval(22,22,16,17,navy);
+      face(b,guest);
+      line(9,16,36,13,iron,5);
+      line(10,14,35,11,gilt,2);
+      for (const x of [19,32]) {
+        oval(x,19,7,6,ink);
+        oval(x,19,6,5,brass);
+        oval(x,19,5,4,navy);
+        line(x-3,19,x,16,mist,2);
+        line(x-2,17,x,16,light);
+      }
+      line(5,24,8,36,ink,5);
+      line(6,23,9,36,steel,3);
+      line(10,35,27,42,brass,4);
+      oval(28,43,5,5,ink);
+      oval(28,43,4,4,mist);
+      oval(27,42,2,2,light);
+      break;
     case "Runa":
       coat(b, navy, blue, mist);
       oval(22, 21, 19, 20, ink);
@@ -264,6 +286,15 @@ function portrait(b: Brush, guest: Guest) {
 function token(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Tor":
+      oval(7,7,7,6,ink);
+      oval(7,7,6,5,coral);
+      oval(6,6,4,4,bone);
+      oval(6,6,3,3,brass);
+      oval(7,6,2,2,light);
+      line(4,10,13,14,ink,2);
+      line(6,10,14,13,bone,2);
+      break;
     case "Runa":
       for (const dx of [-1,1]) {
         line(8,8,8+dx*6,8,mist,2);

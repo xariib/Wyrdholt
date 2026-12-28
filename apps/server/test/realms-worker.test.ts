@@ -227,16 +227,19 @@ describe("hosted clan and rankings service", () => {
     expect(await (await call("leaderboard?season=field_0")).json()).toEqual({ entries: [] });
   });
 
-  it("syncs a 117 clear, ranks only actual Frostveil progress and refuses a catalog downgrade", async () => {
+  it.each([
+    ["emberbound-content/0.28.0-class-identity", "cinder_spire", "frostveil_peaks"],
+    ["emberbound-content/0.29.0-frostveil", "frostveil_peaks", "sunken_kingdom"],
+  ] as const)("syncs %s, ranks actual progress after %s and refuses a catalog downgrade", async (version, origin, destination) => {
     const db = fixture();
     const { content } = loadLiveConfig();
-    const old = content.forFightVersion("emberbound-content/0.28.0-class-identity");
+    const old = content.forFightVersion(version);
     const at = Date.now();
     const p = createProfile(old,{name:"Snow",activeClassId:"monk",alternateClassId:"mage",masterSeed:1,nowWallMs:at});
     for (const zone of Object.values(p.adventure.zones)) {
       Object.assign(zone,{unlocked:true,cleared:true,completions:1,bestStage:20,milestone:15});
     }
-    p.adventure.zoneId = "cinder_spire";
+    p.adventure.zoneId = origin;
     startGearHistory(p,old);
     const {token,data} = loginFixture("Snow");
     const call = (path:string,body?:object) => worker.fetch(new Request("https://wyrdholt.test/v1/"+path,{
@@ -254,12 +257,12 @@ describe("hosted clan and rankings service", () => {
       cursor,requestId,steps,historyVersion:1,workshopVersion:1,checksum:JSON.parse(serializeSave(p,at)).checksum,
     });
     expect((await sync(cursor,"opened",[before,{kind:"prepare",at,catalog}])).status).toBe(200);
-    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:"cinder_spire",cleared:true}]});
+    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:origin,cleared:true}]});
     expect((await sync("opened","downgrade",[before])).status).toBe(409);
-    const command = {type:"startPush",zoneId:"frostveil_peaks"} as const;
+    const command = {type:"startPush",zoneId:destination} as const;
     expect(applyCommand(p,content,command,{contentTimeMs:at}).ok).toBe(true);
     expect((await sync("opened","pushed",[{kind:"command",at,catalog,command}])).status).toBe(200);
-    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:"frostveil_peaks",stage:1,cleared:false}]});
+    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:destination,stage:1,cleared:false}]});
   });
 
   it("ranks synced records across zones and pages, sharing ties and retaining earlier bests", async () => {

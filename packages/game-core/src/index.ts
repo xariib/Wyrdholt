@@ -49,7 +49,7 @@ export {
   type FightCounters,
   type ActorFinal,
 } from "./combat/engine";
-export { bossLevelDamageBonusBp, buildEncounter, type EnemyInit, type EncounterSetup, type BossEncounterSetup } from "./encounter/budget";
+export { bossLevelDamageBonusBp, buildEncounter, stageFormation, type EnemyInit, type EncounterSetup, type BossEncounterSetup } from "./encounter/budget";
 export { prepareSparringFight, sparringTargets, sparringTargetKey, type SparringTarget } from "./encounter/sparring";
 export { createTraining, type TrainingBuild, type TrainingPlan, type TrainingResult } from "./encounter/training";
 export { ASHEN_KING_ID, createBossFightRecord } from "./boss/attempt";

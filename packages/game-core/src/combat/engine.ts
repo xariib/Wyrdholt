@@ -416,12 +416,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     bump("matron_cocoon");
   }
   const mantle = input.enemies[0]?.frostMantle;
-  const pulseRule = mantle ?? input.enemies[0]?.drakeEruption;
-  const pulseId = mantle ? "frost_mantle" : "drake_eruption";
+  const tide = input.enemies[0]?.tidalSurge;
+  const pulseRule = tide ?? mantle ?? input.enemies[0]?.drakeEruption;
+  const pulseId = tide ? "tidal_surge" : mantle ? "frost_mantle" : "drake_eruption";
   const pulseBoss = enemies[0]!;
   let pulseAt = NEVER;
   let pulseSpent = false;
-  function finishPulse(reason: "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
+  function finishPulse(reason: "surge" | "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
     if (pulseAt === NEVER) return;
     pulseAt = NEVER;
     if (rec) emit({ t, type: "status_end", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id, reason });
@@ -1330,7 +1331,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         if (rec) emit({ t, type: "status", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id,
           stacks: 1, until: pulseAt });
       } else if (t === pulseAt) {
-        finishPulse(mantle ? "thaw" : "eruption");
+        finishPulse(tide ? "surge" : mantle ? "thaw" : "eruption");
         bump(pulseId);
         const hpBefore = pulseTarget.hp100;
         const power = mulDivFloor(pulseBoss.attack100, pulseRule.hitBp, BP);

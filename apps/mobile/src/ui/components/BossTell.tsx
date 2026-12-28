@@ -4,7 +4,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
-type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle";
+type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge";
 export interface BossMoment {
   icon: Icon;
   phase: Phase;
@@ -47,7 +47,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
       const next = frame.fight;
       const rule = next?.setup.enemies[1]?.rootHeal;
       const lead = next?.setup.enemies[0];
-      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && lead.behavior?.kind !== "knell")) return reset();
+      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && !lead.tidalSurge && lead.behavior?.kind !== "knell")) return reset();
       const time = frame.elapsedMs;
       if (next !== fight || time < elapsed) {
         if (!fight || time < elapsed) skipped = false;
@@ -56,17 +56,18 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         capacity = 0;
         bell = bellSignals(lead.behavior);
         erupted = false;
-        icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
+        icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.tidalSurge ? "tidal_surge" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
         const intro = !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
         const description = {
           root_pulse: "The Sproutling heals its guardian.",
           matron_cocoon: "Her brood weaves a shield.",
           drake_eruption: "Eruption at half HP.",
+          tidal_surge: "Wave at 55% HP.",
           frost_mantle: "At 60% HP, ice hardens for 3s.",
           crown: "Three forms. Watch the crown.",
           death_knell: "Every third blow burns.",
         };
-        set(intro ? { phase: "intro", text: lead.name, detail: description[icon] } : null, 3600);
+        set(intro ? { phase: "intro", text: lead.tidalSurge ? "Vaelora" : lead.name, detail: description[icon] } : null, 3600);
       }
       elapsed = time;
       const events = next.events;
@@ -98,6 +99,15 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
             set({ phase: "exposed", text: "III · Crown split", detail: "King takes +" + (lead.kingForms.exposedBp / 100 - 100) + "% damage" }, Infinity);
           } else if (e.type === "death" && e.actor === "e0") {
             set(null, 0);
+          }
+        } else if (lead.tidalSurge) {
+          if (e.type === "status" && e.status === "tidal_surge") {
+            castAt = e.t;
+            set({ phase: "casting", text: "Tidal surge", detail: "", meter: "Time to wave", progress: 0 }, Number(e.until));
+          } else if (e.type === "status_end" && e.status === "tidal_surge") {
+            set(null, 0);
+          } else if (e.type === "hit" && e.via === "tidal_surge") {
+            set({ phase: "power", text: "Wave breaks", detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t+1400);
           }
         } else if (lead.frostMantle) {
           if (e.type === "status" && e.status === "frost_mantle") {
@@ -199,6 +209,13 @@ export function bossGuide(content: ContentIndex, zoneId: string, index: number) 
     counter: "Use Forked Bow to clear both spiders and stop the weave. Or build Attack to tear through the cocoon.",
   };
   const heat = boss.drakeEruption;
+  const tide = boss.tidalSurge;
+  if (zoneId === "sunken_kingdom" && tide) return {
+    name: boss.name, icon: "tidal_surge", tactic: "Ride the wave", hint: "Keep a ward for 55% HP",
+    effect: "At " + tide.thresholdBp / 100 + "% HP, Vaelora calls a wave. After " +
+      tide.telegraphMs / 1000 + "s it hits for " + tide.hitBp / 100 + "% magic power.",
+    counter: "Bring a ward or finish her before the wave breaks.",
+  };
   const mantle = boss.frostMantle;
   if (zoneId === "frostveil_peaks" && mantle) return {
     name: boss.name, icon: "frost_mantle", tactic: "Time the thaw", hint: "Channel Mana when the ice breaks",

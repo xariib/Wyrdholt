@@ -17,6 +17,7 @@ import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
 import { CalderaDrakeArt } from "./calderaDrake";
+import { TidalSurgeArt } from "./tidalSurge";
 import { FrostMantleArt } from "./frostMantle";
 import { AshenKingArt, BellKeeperArt } from "./duelArt";
 import { isFinisher } from "../art/finisherGlyphs";
@@ -68,6 +69,7 @@ const PIP_COLORS: Record<string, number> = {
   matron_cocoon: 0xd7cede,
   matron_weave: 0xffbe66,
   drake_eruption: 0xffaa44,
+  tidal_surge: 0x78ffee,
   frost_mantle: 0x86ebff,
   king_haste: 0xf06e3a,
   king_exposed: 0xceeff0,
@@ -209,9 +211,10 @@ export class CombatRenderer {
   private release?: FinisherArt;
   private matron?: HollowMatronArt;
   private drake?: CalderaDrakeArt;
+  private tide?: TidalSurgeArt;
   private frost?: FrostMantleArt;
   private duel?: BellKeeperArt | AshenKingArt;
-  private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.duel; }
+  private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.tide ?? this.duel; }
   private get bossArt() { return this.roots ?? this.caster; }
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
@@ -406,6 +409,7 @@ export class CombatRenderer {
     this.roots = undefined;
     this.matron = undefined;
     this.drake = undefined;
+    this.tide = undefined;
     this.frost = undefined;
     this.duel = undefined;
     for (const a of this.actors.values()) { a.root.destroy({ children: true }); a.hud.destroy({ children: true }); }
@@ -435,7 +439,7 @@ export class CombatRenderer {
     this.rebuilding = true;
     this.prerolled.clear();
     this.enemyCount = fight.setup.enemies.length;
-    const slots = slotPositions(this.enemyCount, this.W);
+    const slots = slotPositions(this.enemyCount, this.W, this.backgroundId);
     const hero = this.spawnHero(fight.hero.maxHp100, heroHp ?? fight.record.startHp100 ?? fight.hero.maxHp100, now);
     const kit = mageSpellKit(fight.hero);
     if (kit) this.mageCharge = { kit, attacks: 0, filled: 0, lastAttackMs: -1,
@@ -450,7 +454,7 @@ export class CombatRenderer {
     const encounter = fight.record.encounter;
     const hasForms = boss?.kingForms && "bossId" in encounter && encounter.bossId === "ashen_king"
       && encounter.tier >= 1 && encounter.tier <= 5;
-    const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
+    const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || boss?.tidalSurge || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
       const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
       // Re-entering during a warning must not hide the actor underneath it.
@@ -461,6 +465,8 @@ export class CombatRenderer {
       this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
     } else if (hasEgg) {
       this.matron = new HollowMatronArt(this.actors.get(boss.id)!, this.actors.get(egg.id)!);
+    } else if (boss?.tidalSurge) {
+      this.tide = new TidalSurgeArt(this.actors.get(boss.id)!, hero);
     } else if (boss?.frostMantle) {
       this.frost = new FrostMantleArt(this.actors.get(boss.id)!, hero);
     } else if (hasEruption) {
@@ -721,6 +727,7 @@ export class CombatRenderer {
         const usesContactArt = src?.motion && e.via === "basic" && this.events.includes(e)
           && this.contactArt(src, tgt, now, e.crit === 1);
         if (src && !(src.attackName === "warrior" && usesContactArt) && !(this.drake && e.via === "drake_eruption")
+          && !(this.tide && e.via === "tidal_surge")
           && !(this.frost && e.via === "frost_mantle")
           && !isFinisher(e.via))
           this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
@@ -1170,7 +1177,7 @@ export class CombatRenderer {
     }
     const now = 10000 + scene.timeMs;
     const hero = this.spawnHero(10000, 7000, now);
-    const positions = slotPositions(scene.enemies.length, this.W);
+    const positions = slotPositions(scene.enemies.length, this.W, this.backgroundId);
     scene.enemies.slice(0, 3).forEach((name, i) => this.makeActor(`preview-${i}`, name, false, positions[i]!, 10000, 6500));
     this.layoutEnemyHud();
     if (hero.motion) {
@@ -1540,7 +1547,13 @@ export class CombatRenderer {
 }
 
 // Grounded formations share one baseline in combat and the DEV preview.
-function slotPositions(count: number, width: number): number[] {
+function slotPositions(count: number, width: number, zone: string): number[] {
+  if (zone === "sunken_kingdom" && count > 1) {
+    // The hero attack padding can move its centre to x=50 at the 160px minimum.
+    const first = Math.max(76, Math.round(width * .405));
+    const last = width - 34;
+    return count === 2 ? [Math.round(width * .49), last] : [first, Math.round((first + last) / 2), last];
+  }
   const offset = (width - 224) / 2;
   if (count <= 1) return [Math.round(offset + 145)];
   if (count === 2) return [Math.round(offset + 119), Math.round(offset + 171)];

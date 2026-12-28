@@ -11,6 +11,13 @@ export const ENEMY_SOURCES = {
   uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
+  // Native frames from tools/art/draw-sunken.mjs.
+  { name: "reef_crab", zone: "sunken", cell: [0, 0], height: 74 },
+  { name: "shoal_ray", zone: "sunken", cell: [1, 0], height: 66 },
+  { name: "tide_lancer", zone: "sunken", cell: [2, 0], height: 94 },
+  { name: "reef_warden", zone: "sunken", cell: [0, 1], height: 98 },
+  { name: "vaelora", zone: "sunken", cell: [1, 1], height: 114 },
+  { name: "pearl_nautilus", zone: "sunken", cell: [2, 1], height: 88 },
   // Procedural native frames in tools/art/draw-frostveil.mjs, separate from the painted source sheets.
   { name: "firn_wolf", zone: "frostveil", cell: [0, 0], height: 74 },
   { name: "rime_light", zone: "frostveil", cell: [1, 0], height: 78 },
@@ -49,6 +56,8 @@ const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
   firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
+  reef_crab: [250,120,110,210], shoal_ray: [158,135,135,155], tide_lancer: [235,148,98,220],
+  reef_warden: [300,165,155,238], vaelora: [325,180,185,240], pearl_nautilus: [265,155,155,200],
   pass_guard: [275,140,105,230], skadiir: [340,170,165,260], aurora_stag: [205,95,85,200],
   slime: [230, 105, 165, 100], boar: [210, 105, 85, 180],
   boar_elite: [235, 125, 100, 195], root_boss: [265, 150, 210, 155], sprout: [155, 75, 120, 110],

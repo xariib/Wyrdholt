@@ -31,6 +31,12 @@ const species = {
   marsh_lantern: "soul",
   bell_keeper: "bell",
   aurora_stag: "ice",
+  reef_crab: "claw",
+  shoal_ray: "tide",
+  tide_lancer: "tide",
+  reef_warden: "stone",
+  vaelora: "tide",
+  pearl_nautilus: "tide",
 } as const;
 type Style = (typeof species)[keyof typeof species];
 const pigments: Record<Style, number> = {
@@ -43,6 +49,7 @@ const pigments: Record<Style, number> = {
   stone: 0xf5b86b,
   coal: 0xff763e,
   ice: 0x83f3ff,
+  tide: 0x70e2dd,
   bell: 0xffdf83,
 };
 const crests: Record<string, number> = {
@@ -56,6 +63,8 @@ const crests: Record<string, number> = {
   marsh_lantern: 0x61ffc5,
   bell_keeper: 0xfacc8a,
   aurora_stag: 0x75fff9,
+  vaelora: 0x79ffee,
+  pearl_nautilus: 0xffc7ba,
 };
 
 export function rankTrim(g: Graphics, name: string, x: number, y: number, width: number) {
@@ -143,7 +152,9 @@ export class BattleMarks {
     } else if (attack) {
       const f = clock % 3;
       const reach = index === 0 ? 0 : index === 1 ? 4 : 8;
-      if (style === "silk" || style === "bell" || style === "soul") {
+      if (style === "tide") {
+        for (let i=0; i<6; i++) dot(-11-reach-2*i,-17-4*Math.sin((i+f)*.8),i===5?0xffffff:color,i%2+1);
+      } else if (style === "silk" || style === "bell" || style === "soul") {
         for (let i = 0; i < 6; i++) {
           const a = ((i * 2 + f) * Math.PI) / 6;
           dot(-15 - reach + Math.cos(a) * (4 + reach), -20 + Math.sin(a) * (5 + reach), color);

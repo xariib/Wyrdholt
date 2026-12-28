@@ -13,22 +13,29 @@ const player = () => createProfile(content, {
 });
 const find = (name: string, region = "") => bestiaryMatches(creatures, region, name)[0]!;
 
-it("lists every playable archetype once and keeps all six unique encounters", () => {
-  expect(regions).toHaveLength(6);
-  expect(creatures).toHaveLength(28);
+it("lists every playable archetype once and keeps all seven unique encounters", () => {
+  expect(regions).toHaveLength(7);
+  expect(creatures).toHaveLength(34);
   expect(new Set(creatures.map(c => c.id)).size).toBe(creatures.length);
-  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(6);
+  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(7);
   expect(bestiaryMatches(creatures, "test_grounds", "")).toEqual([]);
   for (const zone of regions) {
     const matches = bestiaryMatches(creatures, zone.id, "");
-    const expected = new Set(zone.stages.flatMap(stage => stage.enemies));
+    const expected = new Set(zone.stages.flatMap(stage => stage.floodEnemies ?? stage.enemies));
     expected.add(zone.uniqueEncounter!.id);
     expect(new Set(matches.map(row => row.creature.id))).toEqual(expected);
     for (const { creature, habitat } of matches) {
-      expect(habitat.stages).toEqual(zone.stages.filter(stage => stage.enemies.includes(creature.id)));
+      expect(habitat.stages).toEqual(zone.stages.filter(stage => stage.enemies.includes(creature.id) || stage.floodEnemies?.includes(creature.id)));
       if (creature.enemy) expect(encounterHint(creature.enemy, habitat)).toBeTruthy();
     }
   }
+});
+
+it("includes flood-only appearances and keeps the boss warning in reach", () => {
+  const { creature, habitat } = find("Shoal Ray");
+  expect(habitat.stages.map(s => s.index)).toEqual(Array.from({length:19},(_,i)=>i));
+  expect(encounterHint(creature.enemy!,habitat)).toContain("high tide");
+  expect(bossGuide(content,"sunken_kingdom",19)).toMatchObject({icon:"tidal_surge"});
 });
 
 it("distinguishes an elite from the common wolf accompanying it and a boss from its support", () => {

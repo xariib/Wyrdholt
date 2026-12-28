@@ -14,9 +14,9 @@ export const UNARMED_ATTACK: ProductionClip = {
 // a hunter recoils before a long leap, a heavy shell has a late follow-through.
 const heavy=[-3,4,6,0], pounce=[-4,10,6,0], channel=[-1,1,1,0];
 const strides:Record<string,number[]> = {
-  firn_wolf:pounce,wolf:pounce,hound:pounce,boar:pounce,aurora_stag:pounce,
-  root_boss:channel,skadiir:channel,matron:channel,wisp:channel,rime_light:channel,marsh_lantern:channel,
-  golem:heavy,icebound:heavy,pass_guard:heavy,boar_elite:heavy,warden:heavy,kilnback:heavy,
+  shoal_ray:pounce,reef_crab:pounce,firn_wolf:pounce,wolf:pounce,hound:pounce,boar:pounce,aurora_stag:pounce,
+  vaelora:channel,pearl_nautilus:channel,root_boss:channel,skadiir:channel,matron:channel,wisp:channel,rime_light:channel,marsh_lantern:channel,
+  reef_warden:heavy,tide_lancer:heavy,golem:heavy,icebound:heavy,pass_guard:heavy,boar_elite:heavy,warden:heavy,kilnback:heavy,
   brute:heavy,warlord:heavy,bell_keeper:heavy,
   slime:[-1,5,3,0],drake:[-4,5,6,0],shuttlewidow:[-3,6,2,0],harvest_hart:[-3,8,7,0],
 };

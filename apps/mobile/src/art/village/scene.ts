@@ -110,6 +110,16 @@ export function villagePlate(scene: VillageScene) {
     }
     if (level >= 5) {
       const gateY = Math.round(h * .175);
+      if (level >= 7) {
+        const u = x+13, v = gateY+8;
+        line(u-4,v-8,u,v-8,"#e3ac6f");
+        line(u,v-8,u,v,"#e3ac6f");
+        target.glow(u,v,14,"#52ffed98");
+        oval(u,v,5,5,"#33233e");
+        oval(u,v,4,4,"#be7760");
+        oval(u,v,3,3,"#6ee9cd");
+        oval(u-1,v-1,2,2,"#fff8d8");
+      }
       if (level >= 6) {
         const cy = gateY - 15;
         const ray = 5 + (tick % 12 < 3 ? 2 : 0);

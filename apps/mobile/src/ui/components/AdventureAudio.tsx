@@ -204,8 +204,8 @@ export function combatSounds(emit: (cue: Cue) => void) {
       if (signal?.kind === "fall") cue("bellFall", now);
       if (event.type === "status" && event.status === "drake_eruption") cue("rumble", now);
       if (event.type === "hit" && event.via === "drake_eruption") cue("blast", now);
-      if (event.type === "status" && event.status === "frost_mantle") cue("rumble", now);
-      if (event.type === "hit" && event.via === "frost_mantle") cue("blast", now);
+      if (event.type === "status" && (event.status === "frost_mantle" || event.status === "tidal_surge")) cue("rumble", now);
+      if (event.type === "hit" && (event.via === "frost_mantle" || event.via === "tidal_surge")) cue("blast", now);
       if (event.type === "status" && event.status === "king_haste") cue("rush", now);
       if (event.type === "status" && event.status === "king_exposed") cue("crack", now);
       if (event.type === "death" && event.actor === "e0" && enemy?.kingForms) cue("kingFall", now);

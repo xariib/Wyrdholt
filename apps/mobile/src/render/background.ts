@@ -32,6 +32,13 @@ interface Theme {
 }
 
 const THEMES: Record<string, Theme> = {
+  sunken_kingdom: {
+    sky: ["#65c6b8", "#419899", "#286b83", "#234964", "#172f49"],
+    moon: "#cefff7", far: "#1d455f", mid: "#21546c", ruins: "#172d4a",
+    trees: "#275878", treesDark: "#152441", grass: "#479490", grassDark: "#306079",
+    dirt: "#264562", dirtDark: "#122841", flowers: ["#ff8065", "#ffb98a", "#78e8d8"],
+    spires: true, showRuins: true,
+  },
   frostveil_peaks: {
     sky: ["#10182e", "#152945", "#214061", "#366082", "#5296a0"],
     moon: "#e1fbff", far: "#303e63", mid: "#405981", ruins: "#263354",

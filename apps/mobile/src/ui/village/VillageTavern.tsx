@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { VILLAGE_CHAPTERS } from "@emberbound/game-content";
 import { dailyHuntsAt, riftWindowAt, villageLevel, villageVisit, type Profile } from "@emberbound/game-core";
 import { zoneScenery } from "../../art/scenery";
@@ -21,6 +21,14 @@ export function VillageTavern({ profile, onAdventure, onChallenge }: Props) {
   const [chapterIndex, select] = useState(() => Math.min(level, VILLAGE_CHAPTERS.length - 1));
   const [page, turn] = useState<number | null>(0);
   const index = Math.min(chapterIndex, level);
+  const chapters = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const strip = chapters.current;
+    const selected = strip?.children[index];
+    if (!strip || !selected) return;
+    const parent = strip.getBoundingClientRect(), button = selected.getBoundingClientRect();
+    strip.scrollLeft += Math.max(0,button.right-parent.right) + Math.min(0,button.left-parent.left);
+  }, [index]);
   const chapter = VILLAGE_CHAPTERS[index]!;
   const visit = villageVisit(profile, content, chapter.zoneId);
   const zone = content.zone(chapter.zoneId);
@@ -49,7 +57,7 @@ export function VillageTavern({ profile, onAdventure, onChallenge }: Props) {
     else onAdventure();
   }
   return <section className="tavern" aria-label="Tavern stories">
-    <div className="tavern-chapters" role="group" aria-label="Chapters">
+    <div ref={chapters} className="tavern-chapters" role="group" aria-label="Chapters">
       {VILLAGE_CHAPTERS.map((part, i) => <button key={part.zoneId} type="button" disabled={i > level}
         aria-label={"Chapter " + part.numeral + " · " + content.zone(part.zoneId).name +
           (i > level ? " · locked" : i < level ? " · cleared" : "")}

@@ -35,6 +35,8 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (file.includes('/sunken_kingdom')) return 'tools/art/sunken-study.mjs';
+  if (/\/(reef_crab|shoal_ray|tide_lancer|reef_warden|vaelora|pearl_nautilus)-v1\.png$/.test(file)) return 'tools/art/draw-sunken.mjs';
   if (file.endsWith('/skadiir-v1.png')) return 'tools/art/still-god.mjs';
   if (/\/frostveil_peaks|\/(firn_wolf|rime_light|icebound|pass_guard|aurora_stag)-v1\.png$/.test(file)) return 'tools/art/draw-frostveil.mjs';
   if (/art\/scenery\/.*-combat\.png$|\/enemies\/(?:wisp_fen|cinder_spire)-/.test(file)) return 'tools/art/draw-regional-art.py';

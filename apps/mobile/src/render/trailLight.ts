@@ -7,6 +7,7 @@ const places = {
   ashen: ["#1d192b", "#392836", "#835147", "#ee8054", "#ffb14d"],
   wisp_fen: ["#141c33", "#1f3443", "#377371", "#97cbb3", "#64ffc3"],
   cinder_spire: ["#1a172b", "#3e293c", "#794452", "#ea8251", "#ff7750"],
+  sunken_kingdom: ["#0b1930", "#173352", "#217b83", "#70daca", "#92fff3"],
   frostveil_peaks: ["#131e3a", "#243759", "#527597", "#b6e0ed", "#81f6ed"],
 } as const;
 export type Trail = keyof typeof places;
@@ -34,7 +35,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     c.fillStyle = light;
     c.fillRect(x - r, y - r, 2 * r, 2 * r);
   };
-  const snow = zone === "frostveil_peaks",
+  const sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks",
     marsh = zone === "wisp_fen",
     fire = zone === "ashen" || zone === "cinder_spire";
   // A cool recess along the edge, with broad shafts broken into stepped bands.
@@ -49,7 +50,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     for (let j = 0; j < g - 10; j++) {
       const x = Math.floor(w * 0.5 - j * 0.48);
       const color =
-        (marsh ? "#7affa4" : snow ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#ffedb5") +
+        (marsh ? "#7affa4" : snow || sea ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#ffedb5") +
         Math.max(0, 32 - 2 * Math.floor((16 * j) / (g - 10)))
           .toString(16)
           .padStart(2, "0");
@@ -66,6 +67,19 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
   for (const sign of [-1, 1]) {
     const x = sign === 1 ? w - 10 : 11,
       y = g - (sign === 1 ? 52 : 63);
+    if (sea) {
+      for (let i=0; i<5; i++) {
+        const height = 14 + next(30);
+        for (let j=0; j<height; j++) {
+          const u = x + i*3 - 6 + Math.round(2*Math.sin((j+i*3)/5));
+          rect(u,g-6-j,3,1,shade);
+          rect(u+1,g-6-j,1,1,j===height-1 ? rim : base);
+        }
+      }
+      halo(x,y,12,glow);
+      lights.push([x,y]);
+      continue;
+    }
     const stone = fire || snow;
     if (sign === 1 && !stone) {
       // A broken timber with wildflowers, bracket fungi or ghost lights.
@@ -158,7 +172,15 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     rect(x - a, y, a * 2, h - y, ink);
     rect(x - a + 2, y - b, a + 3, b + 1, shade);
     rect(x - a + 2, y - b, a + 1, 1, base);
-    if (fire || snow) {
+    if (sea) {
+      if (i%6) continue;
+      for (let j=0; j<9; j++) {
+        const u = x + Math.round(2*Math.sin(j/2));
+        rect(u,y-j,2,1,"#a34c5e");
+        if (j>3) rect(u+j-4,y-j,1,1,"#ff8b76");
+      }
+      rect(x-2,y-9,2,1,"#ffb87c");
+    } else if (fire || snow) {
       const size = 2 + next(9);
       for (let j = 0; j < size; j++) {
         const d = Math.floor(j / 3),
@@ -192,6 +214,15 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     last = t;
     sparks.clear();
     for (const [x, y] of lights) {
+      if (sea) {
+        for (let j=0; j<4; j++) {
+          const f = (t + j*13 + x) % 52;
+          const u = x + Math.round(3*Math.sin(f/5+j)), v = y + 22 - f*2;
+          sparks.rect(u,v,2,1).rect(u-1,v+1,1,2).rect(u+2,v+1,1,2).rect(u,v+3,2,1)
+            .fill({color:glow,alpha:.6*Math.sin(f*Math.PI/52)});
+        }
+        continue;
+      }
       const pulse = Math.sin(t * 0.71 + x);
       sparks.rect(x - 1, y - 1, 3, 3).fill({ color: 0xfff6cf, alpha: 0.4 + pulse * 0.22 });
       for (let j = 0; j < 4; j++) {

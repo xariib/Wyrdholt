@@ -69,7 +69,14 @@ const iceCrest: SpriteDef = { anchorX: 6, rows: [
   "...JjJJjJ...", "..jJ.JJ.Jj..", "..J..jj..J..", ".....jj.....",
 ] };
 
+const conch: SpriteDef = { anchorX: 6, rows: [
+  "....jjjj....", "..jjJJJJjj..", ".jJjjjjjjJj.", "jJjJJJJJjjJj", "jjJJWWWJJjJj", "jjJWWJJWJjJj",
+  "jjJWJJJJJjJj", ".jJWJJJJjJj.", "..jJjjjjJj..", ".jJJJJJJj...", "jjjjjjj.....", "jj..........",
+] };
+
 export const SPRITES: Record<string, SpriteDef> = {
+  reef_crab: conch, shoal_ray: conch, tide_lancer: conch,
+  reef_warden: conch, vaelora: conch, pearl_nautilus: conch,
   firn_wolf: iceCrest, rime_light: iceCrest, icebound: iceCrest,
   pass_guard: iceCrest, skadiir: iceCrest, aurora_stag: iceCrest,
   monk: {

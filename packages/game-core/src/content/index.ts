@@ -379,6 +379,9 @@ export class ContentIndex {
     }
     for (const enemy of this.enemies.values()) {
       const cocoon = enemy.cocoon, heat = enemy.drakeEruption;
+      const tide = enemy.tidalSurge;
+      if (tide && (enemy.id !== "vaelora" || tide.thresholdBp !== 5500 || tide.telegraphMs !== 3000 ||
+        tide.hitBp !== 7000)) throw new Error("Invalid tidal surge for " + enemy.id);
       const frost = enemy.frostMantle;
       if (frost && (enemy.id !== "skadiir" || frost.thresholdBp !== 6000 || frost.telegraphMs !== 3000 ||
         frost.hitBp !== 6500 || frost.armor !== 24)) throw new Error("Invalid frost mantle for " + enemy.id);
@@ -549,7 +552,11 @@ export class ContentIndex {
         if (s.enemies.length < 1 || s.enemies.length > 3) {
           throw new Error(`zone ${z.id} stage ${i}: 1-3 enemies required`);
         }
-        for (const e of s.enemies) this.enemy(e);
+        if (s.floodEnemies && (z.id !== "sunken_kingdom" || s.role === "boss" ||
+          s.floodEnemies.length <= s.enemies.length || s.floodEnemies.length > 3)) {
+          throw new Error("Invalid tide formation " + z.id);
+        }
+        for (const e of [...s.enemies, ...s.floodEnemies ?? []]) this.enemy(e);
         for (const r of s.ruleIds ?? []) must(this.rules.get(r), `rule ${r}`);
       });
     }

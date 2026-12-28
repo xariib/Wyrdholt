@@ -11,7 +11,7 @@ import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs
 import { regionPhrase } from "../../apps/mobile/src/ui/components/regionAudio.ts";
 
 const content = new core.ContentIndex(CONTENT);
-const zones = ["greenfields","darkwood","ashen_mountains","wisp_fen","cinder_spire","frostveil_peaks"];
+const zones = ["greenfields","darkwood","ashen_mountains","wisp_fen","cinder_spire","frostveil_peaks","sunken_kingdom"];
 
 function fixture(zoneId, mode = "farm") {
   const profile = playerFor(core, content, "monk", 4001, { level:40, rank:20, rarity:"legendary" });
@@ -113,7 +113,7 @@ async function open(zoneId, width, height, mode = "farm") {
     profile.adventure.run.elapsedMs = fight.summary.durationMs - 1500;
   }
   await openFixtureSave(page, site.base, profile, now);
-  await expect(page.locator(".zone-name:visible")).toHaveText(content.zone(zoneId).name);
+  await expect(page.locator(".zone-name:visible")).toHaveText(content.zone(zoneId).name,{timeout:15000});
   assert.equal(await totalBars(page), 0, "New context must await a gesture");
   await touch(page);
   return page;
@@ -208,7 +208,7 @@ async function preferences(page, zone) {
 }
 
 try {
-  const sizes = [[320,568],[360,640],[390,844],[412,915],[320,568],[390,844]];
+  const sizes = [[320,568],[360,640],[390,844],[412,915],[320,568],[390,844],[360,640]];
   for (const [i,zone] of zones.entries()) {
     const page = await open(zone,...sizes[i]);
     await region(page,zone);
@@ -218,7 +218,7 @@ try {
       await lifecycle(page,zone);
     }
     if (zone === "cinder_spire") await preferences(page,zone);
-    await press(page,["Character","Gear","Challenges","Menu","Menu","Gear"][i]);
+    await press(page,["Character","Gear","Challenges","Menu","Menu","Gear","Character"][i]);
     await silent(page);
     const before = await totalBars(page);
     await press(page,"Adventure");

@@ -8,6 +8,7 @@ import { ASHEN_KING_ID } from "../boss/progress";
 export interface EnemyInit {
   cocoon?: EnemyArchetypeDef["cocoon"];
   drakeEruption?: EnemyArchetypeDef["drakeEruption"];
+  tidalSurge?: EnemyArchetypeDef["tidalSurge"];
   frostMantle?: EnemyArchetypeDef["frostMantle"];
   kingForms?: SoloBossDef["kingForms"];
   behavior?: UniqueEnemyBehavior;
@@ -40,9 +41,13 @@ export interface BossEncounterSetup {
 // Keep the encounter and replay rule selectors together. Other zones and
 // unique substitutions reuse the same archetypes without the boss phases.
 export function adventureBossPhase(content: ContentIndex, zoneId: string, stageIndex: number) {
-  if (zoneId !== "darkwood" && zoneId !== "ashen_mountains" && zoneId !== "frostveil_peaks") return;
+  if (zoneId !== "darkwood" && zoneId !== "ashen_mountains" && zoneId !== "frostveil_peaks" && zoneId !== "sunken_kingdom") return;
   const stage = content.zones.get(zoneId)?.stages[stageIndex];
   if (stage?.role !== "boss") return;
+  if (zoneId === "sunken_kingdom" && stage.enemies[0] === "vaelora") {
+    const tidalSurge = content.enemy("vaelora").tidalSurge;
+    if (tidalSurge) return { tidalSurge };
+  }
   if (zoneId === "frostveil_peaks" && stage.enemies[0] === "skadiir") {
     const frostMantle = content.enemy("skadiir").frostMantle;
     if (frostMantle) return { frostMantle };
@@ -82,6 +87,11 @@ function enemyInit(
   };
 }
 
+/** Shared by combat, replays and the stage heading. No draw from combat or loot. */
+export function stageFormation(stage: StageDef, seed: number): string[] {
+  return stage.floodEnemies && (deriveSeed(seed, "formation/tide") & 1) ? stage.floodEnemies : stage.enemies;
+}
+
 /**
  * Build an encounter from its stage budget. Members SHARE the stage HP and
  * damage budgets by archetype weight — three enemies are not three
@@ -98,7 +108,8 @@ export function buildEncounter(
   seed = 0,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
-  const stage = zone.stages[stageIndex];
+  const base = zone.stages[stageIndex];
+  const stage = base?.floodEnemies ? { ...base, enemies: stageFormation(base, seed) } : base;
   if (!stage) throw new Error(`Zone ${zoneId} has no stage ${stageIndex}`);
   if (stage.levelPressure && characterLevel !== undefined) {
     const bonus = bossLevelDamageBonusBp(stage, characterLevel);

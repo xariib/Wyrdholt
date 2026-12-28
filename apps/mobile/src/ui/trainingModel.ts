@@ -26,7 +26,8 @@ function opponent(content: ContentIndex, target: SparringTarget) {
   const stage = zone.stages[target.stageIndex]!;
   const enemies = stage.enemies.map(id => content.enemy(id));
   const lead = enemies[0]!;
-  const name = lead.name + (enemies.length > 1 ? " +" + (enemies.length - 1) : "");
+  const name = lead.name + (stage.floodEnemies ? " · " + enemies.length + "–" + stage.floodEnemies.length + " foes" :
+    enemies.length > 1 ? " +" + (enemies.length - 1) : "");
   return { key, label: zone.name + " · " + (stage.index + 1) + " · " + name, name, sprite: lead.sprite, zone, target };
 }
 

@@ -1,4 +1,4 @@
-import { ASHEN_KING_ID, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
+import { ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
 import { session, type Toast } from "../../game/session";
 import type { GearFocus } from "./Gear";
 import { zoneScenery } from "../../art/scenery";
@@ -58,7 +58,12 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const cache = milestone?.firstCache;
   const victor = cache && bossGuide(content, cache.zoneId, content.zone(cache.zoneId).stages.length - 1);
   const heroSprite = content.classDef(profile.character.activeClassId).sprite;
-  const enemyNames = stage.enemies.map((id) => content.enemy(id).name);
+  const tidal = run && stage.floodEnemies && !profile.uniqueEncounters?.active;
+  const members = tidal ? stageFormation(stage, fightSeed(profile.masterSeed, run.runIndex, stageIndex)) : stage.enemies;
+  const high = members === stage.floodEnemies;
+  const enemyNames = members.map((id) => content.enemy(id).name);
+  const enemyLabel = members[0] === "vaelora" ? "Vaelora" :
+    stage.role === "boss" || enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`;
   const modeLabel =
     adv.activity === "idle"
       ? "Resting"
@@ -86,7 +91,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   return (
     <>
       <section className="adventure-world">
-        <div className="zone-card world-zone zone-context">
+        <div className="zone-card world-zone zone-context" data-zone={zone.id}>
           {active && <DailyEntry key={[profile.createdAtWallMs, profile.masterSeed, profile.character.activeClassId].join("/")}
             profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onDailyReplay={onDailyReplay} />}
           {showAshenKing && (
@@ -100,7 +105,11 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
             <h2 className="zone-name">{zone.name}</h2>
             {pastStage && run?.mode === "push"
               ? <span className="tag gold" role="status">Past stage {pastStage}!</span>
-              : <span className="tag">{modeLabel}</span>}
+              : <span className="tag">{tidal && <span className="tide" role="img"
+                  aria-label={(high ? "High tide" : "Low tide") + " · " + enemyNames.join(", ")}>
+                  <AbilityIcon id={high ? "tidal_surge" : "ebb"} /><b aria-hidden="true">{high ? "↑" : "↓"}</b>
+                </span>}{!tidal && zone.id === "sunken_kingdom" && run && (run.mode === "push" ? <PushIcon /> : <FarmIcon />)}
+                <span className={zone.id === "sunken_kingdom" && run ? "sr-only" : undefined}>{modeLabel}</span></span>}
           </div>
           <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />
@@ -131,7 +140,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
             <BossTactics guide={nextBoss} upcoming />
           </div> : <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />}
           {adv.activity !== "idle" && (
-            <div className="combat-names"><span title={enemyNames.join(" · ")}>{stage.role === "boss" || enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
+            <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyLabel}</span></div>
           )}
         </div>
       </section>

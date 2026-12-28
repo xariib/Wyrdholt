@@ -554,7 +554,8 @@ function settleFight(
         run.totals,
       );
       const withCache = fight.setup.enemies[1]?.rootHeal ||
-        fight.setup.enemies[0]?.cocoon || fight.setup.enemies[0]?.drakeEruption || fight.setup.enemies[0]?.frostMantle;
+        fight.setup.enemies[0]?.cocoon || fight.setup.enemies[0]?.drakeEruption || fight.setup.enemies[0]?.frostMantle ||
+        fight.setup.enemies[0]?.tidalSurge;
       const credit = !zp.cleared && withCache
         ? { xp: profile.character.xp - beforeXp, gold: profile.gold - beforeGold } : undefined;
       // First clears always roll; repeat clears roll with repeatRollChanceBp (own seed stream).

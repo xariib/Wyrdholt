@@ -40,7 +40,7 @@ export function bestiaryIndex(content: ContentIndex) {
   for (const enemy of content.snapshot.enemies) {
     const habitats: Habitat[] = [];
     for (const zone of regions) {
-      const stages = zone.stages.filter(s => s.enemies.includes(enemy.id));
+      const stages = zone.stages.filter(s => s.enemies.includes(enemy.id) || s.floodEnemies?.includes(enemy.id));
       if (stages.length) habitats.push({ zone, stages, kind: role(enemy.id, stages) });
     }
     if (habitats.length) creatures.push({ id: enemy.id, name: enemy.name, sprite: enemy.sprite, enemy, habitats,
@@ -108,6 +108,9 @@ export function encounterHint(enemy: EnemyArchetypeDef, habitat: Habitat) {
     const allies = boss.enemies.length - 1;
     if (allies) return "Fights alongside " + (allies === 1 ? "one ally" : allies + " allies") + ". Clear the entire group to win.";
     return "Fights alone. Single-target attacks concentrate damage on the boss.";
+  }
+  if (stages.some(s => s.floodEnemies?.includes(enemy.id) && !s.enemies.includes(enemy.id))) {
+    return "An extra ray joins at high tide. Use area attacks.";
   }
   if (enemy.armor >= 8) return "Heavy armor reduces physical damage. Magic attacks count half the target’s armor.";
   if (enemy.damageType === "magic") return "Its magic strikes count half your armor. Ward can absorb the damage.";

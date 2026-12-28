@@ -1,7 +1,7 @@
-// Chapter VII. Reproducible art study only, no packaged assets or runtime changes.
+// Chapter VII. Use --ship for the packaged combat plate and map crop.
 import { mkdirSync } from "node:fs";
 import { mix, raster } from "./pixel-raster.mjs";
-const dir = "artifacts/sunken/";
+const dir = process.argv.includes("--ship") ? "apps/mobile/public/art/scenery/" : "artifacts/sunken/";
 mkdirSync(dir,{recursive:true});
 const sea = raster(384,416);
 const {pixel,rect,oval,line,poly} = sea;

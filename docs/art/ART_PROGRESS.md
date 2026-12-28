@@ -177,3 +177,9 @@ Run `node tools/art/draw-frostveil.mjs` with Node 24 for the original two pass v
 
 ## Chapter VII · Sunken Kingdom scenery study
 Run `node tools/art/sunken-study.mjs` to draw the submerged pearl bell, palace and coral into ignored `artifacts/sunken`. These are unregistered studies, with no change to the packaged inventory. The shared integer raster was extracted from the Frostveil generator. Rebuilding chapter VI produced byte-identical tracked assets.
+
+## Chapter VII · Sunken Kingdom integration
+
+- `node tools/art/sunken-study.mjs --ship` produces the 384 × 416 submerged palace and 384 × 256 map. `node tools/art/draw-sunken.mjs` draws six original atlases plus an ignored pose, silhouette and value sheet. Regenerate the asset inventory after any redraw.
+- The compact crab, ray, lancer and diver use shorter limbs on the native grid. A ray floats above the shared ground line. Vaelora uses a three-pronged strike, crown and fin. The Nautilus carries a spiral and pearl. Added a wave pair, tide meter, kelp, rising bubbles, coastal gear colors, Tor's diving goggles, shell horn and pearl lantern.
+- Recovery evidence and gameplay checks are in [the chapter report](../reports/SUNKEN_KINGDOM.md) and [audit](VISUAL_AUDIT.md).

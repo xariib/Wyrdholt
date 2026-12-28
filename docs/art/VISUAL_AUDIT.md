@@ -81,3 +81,7 @@ Reviewed disposable QA renders including the pass, boss and Runa at phone sizes.
 
 ## Sunken Kingdom · scenery study only
 The test site substituted the study for the chapter VI combat PNG on disposable saves. The initial 320 × 568 crop hid the sea life. Moved coral to the sides of the stairs, added two small shoals and dim water reflections outside the foot line. Checked four widths including 390 × 844. Chapter VI actors and frost effects are temporary size references. Repeat with actual chapter VII actors, tide cues, atmosphere and chapter text before accepting this art in the game.
+
+## Chapter VII · Sunken Kingdom
+
+Inspected the contact sheet at native scale and the actual combat scene on disposable saves. The first 320 px version crowded the ray against the crab and clipped the selected VII tab. Redrew the smaller actors with shorter reach, adjusted the formation, made the chapter strip reveal the active button and replaced the redundant activity text with a crest. The tide indicator and name now share one line. The selected chapter retains a 44 px hit area. The combat bars have an explicit separation check. In quiet mode the cast meter remains active with a stationary crest. The lantern appears beside the arch after a clear. Reproduction commands are in [the report](../reports/SUNKEN_KINGDOM.md). These are browser observations, with physical display quality and perceived pacing still untested.

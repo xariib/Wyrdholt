@@ -67,6 +67,17 @@ export const VILLAGE_CHAPTERS = [
     objective: "Find Aurora Stag gear",
     homecoming: "Hold the halves together. Hear that tide? My brother is keeping watch under the sea.",
   },
+  {
+    numeral: "VII", zoneId: "sunken_kingdom", title: "The drowned bell",
+    name: "Tor", trade: "Pearl diver", keepsake: "Shell horn",
+    opening: "Runa sent you? I rang the palace bell for help. The queen answered.",
+    discovery: "At low tide, the crabs guard the bell. At high tide, the rays return.",
+    aftermath: "I swam up through the well. My sister still had my bowl by the fire.",
+    change: "A pearl lantern lights the waterfall.",
+    request: "Bring me a piece of the Pearl Nautilus. Its shell holds a sound for years.",
+    objective: "Find Pearl Nautilus gear",
+    homecoming: "Listen. That is Runa, calling me home. I heard her every night down there.",
+  },
 ] as const;
 
 export type VillageChapter = typeof VILLAGE_CHAPTERS[number];
