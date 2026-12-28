@@ -2,7 +2,7 @@ import { Outfit, ResolvedSwap } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
-import { ForgeSheet } from "./Forge";
+import { ForgeSheet } from "../components/ForgeEntry";
 import { SalvageConfirmation, BulkSalvageConfirmation } from "./Salvage";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
@@ -49,7 +49,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
   const nextDiscovery = content.snapshot.items.filter(item => item.classId === profile.character.activeClassId
     && (item.minFindLevel ?? 0) > profile.character.level).sort((a, b) => a.minFindLevel! - b.minFindLevel!)[0];
   const hasQueuedChanges = !!profile.pending?.activeClassId || Object.keys(profile.pending?.equipment ?? {}).length > 0
-    || Object.keys(profile.pending?.talents ?? {}).length > 0;
+    || Object.keys(profile.pending?.talents ?? {}).length > 0 || Object.keys(profile.pending?.tempering ?? {}).length > 0;
 
   useEffect(() => {
     if (!focus) return;

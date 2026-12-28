@@ -157,7 +157,9 @@ matching inventory icon. Signature variants and promotions share their source il
 all six equipment slots empty. Empty slots show plain clothing, bare hands/feet, or an
 uncovered head. Mixed rarities remain visibly mixed. Queued equipment appears only
 after it becomes equipped, and current combat uses the fight's pinned build.
-These skins are derived presentation data, with no save fields or stat changes.
+An unlocked design chosen in Encyclopedia → Gear → Try on can override the
+appearance of an occupied slot for the active class. Only the class and design
+choice persist. A look never changes combat stats. Restore equipment look clears it.
 An empty Weapon slot uses a bare-handed guard, melee approach, punch and physical
 contact effects for every class. Equipping a weapon switches the attack pose,
 wind-up and effects to wraps, sword, staff or bow at the same safe build boundary.
@@ -166,6 +168,12 @@ damage timing remain authoritative.
 Bare-handed movement uses a longer approach, visible contact and continuous return
 through both recovery poses. Incoming hit reactions wait for that return; health
 and damage effects still update at their logged times.
+
+## Workshop · 20.3
+
+After Greenfields, Forge → Recipes exchanges a selected spare Brambleback Signet, 80 Gold and 3 Forge Scrap for a locked Rare Briar Tempo Band. The confirmation identifies both the consumed copy and the retained one. Equipment stays in place. The normal Forge and salvage rules still apply after unlocking the result.
+
+In Gear → Inventory → Copies, Modify offers one free chest rune, Ember (+2% final Attack) or Oak (+3% maximum HP). Legendary class chests also offer Quickened. Eligible Legendary weapons can trade 2 raw Attack for 15 HP. See [the class effects and training combinations](../reports/WORKSHOP.md). Remove effects before consuming any modified copy. A saved build always follows the exact copy, including its latest changes. Equipped changes wait until the next fight. Existing replays retain the old equipment values.
 
 ## INTEGRATED FOR WEB TESTING / HUMAN VALIDATION OPEN — Forge V1
 

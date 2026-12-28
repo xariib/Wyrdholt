@@ -269,6 +269,12 @@ export function applyPendingBuild(profile: Profile, content: ContentIndex): bool
     && content.snapshot.previousSharedUniqueCatalog)) return upgraded;
   const character = profile.character;
   const previousClassId = character.activeClassId;
+  for (const [id, value] of Object.entries(pending.tempering ?? {})) {
+    const copy = findInstance(profile, Number(id));
+    if (!copy) continue;
+    if (value) copy.tempering = value;
+    else delete copy.tempering;
+  }
   if (pending.activeClassId !== undefined && pending.activeClassId !== character.activeClassId) {
     if (pending.activeClassId === character.alternateClassId) {
       character.alternateClassId = character.activeClassId;

@@ -2,7 +2,7 @@ import type { BuildSnapshot, FightRecord, ItemInstance } from "@emberbound/share
 import type { ContentIndex } from "../content";
 import { equippedInstances } from "../items/inventory";
 import type { Profile } from "../profile/types";
-import { adventureRulesVersion } from "../rules/version";
+import { adventureRulesVersion, WORKSHOP_RULES_VERSION } from "../rules/version";
 
 /** The source copy can be modified or consumed after combat. Detach nested
  * values too, even on the fast path used for offline outcome records. */
@@ -24,7 +24,8 @@ export function adventureFightRecord(
 ): FightRecord {
   return {
     format: build.promoted ? "emberbound-fight-record/3" : build.artifactAttackBp === undefined ? "emberbound-fight-record/1" : "emberbound-fight-record/2",
-    rulesVersion: adventureRulesVersion(content, encounter, surgeAtMs !== undefined, build),
+    rulesVersion: Array.from(equipped.values()).some(i=>i.tempering) ? WORKSHOP_RULES_VERSION :
+      adventureRulesVersion(content, encounter, surgeAtMs !== undefined, build),
     ...(surgeAtMs === undefined ? {} : { surgeAtMs }),
     contentVersion: content.snapshot.contentVersion,
     contentHash: build.promoted ? content.promotionHash : content.hash,

@@ -727,7 +727,9 @@ export interface ContentSnapshot {
  * upgrades and seasonal state can be added without changing ownership.
  * None of them are used by gameplay in the spike.
  */
+export type Tempering = "ember" | "oak" | "vitality" | "legend" | "legend_ember" | "legend_oak";
 export interface ItemInstance {
+  tempering?: Tempering;
   /** Stable, unique, deterministically assigned (per-character sequence). */
   id: number;
   baseId: Id;

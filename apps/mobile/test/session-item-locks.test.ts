@@ -45,6 +45,56 @@ beforeEach(() => {
     return { profile: copy, summary, computeMs: 0, totalMs: 0, mode: "main-thread" };
   });
 });
+
+describe("Workshop guarded actions",()=>{
+  it.each(["write","rename","readback"] as const)("recovers one craft after %s interruption",async fault=>{
+    const {s,fs}=await setup();
+    const p=s.profile!;
+    const signet=s.content.hunts.get("hunt_brambleback")!.rewards.monk!;
+    const keepId=createInstance(p,signet,{isNew:false}).id;
+    const materialId=createInstance(p,signet,{isNew:false}).id;
+    p.forgeScrap=3;
+    expect((await s.saveNow()).status).toBe("saved");
+    const input={version:1,materialId,keepId,output:"tempo_ember_seal_monk"};
+    const before=cloneProfile(p);
+    if(fault==="readback") fs.armReadbackFailure();
+    else fs.failAt={op:fault};
+    expect((await s.craftBramble(input)).ok).toBe(false);
+    expect(s.profile).toEqual(before);
+    expect(s.getSnapshot().save.gate.mode).toBe("blocked");
+    fs.failAt=null; fs.failReadback=false;
+    const reloaded=await open(fs);
+    if(reloaded.profile!.inventory.instances.some(i=>i.id===materialId)) {
+      expect((await reloaded.craftBramble(input)).ok).toBe(true);
+    }
+    expect((await reloaded.craftBramble(input)).ok).toBe(false);
+    const after=reloaded.profile!;
+    expect(after.gold).toBe(before.gold-80);
+    expect(after.forgeScrap).toBe(0);
+    expect(after.inventory.instances.filter(i=>i.baseId===signet).map(i=>i.id)).toEqual([keepId]);
+    const bands=after.inventory.instances.filter(i=>i.baseId===input.output);
+    expect(bands).toHaveLength(1);
+    expect(after.itemLocks?.lockedInstanceIds).toContain(bands[0]!.id);
+    expect(after.gearHistory).toContain(input.output);
+  });
+
+  it("does not publish an unconfirmed temper or switch a different copy",async()=>{
+    const {s,fs}=await setup();
+    const baseId="trail_tunic_monk";
+    const p=s.profile!;
+    const id=createInstance(p,baseId,{isNew:false}).id;
+    const other=createInstance(p,baseId,{isNew:false}).id;
+    expect((await s.saveNow()).status).toBe("saved");
+    const before=cloneProfile(p);
+    fs.armReadbackFailure();
+    expect((await s.temper({id,baseId,from:null,to:"oak"})).ok).toBe(false);
+    expect(s.profile).toEqual(before);
+    fs.failReadback=false;
+    const next=await open(fs);
+    expect(next.profile!.inventory.instances.find(i=>i.id===id)?.tempering).toBe("oak");
+    expect(next.profile!.inventory.instances.find(i=>i.id===other)?.tempering).toBeUndefined();
+  });
+});
 afterEach(async () => {
   for (const s of sessions.splice(0)) { s.handleBackground(); await s.saveNow(); }
   vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks();

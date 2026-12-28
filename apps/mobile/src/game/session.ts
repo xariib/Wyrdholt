@@ -889,6 +889,21 @@ export class GameSession {
       } });
   }
 
+  appearance(input: import("@emberbound/game-core").AppearanceInput): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Outfit", busy: "Saving outfit…", preserveLiveTime: true,
+      apply: candidate => this.playCommand(candidate,{type:"appearance",input:{...input}},{contentTimeMs:Date.now()}) });
+  }
+
+  temper(input: import("@emberbound/game-core").TemperInput): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Equipment change", busy: "Saving gear…", preserveLiveTime: true,
+      apply: candidate => this.playCommand(candidate,{type:"temper",input:{...input}},{contentTimeMs:Date.now()}) });
+  }
+
+  craftBramble(input: import("@emberbound/game-core").BrambleInput): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Briar Tempo Band", busy: "Crafting…", preserveLiveTime: true,
+      apply: candidate => this.playCommand(candidate,{type:"craftBramble",input:{...input}},{contentTimeMs:Date.now()}) });
+  }
+
   forge(input: ForgeInput): Promise<CommandResult> {
     return this.saveItemCommand({ type: "forge", input: { ...input, instanceIds: Array.isArray(input.instanceIds) ? [...input.instanceIds] : input.instanceIds } });
   }
@@ -1050,7 +1065,8 @@ export class GameSession {
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
-    if (command.type === "forge") return { ok: false, error: "Use the saved Forge confirmation flow." };
+    if (command.type === "appearance") return {ok:false,error:"Save the outfit from its preview."};
+    if (command.type === "forge" || command.type === "craftBramble" || command.type === "temper") return { ok: false, error: "Use the saved Forge confirmation flow." };
     if (command.type === "salvage" || command.type === "bulkSalvage") return { ok: false, error: "Use the saved salvage confirmation flow." };
     if (command.type === "setItemLock") return { ok: false, error: "Use the saved item lock flow." };
     if (command.type === "startBoss") return { ok: false, error: "Use the saved challenge entry flow." };

@@ -1,4 +1,6 @@
 import type { BossFightRecord, CombatEvent, CombatRecord, FightRecord, ItemInstance } from "@emberbound/shared-types";
+import { WORKSHOP_RULES_VERSION } from "../rules/version";
+import { temperingOptions } from "../items/tempering";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
 import { talentsForBuild } from "../character/talents";
@@ -130,7 +132,12 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     || record.surgeAtMs! < MANA_SURGE.chargeMs || record.surgeAtMs! >= content.snapshot.config.maxFightMs)) {
     throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
   }
-  const rulesVersion = boss ? bossRulesVersion(content, record.encounter, record.build, longTerm)
+  for (const i of record.itemInstances) {
+    if (i.tempering !== undefined && !temperingOptions(content.item(i.baseId)).includes(i.tempering))
+      throw new ReplayMismatchError("Invalid equipment effect");
+  }
+  const rulesVersion = record.itemInstances.some(i=>i.tempering) ? WORKSHOP_RULES_VERSION :
+    boss ? bossRulesVersion(content, record.encounter, record.build, longTerm)
     : adventureRulesVersion(content, record.encounter, hasSurge, record.build);
   if (record.rulesVersion !== rulesVersion) {
     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);

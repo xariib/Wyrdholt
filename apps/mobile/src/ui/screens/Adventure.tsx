@@ -73,7 +73,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const farmName = `${farmZone.name}${adv.zones[farmZone.id]?.cleared ? "" : " trail"}`;
   const pending = profile.pending;
   const queuedSkills = Object.keys(pending?.talents ?? {}).length > 0;
-  const otherChanges = pending?.activeClassId || Object.keys(pending?.equipment ?? {}).length || Object.keys(pending?.riftArts ?? {}).length;
+  const otherChanges = pending?.activeClassId || Object.keys(pending?.equipment ?? {}).length
+    || Object.keys(pending?.riftArts ?? {}).length || Object.keys(pending?.tempering ?? {}).length;
   const showHpHint = profile.stats.runsStarted <= 2;
   const stageRole = adv.activity === "idle" ? "" : stage.role === "boss" ? "Boss" : stage.role === "elite" ? "Elite" : "";
 

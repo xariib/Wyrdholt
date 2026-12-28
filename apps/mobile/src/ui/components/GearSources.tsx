@@ -7,7 +7,7 @@ import { pct, rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 import { FindSources } from "../collection/FindSources";
 import { uniqueHunt } from "../collection/uniqueHunt";
-import { ForgeSheet } from "../screens/Forge";
+import { ForgeSheet } from "./ForgeEntry";
 
 type Routes = {
   go: (item: ItemDef, zoneId?: string) => void;

@@ -32,7 +32,8 @@ function Page({ entry, profile, region, onFarm }: Pick<Props, "profile" | "onFar
       <ItemIcon item={item} icon={item.icon} size={42} rarityColor={rarity.color} />
       <div><b style={{color: rarity.color}}>{rarity.name} · {slot}</b>
         <small>{found ? "Found" : "No record"} · {owned} owned</small>
-        <small>{entry.unlocked ? "Look unlocked" : "Look locked"}</small>
+        <small>{profile.outfits?.[item.classId ?? profile.character.activeClassId]?.[item.slot] === item.id ?
+          "Look selected" : entry.unlocked ? "Look unlocked" : "Look locked"}</small>
       </div>
       <TryOn item={item} profile={profile} />
     </div>

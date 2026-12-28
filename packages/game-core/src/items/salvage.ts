@@ -1,6 +1,6 @@
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
-import { findInstance, reservedInstanceIds } from "./inventory";
+import { findInstance, referencedInstanceIds } from "./inventory";
 import { isItemLocked } from "./locks";
 
 /** SALVAGE-008 approved test rule; independent of combat and Forge tuning. */
@@ -33,7 +33,8 @@ export function previewSalvage(profile: Profile, content: ContentIndex, instance
   const instance = findInstance(profile, instanceId);
   if (!instance) return { ok: false, error: "This item copy is no longer owned." };
   if (isItemLocked(profile, instanceId)) return { ok: false, error: "Locked copies cannot be salvaged. Unlock this copy first." };
-  if (reservedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped, queued and saved-loadout copies cannot be salvaged." };
+  if (instance.tempering) return { ok: false, error: "Remove this copy’s effects before salvaging." };
+  if (referencedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped, queued and saved-loadout copies cannot be salvaged." };
   const rarity = content.item(instance.baseId).rarity;
   const gold = salvageGoldForRarity(rarity);
   if (gold === undefined) return { ok: false, error: "This rarity has no salvage reward." };

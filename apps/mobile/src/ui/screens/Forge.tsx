@@ -8,6 +8,7 @@ import { compactNumber, rarityColor, SLOT_LABELS } from "../format";
 import { classInventory } from "../gearModel";
 import { inventoryPage } from "../inventoryModel";
 import { BulkForgeReview } from "../components/BulkForgeReview";
+import { BrambleRecipe } from "../components/BrambleRecipe";
 import { Sheet } from "../components/Common";
 import { ForgeRecipe } from "../components/ForgeRecipe";
 import { ItemCard, ItemHeading, ItemProperties } from "../components/ItemInspection";
@@ -269,6 +270,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
           <button className="forge-secondary" aria-label="Filter equipment" aria-expanded={filtersOpen} aria-controls="forge-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
             <span aria-hidden="true" className="forge-filter-glyph" />{filterLabel}
           </button>
+          <BrambleRecipe key={profile.character.activeClassId} profile={profile} compare={(base,id)=>onCompare("ring",base,id)} />
           <button className="btn" onClick={() => reviewBatch(recipe ? { mode: "step", tier: rarity } : { mode: "target", tier: rarity })}>Auto forge</button>
         </>}
       </div>

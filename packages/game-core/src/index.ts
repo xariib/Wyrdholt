@@ -9,6 +9,9 @@
 
 export { GEAR_HISTORY_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { startGearHistory } from "./items/gearHistory";
+export { canWearDesign, type AppearanceInput } from "./items/appearance";
+export { temperingOptions, plannedTempering, validTempering, type TemperInput } from "./items/tempering";
+export { brambleRecipe, BRAMBLE_RECIPE, type BrambleInput } from "./items/bramble";
 export { RULES_VERSION, LONG_TERM_RULES_VERSION, ELDER_ROOT_RULES_VERSION, CLASS_IDENTITY_RULES_VERSION, SAVE_SCHEMA_VERSION, BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seasonTierOpenAt } from "./boss/progress";
 export { MANA_SURGE } from "./combat/manaSurge";

@@ -1,4 +1,5 @@
 import { outfitSetCounts } from "./EquipmentSets";
+import { effectLabel } from "./TemperGear";
 import { useState } from "react";
 import { SLOT_ORDER } from "@emberbound/shared-types";
 import { findInstance, LOADOUT_SLOTS, loadoutKey, validLoadoutName, type Profile } from "@emberbound/game-core";
@@ -41,7 +42,7 @@ function LoadoutEditor({ profile, slot }: { profile: Profile; slot: number }) {
     {outfit && <div className="saved-outfit-strip" aria-label="Saved equipment">{SLOT_ORDER.map(s => {
       const copy = findInstance(profile, outfit[s] ?? 0);
       const item = copy && session.content.item(copy.baseId);
-      const label = SLOT_LABELS[s] + " · " + (item?.name ?? "Empty");
+      const label = [SLOT_LABELS[s], item?.name ?? "Empty", copy && "#" + copy.id, effectLabel(copy)].filter(Boolean).join(" · ");
       return <span key={s} role="img" aria-label={label} title={label}>{item
         ? <ItemIcon item={item} icon={item.icon} size={32} rarityColor={rarityColor(session.content, item.rarity)} />
         : <EmptySlotIcon slot={s} classId={cls} />}</span>;
@@ -53,7 +54,7 @@ function LoadoutEditor({ profile, slot }: { profile: Profile; slot: number }) {
       settings.riftArt ? session.content.riftArts.get(settings.riftArt.id)?.name + " " + settings.riftArt.rank : "No Rift Art",
     ].join(" · ") : "Legacy equipment loadout"}</p>}
     <label className="build-loadout-field">Build name<input maxLength={24} value={name} onChange={e => setName(e.target.value)} /></label>
-    <p className="small muted">Save your equipped gear, skill tree, stat ranks and Rift Art. Saved copies are protected from Forge and salvage.</p>
+    <p className="small muted">Saves skills, stat ranks, Rift Art and exact gear copies. Builds follow changes to those copies and protect them from Forge and salvage.</p>
     <button className="btn gold" disabled={working || !validLoadoutName(name.trim())} onClick={() => void change("save")}>{outfit ? "Replace saved loadout" : "Save current loadout"}</button>
     {outfit && <div className="gear-shortcuts">
       <button className="btn" disabled={working} onClick={() => void change("equip")}>Equip saved loadout</button>

@@ -116,6 +116,7 @@ export interface UniqueEncounterState {
 }
 
 export interface PendingBuild {
+  tempering?: Record<number, ItemInstance["tempering"] | null>;
   riftArts?: Record<string, EquippedRiftArt | null>;
   activeClassId?: string;
   equipment?: Partial<Record<SlotId, number | null>>;
@@ -193,6 +194,7 @@ export interface Profile {
   lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;
   gearHistory?: string[];
+  outfits?: Record<string,Partial<Record<SlotId,string>>>;
   targets?: Record<string, string>;
   rift?: {
     shards: number;

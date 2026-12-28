@@ -199,9 +199,10 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
   return changed || refunded;
 }
 
-/** Instances that cannot be consumed (equipped or queued). Used by a future Forge. */
-export function reservedInstanceIds(profile: Profile): Set<number> {
+/** References from active, queued and saved builds. A single-copy preview checks its own effects. */
+export function referencedInstanceIds(profile: Profile): Set<number> {
   const ids = new Set<number>();
+  for (const id of Object.keys(profile.pending?.tempering ?? {})) ids.add(Number(id));
   for (const slot of SLOT_ORDER) {
     const id = profile.equipment[slot];
     if (id !== undefined) ids.add(id);
@@ -211,6 +212,13 @@ export function reservedInstanceIds(profile: Profile): Set<number> {
   for (const outfit of Object.values(profile.savedLoadouts ?? {})) {
     for (const id of Object.values(outfit)) ids.add(id);
   }
+  return ids;
+}
+
+/** Bulk operations must also protect every modified copy. */
+export function reservedInstanceIds(profile: Profile): Set<number> {
+  const ids = referencedInstanceIds(profile);
+  if (profile.gearHistory) for (const copy of profile.inventory.instances) if (copy.tempering) ids.add(copy.id);
   return ids;
 }
 
@@ -253,9 +261,9 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
 }
 
 /** Match the item fields used by Gear and Training. Omit cosmetic flags and provenance. */
-export function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstance): string {
-  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined
-    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal });
+export function itemBonuses({ rolls, modifiers, upgrade, seasonal, tempering }: ItemInstance): string {
+  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined && !tempering
+    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal, tempering });
 }
 
 /** A slot ID alone cannot distinguish changes to an owned copy between fights. */

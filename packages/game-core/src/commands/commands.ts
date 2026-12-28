@@ -1,5 +1,8 @@
 import { applyLootCleanup, setLootRule, type LootAction } from "../items/lootRules";
 import { targetsFor } from "../loot/targets";
+import { craftBramble, type BrambleInput } from "../items/bramble";
+import { temper, type TemperInput } from "../items/tempering";
+import { changeAppearance, type AppearanceInput } from "../items/appearance";
 import type { ForgeConfig, ForgeInput, SlotId } from "@emberbound/shared-types";
 import {
   applyPendingBuild,
@@ -40,6 +43,9 @@ export type Command =
   | { type: "salvage"; input: SalvageInput }
   | { type: "setItemLock"; instanceId: number; locked: boolean }
   | { type: "forge"; input: ForgeInput }
+  | { type: "craftBramble"; input: BrambleInput }
+  | { type: "temper"; input: TemperInput }
+  | { type: "appearance"; input: AppearanceInput }
   | { type: "devForge"; action: "unlock" | "gold" | "emptyGold" | "grant" | "reset"; slot?: SlotId; rarity?: string; count?: number }
   | { type: "startPush"; zoneId: string }
   | { type: "startFarm"; zoneId: string }
@@ -59,7 +65,7 @@ export type Command =
   /** Developer-only: unlocks every playable zone (visual checks). Clears nothing. */
   | { type: "devUnlockZones" };
 
-export type CommandResult = { ok: true; queued: boolean; forge?: import("@emberbound/shared-types").ForgeReceipt; salvage?: SalvageReceipt; bulkSalvage?: BulkSalvageReceipt; repeated?: boolean } | { ok: false; error: string };
+export type CommandResult = { ok: true; queued: boolean; crafted?: number; forge?: import("@emberbound/shared-types").ForgeReceipt; salvage?: SalvageReceipt; bulkSalvage?: BulkSalvageReceipt; repeated?: boolean } | { ok: false; error: string };
 
 const OK: CommandResult = { ok: true, queued: false };
 const QUEUED: CommandResult = { ok: true, queued: true };
@@ -74,6 +80,9 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "craftBramble": return craftBramble(profile,content,command.input);
+    case "temper": return temper(profile,content,command.input,isFightActive(profile));
+    case "appearance": return changeAppearance(profile,content,command.input);
     case "claimFieldMission":
     case "claimFieldRewards":
     case "claimFieldChest":

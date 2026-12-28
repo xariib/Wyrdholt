@@ -1,4 +1,6 @@
 import { selectedUniqueGear } from "../adventure/unique";
+import { temperingOptions } from "../items/tempering";
+import { canWearDesign } from "../items/appearance";
 import type { ContentIndex } from "../content";
 import type { Profile, UniqueEncounterAttempt, UniqueEncounterPreparation } from "../profile/types";
 import { checkRecordCompatibility, executeRecord } from "../replay/replay";
@@ -6,7 +8,16 @@ import { checkRecordCompatibility, executeRecord } from "../replay/replay";
 /** Content-dependent recovery gate, after the save codec's structural checks. */
 export function uniqueEncounterContentValid(profile: Profile, content: ContentIndex): boolean {
   if (profile.gearHistory?.some(id => !content.items.has(id))) return false;
+  for (const [cls,outfit] of Object.entries(profile.outfits ?? {})) {
+    if (Object.entries(outfit).some(([slot,id])=>!canWearDesign(profile,content,cls,slot,id))) return false;
+  }
   for (const copy of profile.inventory.instances) {
+    const next = profile.pending?.tempering?.[copy.id];
+    if (copy.tempering || next) {
+      const def = content.items.get(copy.baseId);
+      if (!def || (copy.tempering && !temperingOptions(def).includes(copy.tempering))
+        || (next && !temperingOptions(def).includes(next))) return false;
+    }
     if (!copy.boundClassId) continue;
     const item = content.items.get(copy.baseId);
     if (!item?.uniqueEncounterId || item.classId || !content.classes.get(copy.boundClassId)?.implemented) return false;

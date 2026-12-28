@@ -77,7 +77,7 @@ export function starterAppearance(classId: HeroClass, content: ContentIndex): He
   return { classId, slots, key: `${classId}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };
 }
 
-/** Resolve equipped copies only. Inventory, queued equips, and the strongest owned item do not dress the hero. */
+/** A class look dresses an occupied slot only. It never replaces an equipped instance. */
 export function equippedAppearance(profile: Profile, content: ContentIndex,
   equipment = profile.equipment, classId = profile.character.activeClassId, snapshotItems?: readonly ItemInstance[]): HeroAppearance {
   const hero = isHeroClass(classId) ? classId : "monk";
@@ -88,7 +88,10 @@ export function equippedAppearance(profile: Profile, content: ContentIndex,
     const instance = snapshotItems ? snapshotItems.find(copy => copy.id === id) : findInstance(profile, id);
     const item = instance && content.items.get(instance.baseId);
     if (!item || item.slot !== slot || !canUseItem(item, classId, instance)) continue;
-    slots[slot] = gearSkin(item, hero);
+    const design = profile.outfits?.[hero]?.[slot];
+    const skin = design && content.items.get(design);
+    slots[slot] = gearSkin(skin && skin.slot === slot && canUseItem(skin,hero) && profile.gearHistory?.includes(skin.id)
+      ? skin : item, hero);
   }
   return { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };
 }

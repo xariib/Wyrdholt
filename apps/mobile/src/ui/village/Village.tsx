@@ -7,7 +7,7 @@ import { FieldMissionBoard } from "../components/FieldMissionBoard";
 import { SheetBack } from "../components/MenuArt";
 import { TrainingDestination } from "../components/TrainingLink";
 import { NavIcon } from "../components/icons";
-import { ForgeSheet } from "../screens/Forge";
+import { ForgeSheet } from "../components/ForgeEntry";
 import { useChallengeClock } from "../useChallengeClock";
 import { VillageMap, type VillagePlace } from "./VillageMap";
 import { VillageTavern } from "./VillageTavern";

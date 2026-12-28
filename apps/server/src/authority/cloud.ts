@@ -114,6 +114,7 @@ export class CloudSaves {
     if (input.requestId === cursor(state)) return state.cloud?.requestHash === requestHash ? receipt(state) : changed();
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
+    if (state.profile.schema >= 12 && input.workshopVersion !== 1) return invalid("Update the game first.");
     const profile = cloneProfile(state.profile);
     const cloud = { ...state.cloud, ...(state.cloud?.deliveries ? {deliveries:[...state.cloud.deliveries]} : {}), cursor: input.requestId, requestHash, pendingGold: state.cloud?.pendingGold ?? 0, leadMs: state.cloud?.leadMs ?? 0 };
     profile.gold -= cloud.pendingGold;
@@ -177,6 +178,8 @@ export class CloudSaves {
         } else if (step.kind === "batch" && id(step.tier) && ["step", "target"].includes(step.mode) && id(step.key)) {
           if (!forgeBatch(profile, rules, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
         } else if (step.kind === "command" && isPlayerCommand(step.command, true)) {
+          if (["temper","appearance","craftBramble"].includes(step.command.type) && input.workshopVersion!==1)
+            return invalid("Update the game first.");
           if (legacy && (step.command.type==="wearStyle" || (step.command.type==="buyFieldOffer" &&
               !["booster","relic"].includes(step.command.offer)))) return invalid("Update the game first.");
           const claims = profile.fieldMissions?.totalDailyClaims ?? 0;

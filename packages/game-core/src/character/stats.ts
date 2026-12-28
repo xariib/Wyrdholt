@@ -78,6 +78,20 @@ export function resolveHeroStats(
     mechanicSources.push("class");
     activeEffects.push({ name: art.name, source: "class" });
   }
+  // Replace only the basic technique. Training still adds its earned bonuses.
+  const chest = instances.get(build.equipment.chest ?? 0);
+  if (chest?.tempering?.startsWith("legend") && canUseItem(content.item(chest.baseId), cls.id, chest)) {
+    const technique = mechanics.find((m,i) => mechanicSources[i] === "class" &&
+      (cls.id === "warrior" ? m.id === "retaliation" : cls.id === "mage" ? m.id === "arcane_ward"
+        : cls.id === "ranger" ? m.id === "split_arrow" : m.id === "restoring_rhythm"));
+    if (technique) {
+      if (cls.id === "warrior") Object.assign(technique,{chanceBp:7000,potencyBp:5000});
+      if (cls.id === "mage") Object.assign(technique,{every:2,potencyBp:350});
+      if (cls.id === "ranger") Object.assign(technique,{every:1,targets:1,potencyBp:6000});
+      if (cls.id === "monk") Object.assign(technique,{cooldownMs:4000,potencyBp:1500});
+      activeEffects.push({name:"Quickened technique",source:"item"});
+    }
+  }
   const selected = talentsForBuild(content,build);
   const conversion = selected.some(t=>t.mechanic?.kind==="path_release" && t.mechanic.alternate);
   for (const talent of selected) {
@@ -96,6 +110,7 @@ export function resolveHeroStats(
   }
 
   const sets = equippedSetCounts(content, build, instances);
+  let attackRune = false, lifeRune = false;
   function addGearEffect(effect: ItemEffectDef) {
     for (const mechanic of effect.mechanics) {
       mechanics.push({ ...mechanic });
@@ -116,6 +131,16 @@ export function resolveHeroStats(
     armor += item.stats.armor ?? 0;
     attackRateMilli += item.stats.attackRateMilli ?? 0;
     critBp += item.stats.critBp ?? 0;
+    if (instance.tempering === "vitality" && slot === "weapon") {
+      attack -= 2;
+      hp += 15;
+      activeEffects.push({name:"Vitality",source:"item"});
+    }
+    if (slot === "chest" && instance.tempering) {
+      attackRune = instance.tempering.endsWith("ember");
+      lifeRune = instance.tempering.endsWith("oak");
+      if (attackRune || lifeRune) activeEffects.push({name:attackRune?"Ember rune":"Oak rune",source:"item"});
+    }
     if (item.effect && (!item.gearSetId || (sets.get(item.gearSetId) ?? 0) >= 2)) addGearEffect(item.effect);
   }
   for (const [id, count] of sets) {
@@ -138,11 +163,13 @@ export function resolveHeroStats(
     activeEffects.push({ name: promotion.name, source: "class" });
   }
   if (build.seasonRelicAttackBp !== undefined) attack100 = mulDivRound(attack100, BP + build.seasonRelicAttackBp, BP);
+  if (attackRune) attack100 = mulDivRound(attack100, 10200, BP);
+  const maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
   return {
     classId: cls.id,
     level,
     masteryRank: rank,
-    maxHp100: hp * HP_SCALE,
+    maxHp100,
     attack100,
     armor,
     attackRateMilli,
@@ -150,7 +177,7 @@ export function resolveHeroStats(
     damageType: cls.damageType,
     mechanics,
     mechanicSources,
-    display: { hp, attack: Math.round(attack100 / HP_SCALE), armor, attackRateMilli, critBp },
+    display: { hp: Math.round(maxHp100 / HP_SCALE), attack: Math.round(attack100 / HP_SCALE), armor, attackRateMilli, critBp },
     activeEffects,
   };
 }

@@ -4,6 +4,7 @@ import { findInstance, isItemLocked, previewSalvage, type Profile } from "@ember
 import { session } from "../../game/session";
 import { isEquippedDuplicate, type ItemGroup } from "../gearModel";
 import { MenuPages } from "../components/Common";
+import { TemperGear } from "../components/TemperGear";
 
 /** Bound the DOM for large duplicate inventories while exposing every exact copy. */
 export function CopyControls({ profile, slot, group, selectedInstance, onSelect, onSalvage, bulkIds, onToggleSalvage, initiallyExpanded = false }: {
@@ -45,6 +46,7 @@ export function CopyControls({ profile, slot, group, selectedInstance, onSelect,
             {instance.isNew && <span className="tag new">NEW</span>}<span className={`tag ${locked ? "locked" : ""}`}>{locked ? "Locked" : "Unlocked"}</span>
           </div>
           {isEquippedDuplicate(instance, equippedItem) && <div className="small muted">Duplicate of equipped item · same stats and effects</div>}
+          <TemperGear profile={profile} copy={instance} />
           <label className="bulk-salvage-choice">
             <input type="checkbox" checked={bulkIds.has(id)} disabled={saving !== null || (!bulkIds.has(id) && !previewSalvage(profile, session.content, id).ok)} aria-label={`Select for salvage copy #${id}`} onChange={() => onToggleSalvage(id)} />
             <span>Select for bulk salvage</span>

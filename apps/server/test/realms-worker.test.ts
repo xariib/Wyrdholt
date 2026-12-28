@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyCommand, createInstance, createProfile, parseSave, serializeSave } from "@emberbound/game-core";
+import { applyCommand, createInstance, createProfile, parseSave, serializeSave, startGearHistory } from "@emberbound/game-core";
 import { loadLiveConfig } from "../src/live/config";
 import worker from "../src/realms-worker";
 import { RealmsStore } from "../src/authority/d1";
@@ -53,6 +53,38 @@ describe("hosted clan and rankings service", () => {
   const databases: TestDatabase[] = [];
   function fixture() { const db = new TestDatabase(); databases.push(db); return db; }
   afterEach(() => { for (const db of databases.splice(0)) db.db.close(); });
+
+  it("upgrades an existing collection through the Android journal and refuses old writes after a rune edit", async () => {
+    const db = fixture();
+    const { content } = loadLiveConfig();
+    const at = Date.now();
+    const p = createProfile(content, { name:"Hazel", activeClassId:"monk", alternateClassId:"mage", masterSeed:8, nowWallMs:at });
+    const chest = content.snapshot.items.find(i => i.classId==="monk" && i.slot==="chest" && !i.dungeonId && !i.classVariants)!;
+    const copy = createInstance(p,chest.id,{isNew:false});
+    startGearHistory(p,content);
+    const {token,data} = loginFixture("Hazel");
+    const call = (path:string, body?:object) => worker.fetch(new Request("https://wyrdholt.test/v1/cloud"+path, {
+      method:body?"POST":"GET", headers:{ Origin:"https://localhost", "Content-Type":"application/json", Authorization:"Bearer "+token },
+      body:body ? JSON.stringify(body) : undefined
+    }),{ DB:db });
+    const link=await call("/link",{...data,save:serializeSave(p,at)});
+    expect(link.status).toBe(201);
+    const {cursor}=await link.json() as {cursor:string};
+    const legacy={cursor,requestId:"old",historyVersion:1,steps:[],checksum:JSON.parse(serializeSave(p,at)).checksum};
+    expect((await call("/sync",legacy)).status).toBe(200);
+    expect((await call("/sync",{...legacy,workshopVersion:1})).status).toBe(200);
+    const command={type:"temper",input:{id:copy.id,baseId:copy.baseId,from:null,to:"oak"}} as const;
+    expect(applyCommand(p,content,command,{contentTimeMs:at}).ok).toBe(true);
+    const checksum=JSON.parse(serializeSave(p,at)).checksum;
+    const journal={cursor:"old",requestId:"edit",historyVersion:1,workshopVersion:1,checksum,
+      steps:[{kind:"command",at,catalog:content.snapshot.contentVersion,command}]};
+    expect((await call("/sync",journal)).status).toBe(200);
+    expect((await call("/sync",journal)).status).toBe(200);
+    expect((await call("/sync",{...legacy,cursor:"edit",requestId:"late",checksum})).status).toBe(409);
+    const restored=await (await call("")).json() as {save:string};
+    expect(JSON.parse(restored.save).checksum).toBe(checksum);
+    expect(parseSave(restored.save)).toMatchObject({ok:true,profile:{schema:12,inventory:{instances:[{id:copy.id,tempering:"oak"}]}}});
+  });
 
   it("links a device save once, replays offline commands and refuses stale devices and forged progress", async () => {
     const db = fixture();
