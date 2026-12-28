@@ -23,8 +23,13 @@ def find(pattern, timeout=90, installer=False):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
-        dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
-                              capture_output=True, text=True, timeout=40)
+        try:
+            dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
+                                  capture_output=True, text=True, timeout=12)
+        except subprocess.TimeoutExpired:
+            print("Waiting on UI hierarchy for", pattern, flush=True)
+            subprocess.run(["adb", "get-state"], timeout=8, check=True)
+            continue
         if "dumped to:" in dump.stdout:
             nodes = ET.fromstring(adb("shell", "cat", "/sdcard/window.xml")).iter("node")
             labels = []

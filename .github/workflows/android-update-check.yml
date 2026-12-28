@@ -51,13 +51,13 @@ jobs:
       - name: Download, confirm in Android and reopen the saved character
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           ram-size: 4096M
           disk-size: 4096M
           emulator-boot-timeout: 360
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: |
             adb root
             adb wait-for-device
