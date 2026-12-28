@@ -1,0 +1,4 @@
+{
+  "extends": "../../../apps/mobile/tsconfig.json",
+  "include": ["*.ts", "*.tsx", "../path-study-art/*.ts", "../../../apps/mobile/src/**/*.d.ts"]
+}
