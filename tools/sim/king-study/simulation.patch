@@ -1,0 +1,199 @@
+diff --git a/src/combat/engine.ts b/src/combat/engine.ts
+index fca93e3..2f3c55e 100644
+--- a/src/combat/engine.ts
++++ b/src/combat/engine.ts
+@@ -305,6 +305,42 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     for (const e of enemies) if (e.alive) return e;
+     return null;
+   };
++
++  const forms = input.enemies[0]?.kingForms;
++  const king = forms ? { actor: enemies[0]!, form: 1, rule: forms } : undefined;
++  function exposed(actor: ActorState, amount: number): number {
++    return king?.actor === actor && king.form === 3 ? mulDivRound(amount, king.rule.exposedBp, BP) : amount;
++  }
++  function kingInterval(actor: ActorState): number {
++    const interval = intervalOf(actor);
++    return king?.actor === actor && king.form === 2
++      ? Math.max(cfg.minAttackIntervalMs, mulDivRound(interval, king.rule.intervalBp, BP)) : interval;
++  }
++  function endForm(reason: "phase_change" | "boss_down" | "defeat" | "timeout"): void {
++    if (rec && king && king.form > 1) emit({ t, type: "status_end", tgt: king.actor.id,
++      status: king.form === 2 ? "king_haste" : "king_exposed", reason });
++  }
++  function checkKing(actor: ActorState): void {
++    if (!king || actor !== king.actor || king.form === 3) return;
++    const old = kingInterval(actor);
++    if (king.form === 1 && actor.hp100 * 3 <= actor.maxHp100 * 2) {
++      king.form = 2;
++      if (rec) emit({ t, type: "status", tgt: actor.id, status: "king_haste", stacks: 1, until: cfg.maxFightMs });
++      bump("king_haste");
++    }
++    if (king.form === 2 && actor.hp100 * 3 <= actor.maxHp100) {
++      endForm("phase_change");
++      king.form = 3;
++      if (rec) emit({ t, type: "status", tgt: actor.id, status: "king_exposed", stacks: 1, until: cfg.maxFightMs });
++      bump("king_exposed");
++    }
++    // Keep progress toward the next strike. Crossing both thresholds at
++    // once leaves the interval unchanged. A due attack stays due now.
++    const next = kingInterval(actor);
++    if (old !== next && actor.nextAttackAt > t) {
++      actor.nextAttackAt = t + Math.max(1, mulDivRound(actor.nextAttackAt - t, next, old));
++    }
++  }
+   const aliveOr = (preferred: ActorState): ActorState | null => (preferred.alive ? preferred : firstAliveEnemy());
+   const otherAlive = (target: ActorState): ActorState | null => {
+     const start = enemies.indexOf(target);
+@@ -403,7 +439,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       dmg = mulDivRound(dmg, BP - shell.reductionBp, BP);
+       bump("kiln_shell");
+     }
+-    dmg = Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor));
++    dmg = exposed(tgt, Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor)));
+     const defender = asHero(tgt);
+     if (defender?.guard && t >= defender.guard.readyAt) {
+       const { rule } = defender.guard;
+@@ -433,6 +469,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100 });
+       }
+     }
++    checkKing(tgt);
+     if (tgt.hp100 === 0) kill(tgt);
+     return crit;
+   };
+@@ -467,12 +504,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+
+   /** Direct damage without variance, crit or armor (like a DoT tick), from the hero. */
+   const dealPureDamage = (hero: HeroRuntime, tgt: ActorState, amount100: number, via: string, kind: SourceKind): void => {
++    amount100 = exposed(tgt, amount100);
+     const before = tgt.hp100;
+     tgt.hp100 = Math.max(0, before - amount100);
+     const effective = before - tgt.hp100;
+     counters.damageDealt100 += effective;
+     sourceCounter(kind, effective);
+     if (rec) emit({ t, type: "hit", src: hero.id, tgt: tgt.id, amt: amount100, eff: effective, crit: 0, via, dmg: "pure", hp: tgt.hp100 });
++    checkKing(tgt);
+     if (tgt.hp100 === 0) kill(tgt);
+   };
+
+@@ -838,9 +877,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     counters.enemyAttacks += 1;
+     if (rec) emit({ t, type: "attack", src: enemy.id, tgt: hero.id });
+     // Scheduled before any retaliation, so an enemy killed by it stays unscheduled.
+-    enemy.nextAttackAt = t + intervalOf(enemy);
++    enemy.nextAttackAt = t + kingInterval(enemy);
+     const behavior = enemy.behavior;
+-    let damage100 = enemy.attack100;
++    let damage100 = king?.actor === enemy && king.form === 2
++      ? mulDivRound(enemy.attack100, king.rule.damageBp, BP) : enemy.attack100;
+     let via = "basic";
+     if (behavior?.kind === "charge") {
+       if ((counters.enemyAttacks + 1) % behavior.every === 0) {
+@@ -931,10 +971,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       for (const s of [...actor.statuses]) {
+         if (!actor.alive) break;
+         if (s.kind !== "dot" || s.nextTickAt !== t) continue;
+-        const amount = Math.max(
++        const amount = exposed(actor, Math.max(
+           cfg.minDamage100,
+           mulDivRound(s.perStack100 * s.stacks, effects.dotDamageBp, BP),
+-        );
++        ));
+         const defender = asHero(actor);
+         const toHp = defender?.hasWard ? absorb(defender, amount) : amount;
+         const before = actor.hp100;
+@@ -955,6 +995,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+             emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, ...(s.ownerId ? { src: s.ownerId } : {}) });
+           }
+         }
++        checkKing(actor);
+         if (actor.hp100 === 0) kill(actor);
+       }
+     }
+@@ -1017,6 +1058,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   }
+
+   if (root?.casting && outcome !== "victory") endChannel(outcome);
++  if (king) endForm(outcome === "victory" ? "boss_down" : outcome);
+   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
+
+   const finalOf = (a: ActorState): ActorFinal => ({
+diff --git a/src/encounter/budget.ts b/src/encounter/budget.ts
+index a291154..3095cd3 100644
+--- a/src/encounter/budget.ts
++++ b/src/encounter/budget.ts
+@@ -5,6 +5,7 @@ import { deriveSeed, Prng } from "../math/prng";
+ import type { RuleEffects } from "../rules/modifiers";
+
+ export interface EnemyInit {
++  kingForms?: { intervalBp: number; damageBp: number; exposedBp: number };
+   behavior?: UniqueEnemyBehavior;
+   rootHeal?: EnemyArchetypeDef["rootHeal"];
+   id: string;
+@@ -131,6 +132,11 @@ export function bossLevelDamageBonusBp(tier: SoloBossTierDef, level: number): nu
+   return pressure ? Math.max(0, pressure.level - level) * pressure.damageBpPerLevel : 0;
+ }
+
++export function hasKingForms(content: ContentIndex, bossId: string, tier: number): boolean {
++  return content.snapshot.contentVersion === "experiment/ashen-king"
++    && bossId === "ashen_king" && tier >= 1 && tier <= 5;
++}
++
+ export function buildBossEncounter(
+   content: ContentIndex,
+   { bossId, tier }: BossFightRecord["encounter"],
+@@ -159,5 +165,9 @@ export function buildBossEncounter(
+     if (form === 2) return { boss, tier, enemies: [enemyInit(boss, 0, Math.ceil(hp100 * .7), Math.ceil(dps100 * .6)),
+       enemyInit(content.enemy("cinder_imp"), 1, Math.ceil(hp100 * .3), Math.ceil(dps100 * .4))] };
+   }
+-  return { boss, tier, enemies: [enemyInit(boss, 0, hp100, dps100)] };
++  const enemy = enemyInit(boss, 0, hp100, dps100);
++  if (hasKingForms(content, bossId, tier)) {
++    enemy.kingForms = { intervalBp: 8000, damageBp: 8000, exposedBp: 11000 };
++  }
++  return { boss, tier, enemies: [enemy] };
+ }
+diff --git a/src/boss/attempt.ts b/src/boss/attempt.ts
+index 92cb0a1..f47fed1 100644
+--- a/src/boss/attempt.ts
++++ b/src/boss/attempt.ts
+@@ -1,5 +1,6 @@
+ import type { BossFightRecord } from "@emberbound/shared-types";
+ import type { ContentIndex } from "../content";
++import { hasKingForms } from "../encounter/budget";
+ import { currentBuild, equippedInstances } from "../items/inventory";
+ import { deriveSeed } from "../math/prng";
+ import type { Profile } from "../profile/types";
+@@ -29,7 +30,8 @@ export function createBossFightRecord(
+   const itemInstances = [...equippedInstances(profile, build).values()];
+   return {
+     format: "emberbound-boss-fight-record/1",
+-    rulesVersion: longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION,
++    rulesVersion: hasKingForms(content, bossId, tier) ? "experiment/king-forms"
++      : longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION,
+     contentVersion: content.snapshot.contentVersion,
+     contentHash: content.seasonHashes.get(bossId) ?? (longTerm ? content.promotionHash : content.bossHash),
+     seed: bossFightSeed(profile.masterSeed, bossId, tier, attemptIndex),
+diff --git a/src/replay/replay.ts b/src/replay/replay.ts
+index 308b383..70280dc 100644
+--- a/src/replay/replay.ts
++++ b/src/replay/replay.ts
+@@ -8,6 +8,7 @@ import { canonicalJson } from "../hash/canonical";
+ import { sha256Hex } from "../hash/sha256";
+ import { combineRuleEffects } from "../rules/modifiers";
+ import { ASHEN_KING_ID } from "../boss/progress";
++import { hasKingForms } from "../encounter/budget";
+ import { adventureRulesVersion, LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
+ import { MANA_SURGE } from "../combat/manaSurge";
+
+@@ -130,7 +131,8 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
+     || record.surgeAtMs! < MANA_SURGE.chargeMs || record.surgeAtMs! >= content.snapshot.config.maxFightMs)) {
+     throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
+   }
+-  const rulesVersion = boss ? (longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION)
++  const rulesVersion = boss && hasKingForms(content, record.encounter.bossId, record.encounter.tier) ? "experiment/king-forms"
++    : boss ? (longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION)
+     : adventureRulesVersion(content, record.encounter, hasSurge, longTerm);
+   if (record.rulesVersion !== rulesVersion) {
+     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);

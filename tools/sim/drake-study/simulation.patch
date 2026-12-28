@@ -1,0 +1,131 @@
+diff --git a/src/combat/engine.ts b/src/combat/engine.ts
+index 48e8955..d8b27a0 100644
+--- a/src/combat/engine.ts
++++ b/src/combat/engine.ts
+@@ -328,6 +328,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     nextRootAt = NEVER;
+   }
+
++  const eruption = input.enemies[0]?.drakeEruption;
++  const drake = enemies[0]!;
++  let eruptionAt = NEVER;
++  let heatSpent = false;
++  function finishEruption(reason: "eruption" | "boss_down" | "defeat" | "timeout"): void {
++    if (eruptionAt === NEVER) return;
++    eruptionAt = NEVER;
++    if (rec) emit({ t, type: "status_end", status: "drake_eruption", src: drake.id, tgt: drake.id, reason });
++  }
++
+   const kill = (actor: ActorState): void => {
+     actor.alive = false;
+     actor.statuses = [];
+@@ -335,6 +345,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     if (rec) emit({ t, type: "death", actor: actor.id });
+     if (root && actor === root.caster) endChannel("caster_down");
+     if (root && actor === root.boss) endChannel("boss_down");
++    if (eruption && actor === drake) finishEruption("boss_down");
+   };
+
+   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
+@@ -370,14 +381,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     damageType: DamageType,
+     via: string,
+     kind: SourceKind,
++    fixedPower = false,
+   ): number => {
+     let dmg = base100;
+-    if (cfg.damageVarianceBp > 0) {
++    if (!fixedPower && cfg.damageVarianceBp > 0) {
+       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
+       dmg = mulDivRound(dmg, BP - cfg.damageVarianceBp + roll, BP);
+     }
+     let crit = 0;
+-    if (rng.rollBp(src.critBp)) {
++    if (!fixedPower && rng.rollBp(src.critBp)) {
+       crit = 1;
+       dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
+       if (src.isHero) counters.crits += 1;
+@@ -834,7 +846,6 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   // their windups, damage, healing, and delayed hero attacks in every replay.
+   let rekindled = false;
+   const enemyAttack = (enemy: ActorState, hero: HeroRuntime): void => {
+-    const { mechanics, sources, readyAt } = hero;
+     counters.enemyAttacks += 1;
+     if (rec) emit({ t, type: "attack", src: enemy.id, tgt: hero.id });
+     // Scheduled before any retaliation, so an enemy killed by it stays unscheduled.
+@@ -868,6 +879,11 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         durationMs: behavior.ticks * behavior.tickMs, maxStacks: 1 }, mulDivRound(enemy.attack100, behavior.tickBp, BP), "enemy");
+       bump("death_knell");
+     }
++    afterStrike(enemy, hero, hpBefore);
++  };
++
++  const afterStrike = (enemy: ActorState, hero: HeroRuntime, hpBefore: number): void => {
++    const { mechanics, sources, readyAt } = hero;
+     if (hero.hp100 === hpBefore) return;
+     for (let i = 0; i < mechanics.length; i += 1) {
+       const m = mechanics[i];
+@@ -908,7 +924,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       break;
+     }
+
+-    let next = Math.min(pendingSurge, nextRootAt);
++    let next = Math.min(pendingSurge, nextRootAt, eruptionAt);
+     for (const actor of actors) {
+       if (!actor.alive) continue;
+       if (actor.nextAttackAt < next) next = actor.nextAttackAt;
+@@ -1005,6 +1021,23 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         if (nextPulse !== undefined) nextRootAt = nextPulse - rule.telegraphMs;
+       }
+     }
++    // At the end of the damage pass, only survivors can warn or erupt.
++    // Direct, pure, periodic and retaliatory hits all use this same threshold.
++    if (eruption && drake.alive && hero.alive) {
++      if (!heatSpent && drake.hp100 * BP <= drake.maxHp100 * eruption.thresholdBp) {
++        heatSpent = true;
++        eruptionAt = t + eruption.telegraphMs;
++        if (rec) emit({ t, type: "status", status: "drake_eruption", src: drake.id, tgt: drake.id,
++          stacks: 1, until: eruptionAt });
++      } else if (t === eruptionAt) {
++        finishEruption("eruption");
++        bump("drake_eruption");
++        const hpBefore = hero.hp100;
++        const power = mulDivFloor(drake.attack100, eruption.hitBp, BP);
++        dealDamage(drake, hero, power, drake.damageType, "drake_eruption", "enemy", true);
++        afterStrike(drake, hero, hpBefore);
++      }
++    }
+     // 5. Channel Mana
+     if (t === pendingSurge) {
+       pendingSurge = NEVER;
+@@ -1017,6 +1050,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   }
+
+   if (root?.casting && outcome !== "victory") endChannel(outcome);
++  if (outcome !== "victory") finishEruption(outcome);
+   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
+
+   const finalOf = (a: ActorState): ActorFinal => ({
+diff --git a/src/encounter/budget.ts b/src/encounter/budget.ts
+index 154d6b4..8fa0472 100644
+--- a/src/encounter/budget.ts
++++ b/src/encounter/budget.ts
+@@ -7,6 +7,7 @@ import type { RuleEffects } from "../rules/modifiers";
+ export interface EnemyInit {
+   behavior?: UniqueEnemyBehavior;
+   rootHeal?: EnemyArchetypeDef["rootHeal"];
++  drakeEruption?: { thresholdBp: number; telegraphMs: number; hitBp: number };
+   id: string;
+   index: number;
+   archetypeId: string;
+@@ -83,6 +84,10 @@ export function buildEncounter(
+     // the stage budget but has its own single opponent and behavior.
+     const heal = content.rootHeal(zone.id, stage.index);
+     if (heal && normal[1]) normal[1].rootHeal = heal;
++    if (zone.id === "ashen_mountains" && stage.role === "boss" && normal[0]?.archetypeId === "caldera_drake") {
++      const { drakeEruption } = content.enemy("caldera_drake") as EnemyArchetypeDef & Pick<EnemyInit, "drakeEruption">;
++      if (drakeEruption) normal[0].drakeEruption = drakeEruption;
++    }
+     return { zone, stage, enemies: normal };
+   }
+   const hunt = zone.uniqueEncounter;

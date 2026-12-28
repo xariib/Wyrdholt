@@ -1,0 +1,258 @@
+diff --git a/src/combat/engine.ts b/src/combat/engine.ts
+index fca93e3..5839940 100644
+--- a/src/combat/engine.ts
++++ b/src/combat/engine.ts
+@@ -260,6 +260,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     alive: true,
+     statuses: [],
+   }));
++  // The pending brood stays outside all attack, splash and tick selection lists.
++  const cocoon = input.enemies[0]?.cocoon;
++  const matron = cocoon ? {
++    boss: enemies[0]!, brood: enemies[1]!, egg: enemies.pop()!, rule: cocoon,
++    dormant: true, warning: false, ward100: 0, weaveSpent: false, weaveEndAt: NEVER,
++  } : undefined;
++  let nextHatch = cocoon ? cocoon.hatchMs - cocoon.tellMs : NEVER;
+   const actors: ActorState[] = [...heroes, ...enemies];
+   const asHero = (actor: ActorState): HeroRuntime | undefined => actor.isHero ? actor as HeroRuntime : undefined;
+   let statusSeq = 0;
+@@ -299,6 +306,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     for (const [i, e] of input.enemies.entries()) {
+       emit({ t: 0, type: "spawn", actor: e.id, archetype: e.archetypeId, hp: e.maxHp100, max: e.maxHp100, slot: i });
+     }
++    if (matron) emit({ t: 0, type: "status", tgt: matron.egg.id, status: "matron_egg", stacks: 1, until: matron.rule.hatchMs });
+   }
+
+   const firstAliveEnemy = (): ActorState | null => {
+@@ -328,6 +336,28 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     nextRootAt = NEVER;
+   }
+
++  function absorbCocoon(target: ActorState, amount: number): number {
++    if (!matron || target !== matron.boss || matron.ward100 <= 0) return amount;
++    const spent = Math.min(amount, matron.ward100);
++    matron.ward100 -= spent;
++    if (rec && matron.ward100 === 0) emit({ t, type: "status_end", tgt: target.id, status: "matron_cocoon", reason: "broken" });
++    return amount - spent;
++  }
++  function finishWeave(reason: "woven" | "boss_down" | "brood_down" | "defeat" | "timeout"): void {
++    if (!matron || matron.weaveSpent) return;
++    matron.weaveSpent = true;
++    matron.weaveEndAt = NEVER;
++    if (rec && matron.rule.weave) emit({ t, type: "status_end", tgt: matron.boss.id, status: "matron_weave", reason });
++    if (reason === "brood_down") bump("matron_prevented");
++    if (reason !== "woven") return;
++    const { boss, rule } = matron;
++    matron.ward100 = mulDivFloor(boss.maxHp100, rule.hpBp, BP);
++    if (rec) {
++      emit({ t, type: "status", tgt: boss.id, status: "matron_cocoon", stacks: 1, until: cfg.maxFightMs });
++      emit({ t, type: "ward", tgt: boss.id, amt: matron.ward100, via: "matron_cocoon", ward: matron.ward100, cap: matron.ward100 });
++    }
++    bump("matron_cocoon");
++  }
+   const kill = (actor: ActorState): void => {
+     actor.alive = false;
+     actor.statuses = [];
+@@ -335,6 +365,17 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     if (rec) emit({ t, type: "death", actor: actor.id });
+     if (root && actor === root.caster) endChannel("caster_down");
+     if (root && actor === root.boss) endChannel("boss_down");
++    if (matron?.rule.weave && !matron.weaveSpent) {
++      if (actor === matron.boss && matron.weaveEndAt !== NEVER) finishWeave("boss_down");
++      else if (matron.boss.alive && !matron.brood.alive && !matron.egg.alive) finishWeave("brood_down");
++    }
++    if (matron && matron.ward100 && !matron.brood.alive && !matron.egg.alive) {
++      if (rec) {
++        emit({ t, type: "ward", tgt: matron.boss.id, via: "matron_cocoon", amt: -matron.ward100, ward: 0 });
++        emit({ t, type: "status_end", tgt: matron.boss.id, status: "matron_cocoon", reason: "brood_down" });
++      }
++      matron.ward100 = 0;
++    }
+   };
+
+   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
+@@ -411,7 +452,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       defender.guard.readyAt = t + rule.cooldownMs;
+       bump(rule.id);
+     }
+-    const toHp = defender?.hasWard ? absorb(defender, dmg) : dmg;
++    const toHp = defender?.hasWard ? absorb(defender, dmg) : absorbCocoon(tgt, dmg);
+     const before = tgt.hp100;
+     tgt.hp100 = Math.max(0, before - toHp);
+     if (defender?.lastStand && tgt.hp100 === 0 && before * BP > tgt.maxHp100 * defender.lastStand.thresholdBp) {
+@@ -427,8 +468,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       counters.damageTaken100 += effective;
+     }
+     if (rec) {
+-      if (defender?.hasWard) {
+-        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender.ward100 });
++      if (defender?.hasWard || toHp < dmg) {
++        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender?.ward100 ?? matron!.ward100 });
+       } else {
+         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100 });
+       }
+@@ -468,11 +509,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   /** Direct damage without variance, crit or armor (like a DoT tick), from the hero. */
+   const dealPureDamage = (hero: HeroRuntime, tgt: ActorState, amount100: number, via: string, kind: SourceKind): void => {
+     const before = tgt.hp100;
+-    tgt.hp100 = Math.max(0, before - amount100);
++    const toHp = absorbCocoon(tgt, amount100);
++    tgt.hp100 = Math.max(0, before - toHp);
+     const effective = before - tgt.hp100;
+     counters.damageDealt100 += effective;
+     sourceCounter(kind, effective);
+-    if (rec) emit({ t, type: "hit", src: hero.id, tgt: tgt.id, amt: amount100, eff: effective, crit: 0, via, dmg: "pure", hp: tgt.hp100 });
++    if (rec) emit({ t, type: "hit", src: hero.id, tgt: tgt.id, amt: amount100, eff: effective, crit: 0, via, dmg: "pure", hp: tgt.hp100,
++      ...(toHp < amount100 ? { abs: amount100 - toHp, ward: matron!.ward100 } : {}) });
+     if (tgt.hp100 === 0) kill(tgt);
+   };
+
+@@ -903,15 +946,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       outcome = "defeat";
+       break;
+     }
+-    if (!firstAliveEnemy()) {
++    const waiting = !firstAliveEnemy();
++    if (waiting && !matron?.dormant) {
+       outcome = "victory";
+       break;
+     }
+
+-    let next = Math.min(pendingSurge, nextRootAt);
++    let next = Math.min(pendingSurge, nextRootAt, nextHatch, matron?.weaveEndAt ?? NEVER);
+     for (const actor of actors) {
+       if (!actor.alive) continue;
+-      if (actor.nextAttackAt < next) next = actor.nextAttackAt;
++      if (!waiting && actor.nextAttackAt < next) next = actor.nextAttackAt;
+       for (const s of actor.statuses) {
+         if (s.kind === "dot" && s.nextTickAt < next) next = s.nextTickAt;
+         if (s.expiresAt < next) next = s.expiresAt;
+@@ -936,7 +980,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+           mulDivRound(s.perStack100 * s.stacks, effects.dotDamageBp, BP),
+         );
+         const defender = asHero(actor);
+-        const toHp = defender?.hasWard ? absorb(defender, amount) : amount;
++        const toHp = defender?.hasWard ? absorb(defender, amount) : absorbCocoon(actor, amount);
+         const before = actor.hp100;
+         actor.hp100 = Math.max(0, before - toHp);
+         const effective = before - actor.hp100;
+@@ -949,8 +993,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         }
+         s.nextTickAt = t + s.tickMs;
+         if (rec) {
+-          if (defender?.hasWard) {
+-            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender.ward100 });
++          if (defender?.hasWard || toHp < amount) {
++            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender?.ward100 ?? matron!.ward100 });
+           } else {
+             emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, ...(s.ownerId ? { src: s.ownerId } : {}) });
+           }
+@@ -958,7 +1002,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         if (actor.hp100 === 0) kill(actor);
+       }
+     }
+-    if (!heroes.some(ally => ally.alive) || !firstAliveEnemy()) continue;
++    if (!heroes.some(ally => ally.alive) || (!firstAliveEnemy() && !matron?.dormant)) continue;
+
+     // 2. Status expiries
+     for (const actor of actors) {
+@@ -977,6 +1021,30 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       if (beforeSurgeEnd) rescaleHeroWindup(beforeSurgeEnd);
+     }
+
++    // The hatch follows already-due DoTs and precedes attacks at the same instant.
++    if (matron && t === nextHatch) {
++      const { egg, rule } = matron;
++      if (!matron.warning) {
++        matron.warning = true;
++        nextHatch = rule.hatchMs;
++        if (rec) emit({ t, type: "status", tgt: egg.id, status: "matron_hatch", stacks: 1, until: nextHatch });
++      } else {
++        matron.dormant = false;
++        matron.warning = false;
++        nextHatch = NEVER;
++        enemies.push(egg);
++        actors.push(egg);
++        egg.nextAttackAt = t + intervalOf(egg);
++        for (const ally of heroes) if (ally.alive && ally.nextAttackAt < t) ally.nextAttackAt = t;
++        if (rec) {
++          emit({ t, type: "status_end", tgt: egg.id, status: "matron_hatch", reason: "hatched" });
++          emit({ t, type: "status_end", tgt: egg.id, status: "matron_egg", reason: "hatched" });
++        }
++        bump("matron_hatch");
++        if (!rule.weave && matron.boss.alive) finishWeave("woven");
++      }
++    }
++
+     // 3. Attacks
+     for (const ally of heroes) {
+       if (ally.alive && ally.nextAttackAt === t) heroAttack(ally);
+@@ -988,6 +1056,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       if (!living) break;
+       enemyAttack(enemy, living);
+     }
++    // At 40% after the hatch, signal a two second weave. Same-ms hits can stop it.
++    if (matron?.rule.weave && !matron.dormant && !matron.weaveSpent && matron.boss.alive && heroes.some(ally => ally.alive)) {
++      if (matron.weaveEndAt === t) {
++        finishWeave("woven");
++      } else if (matron.weaveEndAt === NEVER && matron.boss.hp100 * BP <= matron.boss.maxHp100 * 4000) {
++        matron.weaveEndAt = t + matron.rule.tellMs;
++        if (rec) emit({ t, type: "status", tgt: matron.boss.id, status: "matron_weave", stacks: 1, until: matron.weaveEndAt });
++        bump("matron_weave");
++      }
++    }
+     // 4. Same-ms damage (including retaliation) can interrupt the pulse.
+     if (root && t === nextRootAt && heroes.some(ally => ally.alive)) {
+       const { boss, caster, rule, index } = root;
+@@ -1017,6 +1095,11 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   }
+
+   if (root?.casting && outcome !== "victory") endChannel(outcome);
++  if (matron && matron.weaveEndAt !== NEVER && outcome !== "victory") finishWeave(outcome);
++  if (matron?.dormant) {
++    enemies.push(matron.egg);
++    if (rec && matron.warning) emit({ t, type: "status_end", tgt: matron.egg.id, status: "matron_hatch", reason: outcome });
++  }
+   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
+
+   const finalOf = (a: ActorState): ActorFinal => ({
+diff --git a/src/encounter/budget.ts b/src/encounter/budget.ts
+index a291154..0dcc006 100644
+--- a/src/encounter/budget.ts
++++ b/src/encounter/budget.ts
+@@ -5,6 +5,7 @@ import { deriveSeed, Prng } from "../math/prng";
+ import type { RuleEffects } from "../rules/modifiers";
+
+ export interface EnemyInit {
++  cocoon?: { tellMs: number; hatchMs: number; hpBp: number; weave: boolean };
+   behavior?: UniqueEnemyBehavior;
+   rootHeal?: EnemyArchetypeDef["rootHeal"];
+   id: string;
+@@ -83,6 +84,12 @@ export function buildEncounter(
+     // the stage budget but has its own single opponent and behavior.
+     const heal = content.rootHeal(zone.id, stage.index);
+     if (heal && normal[1]) normal[1].rootHeal = heal;
++    const version = content.snapshot.contentVersion;
++    if ((version === "experiment/hollow-matron-a" || version === "experiment/hollow-matron-b")
++      && zone.id === "darkwood" && stage.role === "boss"
++      && stage.enemies.join("/") === "hollow_matron/matron_brood/matron_brood") {
++      normal[0]!.cocoon = { tellMs: 2000, hatchMs: 6000, hpBp: 400, weave: version === "experiment/hollow-matron-b" };
++    }
+     return { zone, stage, enemies: normal };
+   }
+   const hunt = zone.uniqueEncounter;
+diff --git a/src/rules/version.ts b/src/rules/version.ts
+index e58b630..cf3bc8f 100644
+--- a/src/rules/version.ts
++++ b/src/rules/version.ts
+@@ -16,6 +16,10 @@ export const ELDER_ROOT_RULES_VERSION = "emberbound-rules/0.4.2-elder-root";
+ export function adventureRulesVersion(
+   content: ContentIndex, encounter: FightRecord["encounter"], hasSurge: boolean, promoted: boolean,
+ ): string {
++  if (encounter.uniqueId === undefined && encounter.zoneId === "darkwood" && encounter.stageIndex === 19) {
++    if (content.snapshot.contentVersion === "experiment/hollow-matron-a") return "experiment/matron-rules-a";
++    if (content.snapshot.contentVersion === "experiment/hollow-matron-b") return "experiment/matron-rules-b";
++  }
+   if (encounter.uniqueId === undefined && content.rootHeal(encounter.zoneId, encounter.stageIndex)) {
+     return ELDER_ROOT_RULES_VERSION;
+   }
