@@ -1,21 +1,25 @@
-import { ASHEN_KING_ID, activeBossAttempt, type Profile } from "@emberbound/game-core";
-import { session } from "../../game/session";
+import { ASHEN_KING_ID, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
+import { session, type Toast } from "../../game/session";
+import type { GearFocus } from "./Gear";
 import { zoneScenery } from "../../art/scenery";
 import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
 import type { ChallengeSection } from "./Challenges";
-import { FarmIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
+import { FarmIcon, ItemIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
 import { AbilityIcon } from "../components/AbilityIcon";
 import { EncounterHeading } from "../components/MenuArt";
-import { number } from "../format";
+import { number, rarityColor } from "../format";
 
 import { equippedStyle, paint, Insignia } from "../components/Collection";
-export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges }: {
+export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges, milestone, onGear, onTrain }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
   pastStage?: number | undefined;
+  milestone: Toast | null;
+  onGear: (focus: GearFocus | "new") => void;
+  onTrain: () => void;
   onChallenges: (section?: ChallengeSection) => void;
 }) {
   const boss = activeBossAttempt(profile);
@@ -30,6 +34,10 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
     );
   }
   const content = session.content;
+  const copy = milestone?.findId && findInstance(profile, milestone.findId);
+  const item = copy ? content.item(copy.baseId) : null;
+  const compare = item && copy && canUseItem(item, profile.character.activeClassId, copy)
+    ? { slot: item.slot, baseId: item.id, instanceId: copy.id, viaInventory: true } : null;
   const ashenKing = content.soloBosses.get(ASHEN_KING_ID);
   const showAshenKing = !profile.ashenKing && ashenKing && profile.adventure.zones[ashenKing.unlockZoneId]?.cleared;
   const adv = profile.adventure;
@@ -90,7 +98,22 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
         <div className="combat-frame" data-background={scenery} style={equippedStyle(profile,"backdrop") && paint(equippedStyle(profile,"backdrop")!)}>
           {equippedStyle(profile,"flare") && <span className="victory-sparks" key={profile.stats.victories}><Insignia offer={equippedStyle(profile,"flare")!}/></span>}
           <CombatView active={active} heroSprite={heroSprite} background={scenery} adventure />
-          <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />
+          {milestone ? <div className="adventure-goals first-moment" key={milestone.id} role="status">
+            <button type="button" className="goal-primary" onClick={() => {
+              session.clearToast(milestone.id);
+              if (milestone.milestone === "level") onTrain();
+              if (milestone.milestone === "rift") onChallenges("rifts");
+              if (milestone.milestone === "find") onGear(compare ?? "new");
+            }}>
+              {item ? <ItemIcon item={item} icon={item.icon} size={34} rarityColor={rarityColor(content, item.rarity)} />
+                : milestone.milestone === "level" ? <NavIcon name="stats" />
+                : <AbilityIcon id={milestone.milestone === "rift" ? "rift" : "crown"} />}
+              <span className="goal-copy"><strong>{milestone.milestoneTitle ?? milestone.text}</strong>
+                <small>{milestone.milestoneTitle ? milestone.text : milestone.milestone === "level" ? "Train in Character" : milestone.milestone === "rift" ? "View first Rift" :
+                  milestone.milestone === "find" ? compare ? "Compare gear" : "View gear" : "Farming here · Tap to dismiss"}</small>
+              </span><span className="goal-arrow" aria-hidden="true">›</span>
+            </button>
+          </div> : <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />}
           {adv.activity !== "idle" && (
             <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}

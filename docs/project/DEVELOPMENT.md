@@ -4,8 +4,8 @@ Resume at the first open row after fetching main and inspecting local changes, c
 
 | ID | Depends on | Status | Exit check |
 |---|---|---|---|
-| 18.1 | 41918c6 | Browser verified, release pending | Lose, keep rewards, train, retry and see the difference, including queued choices, legacy history, reload and offline. No balance change. |
-| 18.2 | 18.1 | Open | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
+| 18.1 | 41918c6 | Integrated dc122df, candidate 80 | Lose, keep rewards, train, retry and see the difference, including queued choices, legacy history, reload and offline. No balance change. |
+| 18.2 | 18.1 | Code verified, signing next | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
 | 18.3 | 18.2 | Open | Training Grounds from Gear and losses, pinned single and 100 paired trials, inspect, cancel and apply with no trial side effects. |
 | 18.4 | 18.3 | Open | Measure all classes to 40 across schedules, compare choices, waiting, damage and economy before tuning. |
 | 19.1 | 18.4 | Open | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
@@ -29,4 +29,13 @@ Keep character saves and replay identities compatible. Present progression, bala
 - Completed the terminal-fight event, offline worker and main-thread observation, legacy-safe local history, result and next-build UI. No player-save, combat, XP or loot changes. The limit cue now sits beside the zone name because the first version obscured Channel Mana on a short phone.
 - All 39 golden results and the unique encounter digest matched on Node, Bun, Chromium and WebKit. Save integration, C3 flow, art checks, purity and the first four training routes passed. The Warrior offline case showed 79.33% → 36.16% enemy HP with the same build despite subsequent Farm leveling.
 - 1,983 tests passed. Typecheck, production and QA builds, Chrome/WebView 97 compatibility and the updater bridge test passed. Seed 15 on a 320 px Monk verified the single-drop Compare → Equip → Retry route. Quota errors retain local history in memory.
-- Next action is to finish the 512-session rerun and production profile, then track the signed candidate and upgrade result. Physical and human gates remain open. Continue with 18.2 while release validation is pending.
+- Production DevTools passed at 360 × 640. The 512-session rerun finished. [Signed build](https://github.com/xariib/Wyrdholt/actions/runs/52243383709) produced [0.17.41 (80)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.41-80), SHA-256 `317a1c125511a25fec4088fe8d3b6777639ba932fa0b5a4b7721dcdfeb205373`. The downloaded candidate and stable 0.17.37 (76) matched their checksums and signing certificates. Automatic publication is off. Physical and human gates remain open.
+
+- Hosted Android upgrade passed. GitHub installed candidate 80 over stable 76 through the updater and reopened the same disposable character. The owner was asked to verify the physical installation with Play Protect enabled.
+
+## 18.2 · feature/18-2-first-visit
+
+- Independent Active and Alternate selectors. Class creation, swapping and reload passed on 320/360/390/412 px with insets. Local test authority cloud restore and class checks passed.
+- [First-session observations](../playtests/FIRST_SESSION_DA.md) now include milestone times. All 128 baseline summary fields matched after introducing caching and parallel simulation. No balance or economy change.
+- Tested first level, gear, Rift, boss and simultaneous Rare reward, no repeated notices during Farm, and direct actions after 72 seconds to 26 hours away. The cap remained 24 hours. Web Audio event tests and mute persistence passed. Human onboarding and physical listening have not been tested.
+- Passed 1,986 tests, typecheck, purity, art, QA and production builds, save and first-steps checks, production DevTools (Canvas2D readback warning) and the updater bridge. Next action is to check the signed release and start 18.3. Keep stable promotion on hold for a physical test of the exact signed APK.

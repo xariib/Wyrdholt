@@ -53,6 +53,9 @@ export interface SettlementTelemetry {
   masteryRankAfter: number;
   gold: number;
   items: number;
+  /** Bound the offline finds even when foreground Farm has already resumed. */
+  firstNewId: number;
+  endNewId: number;
   fights: number;
   victories: number;
   defeats: number;
@@ -90,6 +93,8 @@ export function settlementTelemetry(
     masteryRankAfter: rankOf(after),
     gold: after.gold - before.gold,
     items: summary.itemsFound,
+    firstNewId: before.inventory.nextInstanceId,
+    endNewId: after.inventory.nextInstanceId,
     fights: summary.fights,
     victories: summary.victories,
     defeats: summary.defeats,

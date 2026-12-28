@@ -1,0 +1,61 @@
+// Real catch-up and equipment on a dedicated browser site with disposable saves.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
+import { chromium, expect } from "playwright/test";
+import { CONTENT } from "@emberbound/game-content";
+import { ContentIndex, applyCommand, createProfile, parseSave } from "@emberbound/game-core";
+import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
+
+const out = resolve("tools/smoke/out/return-find");
+await mkdir(out, { recursive: true });
+const site = await adventureTestSite(process.argv[2]);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+const errors = [];
+const now = Date.UTC(2026, 11, 16, 19);
+const content = new ContentIndex(CONTENT);
+try {
+  for (const [width, height, hours] of [[320, 568, 26], [360, 640, 12.5], [390, 844, 1], [412, 915, 0.02]]) {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+    page.on("pageerror", e => errors.push(e.message));
+    const then = now - hours * 3600000;
+    const p = createProfile(content, { activeClassId: "monk", alternateClassId: "mage", name: "Scout", masterSeed: 76, nowWallMs: then });
+    assert(applyCommand(p, content, { type: "startPush", zoneId: "greenfields" }, { contentTimeMs: then }).ok);
+    await openFixtureSave(page, site.base, p, now);
+    const report = page.getByRole("dialog", { name: "Offline rewards" });
+    await expect(report).toBeVisible({ timeout: 60000 });
+    const button = name => page.getByRole("button", { name, exact: true });
+    await expect(report).toContainText("Mastery");
+    await expect(report).toContainText("Greenfields");
+    if (hours > 24) await expect(report).toContainText("Time limit · 24h 0m rewarded");
+    await page.screenshot({ path: resolve(out, width + "-summary.png") });
+    await expect(button("Continue")).toBeInViewport({ ratio: 1 });
+    assert(await report.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await report.locator("summary").tap();
+    await expect(report.getByTestId("offline-items")).toBeVisible();
+    await expect(report).toContainText("defeats");
+    await report.locator("summary").tap();
+    if (hours >= 1) {
+      const card = report.locator(".return-item");
+      const name = await card.locator("strong").innerText();
+      await button("Compare " + name).tap();
+      await button("Equip " + name).tap();
+      await button("Retry Greenfields").tap();
+      await expect(page.locator(".adventure-screen")).toBeVisible();
+      const parsed = parseSave(await page.evaluate(() => window.__ember.exportSave()));
+      assert(parsed.ok);
+      const hero = parsed.profile;
+      assert.equal(hero.adventure.activity, "push");
+      assert(hero.inventory.instances.some(i => hero.equipment[content.item(i.baseId).slot] === i.id && content.item(i.baseId).name === name));
+    } else {
+      await report.getByRole("button", { name: /Spend .*stat point/ }).tap();
+      await expect(page.getByRole("dialog", { name: "Monk stat tree" })).toBeVisible();
+    }
+    console.log("PASS", width, hours, "hours, offline details and action");
+    await page.close();
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  await site.close();
+}

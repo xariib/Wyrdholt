@@ -23,6 +23,7 @@ import { OnlineScreen, SocialLinks, type OnlineSection } from "./ui/screens/Onli
 import { CloudMenuButton } from "./ui/screens/CloudSave";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
+import { AdventureAudio, SoundToggle } from "./ui/components/AdventureAudio";
 import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
@@ -220,6 +221,7 @@ export function App() {
       }
     }}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
+      <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult} />
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       <main className="screen adventure-screen" hidden={tab !== "adventure"}>
@@ -230,6 +232,8 @@ export function App() {
           setTab("challenges");
         }}
           pastStage={ui.toast?.pastStage}
+          milestone={ui.toast?.milestone ? ui.toast : null}
+          onGear={openGear} onTrain={() => setTab("character")}
           retryZoneId={retry?.zoneId} />
       </main>
       {tab === "character" && (
@@ -269,6 +273,7 @@ export function App() {
             : <p className="small muted">Cloud saves are unavailable.</p>}
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
+        <SoundToggle />
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
           scrollPositions.current.clear();
           setGearFocus(null);
@@ -307,7 +312,11 @@ export function App() {
       </nav>
 
       {ui.offline && (
-        <OfflineOverlay data={ui.offline} onChallenge={id => { setChallengeSections([sectionForBoss(id)]); setTab("challenges"); }} />
+        <OfflineOverlay data={ui.offline} onReview={focus => {
+          session.dismissRunResult();
+          session.dismissOffline();
+          openGear(focus);
+        }} onChallenge={id => { setChallengeSections([sectionForBoss(id)]); setTab("challenges"); }} />
       )}
       {!ui.offline && runResult && (
         <RunResultOverlay result={runResult} profile={profile} newCount={newCount}
@@ -316,7 +325,7 @@ export function App() {
       {ui.busy && <Busy text={ui.busy} />}
       {debugOpen && <DebugPanel onClose={() => setDebugOpen(false)} overlay={overlay} setOverlay={setOverlay} />}
       {DEV_TOOLS && overlay && <PerfOverlay />}
-      <ToastView toast={ui.toast} />
+      <ToastView toast={ui.toast} inAdventure={tab === "adventure" && !activeBossAttempt(profile)} />
     </div>
     </GearDestination.Provider>
   );

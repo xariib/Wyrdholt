@@ -209,16 +209,17 @@ export function Modal({ children, onClose, label }: { children: ReactNode; onClo
   );
 }
 
-export function ToastView({ toast }: { toast: Toast | null }) {
+export function ToastView({ toast, inAdventure }: { toast: Toast | null; inAdventure?: boolean }) {
   useEffect(() => {
     if (!toast) return;
     const id = toast.id;
-    const timer = setTimeout(() => session.clearToast(id), 2600);
+    const timer = setTimeout(() => session.clearToast(id), toast.milestone ? 4200 : 2600);
     return () => clearTimeout(timer);
   }, [toast]);
-  if (!toast?.text) return null;
+  if (!toast?.text || (inAdventure && toast.milestone)) return null;
   return (
     <div key={toast.id} className={`toast ${toast.tone}`} role="status">
+      {toast.milestoneTitle && <strong>{toast.milestoneTitle} </strong>}
       {toast.text}
     </div>
   );

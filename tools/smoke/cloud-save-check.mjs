@@ -11,7 +11,8 @@ import { loadLiveConfig } from "../../apps/server/src/live/config.ts";
 
 const out = resolve("tools/smoke/out/cloud-save");
 await mkdir(out, { recursive: true });
-const web = await preview({ root: resolve("apps/mobile"), configFile: false, preview: { host: "127.0.0.1", port: 0 } });
+const web = await preview({ root: resolve("apps/mobile"), configFile: false,
+  build: { outDir: process.env.EMBERBOUND_QA_DIST ?? "dist" }, preview: { host: "127.0.0.1", port: 0 } });
 const base = "http://127.0.0.1:" + web.httpServer.address().port;
 const store = new SqliteAuthorityStore(":memory:");
 let offset = 0;
@@ -53,8 +54,9 @@ async function sync(page) {
 try {
   const old = await phone(320);
   await old.getByLabel("Character name", { exact: true }).fill("Rowan");
-  await old.locator(".class-option").filter({ hasText: "Ranger" }).tap();
   await old.locator(".class-option").filter({ hasText: "Warrior" }).tap();
+  await button(old, "Edit Alternate class").tap();
+  await old.locator(".class-option").filter({ hasText: "Ranger" }).tap();
   await button(old, "Begin in Greenfields").tap();
   await tab(old, "Menu").tap();
   const initial = await read(old);

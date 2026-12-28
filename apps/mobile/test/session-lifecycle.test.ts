@@ -143,6 +143,7 @@ describe("session lifecycle races and persistence", () => {
     ]);
     expect(s.getSnapshot().toast?.tone).toBe("loot");
     expect(s.getSnapshot().toast?.text).toContain(item.name);
+    expect(s.getSnapshot().toast?.milestoneTitle).toBe("Greenfields cleared! Darkwood unlocked.");
   });
   it("does not restart the clock when catch-up finishes after re-backgrounding", async () => {
     const s = await fresh(); s.handleBackground(); vi.setSystemTime(Date.now() + 7200000);

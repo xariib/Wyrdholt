@@ -4,9 +4,10 @@ import { session } from "../../game/session";
 import { useUi } from "../hooks";
 import { SpriteImage } from "../components/icons";
 import { actionFailureText } from "./SaveRecovery";
+import "../../styles/create-character.css";
 
 const strengths: Record<string, string> = {
-  monk: "Combos · Healing", mage: "Burn · Shields", warrior: "Bleed · Counters", ranger: "Poison · Crits",
+  monk: "Heals in combat", mage: "Builds a shield", warrior: "Inflicts Bleed", ranger: "Stacks Poison",
 };
 
 export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
@@ -18,6 +19,7 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const ui = useUi(), notice = ui.notice;
   const [pending, setPending] = useState(false);
+  const [editing, setEditing] = useState<"Active" | "Alternate">("Active");
   const working = useRef(false), mounted = useRef(true), status = useRef<HTMLDivElement>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { if (error || pending) status.current?.focus(); }, [error, pending]);
@@ -33,9 +35,13 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
   };
 
   const choose = (id: string) => {
-    if (id === active) return;
-    setAlternate(active);
-    setActive(id);
+    if (editing === "Active") {
+      if (id === alternate) setAlternate(active);
+      setActive(id);
+    } else {
+      if (id === active) setActive(alternate);
+      setAlternate(id);
+    }
   };
 
   return (
@@ -62,19 +68,34 @@ export function CreateCharacterScreen({ onOnline }: { onOnline?: () => void }) {
         />
       </section>
       <section className="stack create-classes">
-        <div className="small muted class-order">Pick two classes <span>1 · Alternate</span><span>2 · Active</span></div>
-        <div className="class-pick">
+        <div className="class-slots" role="group" aria-label="Choose a class to edit" aria-live="polite">
+          {(["Active", "Alternate"] as const).map(slot => (
+            <button key={slot} type="button" aria-label={`Edit ${slot} class`} aria-pressed={editing === slot}
+              aria-describedby={`choice-${slot}`} disabled={pending} onClick={() => setEditing(slot)}>
+              <span>{slot}</span>
+              <strong id={`choice-${slot}`}>{content.classDef(slot === "Active" ? active : alternate).name}</strong>
+            </button>
+          ))}
+        </div>
+        <div className="small class-prompt" id="class-prompt" aria-live="polite">
+          {editing === "Active" ? "Choose your starting class" : "Choose a class to switch to later"}
+        </div>
+        <div className="class-pick" role="group" aria-labelledby="class-prompt">
           {classes.map((c) => {
             const role = c.id === active ? "active" : c.id === alternate ? "alt" : "";
+            const selected = c.id === (editing === "Active" ? active : alternate);
             return (
-              <button key={c.id} className={`class-option ${role}`} aria-pressed={c.id === active} disabled={pending || !c.implemented} onClick={() => choose(c.id)}>
+              <button key={c.id} className={`class-option ${role}`} aria-pressed={selected} disabled={pending || !c.implemented} onClick={() => choose(c.id)}>
                 <span className="class-art">
                   <MenuBackdrop scene={classScene(c.id)} />
                   <SpriteImage name={c.sprite} portrait />
                 </span>
-                <b style={{ fontFamily: "var(--font-display)" }}>{c.name}</b>
-                <span className="small muted">{c.implemented ? strengths[c.id] ?? c.identity.join(" · ") : "Later build"}</span>
-                {role && <span className={`tag ${role === "active" ? "gold" : "queued"}`}>{role === "active" ? "Active" : "Alternate"}</span>}
+                <b>{c.name}</b>
+                <span className="small muted">{c.implemented ? strengths[c.id] ?? c.identity[0] : "Later build"}</span>
+                {role && <span className="class-seal">
+                  {selected ? <span aria-hidden="true">✓</span> : "Swap"}
+                  <span className="sr-only">{role === "active" ? " Active" : " Alternate"}</span>
+                </span>}
               </button>
             );
           })}

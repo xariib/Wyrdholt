@@ -1,4 +1,5 @@
 import { useEffect, type CSSProperties } from "react";
+import { useSoundEnabled } from "./AdventureAudio";
 import { styleFor, type Profile, type Stock, type Style } from "@emberbound/game-core";
 
 const pigments = ["#ffba61","#99d482","#9fcedd","#90b58b","#ff8574","#82c9ad","#cdb7ed"];
@@ -30,7 +31,9 @@ export function Insignia({offer,size=32}:{offer:Stock;size?:number}) {
 }
 
 export function CampMusic({theme}:{theme:number}) {
+  const enabled = useSoundEnabled();
   useEffect(()=>{
+    if (!enabled) return;
     const audio = new AudioContext();
     const melody = [0,7,12,10,7,3,5,7,0,3,10,7,5,3,2,-5];
     const play = ()=>{
@@ -50,7 +53,7 @@ export function CampMusic({theme}:{theme:number}) {
     play();
     const timer = setInterval(play,6720);
     return ()=>{clearInterval(timer);document.removeEventListener("pointerdown",resume);void audio.close();};
-  },[theme]);
+  },[theme, enabled]);
   return null;
 }
 

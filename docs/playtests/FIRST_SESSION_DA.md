@@ -15,6 +15,21 @@ Uden træning nåede 103 samme trin og 16 et tidligere trin. Tallene gælder dis
 
 Med Monk og startværdi 2 viste den gamle browserudgave “Same build”, selv om spilleren havde brugt sit første point. Begge nederlag var på level 1 og Mastery 1. Den nye visning viser “Stage 3 → 4” og “Attack 0 → 1”. Ved ens trin sammenlignes fjendens resterende liv kun for samme kampopsætning. En ældre historik uden registrerede valg markeres som ufuldstændig.
 
+## 28. december 2026 · De første 30 minutter og næste besøg
+
+På indhold 0.26 nåede alle 512 forløb eliten og bossen i første besøg. Ingen klarede Greenfields i det første besøg eller i de 12½ timer offline. Ved næste besøg klarede 0/128 zonen uden ændringer, 124/128 med udstyr alene og 128/128 i hver af grupperne med point. De fire manglende sejre med udstyr alene var alle Monk.
+
+Medianer i sekunder med både udstyr og point. De første fem tider regnes fra oprettelsen. Sidste kolonne regnes fra tilbagekomsten. Spilleren i modellen reagerer ved næste hele sekund efter nederlaget. Tiden til første point måler derfor testens beslutningsrytme.
+
+| Klasse | Nederlag | Point | Elite mødt | Elite slået | Boss mødt | Sejr ved genbesøg |
+|---|---:|---:|---:|---:|---:|---:|
+| Monk | 47,5 | 48 | 333,6 | 356,0 | 516,5 | 110,9 |
+| Mage | 42,5 | 43 | 327,8 | 344,3 | 480,6 | 113,9 |
+| Warrior | 52,6 | 53 | 335,3 | 356,1 | 522,5 | 111,7 |
+| Ranger | 37,3 | 38 | 328,5 | 345,7 | 474,2 | 102,8 |
+
+Alle i denne gruppe vendte tilbage på level 8. Brug `node --import tsx tools/sim/first-session.mjs 32` for alle fire strategier. Der er fortsat ingen observationer fra nye menneskelige spillere.
+
 ## Tidligere måling
 
 16. december 2026 · Greenfields · Spilindhold `emberbound-content/0.25.0-sets-and-challenges`

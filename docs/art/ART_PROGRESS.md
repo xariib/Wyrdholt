@@ -1,5 +1,9 @@
 # Art progress
 
+## 2026-12-28 — Class selection and return
+
+CreateCharacter reuses the class scenes and animated portraits. Adventure pairs short, reduced-motion-aware cues with existing gear and ability art. The return panel uses the actual item copy. No new texture source or third-party audio. AdventureAudio synthesizes four original short cues in Web Audio, governed by the same sound preference as camp music. Disposable browser captures cover 320/360/390/412 px under ignored `tools/smoke/out/class-selection`, `return-find` and `adventure-milestones`. An early 320 px capture exposed an oversized symbol. The icon now stays within the banner. Physical listening and owner review remain open.
+
 ## 2026-12-28 — Adventure rematch
 
 The defeat journal reuses the active zone card through MenuBackdrop and existing Mastery, coin, gear, Farm and Push symbols. A CSS stage track pairs the numbered change with a raised current stage and a light vertical marker at the previous loss. No artwork or texture allocation changes. Disposable 320/360/390/412 browser captures and the grayscale comparison are under ignored `artifacts/18-before` and `tools/smoke/out/first-steps`. At 320 × 568, the crossing notice moved to the zone heading to leave Channel Mana visible.

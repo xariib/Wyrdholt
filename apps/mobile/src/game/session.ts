@@ -61,6 +61,9 @@ export interface Toast {
   text: string;
   tone: "info" | "loot" | "success" | "warning";
   pastStage?: number;
+  milestone?: "level" | "find" | "rift" | "clear";
+  milestoneTitle?: string;
+  findId?: number;
 }
 
 export interface UiState {
@@ -122,6 +125,8 @@ export interface AdventureReward {
   gold: number;
   xp: number;
   items: ItemDef[];
+  firstGear: boolean;
+  levelsGained: number;
 }
 type RewardListener = (reward: AdventureReward) => void;
 
@@ -730,22 +735,36 @@ export class GameSession {
           const key = this.currentFightKey;
           const cached = key ? this.cache.peek(key) : undefined;
           if (cached) this.lastFight = cached;
-          const kept = e.itemIds.flatMap(id => {
+          const copies = e.itemIds.flatMap(id => {
             const copy = findInstance(profile, id);
-            return copy ? [this.content.item(copy.baseId)] : [];
+            return copy ? [copy] : [];
           });
+          const kept = copies.map(copy => this.content.item(copy.baseId));
+          const firstGear = kept.length > 0 && profile.stats.itemsFound === e.itemIds.length;
+          const unlockedRifts = e.outcome === "victory" && e.mode === "push" && e.zoneId === "greenfields"
+            && e.stageIndex === 4 && (profile.adventure.run?.bestAtStart ?? Infinity) < 6;
           if (cached && e.outcome === "victory" && cached.record.encounter.zoneId === e.zoneId && cached.record.encounter.stageIndex === e.stageIndex) {
-            for (const listener of this.rewardListeners) listener({ fight: cached, gold: e.gold, xp: e.xp, items: kept });
+            const reward: AdventureReward = {
+              fight: cached, gold: e.gold, xp: e.xp, items: kept, levelsGained: e.levelsGained, firstGear,
+            };
+            for (const listener of this.rewardListeners) listener(reward);
           }
-          const notable = kept.filter(item => this.content.rarity(item.rarity).notable);
-          if (notable.length > 0) {
-            lootToast = this.makeToast(
-              `Found ${notable.map((item) => `${item.name} (${this.content.rarity(item.rarity).name})`).join(", ")}`,
-              "loot",
-            );
+          const notable = kept.findIndex(item => this.content.rarity(item.rarity).notable);
+          if (firstGear || notable >= 0) {
+            const index = Math.max(0, notable);
+            const item = kept[index]!;
+            const label = firstGear ? "First gear" : this.content.rarity(item.rarity).name;
+            const names = [item.name, ...kept.filter((other, i) => i !== index && this.content.rarity(other.rarity).notable).map(other => other.name)];
+            lootToast = { ...this.makeToast(`${label} · ${names.join(", ")}`, "loot"), milestone: "find", findId: copies[index]!.id };
           }
-          if (e.levelsGained > 0) toast = this.makeToast(`Level up! Character Level ${profile.character.level}`, "success");
           if (e.buildChanged) toast = this.makeToast("Queued build change applied", "info");
+          if (e.levelsGained > 0) toast = {
+            ...this.makeToast(`Level up! Character Level ${profile.character.level}`, "success"), milestone: "level",
+          };
+          if (unlockedRifts) {
+            const text = firstGear || notable >= 0 ? `Rifts unlocked · ${kept[Math.max(0, notable)]!.name}` : "Stage 5 elite defeated · Rifts unlocked";
+            lootToast = { ...this.makeToast(text, "success"), milestone: "rift" };
+          }
           if (e.mode === "push" && e.outcome === "victory" && e.role !== "boss") {
             const history = attemptHistory(profile, e.zoneId);
             const previous = history[history.length - 1];
@@ -765,6 +784,13 @@ export class GameSession {
             e.firstClear ? `${zone.name} cleared!${unlocked ? ` ${unlocked} unlocked.` : ""}` : `${zone.name} cleared again`,
             "success",
           );
+          if (e.firstClear) {
+            if (lootToast) {
+              lootToast.milestone = "clear";
+              lootToast.milestoneTitle = toast.text;
+              delete lootToast.findId;
+            } else toast.milestone = "clear";
+          }
           break;
         }
         case "runEnded":
