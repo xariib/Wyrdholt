@@ -1,7 +1,7 @@
 .world-zone .daily-entry {
   grid-area:1 / 2 / 3 / 3; align-self:center; justify-self:end; position:relative;
   display:grid; justify-items:center; align-items:center; min-height:44px; min-width:52px;
-  border:1px solid #86724c; border-radius:7px; background:linear-gradient(#2c3936,#192c2d);
+  border:1px solid #86724c; border-radius:7px; background:linear-gradient(var(--panel-3),var(--panel));
   padding:1px 5px; margin-left:3px; color:var(--gold); font-size:12px; font-weight:bold;
 }
 .daily-entry + .boss-unlock { grid-column:3; }
@@ -24,9 +24,9 @@
 }
 .immersive .sheet.daily-sheet {
   gap:7px; padding-inline:14px; color:var(--text); font-size:15px; line-height:1.26;
-  background:linear-gradient(#132a31,#101e25); border-color:#83714f;
+  background:linear-gradient(var(--panel),var(--bg-raised)); border-color:#83714f;
 }
-.daily-sheet .sheet-drag { height:14px; background:#132a31; }
+.daily-sheet .sheet-drag { height:14px; background:var(--panel); }
 .daily-heading,.daily-caption { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 .daily-heading h2 { font-size:21px; flex:1; }
 .daily-heading .sheet-close { background:transparent; color:var(--gold); border:none; min-height:44px; width:44px; }
@@ -40,11 +40,11 @@
 .daily-duel {
   display:flex; align-items:center; justify-content:space-between; text-align:left; isolation:isolate;
   position:relative; overflow:hidden; padding:10px; border:1px solid #797051; border-radius:7px; color:var(--text);
-  background:#13272b;
+  background:var(--panel);
 }
 .daily-duel::before {
   content:""; position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(90deg,#0b1720f5 10%,#102028db 51%,#0b172031);
+  background:linear-gradient(90deg,#0e0c11f5 10%,#16141bdb 51%,#0e0c1131);
 }
 .daily-duel .hunt-figure { order:1; filter:drop-shadow(0 3px 4px #071218); }
 .daily-hard {
@@ -59,9 +59,9 @@
 .daily-caption { padding:3px 2px; }
 .daily-row {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:9px;
-  padding:7px 10px; border:1px solid #35474a; background:#203238; border-radius:7px;
+  padding:7px 10px; border:1px solid #35474a; background:var(--panel-2); border-radius:7px;
 }
-.daily-row[data-highlight=true] { border-color:#b89a5c; background:#2a3731; }
+.daily-row[data-highlight=true] { border-color:#b89a5c; background:var(--panel-2); }
 .daily-row .btn { padding:4px 10px; min-height:44px; min-width:64px; font-size:14px; }
 .daily-row .mastery-symbol { width:24px; height:24px; }
 .daily-row summary { min-height:44px; align-content:center; cursor:pointer; }
@@ -69,9 +69,9 @@
 .daily-row progress { width:100%; height:6px; accent-color:var(--gold); }
 .daily-row details { min-width:0; }
 .daily-marks { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
-.daily-marks span { padding:3px 5px; background:#10232d; border-radius:4px; }
+.daily-marks span { padding:3px 5px; background:var(--bg-raised); border-radius:4px; }
 .daily-pin { background:transparent; }
-.daily-chest { background:linear-gradient(100deg,#34382e,#1f3031); }
+.daily-chest { background:linear-gradient(100deg,#34382e,var(--panel-2)); }
 .daily-row details:last-child { grid-column:2/-1; }
 .immersive .daily-sheet .combat-frame { height:clamp(258px,55vh,460px); min-height:258px; grid-template-columns:1fr; grid-area:auto; flex:none; }
 @media(max-height:700px),(max-width:360px) {

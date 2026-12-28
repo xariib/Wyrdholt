@@ -2,10 +2,10 @@ import { Graphics, Sprite, Texture } from "pixi.js";
 
 // One native-pixel painting per layout. Keep the hero lane, nameplates and feet clear.
 const places = {
-  greenfields: ["#172d33", "#33503c", "#69974e", "#fac864", "#ffd894"],
-  darkwood: ["#111a27", "#243435", "#447069", "#74c3aa", "#ffd276"],
+  greenfields: ["#130f1b", "#352434", "#755043", "#c58657", "#ffc463"],
+  darkwood: ["#0e0b16", "#23202e", "#48434b", "#857481", "#ffb14f"],
   ashen: ["#1d192b", "#392836", "#835147", "#ee8054", "#ffb14d"],
-  wisp_fen: ["#141c33", "#1f3443", "#377371", "#97cbb3", "#64ffc3"],
+  wisp_fen: ["#100f1c", "#201e2a", "#325056", "#7c9f96", "#75e3b4"],
   cinder_spire: ["#1a172b", "#3e293c", "#794452", "#ea8251", "#ff7750"],
   hollow_realm: ["#1a102a", "#382640", "#684574", "#cea1cf", "#ffcb81"],
   sunken_kingdom: ["#0b1930", "#173352", "#217b83", "#70daca", "#92fff3"],
@@ -51,8 +51,8 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     for (let j = 0; j < g - 10; j++) {
       const x = Math.floor(w * 0.5 - j * 0.48);
       const color =
-        (glass ? "#da93ff" : marsh ? "#7affa4" : snow || sea ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#ffedb5") +
-        Math.max(0, 32 - 2 * Math.floor((16 * j) / (g - 10)))
+        (glass ? "#da93ff" : marsh ? "#7affa4" : snow || sea ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#f58e71") +
+        Math.max(0, 19 - Math.floor((16 * j) / (g - 10)))
           .toString(16)
           .padStart(2, "0");
       rect(x, j, 12 + Math.floor(j / 9), 1, color);
@@ -62,6 +62,26 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
   for (let i = 0; i < 36; i++) {
     const y = g - 8 - next(31);
     rect(next(w), y, 6 + next(45), 1 + next(3), fire ? "#ea73300c" : rim + "0d");
+  }
+  // Reserve 52 CSS px for the quest strip above the 23-cell disc.
+  const openSky = g - 114 - 11 >= 26;
+  if (zone === "greenfields" && openSky) {
+    // A red moon over the mill. Keep it away from the blades and the melee.
+    const mx = Math.floor(w * .7), my = g - 114;
+    halo(mx, my, 35, "#aa3839");
+    for (let j = -11; j <= 11; j++) {
+      const r = Math.floor(Math.sqrt(130 - j*j));
+      rect(mx - r, my + j, 2*r+1, 1, j < -4 ? "#faad6b" : j < 5 ? "#e6794c" : "#b7473d");
+      if (j < 4) rect(mx - r, my + j, 1, 1, "#ffc881");
+    }
+    for (const [dx,dy,length] of [[-21,-4,16],[-16,-3,26],[4,4,22],[-13,7,30],[-5,9,21]] as const) {
+      rect(mx+dx,my+dy,length,1,"#482339ae");
+    }
+    for (const [dx,dy] of [[-24,9],[-14,13],[-29,15],[11,8]] as const) {
+      rect(mx+dx-2,my+dy,2,1,ink);
+      rect(mx+dx,my+dy+1,1,1,ink);
+      rect(mx+dx+1,my+dy,2,1,ink);
+    }
   }
   // Waylights are on the far bank. They remain visible even on short screens.
   const lights: [number, number][] = [];
@@ -83,7 +103,26 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     }
     const stone = fire || snow || glass;
     if (sign === 1 && !stone) {
-      // A broken timber with wildflowers, bracket fungi or ghost lights.
+      // Mark the old road with a leaning grave and two votive candles.
+      if (zone === "greenfields") {
+        for (let j = 0; j < 37; j++) {
+          const u = x - 2 + Math.floor(j/10), v = g - 43 + j;
+          rect(u-2,v,5,1,ink);
+          rect(u-2,v,1,1,base);
+          if (j === 8 || j === 9 || j === 10) rect(u-8,v,15,1,ink);
+          if (j === 8) rect(u-8,v,15,1,base);
+        }
+        rect(x-7,g-14,14,7,ink);
+        rect(x-6,g-14,12,1,base);
+        for (const dx of [-5,4]) {
+          const v = g - (dx < 0 ? 18 : 20);
+          rect(x+dx,v,2,g-14-v,rim);
+          rect(x+dx,v-3,1,3,"#ffe38b");
+          halo(x+dx,v-1,8,glow);
+        }
+        continue;
+      }
+      // A broken timber with bracket fungi or ghost lights.
       const top = g - (marsh ? 32 : 40);
       rect(x - 4, top, 9, g - top - 8, ink);
       rect(x - 3, top, 3, g - top - 12, shade);
@@ -140,6 +179,26 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
       rect(x - 1, y + 5, 3, 1, "#bb7747");
       rect(px - 2, foot - 9, 6, 9, ink);
       rect(px - 1, foot - 8, 2, 5, shade);
+    }
+    if (!openSky && zone === "greenfields" && sign === -1) {
+      // The short camera crops out the sky. A raven perches on the lamp bracket.
+      const bird = [
+        "       +##   ",
+        "      ##*##  ",
+        "     ######++",
+        "   +++####   ",
+        "  #+#..###   ",
+        " ##...###    ",
+        "###.####     ",
+        "##   # #     ",
+      ];
+      bird.forEach((row,j) => {
+        for (let i=0; i<row.length; i++) {
+          const pixel = row[i];
+          if (pixel !== " ") rect(x-7+i,y-14-bird.length+j,1,1,
+            pixel === "*" ? glow : pixel === "+" ? "#88758a" : pixel === "." ? "#373345" : "#100c17");
+        }
+      });
     }
     halo(x, y - 1, 21, glow);
     lights.push([x, y - 1]);
@@ -198,10 +257,30 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
         rect(x + (d > 0 ? 0 : -3), y - j, 4, 1, base);
         rect(x + d * 3 - 1, y - j - 1, 3, 1, shade);
       }
-      if (i % 4 === 0) {
+      if (marsh && i % 4 === 0) {
         rect(x - 2, y - n, 5, 2, rim);
         rect(x - 1, y - n - 1, 3, 1, glow);
         rect(x, y - n + 1, 1, 1, "#fff5b9");
+      }
+    }
+  }
+  // Broken ironwork in the near corners, outside the health bars.
+  if (!sea && !snow && !marsh) {
+    for (const direction of [-1,1]) {
+      const edgeX = (i: number) => direction > 0 ? i : w-1-i;
+      const length = Math.min(42,Math.floor(w/4));
+      for (let i=0; i<length; i++) {
+        const y = Math.max(floor+4,h-16+Math.floor(i/4));
+        rect(edgeX(i),y,1,3,ink);
+        rect(edgeX(i),y,1,1,base);
+        if (i%10 !== 4) continue;
+        const u = edgeX(i);
+        rect(u-1,y-6,3,23,ink);
+        rect(u-2,y-7,5,2,ink);
+        rect(u-1,y-9,3,2,ink);
+        rect(u,y-11,1,2,ink);
+        rect(u-1,y-8,1,3,base);
+        rect(u-1,y+2,1,7,shade);
       }
     }
   }

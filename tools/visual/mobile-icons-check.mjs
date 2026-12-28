@@ -8,8 +8,9 @@ import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs
 import { playerFor, start } from "../fixtures/veteran.mjs";
 
 const baseline = process.argv.includes("--baseline");
+const release = process.argv.includes("--release");
 const site = await adventureTestSite(resolve(process.env.EMBERBOUND_QA_DIST));
-const out = resolve("tools/smoke/out/mobile-icons", baseline ? "before" : "after");
+const out = resolve("tools/smoke/out/mobile-icons", baseline ? "before" : release ? "release" : "after");
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
 const errors = [];
@@ -40,7 +41,14 @@ try {
       rank: 25,
       rarity: "legendary",
     });
+    const scenery = release && page.waitForResponse(r => r.url().endsWith("/greenfields-combat.png"));
     await openFixtureSave(page, site.base, hero, start);
+    if (release) {
+      await expect(page.getByRole("button", { name: "Developer tools" })).toHaveCount(0);
+      await page.locator(".combat-canvas").waitFor();
+      expect((await scenery).ok()).toBe(true);
+      await page.waitForTimeout(500);
+    }
     const nav = page.getByRole("navigation", { name: "Game navigation" });
     for (const name of ["Adventure", "Character", "Gear", "Challenges", "Menu"]) {
       const tab = nav.getByRole("button", { name, exact: true });
@@ -51,6 +59,7 @@ try {
       console.log(width, name, (await screen.innerText()).trim().split(/\s+/).length, "tokens");
       await page.screenshot({ path: out + "/" + width + "-" + name + ".png", animations: "disabled", scale: "css" });
       if (!baseline) {
+        expect(await screen.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await expect(nav.getByRole("button")).toHaveCount(5);
         const icons = nav.locator(".nav-icon svg.game-symbol");
         await expect(icons).toHaveCount(5);
@@ -73,6 +82,12 @@ try {
           await expect(screen.getByRole("button", { name: "Training Grounds" })).toHaveCount(0);
         }
       }
+    }
+    if (release) {
+      await page.locator(".menu-screen").getByRole("button", { name: "Village", exact: true }).tap();
+      await expect(page.locator(".village-map button")).toHaveCount(8);
+      await page.locator(".village-map canvas").first().waitFor();
+      await page.screenshot({path:out+"/"+width+"-Village.png",animations:"disabled",scale:"css"});
     }
     await page.close();
   }

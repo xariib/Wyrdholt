@@ -34,7 +34,7 @@ try {
     const map = page.locator(".village-map");
     const back = async () => assert.equal(await page.evaluate(() => window.__ember.back()), true);
     const shot = async label => {
-      await page.screenshot({path:resolve(out,width+"-"+label+".png")});
+      await page.screenshot({path:resolve(out,width+"-"+label+".png"), animations:"disabled"});
       assert(await page.evaluate(() => [...document.querySelectorAll("main.screen:not([hidden]),.trophy-mount,.village-title")]
         .every(el => el.scrollWidth <= el.clientWidth + 1)), "horizontal overflow in " + label);
     };

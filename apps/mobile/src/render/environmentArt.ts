@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { isTrail, trailLight } from "./trailLight";
+import { twilight } from "../art/twilight";
 import { lightAndWeather } from "./sky";
 import { environments, asset } from "../art/manifest";
 import { ArtScope, frameCanvas } from "../art/load";
@@ -41,7 +42,9 @@ export class EnvironmentArt {
       if (!a) continue;
       void this.scope.load(a).then(image => {
         if (this.closed) return;
-        const tex = Texture.from({ resource: frameCanvas(a, image, a.clips.idle.frames[0]!), scaleMode: "nearest" });
+        const plate = frameCanvas(a, image, a.clips.idle.frames[0]!);
+        if (layer.plane === "ground" && isTrail(zone)) twilight(plate, zone, a.anchor.y);
+        const tex = Texture.from({ resource: plate, scaleMode: "nearest" });
         this.textures.push(tex);
         const s = new Sprite(tex);
         // Cover both sides of the trail without distorting the landmark or moving the actors.
@@ -80,8 +83,8 @@ export class EnvironmentArt {
       this.sky = lightAndWeather(this.zone, new Date());
       if (this.sky.cover === "clear") this.air.clear();
       const { night, dusk, cover } = this.sky;
-      const tint = night ? 0x182350 : dusk ? 0xf38d5c : 0x243b52;
-      const strength = night ? .34 : dusk ? .16 : cover === "rain" ? .13 : 0;
+      const tint = night ? 0x110e29 : dusk ? 0x952035 : 0x1d1b32;
+      const strength = night ? .17 : dusk ? .13 : cover === "rain" ? .09 : 0;
       this.light.clear();
       if (strength) this.light.rect(0, 0, w, this.height).fill({ color: tint, alpha: strength });
       if (night && this.zone === "greenfields") {

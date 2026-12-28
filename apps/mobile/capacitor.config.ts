@@ -4,13 +4,13 @@ const config: CapacitorConfig = {
   appId: "com.xariib.wyrdholt",
   appName: "Wyrdholt: Idle",
   webDir: "dist",
-  backgroundColor: "#0b0f18",
+  backgroundColor: "#0e0c11",
   android: {
-    backgroundColor: "#0b0f18",
+    backgroundColor: "#0e0c11",
     webContentsDebuggingEnabled: process.env.WYRDHOLT_RELEASE !== "1",
   },
   ios: {
-    backgroundColor: "#0b0f18",
+    backgroundColor: "#0e0c11",
     contentInset: "never",
   },
   plugins: {

@@ -47,41 +47,52 @@ function horizon(p: Brush, { width: w, height: h, night, weather }: VillageScene
   const { box, glow, oval, line } = p;
   const rand = scatter(671);
   const edge = Math.round(h * .185);
-  const sky = night ? ["#192343", "#26365a", "#375174", "#557391", "#899aac"]
-    : weather === "rain" ? ["#4c657e", "#647d90", "#8ba4ab", "#acb4ac", "#cfc3a0"]
-    : ["#508598", "#75a8aa", "#9ac9bc", "#f7c788", "#f69c69"];
+  const sky = night ? ["#100f23", "#242139", "#393249", "#523852", "#854454"]
+    : weather === "rain" ? ["#1d1b2c", "#343144", "#514556", "#706072", "#927571"]
+    : ["#201b2d", "#452b44", "#793744", "#ae5044", "#e68554"];
   for (let i = 0; i < 5; i++) box(0, edge * i / 5, w, Math.ceil(edge / 5) + 2, sky[i]!);
   for (let i = 0; i < 18; i++) {
     const x = rand(w), y = rand(edge * .7);
-    box(x - 7, y, 15 + rand(12), 1, night ? "#7c9bd239" : "#ffefca9b");
-    box(x, y - 1, 3 + rand(8), 1, night ? "#7c9bd250" : "#ffefcad0");
+    box(x - 7, y, 15 + rand(12), 1, night ? "#7c9bd239" : "#ce89845c");
+    box(x, y - 1, 3 + rand(8), 1, night ? "#7c9bd250" : "#e8a68b82");
     if (night) box(rand(w), rand(edge), 1, 1, "#faefda");
   }
   const sunX = Math.floor(w * .409), sunY = Math.floor(edge * .28);
   glow(sunX, sunY, 26, night ? "#99aaff90" : "#fff3afa0");
   oval(sunX, sunY, 6, 6, night ? "#deecff" : "#fff8bf");
-  if (night) oval(sunX + 2, sunY - 2, 5, 5, "#2c4465");
+  if (night) oval(sunX + 2, sunY - 2, 5, 5, "#302b42");
   else box(sunX - 10, sunY + 2, 23, 1, "#fffcd0");
   // A blue-hazed ridge, several repeated shoulders and a ruined watchtower.
   for (const [pos, head] of [[.15, .12], [.32, .24], [.63, .16], [.74, .34], [.85, .15]] as const) {
     const x = Math.floor(pos * w), y = Math.floor(head * edge);
     for (let j = 0; j < edge - y; j++) {
       const d = j * 1.15 + rand(3);
-      box(x - d, y + j, d * 2, 1, night ? "#3d4867" : "#877385");
-      box(x - d, y + j, d * .88 + rand(3), 1, night ? "#5d6992" : "#d19583");
+      box(x - d, y + j, d * 2, 1, night ? "#3d4867" : "#51404e");
+      box(x - d, y + j, d * .88 + rand(3), 1, night ? "#5d6992" : "#8b5254");
       if (j > 2) {
-        box(x - d, y + j, d * .38, 1, night ? "#7985a6" : "#edb58e");
-        box(x + d * .22, y + j, d * .18, 1, night ? "#4c5274" : "#a97c80");
-        if (j > 8) box(x + d * .55, y + j, d * .39, 1, night ? "#303b57" : "#746780");
+        box(x - d, y + j, d * .38, 1, night ? "#7985a6" : "#c47961");
+        box(x + d * .22, y + j, d * .18, 1, night ? "#4c5274" : "#643948");
+        if (j > 8) box(x + d * .55, y + j, d * .39, 1, night ? "#303b57" : "#39283e");
       }
-      if (j < 5) box(x - d, y + j, 2 + rand(3), 1, night ? "#97a1b7" : "#ffe1aa");
+      if (j < 5) box(x - d, y + j, 2 + rand(3), 1, night ? "#97a1b7" : "#eaab77");
     }
   }
   const tx = Math.floor(w * .567), ty = Math.floor(edge * .32);
   box(tx, ty, 5, edge - ty, "#4e4b66");
   box(tx + 1, ty + 2, 1, 2, night ? gilt : "#c2a39b");
   box(tx - 1, ty + 1, 7, 1, "#514868");
-  line(tx, ty, tx - 3, ty - 4, "#554a67");
+  // Three uneven chapel spires rise above the treeline.
+  for (const [dx, rise] of [[-5, 6], [2, 12], [7, 8]] as const) {
+    const top = ty + (dx === -5 ? 6 : dx === 2 ? 0 : 3);
+    const u = tx + dx;
+    for (let j = 0; j < rise; j++) {
+      const r = Math.floor(j * 3 / rise);
+      box(u - r, top - rise + j, 2 * r + 1, 1, "#21192b");
+      if (r) box(u - r, top - rise + j, 1, 1, "#744354");
+    }
+    box(u - 1, top, 4, 9, "#2a2131");
+    box(u, top + 2, 1, 3, "#e69757");
+  }
   for (let i = 0; i < 4; i++) box(tx - 1 + i * 2, ty - 1, 1, 2, "#514868");
   for (const [dx, dy] of [[-5, 6], [6, 3], [10, 7]] as const) {
     box(tx + dx, ty + dy, 4, edge - ty - dy, "#56536e");
@@ -178,8 +189,8 @@ function waterway(p: Brush, scene: VillageScene) {
 function lanes(p: Brush, { width: w, height: h }: VillageScene) {
   const rand = scatter(173), { box, oval } = p;
   function gravel(x: number, y: number, r: number) {
-    oval(x, y, r, 4, "#957555");
-    oval(x, y - 1, r - 1, 3, "#ba935f");
+    oval(x, y, r, 4, "#644a48");
+    oval(x, y - 1, r - 1, 3, "#977361");
     if (!rand(2)) box(x - r + rand(r * 2), y, 2 + rand(4), 1, "#dfb776");
     if (!rand(2)) box(x + r, y + 1, 1 + rand(2), 1, "#785a47");
   }
@@ -212,8 +223,8 @@ function lanes(p: Brush, { width: w, height: h }: VillageScene) {
     for (let j = 0; j < r * .27; j++) {
       const u = center - r + rand(r * 2), v = i + rand(3);
       box(u, v + 1, 4, 1, "#936949");
-      box(u, v, 3, 1, "#ddb579");
-      if (rand(3)) box(u + 1, v, 2, 1, "#e4c283");
+      box(u, v, 3, 1, "#bf936d");
+      if (rand(3)) box(u + 1, v, 2, 1, "#cfa880");
     }
     for (const s of [-1, 1]) {
       const u = center + s * (r + 3 - rand(5));
@@ -274,16 +285,16 @@ export function paintForest(p: Brush, scene: VillageScene) {
   for (let i = 0; i < w * h / 29; i++) {
     const x = rand(w), y = rand(h);
     const dist = Math.abs(.5 - x / w);
-    const color = dist > .39 ? "#243f3d" : dist > .32 ? "#405a41" : "#617949";
+    const color = dist > .39 ? "#243f3d" : dist > .32 ? "#30383b" : "#424940";
     oval(x, y, 4 + rand(10), 1 + rand(5), color);
-    if (!rand(3)) oval(x, y - 2, 2 + rand(5), 1, dist > .35 ? moss : "#829151");
+    if (!rand(3)) oval(x, y - 2, 2 + rand(5), 1, dist > .35 ? moss : "#69704b");
   }
   for (let i = 0; i < w * h / 42; i++) {
     const x = rand(w), y = rand(h);
     box(x - 1, y + 1, 4, 1, "#2f4940");
-    box(x, y, 1, 2, "#809757");
-    box(x + 2, y - 1, 1, 2, "#9ca75a");
-    if (!rand(5)) box(x, y - 1, 2, 1, rand(2) ? "#e8d480" : "#dda088");
+    box(x, y, 1, 2, "#6c714f");
+    box(x + 2, y - 1, 1, 2, "#878452");
+    if (!rand(5)) box(x, y - 1, 2, 1, rand(2) ? "#c89358" : "#a15246");
   }
   horizon(p, scene);
   hillside(p, w, h);

@@ -1,12 +1,11 @@
-/* Carved bronze, smoked wood and woven enamel. Preserve the existing tap areas. */
+/* Hammered rails. Keep the existing symbol dimensions and tap areas. */
 .immersive .nav {
-  background: linear-gradient(#1b282e, #101b21);
-  border-color: #465253;
-  border-radius: 12px 12px 0 0;
-  box-shadow: 0 -3px 12px #080f1440;
-  padding-top: 0;
+  background:var(--iron),linear-gradient(#252229, #100e14 65%);
+  border-color:#896442;
+  border-radius:0;
+  box-shadow:inset 0 2px #0b080c, 0 -2px #0b080c;
+  padding-top:0;
 }
-
 /* Symbols sit beside the value or action they describe. */
 .game-symbol {
   flex: none;
@@ -80,26 +79,31 @@
 }
 
 .immersive .nav-btn {
-  color: #b4c3c6;
+  color: #ccbeb0;
+  border-radius:0;
+  box-shadow:inset -1px 0 #07060a88, inset 1px 0 #9c8b751b;
+  text-shadow:0 1px #08070a;
   min-width: 0;
   gap: 4px;
 }
 .immersive .nav-btn.active {
   color: #ffda91;
-  background: linear-gradient(#d7a55222, transparent 95%);
+  background:var(--iron), linear-gradient(#692632, #37151f 74%, #181117);
+  box-shadow:inset 1px 0 #8e603d,inset -1px 0 #8e603d;
 }
 .immersive .nav-btn.active::after {
-  inset: 0 28% auto;
-  border-radius: 0 0 4px 4px;
-  height: 3px;
-  background: #efbd6e;
+  inset: 0 0 auto;
+  border-radius: 0;
+  height: 6px;
+  background: linear-gradient(#ffd999,#bf7f47);
+  clip-path:polygon(0 0,100% 0,100% 2px,calc(50% + 4px) 2px,50% 100%,calc(50% - 4px) 2px,0 2px);
 }
 .immersive .nav-badge {
   top: 3px;
   left: calc(50% + 9px);
   height: 16px;
   min-width: 16px;
-  box-shadow: 0 0 0 1px #172328;
+  box-shadow: 0 0 0 1px #130f17;
 }
 @media (max-height: 700px) {
   .immersive .nav-btn {
@@ -115,27 +119,27 @@
 }
 .immersive .world-zone {
   border-color: #876d4e;
-  background: linear-gradient(95deg, #233536 0%, #14232e 74%, #0f1c25);
-  box-shadow: inset 0 2px #0c171c, inset 0 -2px #121920;
+  background: var(--iron),linear-gradient(100deg,#331922,#1d131a 63%,#161318);
+  box-shadow: inset 0 2px #644332, inset 0 -2px #0e090f;
 }
 .world-zone .zone-name {
   text-shadow: 0 2px #0d151e;
 }
 .immersive .activity-btn {
-  background: linear-gradient(#293938, #19292b);
-  border-color: #58605a;
+  background: var(--cast);
+  border-color: #78634f;
   box-shadow: inset 0 1px #ffffff12, 0 2px #081218;
 }
 .immersive .activity-btn.active {
   border-color: #e2af62;
-  background: linear-gradient(105deg, #342722, #523923 54%, #392d23);
-  box-shadow: inset 0 0 0 2px #30241f, inset 0 3px #ffd98448, 0 2px #080f14;
+  background: var(--velvet);
+  box-shadow: inset 0 0 0 2px #2a0a13, inset 0 3px #ffd98448, 0 2px #080f14;
 }
 .immersive .activity-btn.active .title {
   color: #ffe19d;
 }
 .immersive .activity-btn.active .sub {
-  color: #fff1ce;
+  color: #f3dec2;
 }
 
 .item-icon[data-craft] {
@@ -192,8 +196,8 @@
   box-shadow: -2px 0 #72fff2, 0 -2px #72fff2, 0 2px #72fff2, 2px 0 #72fff2, -4px 0 #237f90, 0 4px #237f90;
 }
 .immersive .compact-loadout .slot-card:not(.fresh-rarity) {
-  background: linear-gradient(115deg, #263639, #17252a);
-  box-shadow: inset 0 1px #5d675d40, inset 0 -2px #101a20;
+  background: var(--iron),linear-gradient(115deg,#2c262a,#19171d);
+  box-shadow: inset 0 1px #92817340, inset 0 -2px #0e0b10;
 }
 .immersive .compact-loadout .slot-label {
   color: #edd3a0;
@@ -204,8 +208,8 @@
 }
 .immersive .modal.return-report {
   border: 1px solid #d6ab67;
-  border-radius: 7px;
-  background: linear-gradient(160deg, #20363b, #121e26 72%);
+  border-radius: 2px;
+  background: linear-gradient(160deg, #301820,#151219 72%);
   box-shadow: inset 0 0 0 3px #121a21, 0 12px 42px #05090dbc;
 }
 .return-heading {
@@ -244,7 +248,7 @@
   text-shadow: 0 2px #0b1318;
 }
 .return-report .return-more {
-  background: linear-gradient(110deg, #303e3c, #192831);
+  background: linear-gradient(110deg, #342e34,#1e1b21);
   border-color: #776c51;
 }
 .return-report .return-more strong {
@@ -335,4 +339,65 @@
 }
 .compact-loadout .slot-heading .badge-dot {
   margin-left: auto;
+}
+
+/* Low, warm light on the metal edges. Keep the portrait and item layers in full color. */
+.immersive .menu-backdrop { filter: brightness(.76) saturate(.72) contrast(1.13); }
+.immersive .camp-heading .menu-backdrop { filter: brightness(.52) saturate(.66); }
+.immersive :is(.header-name,h1,h2,h3,.zone-name) {
+  text-shadow: 0 2px #09060d, 0 0 12px #a855342b;
+}
+.immersive .header .portrait {
+  background:radial-gradient(ellipse,#57243488,transparent 71%);
+}
+.immersive .icon-btn, .immersive .sheet-close, .immersive .sheet-back {
+  background:var(--cast);
+  border-color:#655646;
+  border-radius:2px;
+}
+.immersive .world-links button { border-color:#524037; }
+.immersive :is(.world-links,.world-tabs) svg { color:var(--gold); }
+.immersive .bar { background:#0b0a0e; border-radius:1px; }
+.immersive .bar > span { box-shadow:inset 0 1px #fff3bf40,inset 0 -1px #10071b44; }
+.immersive .bar.hp > span { background:linear-gradient(#e67c64,#bb3942 50%,#8d2231 51%,#bf4044); }
+.immersive .adventure-screen .combat-frame { background:#100e14; }
+.immersive .adventure-goals button {
+  background:linear-gradient(105deg,#231920f5,#100e15eb);
+  border-color:#8c6746;
+  box-shadow:inset 0 1px #f6c88820, 0 1px #050409;
+}
+.immersive .activity-btn { border-radius:2px; text-shadow:0 1px #100910; }
+.immersive .compact-loadout { background:var(--iron),#110e14; border-radius:1px; }
+.immersive .compact-loadout .slot-card, .immersive .item-icon[data-craft] { border-radius:2px; }
+.immersive .item-icon[data-craft] { background:linear-gradient(135deg,#100f17,#292431 66%,#100e14); }
+.immersive .technique-list button.technique:not(.next) {
+  background:var(--cast);
+  border-color:#645347;
+  border-radius:2px;
+  box-shadow:var(--bevel);
+}
+.immersive :is(.ability-icon,.enemy-portrait) { border-radius:2px; }
+.immersive :is(.menu-sections.challenge-sections,.encyclopedia-filters) {
+  border-radius:1px;
+  background:var(--iron),#17151b;
+  border-color:#685444;
+}
+.immersive :is(.challenge-sections,.encyclopedia-filters) .btn[aria-pressed=true] {
+  background:var(--velvet);
+  box-shadow:inset 0 -2px #dcae65,inset 0 1px #f5ad7938;
+}
+.immersive :is(.text-input, select, input[type=search], input[type=text]) {
+  background-color:#100e14;
+  border-color:#756453;
+  color:var(--text);
+  border-radius:2px;
+  box-shadow:inset 1px 2px #09070c;
+}
+.immersive input::placeholder { color:var(--text-faint); }
+.immersive .sheet-grip { background:#a8855f; }
+.immersive .sheet-drag { border-radius:0; }
+.immersive .return-report .return-more { border-radius:2px; }
+.immersive .village-map button { text-shadow:0 1px #10070b; }
+.immersive .btn:enabled:active, .immersive .activity-btn:enabled:active {
+  box-shadow:inset 0 2px 4px #07060b94;
 }

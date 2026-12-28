@@ -189,3 +189,11 @@ Run `node tools/art/sunken-study.mjs` to draw the submerged pearl bell, palace a
 - Rebuild the broken mirror hall and travel crop with `node tools/art/hollow-scene.mjs --ship`. `node tools/art/draw-hollow.mjs` draws six original atlases and ignored review sheets. Sunken and Hollow share `pack-actors.mjs`. Rebuilding VII left its tracked images byte-identical.
 - Angular shields use a sword and a star, distinct silhouettes and a timer. The bar remains active in reduced motion. A violet reflection, split tree, chipped floor and warm window frame the fight. Added Edda with a monocle and braid, a golden village sapling and regional equipment colors.
 - See [the report](../reports/HOLLOW_REALM.md) and [audit](VISUAL_AUDIT.md) for reproduction and review.
+
+## 1990s gothic presentation · 28 December 2026
+
+The owner requested a dark, somber 90s game throughout. The shared UI palette now uses black iron, bone text, worn brass and deep crimson. Added three original, bundled CSS decorations in `apps/mobile/src/styles`. The iron tile is 64 × 48, the bronze binding uses a 36 × 36 nine-slice and the ruined abbey uses a separate 224 × 116 silhouette. All are hand-authored SVG. The Android launch background, Capacitor and HTML match the ink base. No external jobs, actor replacements, atlas edits or changes to the packaged image inventory.
+
+`apps/mobile/src/art/twilight.ts` paints regional lighting once per scenery canvas, before actors and effects. `render/trailLight.ts` adds the red moon, flock, ironwork, votive candles and raven. Village ridge and path colors are in `art/village/forest.ts`. Light the stored village landscape before drawing lamp glows, residents and the character. Preserve the existing day, night, weather and reduced-motion behavior. No simulation, schema, balance or audio changes.
+
+See the [visual audit](VISUAL_AUDIT.md) and [development handover](../project/DEVELOPMENT.md) for reproduction and delivery.

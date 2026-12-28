@@ -1,18 +1,18 @@
 .gear-book { min-width:0; }
-.gear-book select { min-width:0; background:#142127; color:#f1ddba; border:1px solid #576458; padding:0 6px; min-height:44px; border-radius:3px; font-size:13px; }
+.gear-book select { min-width:0; background:var(--bg-raised); color:#f1ddba; border:1px solid #576458; padding:0 6px; min-height:44px; border-radius:3px; font-size:13px; }
 .book-totals { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:8px; align-items:start; }
-.book-totals details, .book-filters { border:1px solid #625841; background:#152327; border-radius:3px; font-size:13px; }
+.book-totals details, .book-filters { border:1px solid #625841; background:var(--bg-raised); border-radius:3px; font-size:13px; }
 .book-totals summary, .book-filters summary { color:#f2d394; min-height:44px; cursor:pointer; padding:6px 8px; }
 .book-totals p { margin:2px 8px 8px; line-height:1.45; }
 .book-totals progress, .book-pin progress { accent-color:#87d4b0; width:100%; display:block; height:8px; margin:4px 0 0; }
 .book-controls { position:relative; }
-.book-controls .book-filters { background:#19272a; }
+.book-controls .book-filters { background:var(--panel); }
 .book-filters summary { padding-top:12px; }
 .book-pages { position:absolute; right:1px; top:1px; display:flex; gap:4px; align-items:center; font-size:12px; }
 .book-pages .btn { font-size:23px; width:44px; padding:0; min-height:44px; }
 .book-pages + .book-filters summary { padding-right:156px; }
 .book-pages + .book-filters summary small { display:none; }
-.book-totals progress::-webkit-progress-bar, .book-pin progress::-webkit-progress-bar { background:#0b1417; }
+.book-totals progress::-webkit-progress-bar, .book-pin progress::-webkit-progress-bar { background:var(--bg); }
 .book-totals progress::-webkit-progress-value, .book-pin progress::-webkit-progress-value { background:#87d4b0; }
 @media (min-width:380px) {
   .book-pages + .book-filters summary small { display:inline; }
@@ -22,11 +22,11 @@
 .book-filters > div { padding:0 5px 5px; }
 .book-actions .btn { padding:5px 3px; min-height:44px; font-size:13px; }
 .book-actions .btn:last-child:nth-child(odd) { grid-column:1/-1; }
-.book-piece, .book-pin { display:flex; gap:9px; align-items:center; background:linear-gradient(100deg,#353326,#1c2929); border:1px solid #7d693f; padding:8px; border-radius:3px; }
+.book-piece, .book-pin { display:flex; gap:9px; align-items:center; background:linear-gradient(100deg,#353326,var(--panel)); border:1px solid #7d693f; padding:8px; border-radius:3px; }
 .book-piece small, .book-pin small { display:block; color:#d5d2be; margin-top:3px; font-size:12px; }
 .book-pin > div { min-width:0; flex:1; font-size:14px; overflow-wrap:anywhere; }
 .book-pin .btn { min-height:44px; max-width:76px; padding:4px; font-size:13px; }
-.immersive .book-card { background:linear-gradient(100deg,#22363a,#192629); gap:7px; padding:5px 8px; }
+.immersive .book-card { background:linear-gradient(100deg,var(--panel-2),var(--panel)); gap:7px; padding:5px 8px; }
 .immersive .book-card .entry-heading { flex:1; min-width:0; overflow-wrap:anywhere; }
 .immersive .book-card b { font-size:14px; }
 .book-card small { font-size:12px; }
@@ -38,7 +38,7 @@
 }
 .book-piece > div { flex:1; min-width:0; font-size:14px; }
 .book-piece > .btn { flex:none; min-height:44px; }
-.book-fitting { position:relative; isolation:isolate; display:grid; place-items:center; border:1px solid #a68e61; background:#24312c; }
+.book-fitting { position:relative; isolation:isolate; display:grid; place-items:center; border:1px solid #a68e61; background:var(--panel-2); }
 .book-fitting .book-hero { height:clamp(124px,34vh,248px); width:100%; object-fit:contain; filter:drop-shadow(0 3px 1px #0e1114); }
 .book-fitting .outfit-scenery { object-position:50% 70%; }
 .book-actions .btn[aria-pressed=true] { border-color:#e1c080; color:#ffe0a6; background:#393328; }

@@ -5,7 +5,7 @@
    Design tokens. Presentation only; a later pass can restyle freely.
    ------------------------------------------------------------------------ */
 :root {
-  --bg: #0b0f18;
+  --bg: #0e0c11;
   --bg-raised: #0f1522;
   --panel: #131a28;
   --panel-2: #182133;
@@ -171,7 +171,7 @@ h3 {
   height: 48px;
   border-radius: var(--radius-m);
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, #1c2638, #121827);
+  background: linear-gradient(180deg, var(--panel), var(--bg));
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -469,7 +469,7 @@ h3 {
   border-radius: var(--radius-l);
   border: 1px solid var(--line);
   overflow: hidden;
-  background: #10182a;
+  background: var(--bg);
   aspect-ratio: 16 / 10;
   min-height: 180px;
 }
@@ -562,7 +562,7 @@ h3 {
   flex: none;
   border-radius: 8px;
   border: 2px solid var(--line-strong);
-  background: radial-gradient(circle at 50% 35%, #25304a, #121827);
+  background: radial-gradient(circle at 50% 35%, #25304a, var(--bg));
   display: grid;
   place-items: center;
 }
@@ -811,7 +811,7 @@ h3 {
   max-height: 88%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: linear-gradient(180deg, #19223a, #111827);
+  background: linear-gradient(180deg, #19223a, var(--bg));
   border-top: 1px solid var(--line-strong);
   border-radius: 18px 18px 0 0;
   padding: 8px 14px calc(16px + var(--sab));
@@ -834,7 +834,7 @@ h3 {
   overflow-y: auto;
   border-radius: 18px;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, #1b2440, #111827);
+  background: linear-gradient(180deg, #1b2440, var(--bg));
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -905,7 +905,7 @@ h3 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 1px solid #504633;
   border-radius: 16px 16px 0 0;
-  background: linear-gradient(180deg, #1c2b2d, #101b1e 74%);
+  background: linear-gradient(180deg, var(--panel), var(--bg-raised) 74%);
   box-shadow: 0 -5px 20px #0008, inset 0 1px #f5cf8a24;
 }
 .nav-btn {
@@ -997,7 +997,7 @@ h3 {
   height: 72px;
   border-radius: var(--radius-m);
   border: 1px solid var(--line-strong);
-  background: radial-gradient(circle at 50% 70%, #26364f, #10151f);
+  background: radial-gradient(circle at 50% 70%, #26364f, var(--bg));
   display: grid;
   place-items: center;
   flex: none;
@@ -1041,7 +1041,7 @@ h3 {
   min-height: var(--touch);
   border-radius: var(--radius-m);
   border: 1px solid var(--line-strong);
-  background: #0c111c;
+  background: var(--bg);
   color: var(--text);
   padding: 0 14px;
   font-size: 16px;
