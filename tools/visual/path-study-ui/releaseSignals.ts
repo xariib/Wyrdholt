@@ -1,7 +1,9 @@
-import type { CombatFrame } from "../../../apps/mobile/src/game/session";
+import type { CombatEvent } from "@emberbound/shared-types";
 import { isFinisher, type FinisherId } from "../path-study-art/glyphs";
 
 export interface Release { id: FinisherId; ready: boolean }
+// Playback needs only the current event stream and clock, including in the isolated study.
+interface CombatFrame { fight: { events?: readonly CombatEvent[] | null } | null; elapsedMs: number }
 export function readReleases(show: (value: Release | null) => void) {
   let fight: CombatFrame["fight"] = null, index = 0, last = -1;
   let shown: Release | null = null, expires = 0;
