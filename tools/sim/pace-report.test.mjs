@@ -35,6 +35,17 @@ test("automatic rewards, simultaneous choices and indistinguishable results do n
   assert.deepEqual(gaps(run, 35, 38).before, [20 * day, 10 * day]);
 });
 
+test("a weaker alternative and a faster loss alone do not shorten the gain-only interval", () => {
+  const run = fixture();
+  run.trials[1].b.dps100 = 10;
+  run.trials[2].b = { ...run.trials[2].a, durationMs: 1000 };
+  const result = study(run);
+  assert.equal(result.withGain, result.before);
+  assert.equal(result.opportunity.length, 0);
+  run.trials[1].b.wins++;
+  assert.equal(study(run).tradeoffs.length, 1);
+});
+
 test("incomplete profiles, accounting gaps, stale sampled outcomes and impossible wins are rejected", () => {
   for (const change of [
     r => r.level = 39, r => r.foregroundMs++, r => r.levels[39].observedMs++,

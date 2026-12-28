@@ -2,7 +2,7 @@
 // A model of check-ins on one learned class. Never reads the app's save or contacts a server.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve, isAbsolute, sep } from "node:path";
 import { CONTENT } from "@emberbound/game-content";
 import {
@@ -30,7 +30,11 @@ mkdirSync(dirname(path), { recursive: true });
 const content = new ContentIndex(CONTENT);
 const cap = content.snapshot.config.maxCharacterLevel;
 const hash = createHash("sha256").update(content.hash);
-for (const file of ["pace-to-cap.mjs", "pace-player.mjs", "pace-practice.mjs", "model-player.ts"]) {
+const sources = new URL("../../packages/game-core/src/", import.meta.url);
+for (const file of readdirSync(sources, { recursive: true }).filter(f => f.endsWith(".ts")).sort()) {
+  hash.update(readFileSync(new URL(file.replaceAll("\\", "/"), sources), "utf8").replace(/\r\n/g, "\n"));
+}
+for (const file of ["pace-to-cap.mjs", "pace-player.mjs", "pace-practice.mjs", "../../apps/mobile/src/game/settlement.ts"]) {
   hash.update(readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r\n/g, "\n"));
 }
 const model = hash.digest("hex");
@@ -80,6 +84,8 @@ function observe(time, offline) {
 observe(installed, false);
 const startTime = performance.now();
 for (const visit of visits.slice(state.visitCount)) {
+  // The final checkpoint can outlive a crash before its summary was written.
+  if (profile.character.level >= cap) break;
   const { start, minutes } = visit;
   const end = start + minutes * minute;
   let now = start;

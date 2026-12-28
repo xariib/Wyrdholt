@@ -7,8 +7,8 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | 18.1 | 41918c6 | Integrated dc122df, candidate 80 | Lose, keep rewards, train, retry and see the difference, including queued choices, legacy history, reload and offline. No balance change. |
 | 18.2 | 18.1 | Integrated 66c5b85, candidate 81 | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
 | 18.3 | 18.2 | Integrated daab413, candidate 82 | Training Grounds from Gear and losses, pinned single and 100 paired trials, inspect, cancel and apply with no trial side effects. |
-| 18.4 | 18.3 | Measuring | Measure all classes to 40 across schedules, compare choices, waiting, damage and economy before tuning. |
-| 19.1 | 18.4 | Open | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
+| 18.4 | 18.3 | Study complete | Measure all classes to 40 across schedules, compare choices, waiting, damage and economy before tuning. |
+| 19.1 | 18.4 | Elder Root next | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
 | 19.2 | 19.1 | Open | Distinct branches and finishers, viable solo tradeoffs for all 16 through the full path. |
 | 20.1 | 19.2 | Open | Growing village, eight functional destinations, companions, chapters I–V and retroactive unlocks. |
 | 20.2 | 20.1 | Open | Collection book, sources, ownership and appearances, targeted hunting and duplicate model study. |
@@ -56,11 +56,12 @@ Keep character saves and replay identities compatible. Present progression, bala
 ## 18.4 · feature/18-4-pace
 
 - Study code `79fb282`. Game rules are unchanged. The Mage 17 historical 953.5-hour wait is a reference, not a current measurement. The old collection model can change class, reset stats and continue after level 40.
-- Run `node tools/sim/pace-report.mjs --progress` and inspect ignored `artifacts/18-4-matrix.log` and the per-case logs. If inactive, run `node tools/sim/pace-matrix.mjs --jobs 3 --days 400`. Do not launch another copy during a run. Node 24, below-normal priority, checkpoints every 10 visits. A changed input fingerprint invalidates cached runs. Never commit checkpoints. If a day cap is reached, increase the day limit and resume. Preserve the scripts until the matrix finishes.
+- Run `node tools/sim/pace-report.mjs --progress` and inspect ignored `artifacts/18-4-matrix.log` and the per-case logs. If inactive, run `node tools/sim/pace-matrix.mjs --jobs 3 --days 400`. Do not launch another copy during a run. Node 24, below-normal priority, checkpoints every 10 visits. A changed input fingerprint invalidates cached runs. Never commit checkpoints. If a day cap is reached, increase the day limit and resume.
 - Synthetic profiles start November 28 2026 at 19:00 UTC. Seeds 17 and 29 per class and schedule. First visit 30 minutes. Short gives 5 minutes daily at 08:00, long adds 30 minutes at 19:00. Respect 24-hour offline cap and actual settlement. Decisions use the first path, Attack then Health then Armor, owned gear, Forge and salvage, unlocked challenges and manual Push. No class switching. Observations are visible at return or the next 30-second foreground check. Visit-level choices are grouped at departure.
 - At levels 35–39 compare an optional practice prompt on a quiet visit after seven days against exactly the same campaign. Swap one already unlocked fork on copies and measure 100 paired fights. No automatic application or payout. A changed measurement is evidence of a difference, not human engagement. Repeated actions, automatic rewards and identical comparisons do not shorten reported decision gaps.
 - Pilot Mage 17 short, four days. A restart from day two and an uninterrupted run produced identical JSON through 79,772 fights. Report fixture tests pass with `node --test tools/sim/pace-report.test.mjs`.
-- Next action is to collect all 16 completions, check the edge where interruption leaves a level-40 checkpoint without a report, run `node tools/sim/pace-report.mjs`, review the comparisons and document a recommendation before changing any progression rules.
+- All 16 runs reached 40. [Pacing report](../reports/PACE_TO_40.md) includes 30,668,328 fights, 126 practice batches and eight matched gear tests. The 35→38 gap ranged from 30.46 to 41 days. The stricter weekly option shortened the longest wait for only five runs. No XP or economy change recommended.
+- A missing final report previously led to one extra visit on resume after 40. Reproduced and fixed this edge case. Five checks passed with `node --import tsx --test tools/sim/pace-report.test.mjs tools/sim/pace-resume.test.mjs`. None of the 16 runs had been interrupted. Next action is the approved 19.1 Elder Root test on a fresh scoped branch.
 
 ## 19.1 · Owner decision, 2026-12-28
 
