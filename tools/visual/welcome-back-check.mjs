@@ -106,6 +106,11 @@ async function run(width, height, { name, now, summary, drops }) {
     await expect(report.locator(".return-totals")).toContainText("+" + number(summary.xp));
     await expect(report.locator(".return-growth")).toContainText(number(summary.victories));
     await expect(report.locator(".return-mastery-xp")).toHaveText("Mastery XP " + (summary.mastery > 0 ? "+" : "") + number(summary.mastery));
+    await expect(report.locator(".return-mastery-xp .mastery-symbol")).toBeVisible();
+    const amounts = await report.locator(".return-totals b").evaluateAll(nodes =>
+      nodes.map(el => [el.offsetTop, el.offsetHeight, getComputedStyle(el).fontSize]));
+    assert.equal(amounts.length, 3);
+    assert.deepEqual(amounts, Array(3).fill(amounts[0]), "Earnings must share one row and type size");
     await expect(report.locator(".return-item")).toHaveCount(0);
     await expect(report.getByRole("button", { name: /^(Compare|Review) / })).toHaveCount(0);
     if (summary.itemsFound) await expect(report.locator(".return-preview > :first-child")).toBeVisible();

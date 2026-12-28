@@ -60,6 +60,7 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
   const time = duration(s.requestedMs).replace(/ 0[ms]$/, "");
   const cap = duration(s.simulatedMs).replace(/ 0[ms]$/, "");
   const canTrain = data.kept && (points?.skillReady || points?.statsReady);
+  const largestReward = Math.max(Math.abs(s.gold), s.xp, s.mastery);
   return <><Modal className="return-report" label="Offline rewards" onClose={() => session.dismissOffline()}>
     <div className="return-body">
       <header className="return-heading">
@@ -71,7 +72,7 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
         </div>
         <Treasure token="chest" size={72} />
       </header>
-      <div className="return-totals">
+      <div className="return-totals" data-size={largestReward >= 1_000_000 ? "millions" : largestReward >= 100_000 ? "large" : undefined}>
         <div><span><i className="coin" aria-hidden="true" /> Gold</span>
           <b>{s.gold > 0 ? "+" : ""}{number(s.gold)}</b>
         </div>
@@ -79,7 +80,7 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
           <path d="M7 0h2v4h2v2h2v1h3v2h-4v1h-1v2H9v4H7v-4H5v-2H4V9H0V7h3V6h2V4h2Z"/>
           <path fill="#efffea" d="M7 5h2v2h2v2H9v2H7V9H5V7h2Z"/>
         </svg> XP</span><b>{s.xp > 0 ? "+" : ""}{number(s.xp)}</b></div>
-        <div className="return-mastery-xp"><span>Mastery XP</span> <b>{s.mastery > 0 ? "+" : ""}{number(s.mastery)}</b></div>
+        <div className="return-mastery-xp"><span><MasteryIcon /> Mastery XP</span> <b>{s.mastery > 0 ? "+" : ""}{number(s.mastery)}</b></div>
       </div>
       <div className="return-growth">
         <div><span>Wins</span> <b>{number(s.victories)}</b></div>
