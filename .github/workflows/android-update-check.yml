@@ -44,6 +44,9 @@ jobs:
           done
           gh release download "$INSTALLED_TAG" --pattern 'Wyrdholt-Idle.apk*'
           sha256sum --check Wyrdholt-Idle.apk.sha256
+          [[ "$INSTALLED_TAG" == "android-v0.17.94-133" ]]
+          gh release download android-v0.17.87-126 --pattern 'Wyrdholt-Idle.apk*' --dir old
+          (cd old && sha256sum --check Wyrdholt-Idle.apk.sha256)
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$UPDATE_TAG" > update.json
           gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk.sha256' --dir target
       - name: Enable hardware acceleration on the GitHub runner
@@ -51,19 +54,18 @@ jobs:
       - name: Download, confirm in Android and reopen the saved character
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
-          ram-size: 4096M
-          disk-size: 4096M
+          ram-size: 2048M
+          disk-size: 2048M
           emulator-boot-timeout: 360
-          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           script: |
             adb root
             adb wait-for-device
             adb shell wm dismiss-keyguard
             adb shell wm size 720x1600
             adb shell wm density 220
-            sleep 15
             adb shell df -h /data
             python3 tools/deploy/check-android-update.py
