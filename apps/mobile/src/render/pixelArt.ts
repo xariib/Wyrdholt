@@ -62,7 +62,16 @@ export interface SpriteDef {
   anchorX: number;
 }
 
+// A glacial crest while the detailed atlas decodes, also used on asset failure.
+const iceCrest: SpriteDef = { anchorX: 6, rows: [
+  ".....jj.....", "..J..jj..J..", "..jJ.JJ.Jj..", "...JjJJjJ...",
+  "....JjjJ....", "jjJJjWWjJJjj", "jjJJjWWjJJjj", "....JjjJ....",
+  "...JjJJjJ...", "..jJ.JJ.Jj..", "..J..jj..J..", ".....jj.....",
+] };
+
 export const SPRITES: Record<string, SpriteDef> = {
+  firn_wolf: iceCrest, rime_light: iceCrest, icebound: iceCrest,
+  pass_guard: iceCrest, skadiir: iceCrest, aurora_stag: iceCrest,
   monk: {
     anchorX: 7,
     rows: [

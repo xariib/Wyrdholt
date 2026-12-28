@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyCommand, createInstance, createProfile, parseSave, serializeSave, startGearHistory } from "@emberbound/game-core";
+import { applyCommand, createInstance, createProfile, parseSave, serializeSave, startGearHistory, upgradeClassGearIfSafe } from "@emberbound/game-core";
 import { loadLiveConfig } from "../src/live/config";
 import worker from "../src/realms-worker";
 import { RealmsStore } from "../src/authority/d1";
@@ -225,6 +225,41 @@ describe("hosted clan and rankings service", () => {
     expect((await call("guilds/invite", { profileId: other.profileId }, leader.token)).status).toBe(200);
     expect((await call("guilds/join", { guildId: closed.guild.id }, other.token)).status).toBe(200);
     expect(await (await call("leaderboard?season=field_0")).json()).toEqual({ entries: [] });
+  });
+
+  it("syncs a 117 clear, ranks only actual Frostveil progress and refuses a catalog downgrade", async () => {
+    const db = fixture();
+    const { content } = loadLiveConfig();
+    const old = content.forFightVersion("emberbound-content/0.28.0-class-identity");
+    const at = Date.now();
+    const p = createProfile(old,{name:"Snow",activeClassId:"monk",alternateClassId:"mage",masterSeed:1,nowWallMs:at});
+    for (const zone of Object.values(p.adventure.zones)) {
+      Object.assign(zone,{unlocked:true,cleared:true,completions:1,bestStage:20,milestone:15});
+    }
+    p.adventure.zoneId = "cinder_spire";
+    startGearHistory(p,old);
+    const {token,data} = loginFixture("Snow");
+    const call = (path:string,body?:object) => worker.fetch(new Request("https://wyrdholt.test/v1/"+path,{
+      method:body ? "POST" : "GET",
+      headers:{Origin:"https://localhost","Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:body ? JSON.stringify(body) : undefined,
+    }),{DB:db});
+    const linked = await call("cloud/link",{...data,save:serializeSave(p,at)});
+    expect(linked.status).toBe(201);
+    const {cursor} = await linked.json() as {cursor:string};
+    const catalog = content.snapshot.contentVersion;
+    const before = {kind:"prepare",at,catalog:old.snapshot.contentVersion};
+    upgradeClassGearIfSafe(p,content);
+    const sync = (cursor:string,requestId:string,steps:object[]) => call("cloud/sync",{
+      cursor,requestId,steps,historyVersion:1,workshopVersion:1,checksum:JSON.parse(serializeSave(p,at)).checksum,
+    });
+    expect((await sync(cursor,"opened",[before,{kind:"prepare",at,catalog}])).status).toBe(200);
+    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:"cinder_spire",cleared:true}]});
+    expect((await sync("opened","downgrade",[before])).status).toBe(409);
+    const command = {type:"startPush",zoneId:"frostveil_peaks"} as const;
+    expect(applyCommand(p,content,command,{contentTimeMs:at}).ok).toBe(true);
+    expect((await sync("opened","pushed",[{kind:"command",at,catalog,command}])).status).toBe(200);
+    expect(await (await call("leaderboard")).json()).toMatchObject({entries:[{zoneId:"frostveil_peaks",stage:1,cleared:false}]});
   });
 
   it("ranks synced records across zones and pages, sharing ties and retaining earlier bests", async () => {

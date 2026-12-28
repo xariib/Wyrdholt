@@ -12,6 +12,31 @@ for (const stage of content.zone(id).stages) {
   const prior = content.zone("cinder_spire").stages[stage.index];
   assert(stage.hpBudget * 100 <= prior.hpBudget * 150 && stage.dpsBudget100 * 100 <= prior.dpsBudget100 * 125);
 }
+
+// A weaker character reaches Skadiir but loses. All previous stage rewards survive.
+{
+  const p = playerFor(core,content,"warrior",4001,{level:34,rank:18,rarity:"legendary"});
+  for (const zone of ["wisp_fen","cinder_spire"])
+    Object.assign(p.adventure.zones[zone],{unlocked:true,cleared:true,completions:1,bestStage:20,milestone:15});
+  p.adventure.zones[id].unlocked = true;
+  assert(core.applyCommand(p,content,{type:"startPush",zoneId:id},opts).ok);
+  let result, before;
+  for (let seconds=0; seconds<3600 && !result; seconds++) {
+    if (!before && p.adventure.run?.stageIndex === 19) before = core.cloneProfile(p);
+    core.advanceGame(p,content,1000,{...opts,onEvent:e=>{if(e.type==="runEnded") result=e.result;}});
+  }
+  assert.equal(result?.kind,"defeat");
+  assert.equal(result.stage,20);
+  assert(before && before.gold > 0 && result.totals.items > 0);
+  assert.equal(p.gold,before.gold);
+  assert.equal(p.character.xp,before.character.xp);
+  assert.deepEqual(p.character.masteryXp,before.character.masteryXp);
+  assert.deepEqual(p.inventory,before.inventory);
+  assert(!p.adventure.zones[id].cleared);
+  assert(core.applyCommand(p,content,{type:"startFarm",zoneId:"cinder_spire"},opts).ok);
+  assert.equal(p.adventure.run.mode,"farm");
+  console.log("Defeat retained", result.totals, "and permitted safe farming");
+}
 for (const cls of ["warrior","monk","mage","ranger"]) {
   const victories = [];
   for (let branch = 0; branch < 4; branch++) {

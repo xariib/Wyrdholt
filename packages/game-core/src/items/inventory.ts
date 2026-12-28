@@ -130,20 +130,22 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
   return changed;
 }
 
+function unlockClearedExits(profile: Profile, content: ContentIndex): void {
+  for (const zone of content.snapshot.zones) {
+    if (!profile.adventure.zones[zone.id]?.cleared) continue;
+    for (const next of zone.unlocks) {
+      const progress = profile.adventure.zones[next] ??= { unlocked: true, cleared: false, bestStage: 0, completions: 0, checkpoint: null };
+      progress.unlocked = true;
+    }
+  }
+}
+
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
   // Existing clears unlock new exits at this same safe boundary, without replaying rewards.
   if (content.encounterVersions.includes(profile.contentVersion)) {
-    if (content.snapshot.previousEnemyCatalog?.zones) {
-      for (const zone of content.zones.values()) {
-        if (!profile.adventure.zones[zone.id]?.cleared) continue;
-        for (const next of zone.unlocks) {
-          const progress = profile.adventure.zones[next] ??= { unlocked: true, cleared: false, bestStage: 0, completions: 0, checkpoint: null };
-          progress.unlocked = true;
-        }
-      }
-    }
+    if (content.snapshot.previousEnemyCatalog?.zones) unlockClearedExits(profile, content);
     profile.contentVersion = content.snapshot.contentVersion;
     return false;
   }
@@ -198,12 +200,8 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
         }
       }
     }
-    if (!profile.adventure.zones[zone.id]?.cleared) continue;
-    for (const next of zone.unlocks) {
-      const progress = profile.adventure.zones[next] ??= { unlocked: true, cleared: false, bestStage: 0, completions: 0, checkpoint: null };
-      progress.unlocked = true;
-    }
   }
+  unlockClearedExits(profile, content);
   profile.contentVersion = content.snapshot.contentVersion;
   return changed || refunded;
 }

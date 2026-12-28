@@ -14,7 +14,7 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | 20.2 | 20.1 | Integrated 987d832, 877193a, 05e2ad0 and bc3c688. Signed candidate 110. | Collection book, sources, permanent discovery, ownership and unlocked looks, targeted hunting and duplicate study. |
 | 20.3 | 20.2 | Integrated b60b3e1, Realms 17 live, stable Android 117. | Crafting, runes, powers and outfits across replay, offline, failed writes and two devices. |
 | Daily Adventures & Player Goals | 20.3 | Integrated 1f1dd7a, stable Android 117. | Combine live orders, weekly progress and a player-selected goal on mobile. |
-| 21.1 | Daily Adventures & Player Goals | Open | Complete Frostveil first, then three regions through Worldtree with full campaign integration. |
+| 21.1 | Daily Adventures & Player Goals | [VI implemented](../reports/FROSTVEIL.md), VII–IX open | Complete Frostveil first, then three regions through Worldtree with full campaign integration. |
 | 21.2 | 21.1 | Open | Resumable Tower, rotating dungeons and expeditions with bounded, retry-safe payouts. |
 | 22.1 | 21.2 | Open | Test helper cap first, then history, guild projects, moderation and access changes. |
 | 22.2 | 22.1 | Open | Scheduled raids, asynchronous clan and world bosses. Test concurrent endings and retries. |
@@ -26,7 +26,7 @@ Keep character saves and replay identities compatible. Present progression, bala
 
 Stable Android [0.17.78 (117)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.78-117) from `1f1dd7a` includes permanent gear history, the Workshop, saved appearances, the updated Welcome back receipt, Daily Adventures and Player Goals. Use 117 as the baseline for the next update. The owner's one-time physical-test exception for 117 does not extend to later builds.
 
-Realms version 17 is live. The next open roadmap item is 21.1, starting with Frostveil Peaks. See the latest checkpoint below.
+Realms version 18 is live. See the latest 21.1 checkpoint and [Frostveil report](../reports/FROSTVEIL.md). Keep VII Sunken Kingdom next, then VIII The Hollow Realm and IX Worldtree. The decisions for VI cover only Frostveil.
 
 1. The owner approved the latest tested 19.1 and 19.2 balance on 2026-12-28. **19.1b–d** and **19.2** use one catalog and signed client delivery from `8aec14b`.
 2. **19.2** approval covers the [Hunt revision](../../tools/sim/path-identity/revision.md) on top of [the second study](../reports/PATH_IDENTITY.md), including 16 releases every sixth basic and the intermediate choices. Reference catalog `3a64141f` and combined study `7fe31ba7`. Preserve talent IDs, loadouts and historic content. Final combined catalog tested below. No change to economy, progression or save schema in this release.
@@ -269,3 +269,8 @@ The owner approved an Elder Root experiment and integration conditional on a via
 - Owner approved manual entry after Cinder Spire including prior clears, 20 stages with elites 5/10/15 and boss 20, unchanged level, mastery and save format. Limits were +50% HP and +25% base DPS. Spire reward rates, cache, two signatures, ten class designs per class and 7,500 gold once were approved.
 - Current tuning is +25% HP before the boss, +3% boss HP and +10% base DPS. Reduced boss health after a rare encounter timeout. Repeat with `node --import tsx tools/sim/frostveil.mjs`. All 192 controlled veteran runs cleared, including equivalent offline results for gold, XP, inventory and clear flag. Initial suite passed 2,239 tests.
 - Checkpoint includes six animated enemies, pass scenery, music, frost tell and Runa’s chapter. Next verify prior saves, manual travel, mobile rendering, server and Android. VII–IX remain outside this checkpoint.
+
+### 21.1 · VI · Integration and release preparation
+- [Chapter report](../reports/FROSTVEIL.md). Implementation checkpoint `48777a5`, followed by explicit save, timing, goal and server checks, an ice fallback for delayed textures and the failed-push fixture. 2,243 tests across 107 files passed, followed by 20 focused passes including two additional cases. Type checks, purity, art validation, Chrome/WebView 97 build, DevTools and Node, Bun, Chromium and WebKit parity passed.
+- Browser checks passed on disposable fixtures for Frostveil travel, relaunch after autosave, warning, village, story, six regional tracks, Workshop, updater, cloud reconnect, return summary, collection, daily goals, 16 save cases and C3. Updated the collection expectation from 240 to 256 designs per class. The pre-clear Farm command correctly selects Trail. Full Farm begins after a clear.
+- Deployed [Realms 18](https://wyrdholt-realms.xarib.chatgpt.site) with the compatible catalog before shipping a client. No access or database changes. Next verify the signed GitHub candidate against stable 117. No device approval carries over.

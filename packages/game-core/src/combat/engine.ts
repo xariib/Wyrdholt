@@ -17,12 +17,12 @@ import type { RuleEffects } from "../rules/modifiers";
  *   1. DoT ticks        (actors: hero, e0, e1, e2; statuses in application order)
  *   2. Status expiries, then scheduled Brood hatch
  *   3. Attacks (hero and companions with their finishers, then enemies by index)
- *   4. Surviving boss phases (weave, Sproutling channel or eruption)
+ *   4. Surviving boss phases (weave, Sproutling channel or boss pulse)
  *   5. Manual Channel Mana, when a living Adventure hero has submitted it
  * A DoT tick that lands exactly on its expiry time still happens.
  *
  * RNG DRAW ORDER per normal damage instance: variance, then crit.
- * Finisher and eruption hits use fixed power without consuming either roll.
+ * Finisher and boss pulse hits use fixed power without consuming either roll.
  * Chance rolls only consume randomness when 0 < chance < 100%.
  * Mechanics run in definition order: class techniques, then item effects by slot.
  *
@@ -416,15 +416,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     bump("matron_cocoon");
   }
   const mantle = input.enemies[0]?.frostMantle;
-  const eruption = mantle ?? input.enemies[0]?.drakeEruption;
+  const pulseRule = mantle ?? input.enemies[0]?.drakeEruption;
   const pulseId = mantle ? "frost_mantle" : "drake_eruption";
-  const drake = enemies[0]!;
-  let eruptionAt = NEVER;
-  let heatSpent = false;
-  function finishEruption(reason: "eruption" | "boss_down" | "defeat" | "timeout"): void {
-    if (eruptionAt === NEVER) return;
-    eruptionAt = NEVER;
-    if (rec) emit({ t, type: "status_end", status: pulseId, src: drake.id, tgt: drake.id, reason });
+  const pulseBoss = enemies[0]!;
+  let pulseAt = NEVER;
+  let pulseSpent = false;
+  function finishPulse(reason: "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
+    if (pulseAt === NEVER) return;
+    pulseAt = NEVER;
+    if (rec) emit({ t, type: "status_end", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id, reason });
   }
 
   const kill = (actor: ActorState): void => {
@@ -446,7 +446,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       }
       matron.ward100 = 0;
     }
-    if (eruption && actor === drake) finishEruption("boss_down");
+    if (pulseRule && actor === pulseBoss) finishPulse("boss_down");
   };
 
   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
@@ -498,7 +498,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
       if (src.isHero) counters.crits += 1;
     }
-    const defense = tgt.armor + (mantle && drake === tgt && eruptionAt !== NEVER ? mantle.armor : 0);
+    const defense = tgt.armor + (mantle && pulseBoss === tgt && pulseAt !== NEVER ? mantle.armor : 0);
     let armor = damageType === "magic" ? mulDivFloor(defense, 1, 2) : defense;
     const attacker = asHero(src);
     if (attacker) {
@@ -1187,7 +1187,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       break;
     }
 
-    let next = Math.min(pendingSurge, nextRootAt, eruptionAt, nextHatch, matron?.weaveEndAt ?? NEVER);
+    let next = Math.min(pendingSurge, nextRootAt, pulseAt, nextHatch, matron?.weaveEndAt ?? NEVER);
     for (const actor of actors) {
       if (!actor.alive) continue;
       if (!waiting && actor.nextAttackAt < next) next = actor.nextAttackAt;
@@ -1321,21 +1321,21 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     // At the end of the damage pass, only survivors can warn or erupt.
     // Direct, pure, periodic and retaliatory hits all use this same threshold.
     // As with enemy basics, a surviving companion takes over when the lead
-    // falls. Never leave a due eruption in the queue without a living target.
-    const eruptionTarget = eruption && drake.alive && heroes.find(ally => ally.alive);
-    if (eruption && eruptionTarget) {
-      if (!heatSpent && drake.hp100 * BP <= drake.maxHp100 * eruption.thresholdBp) {
-        heatSpent = true;
-        eruptionAt = t + eruption.telegraphMs;
-        if (rec) emit({ t, type: "status", status: pulseId, src: drake.id, tgt: drake.id,
-          stacks: 1, until: eruptionAt });
-      } else if (t === eruptionAt) {
-        finishEruption("eruption");
+    // falls. Never leave a due pulse in the queue without a living target.
+    const pulseTarget = pulseRule && pulseBoss.alive && heroes.find(ally => ally.alive);
+    if (pulseRule && pulseTarget) {
+      if (!pulseSpent && pulseBoss.hp100 * BP <= pulseBoss.maxHp100 * pulseRule.thresholdBp) {
+        pulseSpent = true;
+        pulseAt = t + pulseRule.telegraphMs;
+        if (rec) emit({ t, type: "status", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id,
+          stacks: 1, until: pulseAt });
+      } else if (t === pulseAt) {
+        finishPulse(mantle ? "thaw" : "eruption");
         bump(pulseId);
-        const hpBefore = eruptionTarget.hp100;
-        const power = mulDivFloor(drake.attack100, eruption.hitBp, BP);
-        dealDamage(drake, eruptionTarget, power, drake.damageType, pulseId, "enemy", true);
-        afterStrike(drake, eruptionTarget, hpBefore);
+        const hpBefore = pulseTarget.hp100;
+        const power = mulDivFloor(pulseBoss.attack100, pulseRule.hitBp, BP);
+        dealDamage(pulseBoss, pulseTarget, power, pulseBoss.damageType, pulseId, "enemy", true);
+        afterStrike(pulseBoss, pulseTarget, hpBefore);
       }
     }
     // 5. Channel Mana
@@ -1357,7 +1357,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (rec && matron.warning) emit({ t, type: "status_end", tgt: matron.egg.id, status: "matron_hatch", reason: outcome });
   }
   if (king) endForm(outcome === "victory" ? "boss_down" : outcome);
-  if (outcome !== "victory") finishEruption(outcome);
+  if (outcome !== "victory") finishPulse(outcome);
   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
 
   const finalOf = (a: ActorState): ActorFinal => ({

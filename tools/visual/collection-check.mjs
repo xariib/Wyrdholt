@@ -57,7 +57,7 @@ try {
       await button("Menu").tap();
       await button("Encyclopedia").tap();
       await page.getByRole("group",{name:"Encyclopedia categories"}).getByRole("button",{name:"Gear",exact:true}).tap();
-      await expect(book.locator(".book-totals")).toContainText("2/240 found · 1 owned");
+      await expect(book.locator(".book-totals")).toContainText("2/256 found · 1 owned");
       await expect(book.locator(".book-card")).toHaveCount(4);
       await shot("index");
       await book.getByLabel("Collection status").selectOption("past");

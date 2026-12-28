@@ -32,6 +32,13 @@ interface Theme {
 }
 
 const THEMES: Record<string, Theme> = {
+  frostveil_peaks: {
+    sky: ["#10182e", "#152945", "#214061", "#366082", "#5296a0"],
+    moon: "#e1fbff", far: "#303e63", mid: "#405981", ruins: "#263354",
+    trees: "#3d5072", treesDark: "#1b2c4b", grass: "#aec7dc", grassDark: "#788eaf",
+    dirt: "#506785", dirtDark: "#344769", flowers: ["#dafff9", "#92dae9", "#e7f2ff"],
+    stars: true, showRuins: true,
+  },
   greenfields: {
     sky: ["#10182a", "#152037", "#1b2a45", "#223556", "#2b4262"],
     moon: "#e9dca8",

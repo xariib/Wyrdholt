@@ -25,6 +25,19 @@ it("preserves a pinned achievement past offline gains and derives earned milesto
   expect(JSON.stringify(p)).toEqual(before);
 });
 
+it("offers chapter VI after Spire and keeps a claimed chapter V goal pinned", () => {
+  const p = hero();
+  for (const [id,zone] of Object.entries(p.adventure.zones)) {
+    zone.unlocked = true;
+    zone.cleared = id !== "frostveil_peaks";
+  }
+  const track = (pin: string) => personalGoals(p,content,pin).find(g=>g.id==="zones");
+  expect(track("zones/5")).toMatchObject({value:5,target:5,pinned:true,next:6});
+  expect(track("zones/6")).toMatchObject({value:5,target:6,pinned:true,earned:5});
+  p.adventure.zones.frostveil_peaks!.cleared = true;
+  expect(track("zones/6")).toMatchObject({value:6,target:6,pinned:true,earned:6,next:undefined});
+});
+
 it("handles the last milestone without suggesting another one", () => {
   const p = hero();
   p.stats.victories = 1000001;
