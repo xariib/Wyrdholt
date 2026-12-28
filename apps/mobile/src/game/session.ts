@@ -63,7 +63,9 @@ export interface Toast {
   pastStage?: number;
   milestone?: "level" | "find" | "rift" | "clear";
   milestoneTitle?: string;
-  firstCache?: { xp: number; gold: number };
+  firstCache?: { xp: number; gold: number; zoneId: string };
+  encounterNotice?: boolean;
+  kingNotice?: boolean;
   findId?: number;
 }
 
@@ -677,7 +679,9 @@ export class GameSession {
             const drop = findInstance(candidate, result.huntRewardId);
             text = `+${rift.shards} Rift Shards · ${drop ? this.content.item(drop.baseId).name : bossName}`;
           }
-          this.bump({ toast: this.makeToast(text, result.outcome === "victory" ? "success" : "info") });
+          const toast = this.makeToast(text, result.outcome === "victory" ? "success" : "info");
+          if (bossId === ASHEN_KING_ID) toast.kingNotice = true;
+          this.bump({ toast });
         }
         if (events.length > 0) this.handleEvents(events);
       },
@@ -791,7 +795,7 @@ export class GameSession {
               lootToast.milestoneTitle = toast.text;
               delete lootToast.findId;
             } else toast.milestone = "clear";
-            if (e.firstCache) (lootToast ?? toast).firstCache = e.firstCache;
+            if (e.firstCache) (lootToast ?? toast).firstCache = { ...e.firstCache, zoneId: e.zoneId };
           }
           break;
         }
@@ -826,6 +830,7 @@ export class GameSession {
       }
     }
     // A simultaneous level-up, queued equip or zone clear must not hide the actual drop.
+    if (uniqueToast) uniqueToast.encounterNotice = true;
     this.bump({ toast: uniqueToast ?? lootToast ?? toast ?? this.ui.toast, runResult });
     if (events.some(e => e.type === "uniqueStarted")) void this.saveNow();
     else this.scheduleSave();

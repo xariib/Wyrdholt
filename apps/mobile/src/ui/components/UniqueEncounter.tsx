@@ -10,6 +10,7 @@ import { zoneScenery } from "../../art/scenery";
 
 type EncounterState = NonNullable<Profile["uniqueEncounters"]>;
 const rewardRule = "Defeat this enemy before time runs out to receive one random piece of its exclusive gear.";
+const bellAdvice = "Ward absorbs the burn. A cleanse removes it. More Health helps you survive both pulses.";
 
 export function uniqueGearSource(id: string) {
   return session.content.snapshot.zones.find(zone => zone.uniqueEncounter?.id === id);
@@ -47,6 +48,7 @@ export function UniqueLootGuide({ zone, classId, discoveries, showRule = true, b
       </div>
       <details className="unique-traits"><summary>Combat traits</summary>
         <p>{encounter.description}</p>
+        {encounter.behavior.kind === "knell" && <p>{bellAdvice}</p>}
         {tuning.strengthBp && <p>+{tuning.strengthBp.min / 100 - 100}–{tuning.strengthBp.max / 100 - 100}% HP and damage per second vs. the zone boss formation.</p>}
       </details>
     </>}
@@ -131,7 +133,8 @@ export function UniqueResult({ result, copies, compact = false }: { result: NonN
   const item = result.reward && session.content.item(result.reward.baseId);
   return <div className="unique-receipt" aria-label="Unique encounter result">
     <span className="unique-label">{zone.name} · Unique encounter</span>
-    {item ? <><b>{name} defeated · {item.name} earned</b>
+    {item ? <>{!compact && <ItemIcon item={item} icon={item.icon} size={48} rarityColor={rarityColor(session.content, item.rarity)} />}
+      <b>{name} defeated · {item.name} earned</b>
       {compact ? <p className="small">{session.content.rarity(item.rarity).name}{item.classId ? ` · ${session.content.classDef(item.classId).name} only` : ""} · Locked on delivery</p>
         : <p className="small">{item.effect?.name} · {item.effect?.description}</p>}
       {(copies ?? 0) > 1 && <span className="small muted">{copies} copies owned</span>}
@@ -143,7 +146,12 @@ export function UniqueHuntGuide({ active, ...guide }: LootGuideProps & { active:
   const { zone } = guide;
   if (!zone.uniqueEncounter) return null;
   if (active) return <>
-    <p className="small">{zone.uniqueEncounter.description}</p><p className="small">{rewardRule}</p>
+    {zone.uniqueEncounter.behavior.kind === "knell" ? <details className="menu-disclosure unique-hunt">
+      <summary>Survive the third strike</summary>
+      <p className="small">{zone.uniqueEncounter.description}</p>
+      <p className="small">{bellAdvice}</p>
+      <p className="small">{rewardRule}</p>
+    </details> : <><p className="small">{zone.uniqueEncounter.description}</p><p className="small">{rewardRule}</p></>}
     <details className="menu-disclosure unique-hunt"><summary>Possible exclusive gear</summary>
       <UniqueLootGuide {...guide} showRule={false} />
     </details>

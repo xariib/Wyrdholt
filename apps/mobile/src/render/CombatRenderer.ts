@@ -14,6 +14,9 @@ import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
 import { refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
 import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
+import { HollowMatronArt } from "./hollowMatron";
+import { CalderaDrakeArt } from "./calderaDrake";
+import { AshenKingArt, BellKeeperArt } from "./duelArt";
 import { drawBackground, groundY } from "./background";
 import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
@@ -57,6 +60,12 @@ const PIP_COLORS: Record<string, number> = {
   wraps_flow: 0xb0f0ff,
   haste: 0x8edaff,
   root_pulse: 0xc3eb89,
+  matron_cocoon: 0xd7cede,
+  matron_weave: 0xffbe66,
+  drake_eruption: 0xffaa44,
+  king_haste: 0xf06e3a,
+  king_exposed: 0xceeff0,
+  death_knell: 0xffc35e,
 };
 const FAST_FORWARD_MS = 450;
 /** Brief recoil, then clear defeated enemies before the next formation arrives. */
@@ -191,6 +200,11 @@ export class CombatRenderer {
   private lastPlayback = -1;
   private mageCharge: SpellCharge | null = null;
   private roots?: ElderRootArt;
+  private matron?: HollowMatronArt;
+  private drake?: CalderaDrakeArt;
+  private duel?: BellKeeperArt | AshenKingArt;
+  private get caster() { return this.matron ?? this.drake ?? this.duel; }
+  private get bossArt() { return this.roots ?? this.caster; }
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
   private enemyCount = 1;
@@ -329,7 +343,7 @@ export class CombatRenderer {
 
   // --------------------------------------------------------------- frames
 
-  onFrame(frame: CombatFrame): void {
+  onFrame(frame: CombatFrame, victoryAt?: number): void {
     if (this.destroyed) return;
     this.lastFrame = frame;
     if (!this.visible || this.contextLost) return;
@@ -353,6 +367,16 @@ export class CombatRenderer {
       }
       const t = frame.fight ? frame.elapsedMs : showing.summary.durationMs;
       this.play(t, now);
+      // An atlas completing on the last blow can rebuild every actor at the end
+      // of the log. Preserve the one live death pose across that rebuild, never
+      // replaying earlier hits, sounds or awards from a restored encounter.
+      if (victoryAt !== undefined && showing.summary.outcome === "victory" && t === showing.summary.durationMs) {
+        const boss = this.actors.get("e0");
+        if (boss && !boss.alive && boss.deathAt !== victoryAt) {
+          boss.deathAt = victoryAt;
+          boss.motion?.death(victoryAt);
+        }
+      }
       if (!frame.fight && frame.run && frame.run.phase === "rest") this.showRecovery(frame);
     } else if (this.fightKey !== "idle") {
       this.clearScene();
@@ -365,8 +389,11 @@ export class CombatRenderer {
 
   private clearScene(): void {
     this.mageCharge = null;
-    this.roots?.ink.destroy();
+    this.bossArt?.ink.destroy();
     this.roots = undefined;
+    this.matron = undefined;
+    this.drake = undefined;
+    this.duel = undefined;
     for (const a of this.actors.values()) { a.root.destroy({ children: true }); a.hud.destroy({ children: true }); }
     this.actors.clear();
     for (const f of this.floaters) f.node.destroy({ children: true });
@@ -400,18 +427,35 @@ export class CombatRenderer {
     if (kit) this.mageCharge = { kit, attacks: 0, filled: 0, lastAttackMs: -1,
       x: hero.baseX, y: this.ground() + hero.barOffset + 5 };
     hero.statuses.clear();
+    const [boss, support, egg] = fight.setup.enemies;
+    const hasEgg = boss?.archetypeId === "hollow_matron" && egg?.archetypeId === "matron_brood"
+      && this.events.some(e => e.type === "status" && e.status === "matron_egg" && e.tgt === egg.id);
+    const hasEruption = boss?.archetypeId === "caldera_drake" && boss.drakeEruption && !support
+      && "zoneId" in fight.record.encounter && fight.record.encounter.zoneId === "ashen_mountains";
+    const knell = boss?.behavior?.kind === "knell" ? boss.behavior : undefined;
+    const encounter = fight.record.encounter;
+    const hasForms = boss?.kingForms && "bossId" in encounter && encounter.bossId === "ashen_king"
+      && encounter.tier >= 1 && encounter.tier <= 5;
+    const enteredAt = live ? now - (hasEgg || hasEruption || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
       const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
-      view.spawnAt = live ? now + i * 60 : now - 10_000;
+      // Re-entering during a warning must not hide the actor underneath it.
+      view.spawnAt = enteredAt + i * 60;
       view.phase = i * 1.7;
     });
-    const [boss, support] = fight.setup.enemies;
     if (boss && support?.rootHeal && boss.sprite === "root_boss" && support.sprite === "sprout") {
       this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
-      this.fxLayer.addChild(this.roots.ink);
+    } else if (hasEgg) {
+      this.matron = new HollowMatronArt(this.actors.get(boss.id)!, this.actors.get(egg.id)!);
+    } else if (hasEruption) {
+      this.drake = new CalderaDrakeArt(this.actors.get(boss.id)!, hero);
+    } else if (boss && knell) {
+      this.duel = new BellKeeperArt(this.actors.get(boss.id)!, hero, knell);
+    } else if (boss && hasForms) {
+      this.duel = new AshenKingArt(this.actors.get(boss.id)!);
     }
+    if (this.bossArt) this.fxLayer.addChild(this.bossArt.ink);
     this.layoutEnemyHud();
-    void frame;
   }
 
   private spawnHero(max100: number, hp100: number, now: number): ActorView {
@@ -521,7 +565,7 @@ export class CombatRenderer {
     // A suspended/reconstructed renderer settles historical state without replaying old VFX.
     const settling = this.rebuilding || (this.lastPlayback >= 0 && t - this.lastPlayback > FAST_FORWARD_MS);
     if (settling) {
-      this.roots?.settle();
+      this.bossArt?.settle();
       for (const effect of this.effects) effect.node.destroy();
       this.effects = [];
       for (const effect of this.artEffects) effect.node.destroy();
@@ -594,7 +638,7 @@ export class CombatRenderer {
   }
 
   private apply(e: CombatEvent, now: number, fastForward: boolean): void {
-    this.roots?.event(e, now, fastForward);
+    this.bossArt?.event(e, now, fastForward);
     switch (e.type) {
       case "spawn": {
         const a = this.actors.get(String(e.actor));
@@ -648,7 +692,7 @@ export class CombatRenderer {
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
         const usesContactArt = src?.motion && e.via === "basic" && this.events.includes(e)
           && this.contactArt(src, tgt, now, e.crit === 1);
-        if (src && !(src.attackName === "warrior" && usesContactArt))
+        if (src && !(src.attackName === "warrior" && usesContactArt) && !(this.drake && e.via === "drake_eruption"))
           this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
         const crit = e.crit === 1;
         const via = String(e.via);
@@ -726,7 +770,10 @@ export class CombatRenderer {
         const tgt = this.actors.get(String(e.tgt));
         if (tgt) {
           tgt.statuses.delete(String(e.status));
-          this.drawPips(tgt);
+          if (e.status === "matron_cocoon" && tgt === this.matron?.boss) {
+            tgt.wardCap100 = 0;
+            this.drawBar(tgt);
+          } else this.drawPips(tgt);
         }
         break;
       }
@@ -867,6 +914,7 @@ export class CombatRenderer {
         this.drawBar(a);
       }
     }
+    this.caster?.draw(this.lastPlayback, now, ground, quiet);
     this.actorLayer.sortableChildren = true;
     this.animateArtEffects(now);
     // screen shake
@@ -1136,6 +1184,14 @@ export class CombatRenderer {
     node.scale.set(1, 1.2);
   }
 
+  /** Reuse reaching poses only between attacks. Hit, contact and death retain their original timing. */
+  private heldAttackFrame(a: ActorView): number | undefined {
+    if (a.motion?.pose !== "idle") return;
+    if (this.roots?.sprout === a && this.roots.phase === "charging") return 2;
+    const caster = this.caster;
+    if (caster?.boss === a && caster.reaching) return 1;
+  }
+
   private animateProduction(a: ActorView, now: number): void {
     const motion = a.motion!;
     const sample = motion.sample(now);
@@ -1143,10 +1199,10 @@ export class CombatRenderer {
     let [step, lift] = characterOffset(a.spriteName, sample.pose, sample.index, now - motion.start, a.phase, a.attackName);
     if (enemyDeath) {
       const elapsed = Math.max(0, now - motion.start);
-      // The tree stays planted while its crown sheds leaves. Hold the fallen
-      // key long enough for the pieces to land, without delaying settlement.
-      if (!this.roots) step = -Math.round(2 * Math.min(1, elapsed / 120));
-      const fade = Math.max(0, Math.min(1, this.roots ? (elapsed - 220) / 320 : (elapsed - 60) / (ENEMY_DEATH_MS - 60)));
+      // Hold the fallen key as debris settles, without delaying settlement.
+      const planted = this.roots || this.bossArt?.boss === a;
+      if (!planted) step = -Math.round(2 * Math.min(1, elapsed / 120));
+      const fade = Math.max(0, Math.min(1, planted ? (elapsed - 220) / 320 : (elapsed - 60) / (ENEMY_DEATH_MS - 60)));
       a.root.alpha = 1 - fade * fade * (3 - 2 * fade);
     }
     const target = this.actors.get(a.targetId);
@@ -1164,14 +1220,12 @@ export class CombatRenderer {
     );
     a.shadow.y = -lift;
     const id = productionActorId(a.spriteName);
-    // Keep the reaching hand extended during the tell. Logged attacks, hits
-    // and deaths always own their original keys and contact timings.
-    const holding = sample.pose === "idle" && this.roots?.sprout === a && this.roots.phase === "charging";
-    const pose = holding ? "attack" : sample.pose;
+    const held = this.heldAttackFrame(a);
+    const pose = held === undefined ? sample.pose : "attack";
     const tex = pose === "idle" ? this.sprites.get(a.spriteName) : this.sprites.optional(`${id}/${pose}`);
     if (tex?.asset) {
       a.tex = tex;
-      let frame = holding ? 2 : sample.index;
+      let frame = held ?? sample.index;
       if (this.reducedMotion.matches && pose === "idle") frame = 0;
       else if (enemyDeath) frame = Math.min(tex.frames.length - 1, Math.floor(Math.max(0, now - motion.start) * tex.frames.length / ENEMY_DEATH_MS));
       else if (a.isHero && pose === "attack" && tex.frames.length === 8) frame = heroAttackFrame(sample.index, now - motion.start, motion.attackTiming);
@@ -1337,7 +1391,10 @@ export class CombatRenderer {
   }
 
   private actorHead(a: ActorView): [number, number] {
-    return this.actorSocket(a, "head");
+    const point = this.actorSocket(a, "head");
+    if (this.duel instanceof AshenKingArt && this.duel.boss === a)
+      point[1] = Math.min(point[1], this.ground() - this.duel.headroom);
+    return point;
   }
 
   private actorSocket(a: ActorView, name: "head" | "chest"): [number, number] {
@@ -1400,9 +1457,12 @@ export class CombatRenderer {
 
   presentationSnapshot(): unknown {
     return { cssScale: 2, width: this.W, height: this.H, ground: this.ground(), background: this.backgroundId,
+      ...(this.matron && { matron: this.matron.snapshot() }),
+      ...(this.drake && { drakeEruption: this.drake.phase }),
+      ...this.duel?.snapshot(),
       rootPulse: this.roots?.phase ?? null, actors: [...this.actors.values()].map(a => ({
       id: a.id, name: a.spriteName, attack: a.attackName, production: !!a.tex.asset && !!actorPack[a.spriteName], pose: a.motion?.pose,
-      channeling: this.roots?.sprout === a && this.roots.phase === "charging" && a.motion?.pose === "idle",
+      channeling: this.heldAttackFrame(a) !== undefined,
       anchor: [a.body.anchor.x * a.body.texture.width, a.body.anchor.y * a.body.texture.height],
       frame: [a.body.texture.width, a.body.texture.height], scale: [a.body.scale.x, a.body.scale.y],
       world: [a.root.x, a.root.y], left: a.root.x - a.body.anchor.x * a.body.texture.width,

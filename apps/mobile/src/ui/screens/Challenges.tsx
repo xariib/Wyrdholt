@@ -8,7 +8,7 @@ import { registerBackAction } from "../../platform/backNavigation";
 import { Bar, DetailPage } from "../components/Common";
 import { AbilityIcon } from "../components/AbilityIcon";
 import { Treasure } from "../components/FieldMissionBoard";
-import { CombatView } from "../components/CombatView";
+import { CombatView, useVictoryTail } from "../components/CombatView";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { bossResultLabel, hp, pct } from "../format";
 import { LongTermChallenges } from "./LongTermChallenges";
@@ -66,8 +66,11 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
     setSections(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
     return true;
   }, 1), [sections.length, section]);
-  const attempt = progress?.active;
   const result = progress?.lastResult;
+  const finalBlow = useVictoryTail(progress?.active, prior => active && section === "boss" &&
+    result?.outcome === "victory" && result.tier === prior.record.encounter.tier && result.tier <= boss.tiers.length &&
+    !!session.content.forFightVersion(prior.record.contentVersion).soloBosses.get(ASHEN_KING_ID)?.kingForms);
+  const attempt = progress?.active ?? finalBlow;
   const cleared = progress?.highestClearedTier ?? 0;
   const nextTier = attempt?.record.encounter.tier ?? cleared + 1;
   const complete = !boss.endless && cleared >= boss.tiers.length;
@@ -114,14 +117,19 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         <EncounterHeading boss={boss} detail={complete ? "Complete" : `Tier ${nextTier}${boss.endless ? " · Endless" : ""}`} />
         {boss.endless && nextTier > boss.tiers.length && <p className="small">{["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold</p>}
         {!attempt && pressure > 0 && <p className="small muted">+{pct(pressure)} boss damage · No penalty at Lv {nextBudget!.levelPressure!.level}</p>}
+        {!attempt && boss.kingForms && nextTier <= boss.tiers.length && <details className="guide-note small boss-tactics">
+          <summary><AbilityIcon id="crown" /> Three forms · Hold out for the split</summary>
+          <p>At two-thirds HP the King speeds up. Hits take {boss.kingForms.intervalBp / 100}% of the usual time and deal {boss.kingForms.damageBp / 100}% damage.</p>
+          <p>In the last third he returns to normal speed and takes {boss.kingForms.exposedBp / 100 - 100}% more damage. Bring sustain to reach this opening.</p>
+        </details>}
         {!attempt && <RewardTarget profile={profile} source={boss.id} />}
       </section>
 
       {attempt && (
         <section className="adventure-world" aria-label={`Ashen King tier ${nextTier} combat`}>
           <div ref={combatRef} className="combat-frame boss-combat" data-background={scenery}>
-            <CombatView active={active} heroSprite={session.content.classDef(attempt.record.build.classId).sprite} background={scenery} />
-            <div className="combat-banner boss">ASHEN KING · TIER {nextTier}</div>
+            <CombatView active={active} finishing={!!finalBlow} heroSprite={session.content.classDef(attempt.record.build.classId).sprite} background={scenery} />
+            <div className="combat-banner boss">{finalBlow ? "THE KING FALLS" : "ASHEN KING · TIER " + nextTier}</div>
           </div>
           <div className="combat-names"><span className="hero-name">{profile.character.name}</span><span>{boss.name}</span></div>
           <p className="small muted">{attempt.autoPush ? "Auto-push while open" : "Auto combat"}</p>
@@ -137,11 +145,11 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
               <span className="small muted">Boss HP left {hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)}</span>
             </>
           )}
-          {reward && <span className="small">{ASHEN_CROWN.name} {reward.rank === 1 ? "unlocked" : `upgraded to rank ${reward.rank}`}.</span>}
+          {reward && <span className="small row crown-earned"><AbilityIcon id="crown" />{ASHEN_CROWN.name} {reward.rank === 1 ? "unlocked" : `upgraded to rank ${reward.rank}`} · +{pct(reward.attackBp)} Attack</span>}
         </section>
       )}
 
-      {!currentAttempt && !complete && (
+      {!currentAttempt && !finalBlow && !complete && (
         <section className="panel stack boss-start" aria-label="Start Ashen King attempt">
           <div className="row spread">
             {(boss.endless || nextTier < boss.tiers.length) && (

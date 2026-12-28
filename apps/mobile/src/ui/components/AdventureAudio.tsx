@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { session, type AdventureReward, type CombatFrame } from "../../game/session";
 import { watchLifecycle } from "../../platform/lifecycle";
+import { bellSignals } from "../../game/bellSignals";
 
 const preference = "ember.sound";
 const subscribers = new Set<() => void>();
@@ -29,8 +30,15 @@ export function SoundToggle() {
 }
 
 // Original Wyrdholt effects synthesized here with Web Audio. No sampled assets.
-type Cue = "crit" | "gear" | "rare" | "level" | "roots" | "bloom" | "timber";
-const cooldownMs: Record<Cue, number> = { crit: 750, gear: 1500, rare: 3000, level: 1500, roots: 1000, bloom: 1000, timber: 1500 };
+const cooldownMs = {
+  crit: 750, gear: 1500, rare: 3000, level: 1500,
+  roots: 1000, bloom: 1000, timber: 1500,
+  skitter: 1200, hatch: 1200, spin: 1200, tear: 800, matronFall: 1500,
+  rumble: 1400, blast: 1400, drakeFall: 1500,
+  rush: 1000, crack: 1000, kingFall: 1500,
+  bronze: 900, knell: 1000, hush: 700, bellFall: 1500,
+};
+type Cue = keyof typeof cooldownMs;
 
 function play(audio: AudioContext, cue: Cue) {
   const now = audio.currentTime;
@@ -48,6 +56,65 @@ function play(audio: AudioContext, cue: Cue) {
     oscillator.stop(start + duration);
   }
   switch (cue) {
+    case "bronze":
+      pulse(675, 632, 0.3, 0.025);
+      pulse(1237, 1206, 0.19, 0.02);
+      break;
+    case "knell":
+      pulse(182, 180, 0.94, 0.053);
+      pulse(368, 366, 0.68, 0.031);
+      pulse(890, 863, 0.45, 0.021);
+      break;
+    case "hush":
+      pulse(1010, 1740, 0.11, 0.023);
+      break;
+    case "bellFall":
+      pulse(317, 216, 0.64, 0.043);
+      pulse(719, 485, 0.68, 0.026);
+      pulse(830, 710, 0.29, 0.019, 0.13);
+      break;
+    case "rush":
+      for (let n = 0; n < 3; n++) pulse(185, 71, 0.13, 0.064, 0.12 * n, "triangle");
+      break;
+    case "crack":
+      pulse(1850, 80, 0.09, 0.043, 0, "triangle");
+      pulse(903, 440, 0.27, 0.028, 0.035);
+      break;
+    case "kingFall":
+      pulse(310, 50, 0.49, 0.067, 0, "triangle");
+      pulse(1381, 1202, 0.29, 0.025, 0.26);
+      break;
+    case "rumble":
+      pulse(76, 222, 0.89, 0.05, 0, "triangle");
+      pulse(82, 231, 0.56, 0.049, 0.27, "triangle");
+      break;
+    case "blast":
+      pulse(420, 53, 0.41, 0.07, 0, "triangle");
+      pulse(610, 84, 0.2, 0.031, 0.03, "triangle");
+      break;
+    case "drakeFall":
+      pulse(177, 64, 0.74, 0.057, 0, "triangle");
+      pulse(191, 74, 0.42, 0.044, 0.07, "triangle");
+      break;
+    case "skitter":
+      for (let n = 0; n < 4; n++) pulse(1760 - 157 * n, 470, 0.065, 0.018, 0.095 * n, "triangle");
+      break;
+    case "hatch":
+      pulse(1045, 230, 0.12, 0.034, 0, "triangle");
+      pulse(223, 91, 0.24, 0.046, 0.04);
+      break;
+    case "spin":
+      pulse(460, 925, 0.45, 0.031, 0, "triangle");
+      pulse(484, 910, 0.36, 0.02, 0.1);
+      break;
+    case "tear":
+      pulse(275, 1230, 0.15, 0.024, 0, "triangle");
+      pulse(1170, 320, 0.11, 0.024, 0.025);
+      break;
+    case "matronFall":
+      pulse(828, 93, 0.46, 0.036, 0, "triangle");
+      pulse(197, 50, 0.27, 0.077, 0.18);
+      break;
     case "roots":
       pulse(104, 194, 0.39, 0.06, 0, "triangle");
       pulse(122, 275, 0.44, 0.057, 0.18, "triangle");
@@ -86,6 +153,7 @@ const fastForwardMs = 450;
 export function combatSounds(emit: (cue: Cue) => void) {
   const next = new Map<Cue, number>();
   let fight: CombatFrame["fight"] = null, cursor = 0, elapsed = 0, lastFrame = -Infinity;
+  let bell: ReturnType<typeof bellSignals>;
   function cue(kind: Cue, now: number) {
     if (now < (next.get(kind) ?? 0)) return;
     next.set(kind, now + cooldownMs[kind]);
@@ -96,15 +164,36 @@ export function combatSounds(emit: (cue: Cue) => void) {
     const current = frame.fight ?? frame.lastFight;
     const time = frame.fight ? frame.elapsedMs : current?.summary.durationMs ?? 0;
     const continuous = now - lastFrame <= fastForwardMs && time >= elapsed && time - elapsed <= fastForwardMs;
-    if (fight !== current || time < elapsed) cursor = 0;
+    const enemy = current?.setup?.enemies[0];
+    if (fight !== current || time < elapsed) {
+      cursor = 0;
+      bell = bellSignals(enemy?.behavior);
+    }
     const events = current?.events;
     while (events && cursor < events.length && events[cursor]!.t <= time) {
       const event = events[cursor++]!;
+      const signal = bell?.(event);
       if (!continuous || fight !== current || event.t <= elapsed) continue;
+      if (signal?.kind === "warning") cue("bronze", now);
+      if (signal?.kind === "knell") cue("knell", now);
+      if (signal?.kind === "cleanse") cue("hush", now);
+      if (signal?.kind === "fall") cue("bellFall", now);
+      if (event.type === "status" && event.status === "drake_eruption") cue("rumble", now);
+      if (event.type === "hit" && event.via === "drake_eruption") cue("blast", now);
+      if (event.type === "status" && event.status === "king_haste") cue("rush", now);
+      if (event.type === "status" && event.status === "king_exposed") cue("crack", now);
+      if (event.type === "death" && event.actor === "e0" && enemy?.kingForms) cue("kingFall", now);
+      if (event.type === "death" && event.actor === "e0" && enemy?.drakeEruption) cue("drakeFall", now);
       if (event.type === "hit" && event.src === "hero" && event.crit === 1) cue("crit", now);
       if (event.type === "status" && event.status === "root_pulse") cue("roots", now);
       if (event.type === "heal" && event.via === "root_pulse" && Number(event.eff) > 0) cue("bloom", now);
-      if (event.type === "death" && event.actor === "e0" && current?.setup.enemies[1]?.rootHeal) cue("timber", now);
+      if (event.type === "death" && event.actor === "e0" && current?.setup?.enemies[1]?.rootHeal) cue("timber", now);
+      if (event.type === "status" && event.status === "matron_hatch") cue("skitter", now);
+      if (event.type === "status" && event.status === "matron_weave") cue("spin", now);
+      if (event.type === "status_end" && event.status === "matron_hatch" && event.reason === "hatched") cue("hatch", now);
+      if (event.type === "status_end" && (event.status === "matron_cocoon" || event.status === "matron_weave") &&
+        (event.reason === "broken" || event.reason === "brood_down")) cue("tear", now);
+      if (event.type === "death" && event.actor === "e0" && enemy?.cocoon) cue("matronFall", now);
     }
     fight = current;
     elapsed = time;

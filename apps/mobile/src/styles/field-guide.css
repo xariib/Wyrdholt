@@ -699,7 +699,21 @@
 .unique-receipt { border-inline-start:2px solid #aa8d57; padding:4px 9px; background:#28302b; }
 .unique-scene { padding-bottom:calc(16px + var(--sab)); }
 .unique-scene:focus { outline:none; }
-.unique-scene .combat-frame { grid-template-columns:1fr; height:clamp(270px,46vh,440px); border-block:1px solid #776443; }
+.immersive .unique-scene .quarry-arena {
+  grid-template-columns:minmax(0,1fr);
+  min-height:270px; height:clamp(270px,46vh,440px); flex:none;
+  border-block:1px solid #776443;
+}
+.unique-scene .unique-receipt .item-icon { float:left; margin:4px 10px 4px 0; }
+.unique-scene .unique-receipt { display:flow-root; }
+@media (max-width:344px) {
+  .immersive .unique-scene .quarry-arena { margin-inline:-12px; }
+  .unique-scene .unique-fight h1 { font-size:17px; }
+  .unique-scene .unique-label { line-height:1.15; display:block; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .unique-scene .unique-receipt .item-icon,.crown-earned .ability-icon { animation:reward-arrives .34s ease-out; }
+}
 .quarry-arena { --arena-glow:255,198,103; }
 .quarry-arena[data-background="darkwood"] { --arena-glow:189,155,242; }
 .quarry-arena[data-background="ashen"] { --arena-glow:255,124,62; }

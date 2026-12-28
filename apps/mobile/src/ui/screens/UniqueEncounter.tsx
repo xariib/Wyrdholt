@@ -3,7 +3,7 @@ import type { Profile } from "@emberbound/game-core";
 import type { ZoneDef } from "@emberbound/shared-types";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
-import { CombatView } from "../components/CombatView";
+import { CombatView, useVictoryTail } from "../components/CombatView";
 import { MenuBackdrop } from "../components/MenuArt";
 import { SpriteImage } from "../components/icons";
 import { UniqueFightHud, UniqueHuntGuide, UniqueResult } from "../components/UniqueEncounter";
@@ -25,8 +25,10 @@ export function QuarryHeading({ zone, detail }: { zone: ZoneDef; detail: string 
 
 export function UniqueEncounterScreen({ profile, onReturn }: { profile: Profile; onReturn: () => void }) {
   const state = profile.uniqueEncounters!;
-  const attempt = state.active;
   const result = state.lastResult;
+  const finalBlow = useVictoryTail(state.active, prior => result?.outcome === "victory" &&
+    result.uniqueId === "bell_keeper" && result.occurrenceId === prior.occurrenceId);
+  const attempt = state.active ?? finalBlow;
   const scene = useRef<HTMLElement>(null);
   const viewId = attempt ? `battle/${attempt.occurrenceId}` : `result/${result?.occurrenceId}`;
   useEffect(() => { scene.current?.focus({preventScroll: true}); scene.current?.scrollTo(0, 0); }, [viewId]);
@@ -38,14 +40,15 @@ export function UniqueEncounterScreen({ profile, onReturn }: { profile: Profile;
   const [error, setError] = useState("");
   return <main className={`screen unique-scene stack${attempt ? " unique-battle" : ""}`} aria-label="Unique encounter scene" ref={scene} tabIndex={-1}>
     {attempt ? <>
-      <UniqueFightHud attempt={attempt} zone={zone} />
+      {finalBlow ? <div className="unique-fight" role="status"><h1>The bell falls silent</h1></div>
+        : <UniqueFightHud attempt={attempt} zone={zone} />}
       <div className="combat-frame quarry-arena" data-background={zoneScenery(zone)}>
-        <CombatView active heroSprite={cls.sprite} background={zoneScenery(zone)} />
+        <CombatView active finishing={!!finalBlow} heroSprite={cls.sprite} background={zoneScenery(zone)} />
       </div>
     </> : <QuarryHeading zone={zone} detail={result?.outcome === "victory" ? "Victory" : "Encounter ended"} />}
     {attempt && <UniqueHuntGuide zone={zone} classId={cls.id} discoveries={profile.discoveries} active content={content} />}
     {error && <p role="alert">{error}</p>}
-    {attempt && <button className="btn small ghost" disabled={saving} onClick={async () => {
+    {attempt && !finalBlow && <button className="btn small ghost" disabled={saving} onClick={async () => {
       setSaving(true);
       try {
         const reply = await session.leaveUniqueEncounter(attempt.occurrenceId);

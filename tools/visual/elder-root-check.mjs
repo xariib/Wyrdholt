@@ -23,7 +23,7 @@ async function check(width, height, classId, level, legacy = false, index = 19) 
   page.on("pageerror", e => errors.push(e.message));
   const shot = async label => {
     await page.screenshot({ path: resolve(out, width + "-" + label + ".png") });
-    assert(await page.evaluate(() => [...document.querySelectorAll(".combat-host,.root-pulse,.root-title,.training-screen,.rematch")]
+    assert(await page.evaluate(() => [...document.querySelectorAll(".combat-host,.root-pulse,.boss-tell-title,.training-screen,.rematch")]
       .every(el => el.scrollWidth <= el.clientWidth + 1)), "Horizontal overflow in " + label);
   };
   await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
@@ -112,10 +112,10 @@ async function check(width, height, classId, level, legacy = false, index = 19) 
     await expect(result).toContainText("Kept");
     await expect(result.getByRole("button", { name: "Training Grounds" })).toBeInViewport({ ratio: 1 });
     await shot("loss");
-    await result.locator(".root-tactics summary").tap();
+    await result.locator(".boss-tactics summary").tap();
     await expect(result).toContainText("6s, 12s, 18s");
     await button("Training Grounds").tap();
-    await expect(page.locator(".training-screen .root-tactics")).toBeVisible();
+    await expect(page.locator(".training-screen .boss-tactics")).toBeVisible();
     await button("Try once").tap();
     await button("Watch A").tap();
     await canvas.waitFor();

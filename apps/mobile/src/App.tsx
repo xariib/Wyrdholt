@@ -202,7 +202,7 @@ export function App() {
       <Header profile={profile} />
       <UniqueEncounterScreen profile={profile} onReturn={returnToAdventure} />
       {ui.busy && <Busy text={ui.busy} />}
-      <ToastView toast={ui.toast} />
+      <ToastView toast={ui.toast} inEncounter />
     </div>;
   }
 
@@ -339,7 +339,8 @@ export function App() {
       {ui.busy && <Busy text={ui.busy} />}
       {debugOpen && <DebugPanel onClose={() => setDebugOpen(false)} overlay={overlay} setOverlay={setOverlay} />}
       {DEV_TOOLS && overlay && <PerfOverlay />}
-      <ToastView toast={ui.toast} inAdventure={tab === "adventure" && !activeBossAttempt(profile)} />
+      <ToastView toast={ui.toast} inAdventure={tab === "adventure" && !activeBossAttempt(profile)}
+        kingReceipt={tab === "challenges" && challengeSections.at(-1) === "boss" && !profile.ashenKing?.active} />
     </div>
     </GearDestination.Provider>
     </TrainingDestination.Provider>

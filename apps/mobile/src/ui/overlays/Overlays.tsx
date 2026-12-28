@@ -8,7 +8,7 @@ import { MenuBackdrop } from "../components/MenuArt";
 import { UniqueResult } from "../components/UniqueEncounter";
 import { zoneScenery } from "../../art/scenery";
 import { TrainingLink } from "../components/TrainingLink";
-import { RootTactics } from "../components/RootPulse";
+import { BossTactics, bossGuide } from "../components/BossTell";
 import { bossResultLabel, duration, hp, number, rarityColor } from "../format";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
@@ -133,7 +133,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const farmName = run?.mode === "trail" || !profile.adventure.zones[farmZone.id]?.cleared ? `the ${farmZone.name} trail` : farmZone.name;
   const farmLabel = farming ? `Keep farming ${farmName}` : `Farm ${farmName}`;
   const failedStage = zone.stages[Math.max(0, result.stage - 1)];
-  const roots = content.rootHeal(zone.id, result.stage - 1);
+  const guide = bossGuide(content, zone.id, result.stage - 1);
   const targetLevel = failedStage?.levelPressure?.level;
   const [training, setTraining] = useState<TreeSection | null>(null);
   const tree = content.talentTrees.get(profile.character.activeClassId);
@@ -199,7 +199,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
             <button className={retryPrimary ? "btn primary" : "btn"} aria-label={"Retry " + zone.name} onClick={onRetry}><PushIcon />Retry</button>
           </div>
         </div>
-        {roots && <RootTactics rule={roots} />}
+        {guide && <BossTactics guide={guide} />}
         <details className="guide-note small"><summary>Battle details</summary>
           {last && failedStage && <p>Lv {last.level} {content.classDef(last.classId).name} · M{last.rank} vs. {result.enemiesAlive} {result.enemiesAlive === 1 ? "enemy" : "enemies"} · Lv {failedStage.level}</p>}
           <p>Enemy HP left · {hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)}</p>

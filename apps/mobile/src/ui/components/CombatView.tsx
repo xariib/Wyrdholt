@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { session, type CombatFrame } from "../../game/session";
 import type { CombatRenderer } from "../../render/CombatRenderer";
 import { perfMonitor } from "../../platform/perfMonitor";
@@ -8,7 +8,7 @@ import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
 import { AdventureSurge } from "./AdventureSurge";
-import { RootPulse, rootPlayback, type RootMoment } from "./RootPulse";
+import { BossTell, bossPlayback, type BossMoment } from "./BossTell";
 import { useCombatAudio } from "./AdventureAudio";
 
 /**
@@ -19,6 +19,21 @@ import { useCombatAudio } from "./AdventureAudio";
 class DisposedError extends Error {}
 
 let rendererModule: Promise<typeof import("../../render/CombatRenderer")> | null = null;
+
+/** Timed encounters commit their result before leaving combat. Keep a visible
+ * victory on screen just long enough for the final hit. No delay to settlement,
+ * auto-push or rewards. A cold start goes straight to the saved receipt. */
+export function useVictoryTail<T>(attempt: T | null | undefined, won: (previous: T) => boolean) {
+  const [previous, remember] = useState(attempt);
+  const finish = !!previous && !attempt && won(previous) && !document.hidden &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useLayoutEffect(() => {
+    if (!finish) { remember(attempt); return; }
+    const timer = window.setTimeout(() => remember(null), 520);
+    return () => clearTimeout(timer);
+  }, [attempt, finish]);
+  return finish ? previous : null;
+}
 function loadRendererModule() {
   rendererModule ??= import("../../render/CombatRenderer").catch((error: unknown) => {
     rendererModule = null; // allow Retry after a failed chunk load
@@ -32,15 +47,18 @@ function loadRendererModule() {
  * subscribes to session frames directly. The renderer is disposable — it is
  * recreated after a WebGL context loss or a failed start.
  */
-export function CombatView({ active, heroSprite, background, practice, adventure }: {
+export function CombatView({ active, heroSprite, background, practice, adventure, finishing = false }: {
   active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>; adventure?: boolean;
+  finishing?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const [spellCharge, setSpellCharge] = useState<SpellCharge | null>(null);
-  const [moment, setMoment] = useState<RootMoment | null>(null);
-  const roots = useRef<ReturnType<typeof rootPlayback> | null>(null);
-  const practiceAudio = useCombatAudio(active && !!practice, true);
+  const [moment, setMoment] = useState<BossMoment | null>(null);
+  const bossHud = useRef<ReturnType<typeof bossPlayback> | null>(null);
+  const localAudio = useCombatAudio(active && !adventure, true);
+  const tail = useRef(false);
+  tail.current = finishing;
   const vitalsRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<CombatRenderer | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -75,7 +93,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
         renderer.setHeroSprite(heroRef.current);
         renderer.setBackground(backgroundRef.current);
         perfMonitor.mark("combatDrawn");
-        if (DEV_TOOLS) debug.__emberRenderer = renderer;
+        if (DEV_TOOLS && activeRef.current) debug.__emberRenderer = renderer;
         renderer.onContextLost = () => {
           // Rebuild the whole renderer; the simulation is unaffected.
           clearTimeout(rebuildTimer);
@@ -89,8 +107,8 @@ export function CombatView({ active, heroSprite, background, practice, adventure
         let appearanceKey = "";
         let appearanceProfile = session.getSnapshot().profile;
         let lastCharge: SpellCharge | null | undefined;
-        roots.current = rootPlayback(setMoment);
-        const draw = (frame: CombatFrame) => {
+        bossHud.current = bossPlayback(setMoment);
+        const draw = (frame: CombatFrame, victoryAt?: number) => {
           const profile = session.getSnapshot().profile;
           if (profile) {
             // The current fight owns its build. A queued equip must not change its skin.
@@ -105,10 +123,10 @@ export function CombatView({ active, heroSprite, background, practice, adventure
               appearanceProfile = profile;
             }
           }
-          renderer.onFrame(frame);
+          renderer.onFrame(frame, victoryAt);
           if (!activeRef.current) return;
-          roots.current?.draw(frame);
-          practiceAudio.current?.(frame);
+          bossHud.current?.draw(frame);
+          localAudio.current?.(frame);
           if (renderer.spellCharge !== lastCharge) {
             lastCharge = renderer.spellCharge;
             setSpellCharge(lastCharge);
@@ -142,7 +160,21 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           request = requestAnimationFrame(play);
           unsubscribe = () => cancelAnimationFrame(request);
         } else {
-          unsubscribe = session.onFrame(draw);
+          let previous: CombatFrame | undefined;
+          let victoryAt: number | undefined;
+          unsubscribe = session.onFrame(frame => {
+            if (tail.current) {
+              const fight = previous?.fight;
+              if (previous && fight?.summary.outcome === "victory") {
+                victoryAt ??= performance.now();
+                draw({ ...previous, elapsedMs: fight.summary.durationMs }, victoryAt);
+              }
+              return;
+            }
+            victoryAt = undefined;
+            previous = frame;
+            draw(frame);
+          });
         }
         setFailed(null);
       })
@@ -161,6 +193,9 @@ export function CombatView({ active, heroSprite, background, practice, adventure
 
   useEffect(() => {
     rendererRef.current?.setVisible(active);
+    if (DEV_TOOLS && active && rendererRef.current) {
+      (window as Window & { __emberRenderer?: CombatRenderer }).__emberRenderer = rendererRef.current;
+    }
   }, [active, generation]);
 
   useEffect(() => {
@@ -182,8 +217,8 @@ export function CombatView({ active, heroSprite, background, practice, adventure
   }, []);
 
   return (
-    <><div className={moment && active ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
-      {moment && active && <RootPulse moment={moment} skip={() => roots.current?.skip()} />}
+    <><div className={moment && active && !finishing ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
+      {moment && active && !finishing && <BossTell moment={moment} skip={() => bossHud.current?.skip()} />}
       {adventure && active && <AdventureLoot renderer={rendererRef} />}
       <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
         {active && <SpellChargeRunes charge={spellCharge} />}

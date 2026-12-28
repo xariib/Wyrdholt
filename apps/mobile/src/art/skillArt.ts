@@ -2,6 +2,9 @@ import { spriteCanvas } from "../render/pixelArt";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
+  death_knell: ".....YY..... ....Y..Q.... ....YQQQ.... ...YWWYQT... ..YWYYQQTT.. ..YQYYQQTT.. .qYQQQQQTTq. .qYQQQTQTTq. .YWWYYYYQQT. YYYYYQQQQQQT ....QYYT.... .....QQ.....",
+  drake_eruption: "...q....q... ...Q...qQ... ...Q..qQe... .q.e..eQ.q.. .Q..qq..eQ.. .e.qYYq.Qe.. ..qYWYQqe... .qQYWYQQq... .QYYWYYQQq.. qQqQYQqqQQq. Qq.eQee.eqQq q...q.....eq",
+  matron_cocoon: "..i...I...i. ...i.IWi.i.. ....IWWIi... ..iIWiiWIi.. .iIWiuuIWIi. ..IWuPPuWI.. ..iIWuuWII.. ..IIiWWIii.. ..iWWiiWIi.. ...iIWWIi... ....iIIi.... .....ii.....",
   root_pulse: "........XXXX .hhh...XhhXF .XhhX.XhhXF. ..FXhXhhXF.. ...FFJhFF... ....JWWJ.... ...JWWWWJ... ....JWWJ.... ....YQYT.... ..YYQTYQY... .YT.Y..TQY.. T..T.....YT.",
   // Mastery uses a 12 × 12 grid. Look up by technique, since ranks may be shared.
   mage_ignition: ".......q.... ......qq.... .....qQe.... ....qQQq..e. ..q.qQQqe.e. ..qqQQQqqqe. .eqQQWQQQqe. .eqQWWQQQqe. .eqQWWQqqe.. ..eqQQqqe... ...eqqee.... ....ee......",

@@ -209,14 +209,18 @@ export function Modal({ children, onClose, label }: { children: ReactNode; onClo
   );
 }
 
-export function ToastView({ toast, inAdventure }: { toast: Toast | null; inAdventure?: boolean }) {
+export function ToastView({ toast, inAdventure, inEncounter, kingReceipt }: {
+  toast: Toast | null; inAdventure?: boolean; inEncounter?: boolean; kingReceipt?: boolean;
+}) {
+  const duplicate = (inEncounter && toast?.encounterNotice) || (kingReceipt && toast?.kingNotice);
   useEffect(() => {
     if (!toast) return;
     const id = toast.id;
+    if (duplicate) { session.clearToast(id); return; }
     const timer = setTimeout(() => session.clearToast(id), toast.milestone ? 4200 : 2600);
     return () => clearTimeout(timer);
-  }, [toast]);
-  if (!toast?.text || (inAdventure && toast.milestone)) return null;
+  }, [toast, duplicate]);
+  if (!toast?.text || (inAdventure && toast.milestone) || duplicate) return null;
   return (
     <div key={toast.id} className={`toast ${toast.tone}`} role="status">
       {toast.milestoneTitle && <strong>{toast.milestoneTitle} </strong>}
