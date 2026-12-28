@@ -20,6 +20,7 @@ try {
     const { TextureBank } = await import('/src/render/textures.ts');
     const { ART_BUDGET } = await import('/src/art/types.ts');
     const seen = new Set(), cases = [], masks = new Map();
+    let contacts = 0;
     const names = [
       ...ENEMY_DESIGNS.map(design => design.name),
       ...Object.entries(REGIONAL_ENEMY_CUTS).flatMap(([region, names]) => names.map(name => region + '/' + name)),
@@ -47,6 +48,16 @@ try {
           for (let k = 0; k < 4; k++) hash = Math.imul(hash ^ d[at + k], 16777619);
         }
         if (count < 100) throw Error(`Empty art: ${a.id}/${i}`);
+        // The last hit lands on the upright death key. Later keys collapse away from the contact.
+        if (a.id !== id + '/death' || i === 0) {
+          const { x, y } = a.attachments.chest, unit = a.pixelsPerUnit;
+          if (x % unit || y % unit) throw Error(`Off-grid impact: ${a.id}/${i}`);
+          // Check a full logical pixel to each side so a stray edge cannot pass as a torso.
+          for (let v = y - unit; v <= y + unit; v++) for (let u = x - unit; u <= x + unit; u++) {
+            if (d[(v * a.width + u) * 4 + 3] !== 255) throw Error(`Detached impact: ${a.id}/${i} at (${x}, ${y})`);
+          }
+          contacts++;
+        }
         hashes[`${a.id}/${i}`] = hash >>> 0; cases.push(`${a.id}/${i}`);
         if (a.id === id && i === 0) masks.set(name, mask >>> 0);
         if (a.id === id + '/flash' && name.includes('/') && masks.get(name) !== mask >>> 0)
@@ -73,7 +84,7 @@ try {
       if (bank.decodedBytes > ART_BUDGET.maxDecodedBytes) throw Error('Texture budget exceeded');
       bank.dispose(); if (bank.decodedBytes !== 0) throw Error('Disposed bank retains bytes');
     }
-    return { frames: cases.length, distinctEnemies: seen.size };
+    return { frames: cases.length, contacts, distinctEnemies: seen.size };
   });
   await page.getByText('Begin in Greenfields', { exact: true }).click();
   await page.waitForFunction(() => window.__emberRenderer?.actors.get('hero')?.tex.asset);
@@ -130,8 +141,13 @@ try {
         compositions.push({ width, hero, enemies, pose, decodedBytes: state.memory });
       }
       if (width === 390 && count === 3 && [0, 6, 11, 14].includes(index)) {
-        await page.evaluate(scene => window.__emberRenderer.renderPreview(scene), scene);
-        await page.locator('.combat-canvas').screenshot({ path: resolve(out, `combat-${index}.png`) });
+        // A live run can finish during the sweep. Capture the rendered actors before a result panel covers them.
+        const png = await page.evaluate(scene => {
+          const r = window.__emberRenderer;
+          r.renderPreview(scene);
+          return r.app.canvas.toDataURL('image/png').split(',')[1];
+        }, scene);
+        writeFileSync(resolve(out, `combat-${index}.png`), Buffer.from(png, 'base64'));
       }
     }
     }
@@ -191,5 +207,5 @@ try {
   }
   assert.deepEqual(errors, []);
   writeFileSync(resolve(out, 'report.json'), JSON.stringify({ pixels, compositions, deaths }, null, 2));
-  console.log(`PASS: ${pixels.distinctEnemies} distinct enemies, ${pixels.frames} pixel frames, ${compositions.length} native-scale combat compositions; clean enemy defeat, historical deaths, new formations, shared atlases and disposal verified.`);
+  console.log(`PASS: ${pixels.distinctEnemies} distinct enemies, ${pixels.frames} pixel frames, ${pixels.contacts} impact sockets, ${compositions.length} native-scale combat compositions; clean enemy defeat, historical deaths, new formations, shared atlases and disposal verified.`);
 } finally { await browser?.close(); await web.close(); }

@@ -1,5 +1,29 @@
 # Visual audit
 
+## 2026-12-29 — Combat effects
+
+The original midpoint fell on transparent pixels in 123 of 540 contact poses.
+Seventeen enemy drawings needed individual chest coordinates. Four regional
+variants share those corrections. All 540 points now lie on opaque 5 × 5 native
+pixel patches across 45 variants, from idle through the first defeat key.
+Head positions, ground anchors and bar placement are unchanged.
+`tools/visual/enemy-art-check.mjs` checks this against the packaged strips.
+
+The 320 × 568 browser comparison uses the same loadout, background, clock
+and combat events. Compare `normal.png`, `critical.png` and `quiet.png` under
+`artifacts/pixel-impact/fx-before` and `fx-after` using the
+[README procedure](../../README.md#visual-regression-checks). Each row shows
+the approach and 40, 105, 180 and 270 ms after the hit. The final row tests a
+low target without a weapon. The optional strip starts 900 ms before contact.
+
+The first draft left straight lines between the raised blade and low targets.
+The revised sweep turns at the blade tip and tapers into the iron impact.
+Keep the Monk's jade wave clear of the wrist, the Mage's violet shards readable
+against the pale hit flash and the Ranger's fletching on the shot axis. The
+critical glint starts at the logged hit. Check the quiet capture separately
+for an uncluttered pose with no flight, blade trail or expanding particles.
+Browser captures do not establish device performance or human art approval.
+
 ## 2026-12-28 — Mobile navigation and copy
 
 Compared the 124 implementation with the navigation correction using a disposable Warrior on all five tabs. The earlier 16-unit grid was enlarged to 26 pixels on four tabs and 32 pixels in an elevated 47-pixel ring on Adventure. On compact screens the ring shrank while its icon stayed large. Removed that special case. Tested 320 × 568, 360 × 640, 390 × 844 and 412 × 915 with 12 pixels of bottom safe area and browser scale factors 1, 2 and 3. Tests verify a shared baseline, equal icon dimensions, visible captions and minimum 44-pixel tap targets. See `tools/visual/mobile-icons-check.mjs` and ignored `tools/smoke/out/mobile-icons`. Compare the previous QA build with `--baseline` first.

@@ -79,7 +79,9 @@ describe("weapon-driven attack playback", () => {
     const body = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const src = { root: { x: 150, y: 100 }, body, tex: { anchorY: 60, height: 60 }, attackName: "wolf" };
     const target = { baseX: 40, root: { x: 105, y: 100 }, body, tex: { anchorY: 64, height: 64 } };
-    const renderer = Object.assign(Object.create(CombatRenderer.prototype), { effects: [], fxLayer: { addChild: vi.fn() } });
+    const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
+      effects: [], fxLayer: { addChild: vi.fn() }, reducedMotion: { matches: false },
+    });
     renderer.attackImpact(src, target, 1000, false, "basic");
     renderer.effects[0].update({}, .1);
     expect(draw.mock.calls[0][4]).toEqual([105, 68]);

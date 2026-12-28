@@ -147,6 +147,13 @@ blade against an overlapping enemy, Pixi playback and texture memory.
 It starts a local Vite server and saves a frame sheet and animation
 video under ignored `tools/smoke/out/attack-readability`.
 
+After a QA build, run `node --import tsx tools/visual/attack-fx-check.mjs --frames`
+for four armed heroes in Darkwood and a bare-handed Warrior in Greenfields.
+The disposable browser checks damage timing, effect cleanup, reduced motion
+and texture memory. Compare the contact sheets in `artifacts/pixel-impact/fx-after`
+with a preceding QA build by passing its directory and `--baseline`. Omit
+`--frames` to skip the 50 ms animation strip. See the [art audit](docs/art/VISUAL_AUDIT.md).
+
 Run `node --import tsx tools/visual/gear-skins-check.mjs` to check equipped appearances:
 all four classes from empty slots through Mythic gear and mixed outfits, distinct
 shapes/details for every named item and class in grayscale, equipment

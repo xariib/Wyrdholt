@@ -1,5 +1,22 @@
 # Art progress
 
+## 2026-12-29 — Combat contact and flight
+
+Original Wyrdholt effects in `apps/mobile/src/render/attackEffects.ts`. The
+[Sprite Fusion article](https://www.spritefusion.com/blog/how-to-make-good-pixel-art-effects-with-claude)
+linked from [the author's post](https://www.reddit.com/r/ClaudeGameDev/comments/1y9ashi/how_to_make_good_pixel_art_effects_with_claude/)
+and [PixelFX](https://github.com/patch-gg/pixelfx) informed the side-by-side drafts,
+curved strokes, directional debris and timing review. No imported artwork,
+library code, external jobs, new dependencies or changes to the packaged atlas inventory.
+
+`CombatRenderer.ts` uses the drawn hand or weapon for close strikes and the
+projectile origin for arrows. Existing contact strips stay attached to the target.
+The procedural accents use four colors per material, integer rectangles at 2× and
+nine contact keys within the current effect duration. Reduced motion keeps a
+small stationary glint on the target. No new gameplay events or animation delays.
+`apps/mobile/src/art/refinedEnemies.ts` records measured native chest points.
+See the [comparison and regression checks](VISUAL_AUDIT.md).
+
 ## 2026-12-28 — Navigation correction after 124
 
 The owner rejected the enlarged 16-pixel navigation icons. The eight former emblem consumers now use original SVG strokes from `apps/mobile/src/ui/components/GameSymbol.tsx` on a 24-unit view box. Bottom navigation renders at 20 or 22 CSS pixels, with a single active indicator and an unchanged five-tab order. Keep bitmap filtering and integer-scale art rules for game sprites. Let the browser render interface strokes at the native screen density. No external assets or texture sheets were introduced.

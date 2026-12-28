@@ -1,7 +1,7 @@
 import meta from "../../public/art/darkwood/animation_meta.json";
 import { pacedClip, type ProductionActor, type ProductionClip } from "./darkwood";
 import { DARKWOOD_ENEMY_ART } from "./darkwoodBenchmark";
-import type { ArtAsset, Pose } from "./types";
+import type { ArtAsset, Point, Pose } from "./types";
 
 /** Existing enemy identities, illustrated on the same two-pixel grid as the heroes. */
 export const ENEMY_SOURCES = {
@@ -60,6 +60,18 @@ export const ENEMY_PIXEL_SCALE = 2;
 export const ENEMY_ATLAS = { columns: 4, cellWidth: 144, cellHeight: 128, width: 576, height: 512 } as const;
 const poses: Pose[] = ["idle", "attack", "hit", "death"];
 const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [150, 60, 110, 150], hit: [80, 120], death: [100, 140, 170, 1] };
+// Native frame coordinates for silhouettes that leave the frame centre exposed.
+// One solid patch per creature keeps the impact steady through attack, recoil and the lethal hit.
+const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
+  glass_fox: { x: 60, y: 90 }, veil_knight: { x: 64, y: 72 },
+  reef_crab: { x: 64, y: 84 },
+  firn_wolf: { x: 64, y: 88 }, icebound: { x: 64, y: 78 }, aurora_stag: { x: 60, y: 74 },
+  slime: { x: 64, y: 98 }, sprout: { x: 60, y: 88 },
+  spider: { x: 56, y: 60 }, warden: { x: 72, y: 76 }, matron: { x: 64, y: 80 },
+  imp: { x: 58, y: 80 }, hound: { x: 60, y: 86 },
+  harvest_hart: { x: 56, y: 84 }, shuttlewidow: { x: 64, y: 92 },
+  kilnback: { x: 64, y: 82 }, marsh_lantern: { x: 44, y: 90 },
+};
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
   firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
@@ -99,7 +111,11 @@ for (const design of ENEMY_DESIGNS) {
       atlasWidth: ENEMY_ATLAS.width, atlasHeight: ENEMY_ATLAS.height,
       width: size[0]! * 2, height: size[1]! * 2, anchor: { x: anchor[0]! * 2, y: anchor[1]! * 2 },
       facing: "left", pixelsPerUnit: 2,
-      attachments: { head: { x: anchor[0]! * 2, y: 16 }, chest: { x: anchor[0]! * 2, y: size[1]! }, feet: { x: anchor[0]! * 2, y: anchor[1]! * 2 } },
+      attachments: {
+        head: { x: anchor[0]! * 2, y: 16 },
+        chest: chestSockets[design.name] ?? { x: anchor[0]! * 2, y: size[1]! },
+        feet: { x: anchor[0]! * 2, y: anchor[1]! * 2 },
+      },
       frames: ms.map((durationMs, i) => ({ x: ((offset + i) % 4) * 144, y: Math.floor((offset + i) / 4) * 128, durationMs })),
       clips: { idle: clip, attack: clip, hit: clip, death: clip },
     });

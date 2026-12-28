@@ -18,186 +18,272 @@ export function attackStyle(sprite: string): AttackStyle {
   }
 }
 
-const PALETTES: Record<AttackStyle, readonly [number, number]> = {
-  fist: [0xc9ae87, 0xf2e1bf],
-  slash: [0xffc478, 0xfff3d4], palm: [0x5edbd1, 0xd8fff3],
-  arcane: [0xb48aff, 0xf3e3ff], arrow: [0x92d879, 0xf1ffd8],
-  fang: [0xe59691, 0xffe3d3], venom: [0x92cd50, 0xe6ffad],
-  fire: [0xff853c, 0xffe8a6], earth: [0xc6a173, 0xf2dfb1],
+// Deep edge, local pigment, lit face and a small hot core. Keep the outline
+// even on the first frame when the victim flashes nearly white.
+type Ramp = readonly [number, number, number, number];
+const ramps: Record<AttackStyle, Ramp> = {
+  fist:   [0x563c37, 0xad7550, 0xe7b97e, 0xffefd4],
+  slash:  [0x743737, 0xd2753a, 0xffc463, 0xfff6cf],
+  palm:   [0x194350, 0x248985, 0x5edbd1, 0xd8fff3],
+  arcane: [0x422065, 0x8850db, 0xc499ff, 0xfaf0ff],
+  arrow:  [0x263531, 0x567947, 0xa2df77, 0xf1ffce],
+  fang:   [0x582031, 0xbe3c3b, 0xff8860, 0xffdfbb],
+  venom:  [0x334525, 0x72a63c, 0xb9ed57, 0xf2ffb3],
+  fire:   [0x74222d, 0xe54a28, 0xff9a34, 0xffef99],
+  earth:  [0x483337, 0x93644d, 0xd79c60, 0xffdea0],
 };
 
-function pixel(g: Graphics, x: number, y: number, size: number, color: number, alpha = 1): void {
-  g.rect(Math.round(x), Math.round(y), size, size).fill({ color, alpha });
+function pixel(g: Graphics, x: number, y: number, color: number, size = 1): void {
+  g.rect(Math.round(x), Math.round(y), size, size).fill(color);
 }
 
-/** Stepped strokes stay crisp at the canvas's fixed 2x CSS scale. */
-function line(g: Graphics, x: number, y: number, tx: number, ty: number, color: number, size = 1, alpha = 1): void {
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(tx - x), Math.abs(ty - y)) / size));
-  for (let i = 0; i <= steps; i++) pixel(g, x + (tx - x) * i / steps, y + (ty - y) * i / steps, size, color, alpha);
+/** Run together adjacent pixels of a stepped line before submitting to Pixi. */
+function line(g: Graphics, x: number, y: number, tx: number, ty: number, color: number): void {
+  const horizontal = Math.abs(tx - x) >= Math.abs(ty - y);
+  const a = Math.round(horizontal ? x : y), b = Math.round(horizontal ? tx : ty);
+  const c = horizontal ? y : x, d = horizontal ? ty : tx;
+  const steps = Math.abs(b - a), sign = Math.sign(b - a);
+  let start = a, row = Math.round(c);
+  for (let i = 1; i <= steps + 1; i++) {
+    const next = Math.round(c + (d - c) * i / Math.max(steps, 1));
+    if (i <= steps && next === row) continue;
+    const end = a + sign * (i - 1), left = Math.min(start, end), width = Math.abs(end - start) + 1;
+    if (horizontal) g.rect(left, row, width, 1);
+    else g.rect(row, left, 1, width);
+    start = end + sign;
+    row = next;
+  }
+  g.fill(color);
 }
 
-function ring(g: Graphics, x: number, y: number, radius: number, color: number, alpha = 1, squash = 1): void {
-  for (let i = 0; i < 24; i++) {
-    const angle = i * Math.PI / 12;
-    pixel(g, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * squash, 1, color, alpha);
+function glint(g: Graphics, x: number, y: number, radius: number, ramp: Ramp): void {
+  x = Math.round(x); y = Math.round(y);
+  g.rect(x - radius, y, 2 * radius + 1, 1).rect(x, y - radius - 1, 1, 2 * radius + 3).fill(ramp[2]);
+  if (radius > 2) g.rect(x - 1, y - 1, 3, 3).fill(ramp[2]);
+  g.rect(x - 1, y, 3, 1).rect(x, y - 1, 1, 3).fill(ramp[3]);
+}
+
+/** A broken pressure wave, broadest at the leading edge. */
+function crescent(g: Graphics, x: number, y: number, side: number, height: number, ramp: Ramp): void {
+  for (let i = -height; i <= height; i++) {
+    const t = i / height;
+    const u = Math.round(x - side * height * .48 * t * t), v = Math.round(y + i);
+    const w = Math.round(2 * (1 - t * t));
+    g.rect(side > 0 ? u - w : u, v, w + 1, 1);
+  }
+  g.fill(ramp[1]);
+  for (let i = -height; i <= height; i++) {
+    const u = x - side * .48 * i * i / height;
+    pixel(g, u, y + i, Math.abs(i) < height * .48 ? ramp[3] : ramp[2]);
   }
 }
 
-/** Gathering energy stays beside the weapon, below the HUD and outside the face. */
+/** Converge on the actual drawn hand, bow or staff crown. */
 export function drawAttackCharge(g: Graphics, p: number, style: AttackStyle, point: EffectPoint): void {
-  g.clear(); g.alpha = 1;
-  const [color, core] = PALETTES[style], [x, y] = point;
+  g.clear();
+  const ramp = ramps[style], [x, y] = point;
+  g.alpha = Math.min(1, p * 3);
   if (style === "arrow") {
-    for (let i = -1; i <= 1; i++) line(g, x - 7 - p * 3, y + i * 4, x - 3, y + i * 2, color, 1, p * .65);
-    return;
+    const reach = 4 + p * 6;
+    for (const side of [-1, 1]) {
+      line(g, x - reach, y + side * 4, x - 2, y + side, ramp[2]);
+      pixel(g, x - reach - 3, y + side * 5, ramp[1]);
+    }
+    if (p > .68) glint(g, x, y, p < .9 ? 2 : 1, ramp);
+  } else if (style === "palm") {
+    crescent(g, x + 7 - p * 4, y, 1, Math.round(7 - p * 4), ramp);
+    if (p > .5) crescent(g, x + 6, y, 1, 5, ramp);
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3 + p * 3, r = 9 - 6 * p;
+      const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r;
+      line(g, x + Math.cos(a - .55) * r, y + Math.sin(a - .55) * r, u, v, ramp[1]);
+      pixel(g, u, v, ramp[2], 2);
+    }
+    glint(g, x, y, 1 + Math.round(3 * p * p), ramp);
   }
-  const r = 8 - p * 5;
-  for (let i = 0; i < 4; i++) {
-    const angle = i * Math.PI / 2 + p * 1.5;
-    pixel(g, x + Math.cos(angle) * r, y + Math.sin(angle) * r, 1, color, .35 + p * .65);
-  }
-  pixel(g, x - 2, y - 2, 4, color, p * .22);
-  pixel(g, x - 1, y - 1, 2, core, p);
 }
 
-/** A short smear between the actual previous and current blade-tip positions. */
+// The inner face opens into a wedge and narrows again at the actual tip.
+function sweep(g: Graphics, previous: EffectPoint, tip: EffectPoint, ramp: Ramp, bend: number): void {
+  const dx = tip[0] - previous[0], dy = tip[1] - previous[1], length = Math.hypot(dx, dy);
+  if (length < 2) return;
+  const count = Math.ceil(length * 1.35);
+  for (let i = 0; i <= count; i++) {
+    const t = i / count, curve = 4 * t * (1 - t);
+    const x = previous[0] + dx * t + dy * curve * bend;
+    const y = previous[1] + dy * t - dx * curve * bend;
+    const w = Math.round(curve * Math.min(4, length / 5, 1 + 16 * bend));
+    const u = dy / length, v = -dx / length;
+    if (w) line(g, x - u * w, y - v * w, x, y, ramp[1]);
+    if (w >= 2) pixel(g, x - u, y - v, ramp[2]);
+    pixel(g, x, y, t < .26 ? ramp[2] : ramp[3]);
+  }
+}
+
 export function drawBladeTrail(g: Graphics, previous: EffectPoint, tip: EffectPoint, opacity: number): void {
   g.clear();
-  if (Math.hypot(tip[0] - previous[0], tip[1] - previous[1]) < 1) return;
-  const [color, core] = PALETTES.slash;
-  for (let i = 0; i < 8; i++) {
-    const t = i / 8;
-    const x = previous[0] + (tip[0] - previous[0]) * t;
-    const y = previous[1] + (tip[1] - previous[1]) * t;
-    pixel(g, x, y + 1, 2, color, opacity * t * .55);
-    pixel(g, x, y, 1, core, opacity * t);
+  g.alpha = opacity;
+  sweep(g, previous, tip, [0x39435b, 0x7787a7, 0xb9d3e2, 0xfff8dd], .19);
+}
+
+/** Neutral flight. No critical or proc information before a logged hit. */
+export function drawAttackTrail(g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint): void {
+  g.clear();
+  const dx = to[0] - from[0], dy = to[1] - from[1], length = Math.hypot(dx, dy);
+  if (length < 1) return;
+  const x = from[0] + dx * p, y = from[1] + dy * p;
+  const ux = dx / length, uy = dy / length, travel = length * p;
+  const ramp = ramps[style];
+  // Distances along the shaft and normal to it, including steep shots at low enemies.
+  const stroke = (a: number, b: number, c: number, d: number, color: number) =>
+    line(g, x - a * ux - b * uy, y - a * uy + b * ux, x - c * ux - d * uy, y - c * uy + d * ux, color);
+  if (style === "arrow") {
+    if (travel > 19) {
+      stroke(10, -3, Math.min(25, travel), -4, ramp[1]);
+      stroke(7, 3, 16, 3, ramp[2]);
+    }
+    stroke(2, 1, 16, 1, 0x4c3730);
+    stroke(1, 0, 16, 0, 0xe0b476);
+    for (const side of [-1, 1]) {
+      stroke(11, 0, 16, side * 2, ramp[1]);
+      stroke(13, side, 16, side * 2, ramp[2]);
+      stroke(0, 0, 5, side * 2, side < 0 ? 0xd6e8ed : 0x7787a7);
+    }
+    stroke(3, 0, 0, 0, ramp[3]);
+  } else if (style === "arcane") {
+    // A ribbon twists behind the packaged bolt. Never grow past the caster.
+    for (const side of [-1, 1]) {
+      let last = 0;
+      for (let i = 3; i <= Math.min(30, travel); i += 3) {
+        const wave = side * Math.sin(i * .24 - p * 7) * Math.min(3, i * .25);
+        stroke(i - 3, last, i, wave, i > 21 ? ramp[1] : side < 0 ? ramp[2] : ramp[3]);
+        if (i <= 15) stroke(i - 3, last + 1, i, wave + 1, ramp[1]);
+        last = wave;
+      }
+    }
+    if (travel > 18) glint(g, x - ux * 15 - uy * 4, y - uy * 15 + ux * 4, 1, ramp);
+  } else {
+    // Viscous drops peel off the glob and fall away from the shot.
+    for (let i = 1; i <= 4 && i * 4 < travel; i++) {
+      const u = x - ux * i * 4, v = y - uy * i * 4 + (i * .6 + p) ** 2;
+      pixel(g, u, v, ramp[1], i > 2 ? 2 : 3);
+      pixel(g, u, v, ramp[3]);
+    }
   }
 }
 
-/** Neutral travel trail: no critical/proc information is revealed before the logged HIT. */
-export function drawAttackTrail(g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint): void {
-  g.clear();
-  const [color, core] = PALETTES[style];
-  const x = from[0] + (to[0] - from[0]) * p;
-  const y = from[1] + (to[1] - from[1]) * p;
-  const dx = to[0] - from[0], dy = to[1] - from[1];
-  const length = Math.max(1, Math.hypot(dx, dy));
-  const ux = dx / length, uy = dy / length;
-  for (let i = 1; i <= 7; i++) {
-    const distance = Math.min(length * p, i * 3);
-    const wobble = style === "arrow" ? 0 : Math.sin(p * 14 - i) * i * 0.35;
-    pixel(g, x - ux * distance - uy * wobble, y - uy * distance + ux * wobble, i < 3 ? 2 : 1, color, 1 - i / 9);
-  }
-  if (style === "arrow") {
-    line(g, x - ux * 9, y - uy * 9, x, y, core);
-    line(g, x - ux * 3 - uy * 2, y - uy * 3 + ux * 2, x, y, core);
-    line(g, x - ux * 3 + uy * 2, y - uy * 3 - ux * 2, x, y, core);
-  } else {
-    if (style === "arcane") {
-      // A tapered comet with two orbiting ribbons; its bright core leads the motion.
-      for (let i = 5; i >= 1; i--) {
-        const tail = Math.min(length * p, i * 4), wave = Math.sin(p * 10 - i * .65) * 2;
-        pixel(g, x - ux * tail - uy * wave, y - uy * tail + ux * wave, 2, color, .65 - i * .07);
-        pixel(g, x - ux * tail + uy * wave, y - uy * tail - ux * wave, 1, core, .6 - i * .07);
-      }
-      pixel(g, x - 3, y - 3, 6, color, .16);
-      line(g, x - ux * 5, y - uy * 5, x + ux * 2, y + uy * 2, core, 2);
-    }
-    pixel(g, x - 2, y - 2, 4, color, 0.4);
-    pixel(g, x - 1, y - 1, 2, core);
-    if (style === "arcane") ring(g, from[0], from[1], 3 + p * 7, color, (1 - p) * 0.7, 1.3);
-  }
-}
+// Velocities are authored in the direction of the blow. Negative lift throws a
+// chip upwards. The short and long keys separate before gravity takes over.
+const chips = [[12, -12], [15, 1], [-7, -7], [7, 5], [4, -15], [19, -6], [-10, 4]] as const;
 
 export function drawAttackImpact(
   g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
-  critical: boolean, technique: boolean,
+  critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint,
 ): void {
   g.clear();
-  const [color, pale] = PALETTES[style];
-  const core = critical ? 0xfff0ab : pale;
-  const strength = critical ? 1.35 : technique ? 1.15 : 1;
-  const fade = (1 - p) ** 1.4;
-  const [x, y] = to;
-  const direction = to[0] >= from[0] ? 1 : -1;
-  g.alpha = fade;
+  const x = Math.round(to[0]), y = Math.round(to[1]);
+  const ramp = ramps[style], [dark, mid, light, core] = ramp;
+  if (quiet) {
+    g.alpha = .8 * (1 - p);
+    glint(g, x, y, critical ? 4 : 2, ramp);
+    if (critical) pixel(g, x + 4, y - 4, 0xffc463, 2);
+    return;
+  }
 
-  if (style === "fist") {
-    // Compact physical contact: no blade sweep, arrow streak or spell burst.
-    for (let i = -1; i <= 1; i++) line(g, x - direction * (7 + p * 4), y + i * 3, x - direction * 2, y + i * 2, core, 1, 0.7);
-  } else if (style === "slash") {
-    // A curved blade sweep, with a fine bright edge and a warm trailing edge.
-    const radius = (14 + p * 7) * strength;
-    const sweep = Math.min(1, p * 4);
-    for (let i = 0; i < 24; i++) {
-      const t = i / 23;
-      if (t > sweep) break;
-      const angle = -1.25 + t * 2.5;
-      const sx = x + direction * (Math.cos(angle) * radius - 9);
-      const sy = y + Math.sin(angle) * radius;
-      pixel(g, sx - direction * 2, sy, 3, color, 0.45);
-      pixel(g, sx, sy, 2, core);
+  const dir = to[0] >= from[0] ? 1 : -1;
+  const scale = critical ? 1.2 : technique ? 1.1 : 1;
+  const t = Math.floor(p * 9) / 9;
+  const spread = (1 - (1 - t) ** 3) * scale;
+  g.alpha = Math.min(1, (1 - p) * 2.2);
+  // Only bridge a visible melee gesture. Extra logged hits during recovery
+  // have their own point of contact, but never pull a second swing out of guard.
+  if (strike && t < .45) {
+    const dx = strike[0] - x, dy = strike[1] - y, reach = Math.hypot(dx, dy);
+    if (reach > 4) {
+      const k = Math.min(1 - Math.max(0, t - .12) ** 2 * 7, 35 / reach);
+      const bend = style === "slash" ? .2 : style === "palm" ? .085 : .035;
+      sweep(g, [x + dx * k, y + dy * k], to, ramp, bend);
     }
-    if (technique) line(g, x - 9 * direction, y + 10, x + 9 * direction, y - 10, core, 1, 0.7);
-  } else if (style === "palm") {
-    ring(g, x, y, (4 + p * 20) * strength, color);
-    ring(g, x, y, (2 + p * 12) * strength, core, 0.8);
-    for (let i = -1; i <= 1; i++) {
-      line(g, x - direction * (18 - p * 6), y + i * 4, x - direction * 3, y + i * 2, core, 1, 0.7);
-    }
+  }
+
+  if (style === "palm") {
+    const h = Math.round((7 + 7 * spread) * (1 - t * .55));
+    crescent(g, x + dir * (4 + 11 * spread), y, dir, h, ramp);
+    if (t < .45) crescent(g, x + dir * (1 + 7 * spread), y, dir, h - 2, ramp);
   } else if (style === "arcane") {
-    const r = (3 + Math.sqrt(p) * 16) * strength;
-    ring(g, x, y, r, color, 0.75, .8);
-    if (p < .5) ring(g, x, y, r * .55, core, .8, .8);
-    // Four outward fragments replace the static cross and communicate the burst.
-    for (let i = 0; i < 4; i++) {
-      const angle = Math.PI / 4 + i * Math.PI / 2;
-      const xx = x + Math.cos(angle) * r, yy = y + Math.sin(angle) * r * .8;
-      line(g, xx, yy, xx + Math.cos(angle) * (4 - p * 3), yy + Math.sin(angle) * (4 - p * 3), core, 2);
+    // Split amethyst facets. Each has one polished edge and a darker return.
+    for (const [dx, dy] of [[-13, -7], [6, -14], [14, 6], [-6, 12]] as const) {
+      const u = x + dx * spread, v = y + dy * spread;
+      const size = (1 - t) * .75;
+      const a = u + dx * size, b = v + dy * size;
+      const sx = Math.sign(dy), sy = -Math.sign(dx);
+      line(g, u + 2 * sx, v + 2 * sy, a, b, dark);
+      line(g, u + sx, v + 2 * sy, a, b, mid);
+      line(g, u + sx, v + sy, a, b, mid);
+      line(g, u, v + sy, a, b, light);
+      line(g, u, v, a, b, light);
+      if (t < .56) line(g, u, v, u + dx * size * .5, v + dy * size * .5, core);
     }
+    if (t < .56) glint(g, x, y, Math.round(7 - 10 * t), ramp);
   } else if (style === "arrow") {
-    // A tapered streak through the contact point reads as arrow momentum.
-    line(g, x - direction * 13, y + 3, x + direction * (6 + p * 13), y - 4, color, 2, 0.7);
-    line(g, x - direction * 6, y + 1, x + direction * (7 + p * 13), y - 4, core);
-    if (technique) ring(g, x, y, 4 + p * 12, color, 0.7, 0.7);
+    // Carry the direction of the shot through the target for one short beat.
+    const slope = Math.max(-.8, Math.min(.8, (y - from[1]) / Math.max(1, Math.abs(x - from[0]))));
+    const a = -9 + spread * 17, b = 6 + spread * 12;
+    line(g, x + a * dir, y + a * slope + 1, x + b * dir, y + b * slope, mid);
+    line(g, x + a * dir, y + a * slope, x + b * dir, y + b * slope, light);
+    if (t < .56) line(g, x + a * dir, y + a * slope, x + (b - 3) * dir, y + (b - 3) * slope, core);
+  } else if (style === "slash" && !strike && t < .56) {
+    const length = (7 + 7 * spread) * (1 - t);
+    line(g, x - length * dir, y - length, x + length * dir, y + length, light);
+    line(g, x - length * dir, y - length, x + length * dir - 1, y + length, core);
   } else if (style === "fang") {
-    // Two jaws close at contact. Their marks draw away in the attack direction.
-    const gap = Math.max(0, 3 - p * 14);
-    for (const tooth of [-4, 3]) {
-      const tip = x + tooth + direction * p * 5;
-      line(g, tip - direction * 3, y - 7 - gap, tip, y - 1 - gap, core);
-      line(g, tip - direction * 4, y + 7 + gap, tip - direction, y + 2 + gap, color);
-    }
-  } else if (style === "venom") {
-    ring(g, x, y + 4, 4 + p * 13, color, 0.8, 0.45);
-    for (let i = 0; i < 5; i++) {
-      const angle = Math.PI + i * Math.PI / 4;
-      pixel(g, x + Math.cos(angle) * (3 + p * 15), y + Math.sin(angle) * p * 18 + p * p * 12, 2, i % 2 ? core : color);
+    for (const offset of [-5, 0, 5]) {
+      const u = x + offset, a = -8 + 14 * t, b = 3 + 6 * spread;
+      line(g, u + a * dir * .4, y + a, u + b * dir * .4, y + b, dark);
+      line(g, u + a * dir * .4 + 1, y + a, u + b * dir * .4 + 1, y + b, mid);
+      if (t < .56) line(g, u + dir, y, u + b * dir * .4, y + b, core);
     }
   } else if (style === "fire") {
-    for (let i = 0; i < 5; i++) {
-      const xx = x + (i - 2) * (2 + p * 3);
-      line(g, xx, y + 5 - p * 8, xx + direction * 3, y - 3 - p * (12 + i % 2 * 7), i % 2 ? core : color, 2);
+    // Break the flame into curling tongues, then lift the last hot cinders.
+    for (const [offset, height] of [[-2, 6], [1, 11], [2, 5], [-1, 9], [0, 14]] as const) {
+      const u = x + offset * (2 + 2 * spread), v = y + 4 - t * (height + 5);
+      const h = Math.round(height * (1 - t));
+      for (let i = 0; i < h; i++) {
+        const k = i / h;
+        const cx = Math.round(u + dir * (Math.sin(k * 5 + t * 9 + offset) * k * 2 - k));
+        const w = Math.round((1 - k) * (2 + Math.sin(k * Math.PI)));
+        const row = Math.round(v - i);
+        g.rect(cx - w, row, 2 * w + 1, 1).fill(mid);
+        if (w > 0) g.rect(cx - w + 1, row, 2 * w - 1, 1).fill(light);
+        if (k + t < .55) pixel(g, cx, row, core);
+      }
+      pixel(g, u + dir, v - h - 3, light);
     }
-  } else {
-    ring(g, x, y + 5, 4 + p * 17, color, 0.8, 0.4);
-    for (let i = -2; i <= 2; i++) pixel(g, x + i * (3 + p * 5), y - Math.sin(p * Math.PI) * (8 - Math.abs(i)) + 5, 2, core);
+  } else if (style === "venom" || style === "earth") {
+    for (const [dx, dy] of [[-10, -7], [-4, -12], [7, -10], [12, -5]] as const) {
+      const u = Math.round(x + dx * spread), v = Math.round(y + dy * spread + 15 * t * t);
+      if (style === "venom") {
+        g.rect(u - 1, v - 1, 3, 3).rect(u, v - 2, 1, 5).fill(mid);
+        g.rect(u - 1, v - 1, 2, 2).fill(light);
+      } else {
+        g.rect(u - 2, v, 4, 3).rect(u - 1, v - 1, 3, 1).fill(dark);
+        g.rect(u - 1, v, 3, 2).fill(mid);
+      }
+      pixel(g, u - 1, v, core);
+    }
   }
 
-  // A brief contact glint and a restrained spray of pixel sparks.
-  if (p < 0.32) {
-    const r = Math.max(1, Math.round((1 - p / 0.32) * 4 * strength));
-    line(g, x - r, y, x + r, y, core);
-    line(g, x, y - r, x, y + r, core);
-  }
-  const physical = style === "fist" || style === "slash" || style === "earth" || style === "arrow" || style === "fang";
-  const count = critical ? 8 : 4;
+  if (style !== "arcane" && t < .34) glint(g, x, y, Math.round(4 * scale - t * 8), ramp);
+  if (critical && t < .56) glint(g, x - 7 * dir, y - 6, t < .23 ? 3 : 1, ramps.slash);
+  if (style === "arcane" || style === "venom" || style === "fire") return;
+  const count = critical ? chips.length : technique ? 5 : 4;
   for (let i = 0; i < count; i++) {
-    const angle = physical ? -1.32 + (i + .4) * 2.25 / count : i * Math.PI * 2 / count + .35;
-    const distance = (2 + (1 - (1 - p) ** 2) * (9 + i % 3 * 4)) * strength;
-    const sx = x + direction * Math.cos(angle) * distance;
-    const sy = y + Math.sin(angle) * distance + p * p * (physical ? 10 : 2);
-    const size = i % 3 === 0 && p < .55 ? 2 : 1;
-    pixel(g, sx, sy, size, i % 3 === 0 || critical ? core : color);
+    const [dx, dy] = chips[i]!;
+    const fall = 10 * t * t;
+    const u = x + dx * dir * spread, v = y + dy * spread + fall;
+    const tail = Math.min(spread, .3 * (1 - t));
+    line(g, u - dx * dir * tail, v - dy * tail - fall * .28, u, v, t < .44 ? light : mid);
+    pixel(g, u, v, t < .44 ? core : light, i % 2 || t > .56 ? 1 : 2);
   }
 }
