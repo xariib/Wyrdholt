@@ -201,11 +201,11 @@ export function MenuPages({ page, pages, onChange, noun = "items" }: {
   </nav>;
 }
 
-export function Modal({ children, onClose, label }: { children: ReactNode; onClose?: () => void; label: string }) {
+export function Modal({ children, onClose, label, className }: { children: ReactNode; onClose?: () => void; label: string; className?: string }) {
   const ref = useDialog(onClose);
   return (
     <div className="scrim center" onClick={onClose}>
-      <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+      <div className={className ? `modal ${className}` : "modal"} ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>

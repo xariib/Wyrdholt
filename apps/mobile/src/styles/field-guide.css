@@ -81,16 +81,6 @@
 .kept-rewards { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-variant-numeric:tabular-nums; }
 .kept-rewards strong { color:var(--green-bright); }
 .retry-options.stack { gap:7px; }
-.return-report { display:grid; gap:10px; min-width:0; overflow-wrap:anywhere; }
-.return-report .journal-heading h2 { font-size:clamp(17px,5.25vw,23px); }
-.return-growth, .return-report .kept-rewards { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; }
-.return-growth { font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
-.return-growth .mastery-symbol { width:16px; height:16px; vertical-align:middle; }
-.return-report .kept-rewards { padding-block:8px; border-block:1px solid var(--line); }
-.return-item { display:flex; align-items:center; gap:8px; }
-.return-item > span:not(.item-icon) { flex:1; min-width:0; display:grid; gap:4px; }
-.return-item small { color:var(--green-bright); }
-.return-item .btn { flex:none; min-height:44px; padding:6px; font-size:14px; }
 .adventure-goals.first-moment .goal-primary { min-height:44px; height:auto; border-color:#c49c50; background:linear-gradient(110deg,#3b3826,#172c2a 64%); }
 .first-moment .goal-primary > svg { width:28px; height:28px; flex:none; }
 .first-moment .goal-copy strong { color:#ffe3a2; white-space:normal; overflow-wrap:anywhere; }
@@ -101,14 +91,6 @@
     42% { transform:translateY(-2px) scale(1.09); filter:brightness(1.6); }
     100% { transform:none; filter:none; }
   }
-}
-@media(max-height:650px) {
-  .return-report { gap:6px; }
-  .return-report .guide-note summary { padding:9px 0; min-height:40px; }
-  .return-report .unique-receipt { font-size:13px; line-height:1.15; }
-  .return-report .kept-rewards { font-size:12px; padding-block:5px; }
-  .return-growth, .return-item { font-size:14px; }
-  .return-report .journal-heading { padding-block:8px; }
 }
 .rematch { display:grid; gap:12px; min-width:0; overflow-wrap:anywhere; }
 .rematch .journal-heading { display:grid; gap:5px; background:#18262c; }

@@ -1,5 +1,11 @@
 # Art progress
 
+## 2026-12-28 — Welcome back
+
+The offline report pairs the starting zone's packaged scenery with the 24 px chest in `art/events/vigil-treasures.png` at 3×. It reuses the currency and Mastery marks, adds a two-tone XP star on a 16-unit grid, and shows the actual equipment skins and encounter portraits. No new texture, external art, or combat animation changes.
+
+Run `node --import tsx tools/visual/welcome-back-check.mjs` after the QA build. Compare the same disposable Darkwood returns at 320, 360, 390 and 412 CSS px with `--before` on the prior build. The local captures under `tools/smoke/out/welcome-back/` show the two earnings columns, the selected copy and the grouped receipt. Native Android appearance and owner review remain separate.
+
 ## 2026-12-28 — The Living Village
 
 Wyrdholt original work drawn in source on integer grids. No external assets, paid jobs, texture sheet replacement or new licensing dependencies. The inventory lists the active drawing code. The scene uses a cached local plate with animated water, smoke, windows, wildlife and a separately equipped hero. The tavern layers five 48 × 52 portraits and five 16 × 16 keepsakes on existing region art. The grove, still, tonic and seven spirits use small vector paths on a pixel grid. The same spirit accompanies the hero and reacts to Adventure events. Motion preferences and scene disposal apply.

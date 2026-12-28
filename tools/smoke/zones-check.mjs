@@ -120,8 +120,8 @@ assert.equal(await next.count(), 0);
 // Return through a real browser save with no imported gear or reward grants.
 await page.clock.setFixedTime(new Date(Date.now() + 2 * 3_600_000));
 await page.reload();
-await page.getByText("While you were away…", { exact: true }).waitFor();
-await page.getByRole("button", { name: "Continue", exact: true }).tap();
+const offline = page.getByRole("dialog", { name: "Offline rewards", exact: true });
+await offline.getByRole("button", { name: "Continue", exact: true }).tap();
 await page.getByRole("navigation").getByRole("button", { name: /^Gear/ }).tap();
 await page.getByRole("button", { name: /^Inventory ·/ }).tap();
 const inventory = page.getByRole("dialog", { name: "Gear inventory", exact: true });

@@ -224,7 +224,7 @@ try {
   assert.deepEqual((await audit(recovery.page)).mutations, []);
   assert.equal((await storage(recovery.observer, {}, true)).main, farming);
   await recovery.page.getByRole("button", { name: "Continue", exact: true }).tap();
-  await recovery.page.getByText("While you were away…", { exact: true }).waitFor({ timeout: 30_000 });
+  await recovery.page.getByRole("dialog", { name: "Offline rewards", exact: true }).waitFor({ timeout: 30_000 });
   const savedText = (await storage(recovery.observer, {}, true)).main;
   const saved = parseSave(savedText); assert(saved.ok);
   const original = parseSave(farming); assert(original.ok);
@@ -315,7 +315,7 @@ try {
   clearingProfile.clock.lastSettledWallMs = bossWall - ashenFight.summary.durationMs - 2000;
   const unlock = await setup({ main: serializeSave(clearingProfile, bossWall) });
   await unlock.page.goto(base);
-  const unlockDialog = unlock.page.locator(".modal").filter({ has: unlock.page.getByRole("heading", { name: "While you were away…", exact: true }) });
+  const unlockDialog = unlock.page.getByRole("dialog", { name: "Offline rewards", exact: true });
   await unlockDialog.getByText("Ashen Mountains cleared!", { exact: true }).waitFor();
   await unlockDialog.getByRole("button", { name: "View Ashen King challenge", exact: true }).tap();
   await unlockDialog.waitFor({ state: "hidden" });
@@ -472,7 +472,7 @@ try {
   assert((await readC5()).clock.lastSettledWallMs < nextSeason.startMs);
   await c5Page.clock.setSystemTime(nextSeason.startMs + 1);
   await c5Page.reload();
-  const offlineModal = c5Page.locator(".modal").filter({ hasText: "While you were away" });
+  const offlineModal = c5Page.getByRole("dialog", { name: "Offline rewards", exact: true });
   const encounter = c5Page.getByRole("main", { name: "Unique encounter scene" });
   try {
     await encounter.or(offlineModal).first().waitFor();

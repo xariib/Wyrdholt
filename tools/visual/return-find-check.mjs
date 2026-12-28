@@ -27,14 +27,18 @@ try {
     const button = name => page.getByRole("button", { name, exact: true });
     await expect(report).toContainText("Mastery");
     await expect(report).toContainText("Greenfields");
-    if (hours > 24) await expect(report).toContainText("Time limit · 24h 0m rewarded");
+    if (hours > 24) await expect(report).toContainText("24h cap");
     await page.screenshot({ path: resolve(out, width + "-summary.png") });
     await expect(button("Continue")).toBeInViewport({ ratio: 1 });
     assert(await report.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-    await report.locator("summary").tap();
-    await expect(report.getByTestId("offline-items")).toBeVisible();
-    await expect(report).toContainText("defeats");
-    await report.locator("summary").tap();
+    await report.getByRole("button", { name: "All rewards" }).tap();
+    const details = page.getByRole("dialog", { name: "All rewards" });
+    await expect(details.getByTestId("offline-items")).toBeVisible();
+    await expect(details.getByText(/\d+ defeats?$/)).toBeVisible();
+    if (hours > 24) await expect(details).toContainText("24h 0m rewarded");
+    await details.getByRole("button", { name: "Back" }).tap();
+    await expect(details).toHaveCount(0);
+    await expect(button("Continue")).toBeInViewport({ ratio: 1 });
     if (hours >= 1) {
       const card = report.locator(".return-item");
       const name = await card.locator("strong").innerText();

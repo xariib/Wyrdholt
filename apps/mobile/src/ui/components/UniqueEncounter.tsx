@@ -127,16 +127,15 @@ export function UniqueFightHud({ attempt, zone }: { attempt: NonNullable<Encount
   </div>;
 }
 
-export function UniqueResult({ result, copies, compact = false }: { result: NonNullable<EncounterState["lastResult"]>; copies?: number; compact?: boolean }) {
+export function UniqueResult({ result, copies }: { result: NonNullable<EncounterState["lastResult"]>; copies?: number }) {
   const zone = session.content.zone(result.zoneId);
   const name = zone.uniqueEncounter!.name;
   const item = result.reward && session.content.item(result.reward.baseId);
   return <div className="unique-receipt" aria-label="Unique encounter result">
     <span className="unique-label">{zone.name} · Unique encounter</span>
-    {item ? <>{!compact && <ItemIcon item={item} icon={item.icon} size={48} rarityColor={rarityColor(session.content, item.rarity)} />}
+    {item ? <><ItemIcon item={item} icon={item.icon} size={48} rarityColor={rarityColor(session.content, item.rarity)} />
       <b>{name} defeated · {item.name} earned</b>
-      {compact ? <p className="small">{session.content.rarity(item.rarity).name}{item.classId ? ` · ${session.content.classDef(item.classId).name} only` : ""} · Locked on delivery</p>
-        : <p className="small">{item.effect?.name} · {item.effect?.description}</p>}
+      <p className="small">{item.effect?.name} · {item.effect?.description}</p>
       {(copies ?? 0) > 1 && <span className="small muted">{copies} copies owned</span>}
     </> : <p>{name} escaped{result.outcome === "timeout" ? " when time ran out." : result.outcome === "left" ? " when you left the encounter." : " after defeating you."}</p>}
   </div>;

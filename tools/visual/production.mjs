@@ -35,7 +35,9 @@ try{for(const [width,height] of [[360,640],[390,844],[412,915],[480,854]]){
  if(await p.locator(".sheet").count())throw Error("Swipe down did not close");
  await p.locator('[data-slot="head"]').tap();await p.getByRole("button",{name:"Close equipment"}).tap();
  await load("safe-farm");await shot("safe-farm");
- await p.evaluate(()=>{window.__hide(true);window.__offset+=7200000;window.__hide(false);});await p.getByText("While you were away…").waitFor();await shot("offline-summary");await p.getByRole("button",{name:"Continue",exact:true}).tap();
+ await p.evaluate(()=>{window.__hide(true);window.__offset+=7200000;window.__hide(false);});
+ const offline=p.getByRole("dialog",{name:"Offline rewards",exact:true});
+ await offline.waitFor();await shot("offline-summary");await offline.getByRole("button",{name:"Continue",exact:true}).tap();
  await load("failure");await p.getByText("Defeated",{exact:true}).waitFor({timeout:30000});await shot("push-failure");
  await p.locator(".modal").getByRole("button",{name:/^(Keep farming|Farm) /}).tap();
  await p.locator(".nav-btn").getByText("Gear",{exact:true}).tap();

@@ -276,8 +276,12 @@ try {
   assert.ok(!departed.uniqueEncounters.preparation && !departed.uniqueEncounters.active);
   await page.clock.setSystemTime(departed.clock.lastSettledWallMs + 600_000);
   await page.reload();
-  const offline = page.getByRole("dialog").filter({hasText:"While you were away"});
-  await offline.getByText(/Shuttlewidow defeated/).waitFor();
+  const offline = page.getByRole("dialog", {name:"Offline rewards",exact:true});
+  await offline.getByRole("button", {name:"All rewards",exact:true}).click();
+  const rewards = page.getByRole("dialog", {name:"All rewards",exact:true});
+  await rewards.getByText(/Shuttlewidow defeated/).waitFor();
+  await rewards.getByRole("button", {name:"Back",exact:true}).click();
+  await rewards.waitFor({state:"hidden"});
   await offline.getByRole("button", {name:"Continue",exact:true}).click();
   const afterAbsence = await profile();
   assert.equal(afterAbsence.uniqueEncounters.lastResult.occurrenceId, nextRoll);

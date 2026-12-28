@@ -115,9 +115,10 @@ for (const size of sizes) {
   await page.getByRole("button", { name: /Adventure/ }).last().tap();
   await page.getByRole("button", { name: "Developer tools" }).tap();
   await page.getByText("Benchmark 8-hour catch-up").tap();
-  await page.getByText("While you were away").waitFor({ timeout: 60_000 });
+  const offline = page.getByRole("dialog", { name: "Offline rewards", exact: true });
+  await offline.waitFor({ timeout: 60_000 });
   await shot("08-offline-summary");
-  await page.getByRole("button", { name: "Continue" }).tap();
+  await offline.getByRole("button", { name: "Continue", exact: true }).tap();
 
   await page.getByRole("button", { name: "Developer tools" }).tap();
   const benchText = await page.getByText(/Last 8-hour benchmark: \d+ ms total/).innerText();

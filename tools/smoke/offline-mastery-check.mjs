@@ -40,7 +40,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 await seedUninterruptedFarm(context);
 // Controllable wall clock and visibility (applies to the page and its workers' main-thread inputs).
@@ -68,20 +68,30 @@ const mastery = () => page.evaluate(() => {
 });
 const away = async (ms) => {
   await page.evaluate(() => window.__setHidden(true));
+  const beforeMastery = await mastery();
   await page.waitForTimeout(300);
   await page.evaluate((d) => (window.__timeOffset += d), ms);
   await page.evaluate(() => window.__setHidden(false));
+  return beforeMastery;
 };
 const readOffline = async (beforeMastery) => {
-  const modal = page.getByText("While you were away…");
+  const modal = page.getByRole("dialog", { name: "Offline rewards", exact: true });
   const shown = await modal.waitFor({ timeout: 30_000 }).then(() => true).catch(() => false);
-  if (!shown) return { shown: false, text: "", mastery: null };
-  const box = page.locator(".modal, .sheet, [role=dialog]").filter({ hasText: "While you were away…" }).first();
-  const text = (await box.innerText().catch(() => "")).replace(/\s+/g, " ");
+  if (!shown) return { shown: false, text: "", details: "", mastery: null };
   const earnedMastery = await mastery() - beforeMastery;
+  const text = (await modal.innerText()).replace(/\s+/g, " ");
   await page.screenshot({ path: join(out, `offline-mastery-${Date.now()}.png`) });
-  await page.getByRole("button", { name: "Continue" }).tap();
-  return { shown: true, text, mastery: earnedMastery };
+  const open = modal.getByRole("button", { name: "All rewards", exact: true });
+  let details = "";
+  if (!baseline || await open.count()) {
+    await open.tap();
+    const rewards = page.getByRole("dialog", { name: "All rewards", exact: true });
+    details = (await rewards.innerText()).replace(/\s+/g, " ");
+    await rewards.getByRole("button", { name: "Back", exact: true }).tap();
+    await rewards.waitFor({ state: "hidden" });
+  }
+  await modal.getByRole("button", { name: "Continue", exact: true }).tap();
+  return { shown: true, text, details, mastery: earnedMastery };
 };
 
 // 1. Fresh character, a few seconds of play.
@@ -92,9 +102,7 @@ await page.waitForTimeout(8_000);
 const h0 = await header();
 
 // 2. Backgrounded for 2 hours while pushing/farming.
-const firstMastery = await mastery();
-await away(2 * HOUR);
-const first = await readOffline(firstMastery);
+const first = await readOffline(await away(2 * HOUR));
 const h1 = await header();
 
 // 3. Lose a Push in the foreground, then close the app on the result screen for 1 hour.
@@ -102,13 +110,14 @@ await startZoneFixture(page, "ashen_mountains");
 const defeated = await page.getByText("Defeated").waitFor({ timeout: 90_000 }).then(() => true).catch(() => false);
 await page.waitForTimeout(500);
 if (defeated) await page.getByText("Battle details", { exact: true }).tap();
-const resultText = defeated ? (await page.locator(".modal, [role=dialog]").filter({ hasText: "Defeated" }).first().innerText().catch(() => "")).replace(/\s+/g, " ") : "";
+const result = page.getByRole("dialog", { name: "Defeated", exact: true });
+const resultText = defeated ? (await result.innerText()).replace(/\s+/g, " ") : "";
+const trail = result.getByTestId("attempt-trail");
+const attempts = await trail.isVisible() ? await trail.innerText() : "";
 const modeTag = (await page.locator(".zone-card .tag").first().innerText().catch(() => "")).trim();
 await page.screenshot({ path: join(out, "offline-mastery-defeat.png") });
 const h2 = await header();
-const secondMastery = await mastery();
-await away(1 * HOUR);
-const second = await readOffline(secondMastery);
+const second = await readOffline(await away(1 * HOUR));
 const h3 = await header();
 
 // 4. With Greenfields cleared, the Farm button in an uncleared zone farms Greenfields (not the trail).
@@ -119,9 +128,7 @@ await startZoneFixture(page, "greenfields", (profile, content) => {
   profile.character.xp = content.levelTotals[29];
   equipCommonGear(profile, content);
 });
-const thirdMastery = await mastery();
-await away(30 * 60_000);
-const third = await readOffline(thirdMastery);
+const third = await readOffline(await away(30 * 60_000));
 await startZoneFixture(page, "darkwood");
 await page.waitForTimeout(500);
 const farmLabel = (await page.locator('[data-testid="farm-button"]').innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -133,17 +140,20 @@ await browser.close();
 server.close();
 
 const level = (h) => Number((h.match(/Lv\.\s*(\d+)/) ?? [])[1] ?? NaN);
+const totalMastery = first.details.match(/Level\s*\d+\s*→\s*\d+\s*·\s*\+([\d,]+)\s+Mastery/i)?.[1];
 const report = { dist, h0, first, h1, defeated, resultText, modeTag, h2, second, h3, third: { shown: third.shown, text: third.text }, farmLabel, afterFarm, errors };
 const checks = {
   backgroundSettlesMastery: first.shown && (first.mastery ?? 0) > 0,
   backgroundSettlesXp: first.shown && level(h1) > level(h0),
-  rewardsShowMasteryAndTarget: /Mastery \d+/.test(first.text) && /Greenfields/.test(first.text),
+  rewardsShowMasteryAndTarget: /Level\s*\d+\s*→\s*\d+/i.test(first.text) && /Mastery\s*\d+/i.test(first.text) && /Greenfields/.test(first.text),
+  rewardsShowExactMastery: first.shown && totalMastery === first.mastery.toLocaleString("en-US"),
   defeatKeepsFarming: defeated && /Farming/.test(modeTag) && /Keep farming/.test(resultText),
   closedOnResultScreenStillProgresses: second.shown && (second.mastery ?? 0) > 0,
   greenfieldsClearedOffline: third.shown && /Greenfields cleared/.test(third.text),
   farmButtonPicksClearedZone: /Stop Push · Greenfields/.test(farmLabel) && afterFarm.zone === "Greenfields" && /^Farming$/.test(afterFarm.tag),
-  offlinePushFailureExplained: /Greenfields · reached encounter \d+/.test(first.text) && /Gold/.test(first.text) && /XP/.test(first.text),
-  resultShowsAttempts: /Your attempts:/.test(resultText),
+  offlinePushFailureExplained: /Greenfields · (?:Stage|reached encounter) \d+/.test(first.text) &&
+    /Gold\s*\+\d/i.test(first.text) && /XP\s*\+\d/i.test(first.text),
+  resultShowsAttempts: /stage \d+\)? \d+%/i.test(attempts),
   noConsoleErrors: errors.length === 0,
 };
 writeFileSync(join(out, "offline-mastery-report.json"), JSON.stringify({ ...report, checks }, null, 2));

@@ -5,7 +5,8 @@ import { Bar, Modal } from "../components/Common";
 import { returnFind } from "../returnFind";
 import { ItemIcon, FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
 import { MenuBackdrop } from "../components/MenuArt";
-import { UniqueResult } from "../components/UniqueEncounter";
+import { Treasure } from "../components/FieldMissionBoard";
+import { ReturnRewards } from "./ReturnRewards";
 import { zoneScenery } from "../../art/scenery";
 import { TrainingLink } from "../components/TrainingLink";
 import { BossTactics, bossGuide } from "../components/BossTell";
@@ -40,10 +41,9 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
 }) {
   const { summary: s, telemetry } = data;
   const content = session.content;
-  const finds = content.raritiesByOrder.filter(r => (s.gearByRarity?.[r.id] ?? 0) > 0);
   const target = s.push.zoneId && content.zone(s.push.zoneId).name;
   const history = data.kept && s.push.zoneId && s.push.status !== "none" ? attemptHistory(data.profileAfter, s.push.zoneId) : [];
-  const { last, prev, summary } = comparison(history);
+  const { last, prev, changes, summary } = comparison(history);
   const ashen = content.soloBosses.get(ASHEN_KING_ID);
   const newlyOpened = s.push.status === "cleared" && ashen?.unlockZoneId === s.push.zoneId;
   const bossId = s.boss ? s.boss.bossId ?? ASHEN_KING_ID : newlyOpened ? ASHEN_KING_ID : null;
@@ -55,66 +55,63 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
     new Set(s.uniqueResults?.flatMap(r => r.reward ? [r.reward.instanceId] : []))),
   [data, content, profile, telemetry, s]);
   const bossName = s.boss && content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name;
-  const time = duration(s.requestedMs);
+  const time = duration(s.requestedMs).replace(/ 0[ms]$/, "");
+  const cap = duration(s.simulatedMs).replace(/ 0[ms]$/, "");
   const canTrain = data.kept && (points?.skillReady || points?.statsReady);
-  return <><Modal label="Offline rewards" onClose={() => session.dismissOffline()}>
-    <div className="return-report">
-      <header className="journal-heading">
+  return <><Modal className="return-report" label="Offline rewards" onClose={() => session.dismissOffline()}>
+    <div className="return-body">
+      <header className="return-heading">
         <MenuBackdrop scene={zoneScenery(content.zone(s.zoneAtStart))} />
-        <h2>While you were away…</h2>
-        <div className="small muted">{time} away · {number(s.victories)} wins</div>
-        {s.capped && <strong className="small gold">Time limit · {duration(s.simulatedMs)} rewarded</strong>}
-        {!data.kept && <strong className="small">Preview only</strong>}
-      </header>
-      <div className="return-growth" aria-label="Character progress">
-        <span>Level {s.levelBefore}{s.levelAfter !== s.levelBefore && <> → {s.levelAfter}</>}</span>
-        <span><MasteryIcon /> Mastery {telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → {telemetry.masteryRankAfter}</>}</span>
-      </div>
-      {target && <div className="small"><strong>{s.push.status === "cleared" ? target + " cleared!" : target + " · " +
-        (last ? attemptProgress(prev, last) : "reached encounter " + s.push.stage)}</strong>
-        {summary && <div className="muted">{summary}</div>}</div>}
-      {s.boss && <div className="small">{bossName} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</div>}
-      <div className="kept-rewards small">
-        <span>{s.gold >= 0 ? "+" : ""}{number(s.gold)} Gold</span>
-        <span>+{number(s.xp)} XP</span>
-        <span>+{number(s.mastery)} Mastery</span>
-        {!!s.riftShards && <span>+{s.riftShards} Rift Shards</span>}
-      </div>
-      {find && <div className="return-item">
-        <ItemIcon item={find.item} icon={find.item.icon} rarityColor={rarityColor(content, find.item.rarity)} size={40} />
-        <span><strong>{find.item.name}</strong>
-          <small>{content.rarity(find.item.rarity).name} · {find.hint}</small>
-        </span>
-        {data.kept && <button className="btn primary" aria-label={(find.duplicate ? "Review " : "Compare ") + find.item.name}
-          onClick={() => {
-            const copy = findInstance(profile, find.instanceId);
-            onReview(find.duplicate || copy?.baseId !== find.item.id ? "new" :
-              { slot: find.item.slot, instanceId: find.instanceId, baseId: find.item.id, viaInventory: true });
-          }}>
-          {find.duplicate ? "Review" : "Compare"}
-        </button>}
-      </div>}
-      {bossId ? <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
-        {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
-      </button> : canTrain && !find && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
-        {points?.skillReady ? "Learn a skill" : "Spend " + pointsLabel(points!.statAvailable, "stat")}
-      </button>}
-      {s.uniqueResults?.slice(-1).map(result => <UniqueResult key={result.occurrenceId} result={result} compact />)}
-      <details className="guide-note small">
-        <summary>All rewards · {number(s.itemsFound)} {s.itemsFound === 1 ? "item" : "items"}</summary>
-        <div className="stack">
-          <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : s.lootHandled ? "No gear kept" : "No gear found"}</div>
-          {s.lootHandled && <div>{number(s.lootHandled.salvaged)} auto-salvaged · {number(s.lootHandled.merges)} merges · +{number(s.lootHandled.scrap)} Forge Scrap</div>}
-          {data.notable.map(i => <div key={i.instanceId}>{content.item(i.baseId).name}</div>)}
-          {s.uniqueResults?.slice(0,-1).map(result => <UniqueResult key={result.occurrenceId} result={result} compact />)}
-          {Object.entries(telemetry.masteryByClass).map(([id, xp]) => <div key={id}>{content.classDef(id).name} · +{number(xp)} Mastery</div>)}
-          {telemetry.targets.map((segment, i) => <div key={i}>{content.zone(segment.zoneId).name} · {segment.mode} · {duration(segment.ms)}</div>)}
-          <div>{number(s.fights)} fights · {number(s.defeats)} defeats · {duration(s.simulatedMs)} rewarded</div>
-          {data.kept && s.itemsFound > 0 && <button className="btn" onClick={() => onReview("new")}>Review new gear</button>}
+        <div>
+          <h2>Welcome back</h2>
+          <div>{time} away{s.capped && <strong> · {cap} cap</strong>}</div>
+          {!data.kept && <strong>Preview only</strong>}
         </div>
-      </details>
-      <button className="btn block" onClick={() => session.dismissOffline()}>Continue</button>
+        <Treasure token="chest" size={72} />
+      </header>
+      <div className="return-totals">
+        <div><span><i className="coin" aria-hidden="true" /> Gold</span>
+          <b>{s.gold > 0 ? "+" : ""}{number(s.gold)}</b>
+        </div>
+        <div><span><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M7 0h2v4h2v2h2v1h3v2h-4v1h-1v2H9v4H7v-4H5v-2H4V9H0V7h3V6h2V4h2Z"/>
+          <path fill="#efffea" d="M7 5h2v2h2v2H9v2H7V9H5V7h2Z"/>
+        </svg> XP</span><b>{s.xp > 0 ? "+" : ""}{number(s.xp)}</b></div>
+      </div>
+      <div className="return-growth">
+        <div><span>Wins</span> <b>{number(s.victories)}</b></div>
+        <div><span>Level</span> <b>{s.levelBefore}{s.levelAfter !== s.levelBefore && <> → <em>{s.levelAfter}</em></>}</b></div>
+        <div><span><MasteryIcon /> Mastery</span> <b>{telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → <em>{telemetry.masteryRankAfter}</em></>}</b></div>
+      </div>
+      <div className="return-options">
+        {!!s.riftShards && <strong className="small gold">+{number(s.riftShards)} Rift Shards</strong>}
+        {target && <div className="small"><strong>{s.push.status === "cleared" ? target + " cleared!" : target + " · " +
+          (last ? attemptProgress(prev, last) : "reached encounter " + s.push.stage)}</strong>
+          {summary && <div className="muted">{changes.length > 2 ? changes[0] + " · +" + (changes.length - 1) + " more" : summary}</div>}</div>}
+        {s.boss && <div className="small">{bossName} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</div>}
+        {find && <div className="return-item">
+          <ItemIcon item={find.item} icon={find.item.icon} rarityColor={rarityColor(content, find.item.rarity)} size={44} />
+          <span><strong>{find.item.name}</strong>
+            <small>{content.rarity(find.item.rarity).name} · {find.hint}</small>
+          </span>
+          {data.kept && <button className="btn" aria-label={(find.duplicate ? "Review " : "Compare ") + find.item.name}
+            onClick={() => {
+              const copy = findInstance(profile, find.instanceId);
+              onReview(find.duplicate || copy?.baseId !== find.item.id ? "new" :
+                { slot: find.item.slot, instanceId: find.instanceId, baseId: find.item.id, viaInventory: true });
+            }}>
+            {find.duplicate ? "Review" : "Compare"}
+          </button>}
+        </div>}
+        {data.kept && bossId ? <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
+          {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
+        </button> : canTrain && !find && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
+          {points?.skillReady ? "Learn a skill" : "Spend " + pointsLabel(points!.statAvailable, "stat")}
+        </button>}
+        <ReturnRewards data={data} featured={find?.item.id} changes={summary} onReview={() => onReview("new")} />
+      </div>
     </div>
+    <footer><button className="btn gold block" onClick={() => session.dismissOffline()}>Continue</button></footer>
   </Modal>
   {tree && training && <SkillTree profile={profile} tree={tree} section={training} onClose={() => setTraining(null)} />}</>;
 }
