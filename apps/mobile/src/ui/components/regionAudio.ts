@@ -6,7 +6,7 @@ interface Score {
   pulse: number;
   bass: readonly number[];
   phrases: readonly Note[][];
-  voice: "harp" | "hollow" | "horn" | "glass" | "bronze" | "conch";
+  voice: "harp" | "hollow" | "horn" | "glass" | "bronze" | "conch" | "mirror";
   // Centre frequency, sweep end, Q and level of the filtered noise.
   air: readonly [number, number, number, number];
 }
@@ -61,6 +61,16 @@ const scores = new Map<string, Score>([
       [[0,12,1.8],[3,15,1.6],[5,19,2.2],[7,13,1]],
       [[0,7,2.1],[3.5,1,1.5],[5,0,2.9]]
     ], air: [175,430,.7,.062],
+  }],
+  ["hollow_realm", {
+    // The Glassmaker. Reflected intervals between a struck rim and a soft answering voice.
+    tonic: 155.56, pulse: .79, voice: "mirror", bass: [0,3,8,2,0,7,3,5],
+    phrases: [
+      [[0,14,1.3],[1.75,10,1.6],[4.5,17,2.1]],
+      [[.5,7,1.5],[3,15,2],[5.75,12,1.4]],
+      [[1,19,1.9],[3.25,8,1.5],[6,14,1.3]],
+      [[0,10,2],[2.5,5,1.9],[5,7,2.3]]
+    ], air: [370,1140,2.3,.018],
   }],
   ["sunken_kingdom", {
     // The Drowned Bell. A bent low call, a narrow echo and a rising air pocket.
@@ -118,6 +128,11 @@ export function regionPhrase(zone: string, index: number) {
       case "horn":
         tone(at,hz,len,.019,.24,"triangle");
         tone(at,hz*1.003,len,.008,.28);
+        break;
+      case "mirror":
+        tone(at,hz,len,.015,.022);
+        tone(at,hz*2.04,len*.44,.004,.014);
+        tone(at+.5,pitch(tonic,24-step),len*.74,.007,.13);
         break;
       case "conch":
         tone(at,hz*.979,len,.017,.19,"sine",hz);

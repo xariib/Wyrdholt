@@ -17,6 +17,7 @@ import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
 import { CalderaDrakeArt } from "./calderaDrake";
+import { MirrorGuardArt } from "./mirrorGuard";
 import { TidalSurgeArt } from "./tidalSurge";
 import { FrostMantleArt } from "./frostMantle";
 import { AshenKingArt, BellKeeperArt } from "./duelArt";
@@ -69,6 +70,8 @@ const PIP_COLORS: Record<string, number> = {
   matron_cocoon: 0xd7cede,
   matron_weave: 0xffbe66,
   drake_eruption: 0xffaa44,
+  mirror_magic: 0xda99ff,
+  mirror_physical: 0xffda82,
   tidal_surge: 0x78ffee,
   frost_mantle: 0x86ebff,
   king_haste: 0xf06e3a,
@@ -211,10 +214,11 @@ export class CombatRenderer {
   private release?: FinisherArt;
   private matron?: HollowMatronArt;
   private drake?: CalderaDrakeArt;
+  private mirror?: MirrorGuardArt;
   private tide?: TidalSurgeArt;
   private frost?: FrostMantleArt;
   private duel?: BellKeeperArt | AshenKingArt;
-  private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.tide ?? this.duel; }
+  private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.tide ?? this.mirror ?? this.duel; }
   private get bossArt() { return this.roots ?? this.caster; }
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
@@ -409,6 +413,7 @@ export class CombatRenderer {
     this.roots = undefined;
     this.matron = undefined;
     this.drake = undefined;
+    this.mirror = undefined;
     this.tide = undefined;
     this.frost = undefined;
     this.duel = undefined;
@@ -454,7 +459,7 @@ export class CombatRenderer {
     const encounter = fight.record.encounter;
     const hasForms = boss?.kingForms && "bossId" in encounter && encounter.bossId === "ashen_king"
       && encounter.tier >= 1 && encounter.tier <= 5;
-    const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || boss?.tidalSurge || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
+    const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || boss?.tidalSurge || boss?.mirrorGuard || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
       const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
       // Re-entering during a warning must not hide the actor underneath it.
@@ -465,6 +470,8 @@ export class CombatRenderer {
       this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
     } else if (hasEgg) {
       this.matron = new HollowMatronArt(this.actors.get(boss.id)!, this.actors.get(egg.id)!);
+    } else if (boss?.mirrorGuard) {
+      this.mirror = new MirrorGuardArt(this.actors.get(boss.id)!);
     } else if (boss?.tidalSurge) {
       this.tide = new TidalSurgeArt(this.actors.get(boss.id)!, hero);
     } else if (boss?.frostMantle) {
@@ -1548,7 +1555,7 @@ export class CombatRenderer {
 
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
-  if (zone === "sunken_kingdom" && count > 1) {
+  if ((zone === "sunken_kingdom" || zone === "hollow_realm") && count > 1) {
     // The hero attack padding can move its centre to x=50 at the 160px minimum.
     const first = Math.max(76, Math.round(width * .405));
     const last = width - 34;

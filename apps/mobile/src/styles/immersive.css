@@ -188,6 +188,12 @@
   display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;
   color:#fff1cf;background:linear-gradient(100deg,#152526f7,#1a2924f5);
   border:1px solid #a68d5c;border-top-color:#e4c384;box-shadow:0 2px 0 #14181996;pointer-events:none}
+.boss-tell[data-icon^="mirror_"]{max-width:234px;background:linear-gradient(105deg,#291b2efa,#1b1529fa);border-color:#b08a69;border-radius:6px}
+.boss-tell[data-icon="mirror_magic"]{border-color:#bc96dd}
+.boss-tell[data-icon^="mirror_"] b{color:#ffdc91;min-width:40px;text-align:right}
+.boss-tell[data-icon="mirror_magic"] b{color:#dfbaff}
+.boss-tell[data-icon="mirror_magic"] progress::-webkit-progress-value{background:linear-gradient(90deg,#9565c6,#ffe1ff)}
+.boss-tell[data-icon="mirror_physical"] progress::-webkit-progress-value{background:linear-gradient(90deg,#c47548,#ffdb8a)}
 .boss-tell .ability-icon{flex:none}
 .boss-tell-title{display:grid;flex:1;gap:2px;line-height:1.13;font-size:13px}
 .boss-tell-title span{font-size:12px;color:#dcf4ce}
@@ -249,9 +255,9 @@
   color:var(--text);
   font-size:clamp(17px,5.5vw,26px);
   line-height:1.15}
-.world-zone[data-zone="sunken_kingdom"] .zone-name{font-size:clamp(15px,4.6vw,23px)}
-.world-zone[data-zone="sunken_kingdom"] .tag{padding:0}
-.world-zone[data-zone="sunken_kingdom"] .tag .activity-icon{height:22px;width:22px}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .zone-name{font-size:clamp(15px,4.6vw,23px)}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .tag{padding:0}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .tag .activity-icon{height:22px;width:22px}
 .world-zone .tide{display:inline-flex;align-items:center;color:#8cece9;margin-right:5px;vertical-align:middle}
 .world-zone .tide .ability-icon,.world-zone .tide img{width:24px;height:24px;background:none;border:0;padding:0}
 .world-zone .tide b{font-size:15px;line-height:1}

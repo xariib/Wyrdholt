@@ -97,6 +97,38 @@ function face(b: Brush, guest: Guest) {
 function portrait(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Edda":
+      coat(b,wine,rose,coral);
+      oval(22,21,19,19,ink);
+      oval(21,21,17,18,iron);
+      oval(12,9,8,8,ink);
+      oval(12,9,7,7,steel);
+      line(7,9,15,4,silver,2);
+      face(b,guest);
+      line(8,19,20,6,steel,4);
+      line(14,15,25,6,silver,3);
+      line(23,7,35,13,iron,4);
+      line(23,6,32,10,silver);
+      oval(20,21,6,6,ink);
+      oval(20,21,5,5,gilt);
+      oval(20,21,4,4,navy);
+      line(17,21,20,18,mist,2);
+      box(19,18,1,1,light);
+      line(15,23,14,30,gilt);
+      for(let j=0;j<5;j++){
+        const x=8+j%2,y=21+j*4;
+        oval(x,y,4,4,ink);
+        oval(x,y,3,3,steel);
+        line(x-1,y,x+1,y-2,silver);
+      }
+      box(7,38,5,2,gilt);
+      line(12,26,12,34,brass);
+      box(11,32,3,4,"#e1a3ff");
+      line(11,37,29,44,wine,5);
+      line(12,37,28,43,gilt,2);
+      oval(29,43,4,4,brass);
+      box(28,41,3,4,"#ebbcff");
+      break;
     case "Tor":
       coat(b, pine, reed, mist);
       oval(21,22,20,20,ink);
@@ -286,6 +318,14 @@ function portrait(b: Brush, guest: Guest) {
 function token(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Edda":
+      for(let j=0;j<13;j++){
+        const w=Math.floor((6-Math.abs(j-6))*.8);
+        box(7-w,j+1,2*w+3,1,brass);
+        box(8-w,j+1,w+1,1,"#e5b6ff");
+      }
+      line(5,7,8,3,light);
+      break;
     case "Tor":
       oval(7,7,7,6,ink);
       oval(7,7,6,5,coral);

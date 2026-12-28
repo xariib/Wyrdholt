@@ -420,6 +420,21 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   const pulseRule = tide ?? mantle ?? input.enemies[0]?.drakeEruption;
   const pulseId = tide ? "tidal_surge" : mantle ? "frost_mantle" : "drake_eruption";
   const pulseBoss = enemies[0]!;
+  // Change before any strike at the boundary. DoT ticks bypass direct-hit protection.
+  const mirror = input.enemies[0]?.mirrorGuard;
+  let protectedType = mirror?.first;
+  let switchAt = mirror?.periodMs ?? NEVER;
+  function showGuard() {
+    if (rec && protectedType) emit({ t, type: "status", status: "mirror_" + protectedType,
+      src: pulseBoss.id, tgt: pulseBoss.id, until: switchAt, stacks: 1 });
+  }
+  function endGuard(reason: "switch" | "boss_down" | "timeout" | "defeat") {
+    if (switchAt === NEVER) return;
+    if (rec) emit({ t, type: "status_end", status: "mirror_" + protectedType,
+      src: pulseBoss.id, tgt: pulseBoss.id, reason });
+    switchAt = NEVER;
+  }
+  if (mirror) showGuard();
   let pulseAt = NEVER;
   let pulseSpent = false;
   function finishPulse(reason: "surge" | "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
@@ -447,6 +462,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       }
       matron.ward100 = 0;
     }
+    if (mirror && actor === pulseBoss) endGuard("boss_down");
     if (pulseRule && actor === pulseBoss) finishPulse("boss_down");
   };
 
@@ -516,6 +532,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         bump(attacker.breach);
       }
       if (findStatus(tgt, "shattered_armor")) armor -= mulDivFloor(armor, 2500, BP);
+    }
+    if (mirror && tgt === pulseBoss && damageType === protectedType) {
+      dmg = mulDivRound(dmg, BP - mirror.reductionBp, BP);
+      bump("mirror_" + protectedType);
     }
     const shell = tgt.behavior;
     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {
@@ -1188,7 +1208,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       break;
     }
 
-    let next = Math.min(pendingSurge, nextRootAt, pulseAt, nextHatch, matron?.weaveEndAt ?? NEVER);
+    let next = Math.min(pendingSurge, nextRootAt, switchAt, pulseAt, nextHatch, matron?.weaveEndAt ?? NEVER);
     for (const actor of actors) {
       if (!actor.alive) continue;
       if (!waiting && actor.nextAttackAt < next) next = actor.nextAttackAt;
@@ -1204,6 +1224,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       break;
     }
     t = next;
+
+    if (mirror && t === switchAt) {
+      endGuard("switch");
+      protectedType = protectedType === "physical" ? "magic" : "physical";
+      switchAt = t + mirror.periodMs;
+      showGuard();
+    }
 
     // 1. DoT ticks
     for (const actor of actors) {
@@ -1358,7 +1385,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (rec && matron.warning) emit({ t, type: "status_end", tgt: matron.egg.id, status: "matron_hatch", reason: outcome });
   }
   if (king) endForm(outcome === "victory" ? "boss_down" : outcome);
-  if (outcome !== "victory") finishPulse(outcome);
+  if (outcome !== "victory") {
+    finishPulse(outcome);
+    if (mirror) endGuard(outcome);
+  }
   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
 
   const finalOf = (a: ActorState): ActorFinal => ({

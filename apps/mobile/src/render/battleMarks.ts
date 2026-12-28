@@ -31,6 +31,8 @@ const species = {
   marsh_lantern: "soul",
   bell_keeper: "bell",
   aurora_stag: "ice",
+  shardling: "glass", glass_fox: "claw", mirror_echo: "glass",
+  veil_knight: "glass", orren: "glass", vesper_moth: "silk",
   reef_crab: "claw",
   shoal_ray: "tide",
   tide_lancer: "tide",
@@ -49,6 +51,7 @@ const pigments: Record<Style, number> = {
   stone: 0xf5b86b,
   coal: 0xff763e,
   ice: 0x83f3ff,
+  glass: 0xe7abff,
   tide: 0x70e2dd,
   bell: 0xffdf83,
 };
@@ -64,6 +67,7 @@ const crests: Record<string, number> = {
   bell_keeper: 0xfacc8a,
   aurora_stag: 0x75fff9,
   vaelora: 0x79ffee,
+  orren: 0xffcf72, vesper_moth: 0xff98d9,
   pearl_nautilus: 0xffc7ba,
 };
 
@@ -152,7 +156,13 @@ export class BattleMarks {
     } else if (attack) {
       const f = clock % 3;
       const reach = index === 0 ? 0 : index === 1 ? 4 : 8;
-      if (style === "tide") {
+      if (style === "glass") {
+        for (const d of [-1,1]) {
+          const u=-14-reach+d*6, v=-21+d*(5+f);
+          g.rect(u-2,v,5,1).rect(u,v-3,1,7).fill(color);
+          dot(u,v,0xfffcf4);
+        }
+      } else if (style === "tide") {
         for (let i=0; i<6; i++) dot(-11-reach-2*i,-17-4*Math.sin((i+f)*.8),i===5?0xffffff:color,i%2+1);
       } else if (style === "silk" || style === "bell" || style === "soul") {
         for (let i = 0; i < 6; i++) {

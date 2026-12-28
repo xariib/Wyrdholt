@@ -379,6 +379,11 @@ export class ContentIndex {
     }
     for (const enemy of this.enemies.values()) {
       const cocoon = enemy.cocoon, heat = enemy.drakeEruption;
+      const mirror = enemy.mirrorGuard;
+      if (mirror && (!["veil_knight","orren"].includes(enemy.id) || mirror.periodMs !== 6000 ||
+        mirror.first !== enemy.damageType || mirror.reductionBp !== (enemy.id === "orren" ? 1800 : 1500))) {
+        throw new Error("Invalid mirror guard for " + enemy.id);
+      }
       const tide = enemy.tidalSurge;
       if (tide && (enemy.id !== "vaelora" || tide.thresholdBp !== 5500 || tide.telegraphMs !== 3000 ||
         tide.hitBp !== 7000)) throw new Error("Invalid tidal surge for " + enemy.id);

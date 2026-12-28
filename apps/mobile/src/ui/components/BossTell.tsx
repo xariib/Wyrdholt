@@ -4,7 +4,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
-type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge";
+type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical";
 export interface BossMoment {
   icon: Icon;
   phase: Phase;
@@ -47,7 +47,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
       const next = frame.fight;
       const rule = next?.setup.enemies[1]?.rootHeal;
       const lead = next?.setup.enemies[0];
-      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && !lead.tidalSurge && lead.behavior?.kind !== "knell")) return reset();
+      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && !lead.tidalSurge && !lead.mirrorGuard && lead.behavior?.kind !== "knell")) return reset();
       const time = frame.elapsedMs;
       if (next !== fight || time < elapsed) {
         if (!fight || time < elapsed) skipped = false;
@@ -57,11 +57,12 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         bell = bellSignals(lead.behavior);
         erupted = false;
         icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.tidalSurge ? "tidal_surge" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
-        const intro = !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
+        const intro = !lead.mirrorGuard && !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
         const description = {
           root_pulse: "The Sproutling heals its guardian.",
           matron_cocoon: "Her brood weaves a shield.",
           drake_eruption: "Eruption at half HP.",
+          mirror_magic: "", mirror_physical: "",
           tidal_surge: "Wave at 55% HP.",
           frost_mantle: "At 60% HP, ice hardens for 3s.",
           crown: "Three forms. Watch the crown.",
@@ -77,6 +78,14 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           // A practice replay holds its final frame. Never invite the player to
           // finish a surviving add after the actual fight has already ended.
           set(null, 0);
+        } else if (lead.mirrorGuard) {
+          if (e.type === "status" && (e.status === "mirror_magic" || e.status === "mirror_physical")) {
+            icon = e.status;
+            castAt = e.t;
+            const kind = icon === "mirror_magic" ? "Magic" : "Physical";
+            set({ phase: "casting", text: kind + " −" + lead.mirrorGuard.reductionBp / 100 + "%",
+              detail: "", meter: "Time to switch protection", progress: 0 }, Number(e.until));
+          } else if (e.type === "death" && e.actor === lead.id) set(null,0);
         } else if (bell) {
           const signal = bell(e);
           if (signal?.kind === "warning" || signal?.kind === "swing") {
@@ -209,6 +218,13 @@ export function bossGuide(content: ContentIndex, zoneId: string, index: number) 
     counter: "Use Forked Bow to clear both spiders and stop the weave. Or build Attack to tear through the cocoon.",
   };
   const heat = boss.drakeEruption;
+  const mirror = boss.mirrorGuard;
+  if (zoneId === "hollow_realm" && mirror) return {
+    name: boss.name, icon: "mirror_magic", tactic: "Watch the glass", hint: "Strike when your symbol fades",
+    effect: "Orren reduces direct magic damage by " + mirror.reductionBp / 100 +
+      "%, switching between magic and physical every " + mirror.periodMs / 1000 + "s.",
+    counter: "Time Channel Mana for the opposite shield. Bleed, poison and burn ticks bypass both.",
+  };
   const tide = boss.tidalSurge;
   if (zoneId === "sunken_kingdom" && tide) return {
     name: boss.name, icon: "tidal_surge", tactic: "Ride the wave", hint: "Keep a ward for 55% HP",

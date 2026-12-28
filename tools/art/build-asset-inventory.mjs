@@ -35,6 +35,8 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (file.includes('/hollow_realm')) return 'tools/art/hollow-scene.mjs';
+  if (/\/(shardling|glass_fox|mirror_echo|veil_knight|orren|vesper_moth)-v1\.png$/.test(file)) return 'tools/art/draw-hollow.mjs';
   if (file.includes('/sunken_kingdom')) return 'tools/art/sunken-study.mjs';
   if (/\/(reef_crab|shoal_ray|tide_lancer|reef_warden|vaelora|pearl_nautilus)-v1\.png$/.test(file)) return 'tools/art/draw-sunken.mjs';
   if (file.endsWith('/skadiir-v1.png')) return 'tools/art/still-god.mjs';

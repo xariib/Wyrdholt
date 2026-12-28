@@ -34,6 +34,7 @@ try {
     ["wisp_fen", "mage", ["marsh_lantern"]],
     ["cinder_spire", "ranger", ["bell_keeper"]],
     ["frostveil_peaks", "warrior", ["skadiir"]],
+    ["hollow_realm", "mage", ["orren"]],
     ["sunken_kingdom", "ranger", ["vaelora"]],
   ]) {
     const look = equippedAppearance(hero(cls), index);

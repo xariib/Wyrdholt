@@ -103,6 +103,8 @@ export function stageSources(habitat: Habitat, content: ContentIndex) {
 
 export function encounterHint(enemy: EnemyArchetypeDef, habitat: Habitat) {
   const { zone, stages } = habitat;
+  if (enemy.mirrorGuard) return "The shield changes every " + enemy.mirrorGuard.periodMs / 1000 +
+    "s. Direct hits of the shown type deal " + enemy.mirrorGuard.reductionBp / 100 + "% less damage. Damage over time bypasses it.";
   const boss = stages.find(s => s.role === "boss");
   if (boss && boss.enemies[0] === enemy.id) {
     const allies = boss.enemies.length - 1;

@@ -62,7 +62,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const members = tidal ? stageFormation(stage, fightSeed(profile.masterSeed, run.runIndex, stageIndex)) : stage.enemies;
   const high = members === stage.floodEnemies;
   const enemyNames = members.map((id) => content.enemy(id).name);
-  const enemyLabel = members[0] === "vaelora" ? "Vaelora" :
+  const compact = zone.id === "sunken_kingdom" || zone.id === "hollow_realm";
+  const enemyLabel = members[0] === "orren" ? "Orren" : members[0] === "vaelora" ? "Vaelora" :
     stage.role === "boss" || enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`;
   const modeLabel =
     adv.activity === "idle"
@@ -108,8 +109,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
               : <span className="tag">{tidal && <span className="tide" role="img"
                   aria-label={(high ? "High tide" : "Low tide") + " · " + enemyNames.join(", ")}>
                   <AbilityIcon id={high ? "tidal_surge" : "ebb"} /><b aria-hidden="true">{high ? "↑" : "↓"}</b>
-                </span>}{!tidal && zone.id === "sunken_kingdom" && run && (run.mode === "push" ? <PushIcon /> : <FarmIcon />)}
-                <span className={zone.id === "sunken_kingdom" && run ? "sr-only" : undefined}>{modeLabel}</span></span>}
+                </span>}{!tidal && compact && run && (run.mode === "push" ? <PushIcon /> : <FarmIcon />)}
+                <span className={compact && run ? "sr-only" : undefined}>{modeLabel}</span></span>}
           </div>
           <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />

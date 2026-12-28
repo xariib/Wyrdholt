@@ -1,4 +1,5 @@
 import { FORGE_V1 } from "./forge";
+import { hollowRealm } from "./hollowRealm";
 import { sunkenKingdom } from "./sunkenKingdom";
 import { frostveil } from "./frostveil";
 import { GEAR_SETS, withGearSets } from "./gearSets";
@@ -45,7 +46,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.30.0-sunken-kingdom";
+export const CONTENT_VERSION = "emberbound-content/0.31.0-hollow-realm";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -191,4 +192,5 @@ const identity: ContentSnapshot = {
   },
 };
 
-export const CONTENT = sunkenKingdom(frostveil(identity, "emberbound-content/0.29.0-frostveil"), CONTENT_VERSION);
+const kingdom = sunkenKingdom(frostveil(identity, "emberbound-content/0.29.0-frostveil"), "emberbound-content/0.30.0-sunken-kingdom");
+export const CONTENT = hollowRealm(kingdom, CONTENT_VERSION);

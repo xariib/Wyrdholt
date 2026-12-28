@@ -43,6 +43,7 @@ const quarryMaterials: Record<string, { colors: [string, string, string, string]
   ashen_mountains: { colors: ["#9a5843", "#453337", "#db9871", "#ffcb68"], mark: [".#.", "##.", ".##", ".#."] },
   wisp_fen: { colors: ["#4c8383", "#2c4b5c", "#9acbcc", "#d9ffd5"], mark: [".#.", "###", "#.#", "###"] },
   cinder_spire: { colors: ["#987557", "#523c40", "#dabb87", "#f08d5f"], mark: [".#.", "###", "###", ".#."] },
+  hollow_realm: { colors: ["#8766a0", "#2c203d", "#f7d282", "#dfb6fe"], mark: ["###", ".#.", ".#.", "###"] },
   sunken_kingdom: { colors: ["#269695", "#172944", "#ffe4ac", "#ff8668"], mark: [".#.", "#.#", "#.#", ".#."] },
   frostveil_peaks: { colors: ["#528ab9", "#25345b", "#d0f4ff", "#64f0d7"], mark: ["#.#", ".#.", "###", ".#."] },
   hunt_mossfang: { colors: ["#65784f", "#343f36", "#a9b685", "#d8c49b"], mark: ["#.#", "#.#", ".#."] },
@@ -57,7 +58,7 @@ export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
   const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId ??
-    (item.signature?.source === "frostveil_peaks" || item.signature?.source === "sunken_kingdom" ? item.signature.source : undefined);
+    (item.signature?.source === "frostveil_peaks" || item.signature?.source === "sunken_kingdom" || item.signature?.source === "hollow_realm" ? item.signature.source : undefined);
   const quarry = source ? quarryMaterials[source] : undefined;
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;

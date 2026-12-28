@@ -183,3 +183,9 @@ Run `node tools/art/sunken-study.mjs` to draw the submerged pearl bell, palace a
 - `node tools/art/sunken-study.mjs --ship` produces the 384 × 416 submerged palace and 384 × 256 map. `node tools/art/draw-sunken.mjs` draws six original atlases plus an ignored pose, silhouette and value sheet. Regenerate the asset inventory after any redraw.
 - The compact crab, ray, lancer and diver use shorter limbs on the native grid. A ray floats above the shared ground line. Vaelora uses a three-pronged strike, crown and fin. The Nautilus carries a spiral and pearl. Added a wave pair, tide meter, kelp, rising bubbles, coastal gear colors, Tor's diving goggles, shell horn and pearl lantern.
 - Recovery evidence and gameplay checks are in [the chapter report](../reports/SUNKEN_KINGDOM.md) and [audit](VISUAL_AUDIT.md).
+
+## Chapter VIII · The Hollow Realm
+
+- Rebuild the broken mirror hall and travel crop with `node tools/art/hollow-scene.mjs --ship`. `node tools/art/draw-hollow.mjs` draws six original atlases and ignored review sheets. Sunken and Hollow share `pack-actors.mjs`. Rebuilding VII left its tracked images byte-identical.
+- Angular shields use a sword and a star, distinct silhouettes and a timer. The bar remains active in reduced motion. A violet reflection, split tree, chipped floor and warm window frame the fight. Added Edda with a monocle and braid, a golden village sapling and regional equipment colors.
+- See [the report](../reports/HOLLOW_REALM.md) and [audit](VISUAL_AUDIT.md) for reproduction and review.

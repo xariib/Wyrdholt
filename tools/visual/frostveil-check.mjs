@@ -16,7 +16,7 @@ function fixture(scene) {
   const index = scene === "travel" ? old : content;
   const p = playerFor(core,index,"warrior",4001,{level:40,rank:25,rarity:"legendary"});
   for (const zone of Object.keys(p.adventure.zones)) {
-    const cleared = zone !== "sunken_kingdom" && (zone !== id || scene === "village");
+    const cleared = zone !== "hollow_realm" && zone !== "sunken_kingdom" && (zone !== id || scene === "village");
     Object.assign(p.adventure.zones[zone], { unlocked:true,cleared,bestStage:cleared ? 20 : 19,completions:+cleared,milestone:15 });
   }
   if (scene === "travel") p.adventure.zoneId = "cinder_spire";
@@ -73,7 +73,7 @@ try {
         }
         if (scene === "village") {
           await button("Visit village").tap();
-          await expect(page.getByLabel("6 of 7 chapters cleared")).toBeVisible();
+          await expect(page.getByLabel("6 of 8 chapters cleared")).toBeVisible();
           await shot("village");
           await button("Tavern").tap();
           // Clearing VI makes Tor available. Runa's previous story stays accessible.

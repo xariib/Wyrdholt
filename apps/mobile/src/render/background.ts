@@ -32,6 +32,13 @@ interface Theme {
 }
 
 const THEMES: Record<string, Theme> = {
+  hollow_realm: {
+    sky: ["#17172a", "#29233d", "#503858", "#714264", "#ab6d80"],
+    moon: "#ffd1b2", far: "#523956", mid: "#332945", ruins: "#201935",
+    trees: "#392744", treesDark: "#231932", grass: "#8c678a", grassDark: "#574666",
+    dirt: "#463650", dirtDark: "#201b35", flowers: ["#f3c586", "#b799c5", "#df9fa2"],
+    stars: true, showRuins: true,
+  },
   sunken_kingdom: {
     sky: ["#65c6b8", "#419899", "#286b83", "#234964", "#172f49"],
     moon: "#cefff7", far: "#1d455f", mid: "#21546c", ruins: "#172d4a",

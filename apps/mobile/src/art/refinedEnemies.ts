@@ -11,6 +11,13 @@ export const ENEMY_SOURCES = {
   uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
+  // Native frames from tools/art/draw-hollow.mjs.
+  { name: "shardling", zone: "hollow", cell: [0, 0], height: 80 },
+  { name: "glass_fox", zone: "hollow", cell: [1, 0], height: 66 },
+  { name: "mirror_echo", zone: "hollow", cell: [2, 0], height: 82 },
+  { name: "veil_knight", zone: "hollow", cell: [0, 1], height: 96 },
+  { name: "orren", zone: "hollow", cell: [1, 1], height: 110 },
+  { name: "vesper_moth", zone: "hollow", cell: [2, 1], height: 90 },
   // Native frames from tools/art/draw-sunken.mjs.
   { name: "reef_crab", zone: "sunken", cell: [0, 0], height: 74 },
   { name: "shoal_ray", zone: "sunken", cell: [1, 0], height: 66 },
@@ -56,6 +63,8 @@ const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
   firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
+  shardling: [235,130,120,193], glass_fox: [165,125,115,176], mirror_echo: [250,155,145,228],
+  veil_knight: [282,164,154,215], orren: [315,176,174,248], vesper_moth: [156,124,145,160],
   reef_crab: [250,120,110,210], shoal_ray: [158,135,135,155], tide_lancer: [235,148,98,220],
   reef_warden: [300,165,155,238], vaelora: [325,180,185,240], pearl_nautilus: [265,155,155,200],
   pass_guard: [275,140,105,230], skadiir: [340,170,165,260], aurora_stag: [205,95,85,200],

@@ -67,7 +67,7 @@ try {
     document.body.replaceChildren();
     document.body.style.cssText = 'margin:20px;background:#182830;color:#eee2c5;font:14px system-ui;display:grid;grid-template-columns:repeat(4,1fr);gap:14px';
     for (const design of ENEMY_DESIGNS) {
-      if (design.zone === "sunken" || design.zone === "frostveil" || DARKWOOD_ENEMY_ART[design.name] || (group && group !== design.zone)) continue;
+      if (design.zone === "hollow" || design.zone === "sunken" || design.zone === "frostveil" || DARKWOOD_ENEMY_ART[design.name] || (group && group !== design.zone)) continue;
       const [col, row] = design.cell, idle = extracted[`${design.zone}/${col}/${row}`];
       const horizontal = ENEMY_SOURCES[design.zone].columns === 2;
       const strike = extracted[`${design.zone}/${horizontal ? col + 1 : col}/${horizontal ? row : row + 1}`];

@@ -78,6 +78,17 @@ export const VILLAGE_CHAPTERS = [
     objective: "Find Pearl Nautilus gear",
     homecoming: "Listen. That is Runa, calling me home. I heard her every night down there.",
   },
+  {
+    numeral: "VIII", zoneId: "hollow_realm", title: "The first binding",
+    name: "Edda", trade: "Glassmaker", keepsake: "Gilt shard",
+    opening: "Tor's shell held two voices. One was mine. I never called him.",
+    discovery: "Orren cut a mirror from the Worldtree. He bound our shadows to its roots.",
+    aftermath: "The glass broke. For the first time in years, my shadow followed me home.",
+    change: "A golden sapling grows by the waterfall.",
+    request: "Find a Vesper Moth relic. Its dust will show us which root still holds the curse.",
+    objective: "Find Vesper Moth gear",
+    homecoming: "See the gold thread in the dust? It runs all the way to the Worldtree.",
+  },
 ] as const;
 
 export type VillageChapter = typeof VILLAGE_CHAPTERS[number];

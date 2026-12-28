@@ -1,7 +1,7 @@
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
 
-const zones = ["greenfields", "darkwood", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks", "sunken_kingdom"] as const;
+const zones = ["greenfields", "darkwood", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks", "sunken_kingdom", "hollow_realm"] as const;
 type VillageZone = typeof zones[number];
 
 /** The furthest clear includes earlier chapters, even on sparse legacy saves. */
@@ -36,6 +36,7 @@ export function villageVisit(profile: Profile, content: ContentIndex, zoneId: Vi
         achieved = profile.ashenKing?.highestClearedTier ?? 0;
         break;
       case "cinder_spire":
+      case "hollow_realm":
       case "sunken_kingdom":
       case "frostveil_peaks":
         // The discovery survives salvage and includes both old shared and new class drops.

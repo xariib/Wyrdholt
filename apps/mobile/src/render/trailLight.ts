@@ -7,6 +7,7 @@ const places = {
   ashen: ["#1d192b", "#392836", "#835147", "#ee8054", "#ffb14d"],
   wisp_fen: ["#141c33", "#1f3443", "#377371", "#97cbb3", "#64ffc3"],
   cinder_spire: ["#1a172b", "#3e293c", "#794452", "#ea8251", "#ff7750"],
+  hollow_realm: ["#1a102a", "#382640", "#684574", "#cea1cf", "#ffcb81"],
   sunken_kingdom: ["#0b1930", "#173352", "#217b83", "#70daca", "#92fff3"],
   frostveil_peaks: ["#131e3a", "#243759", "#527597", "#b6e0ed", "#81f6ed"],
 } as const;
@@ -35,7 +36,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     c.fillStyle = light;
     c.fillRect(x - r, y - r, 2 * r, 2 * r);
   };
-  const sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks",
+  const glass = zone === "hollow_realm", sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks",
     marsh = zone === "wisp_fen",
     fire = zone === "ashen" || zone === "cinder_spire";
   // A cool recess along the edge, with broad shafts broken into stepped bands.
@@ -50,7 +51,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     for (let j = 0; j < g - 10; j++) {
       const x = Math.floor(w * 0.5 - j * 0.48);
       const color =
-        (marsh ? "#7affa4" : snow || sea ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#ffedb5") +
+        (glass ? "#da93ff" : marsh ? "#7affa4" : snow || sea ? "#96fffc" : zone === "darkwood" ? "#bdffed" : "#ffedb5") +
         Math.max(0, 32 - 2 * Math.floor((16 * j) / (g - 10)))
           .toString(16)
           .padStart(2, "0");
@@ -80,7 +81,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
       lights.push([x,y]);
       continue;
     }
-    const stone = fire || snow;
+    const stone = fire || snow || glass;
     if (sign === 1 && !stone) {
       // A broken timber with wildflowers, bracket fungi or ghost lights.
       const top = g - (marsh ? 32 : 40);
@@ -180,7 +181,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
         if (j>3) rect(u+j-4,y-j,1,1,"#ff8b76");
       }
       rect(x-2,y-9,2,1,"#ffb87c");
-    } else if (fire || snow) {
+    } else if (fire || snow || glass) {
       const size = 2 + next(9);
       for (let j = 0; j < size; j++) {
         const d = Math.floor(j / 3),

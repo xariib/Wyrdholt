@@ -52,6 +52,7 @@ describe("SAVE-001 parser boundaries and compatibility", () => {
     delete profile.adventure.zones.cinder_spire;
     delete profile.adventure.zones.frostveil_peaks;
     delete profile.adventure.zones.sunken_kingdom;
+    delete profile.adventure.zones.hollow_realm;
     profile.inventory.instances[0]!.baseId = "wayfarer_blade";
     for (const instance of profile.inventory.instances.slice(1)) instance.baseId = instance.baseId.replace(/_monk$/, "");
     const text = serializeSave(profile, 123);

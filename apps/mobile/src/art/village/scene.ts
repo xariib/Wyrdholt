@@ -110,6 +110,22 @@ export function villagePlate(scene: VillageScene) {
     }
     if (level >= 5) {
       const gateY = Math.round(h * .175);
+      if (level >= 8) {
+        const u=x-17,v=gateY+10;
+        target.glow(u,v-8,13,"#ffab578c");
+        oval(u,v+6,10,3,"#1d2131");
+        oval(u,v+5,8,2,"#5b6356");
+        line(u-6,v+5,u+2,v+4,"#9f855e");
+        line(u,v+3,u,v-10,"#673839",3);
+        line(u,v+2,u,v-9,"#f2ad50");
+        for (const d of [-1,1]) {
+          line(u,v-2,u+d*5,v-8,"#f5c070");
+          oval(u+d*5,v-9,3,2,"#e88d46");
+          oval(u+d*6,v-10,2,1,"#fff495");
+          oval(u+d*2,v-13,2,3,"#f4b24f");
+        }
+        oval(u,v-14,2,2,"#fff2a1");
+      }
       if (level >= 7) {
         const u = x+13, v = gateY+8;
         line(u-4,v-8,u,v-8,"#e3ac6f");

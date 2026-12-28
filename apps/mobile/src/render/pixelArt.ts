@@ -74,7 +74,12 @@ const conch: SpriteDef = { anchorX: 6, rows: [
   "jjJWJJJJJjJj", ".jJWJJJJjJj.", "..jJjjjjJj..", ".jJJJJJJj...", "jjjjjjj.....", "jj..........",
 ] };
 
+const prism: SpriteDef = { anchorX: 5, rows: [
+  "....WW....","...WJJJ...","..WJJjjJ..",".WJJjjjjJ.","WJJJjjjjjJ",
+  "jJJJjjjjjJ",".jJJjjjjJ.","..jJjjjJ..","...jJjJ...","....jj....",
+] };
 export const SPRITES: Record<string, SpriteDef> = {
+  shardling: prism, glass_fox: prism, mirror_echo: prism, veil_knight: prism, orren: prism, vesper_moth: prism,
   reef_crab: conch, shoal_ray: conch, tide_lancer: conch,
   reef_warden: conch, vaelora: conch, pearl_nautilus: conch,
   firn_wolf: iceCrest, rime_light: iceCrest, icebound: iceCrest,
