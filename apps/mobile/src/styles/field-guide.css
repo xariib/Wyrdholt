@@ -647,6 +647,23 @@
   .immersive .compact-loadout .item-name { font-size:12px; }
   .compact-loadout .slot-item { gap:4px; }
 }
+@media (orientation:portrait) and (max-height:740px) {
+  /* Fit all six upgrade links on one row. Give long labels their intrinsic width. */
+  .gear-screen .gear-alerts { display:flex; flex-wrap:wrap; gap:3px; }
+  .gear-screen .gear-alerts .btn {
+    flex:1 0 auto; min-width:44px; flex-direction:column; gap:1px;
+    padding:1px 2px; font-size:clamp(10px,3.3vw,12px); line-height:1.15;
+  }
+}
+@media (orientation:portrait) and (max-height:680px) {
+  .immersive .gear-screen { padding:6px 6px calc(var(--nav-height) + var(--sab) + 4px); }
+  .gear-screen > .hero-loadout { gap:4px; }
+  .gear-screen .armory-links .btn { min-height:44px; padding-block:2px; gap:2px; }
+  .gear-screen .compact-loadout .slot-card { padding-block:3px; }
+}
+@media (orientation:portrait) and (max-height:600px) {
+  .gear-screen .compact-loadout { gap:3px; padding-block:3px; }
+}
 @media (prefers-reduced-motion:no-preference) {
   .immersive :is(.btn,.nav-btn,.slot-card,.class-option,.activity-btn) { transition:background-color .14s,border-color .14s,color .14s; }
   .immersive :is(.btn,.slot-card,.class-option,.activity-btn):enabled:active { transform:translateY(1px); }
