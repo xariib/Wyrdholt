@@ -164,3 +164,6 @@ The five additional Hunt and Rift bosses each lend a material ramp and a small i
 
 ## Chapter VI · Frostveil Peaks
 Run `node tools/art/draw-frostveil.mjs` with Node 24 for the original two pass views and six combat atlases. It checks bounds and writes an ignored contact sheet including silhouettes and grayscale. Regenerate the inventory with `node --import tsx tools/art/build-asset-inventory.mjs`. Runa, her broken star, the village crest and the ice telegraph use the existing runtime pixel drawing systems. The regional score Seventh Star uses the existing synth and ambience scheduler.
+
+## Chapter VII · Sunken Kingdom scenery study
+Run `node tools/art/sunken-study.mjs` to draw the submerged pearl bell, palace and coral into ignored `artifacts/sunken`. These are unregistered studies, with no change to the packaged inventory. The shared integer raster was extracted from the Frostveil generator. Rebuilding chapter VI produced byte-identical tracked assets.
