@@ -42,7 +42,12 @@ try {
     await board.getByRole("button", { name: "Buy relic · 48 Seals" }).tap();
     await expect(board.getByRole("button", { name: "Relic owned" })).toBeDisabled();
     await board.getByRole("button", { name: "Daily", exact: true }).tap();
-    await board.getByRole("button", { name: "Claim 30 Gold" }).first().tap();
+    const claim = board.getByRole("button", { name: "Claim 30 Gold" }).first();
+    const card = board.locator(".event-daily").filter({has:page.getByRole("button",{name:"Claim 30 Gold"})}).first();
+    const info = await card.locator(".event-daily-main").boundingBox(), action = await claim.boundingBox();
+    assert(action.height >= 44 && action.x >= info.x + info.width && action.y < info.y + info.height, "Claim must fit alongside the reward");
+    await expect(card.getByRole("img", { name: /30 Gold .* left/ })).toBeVisible();
+    await claim.tap();
     await board.getByRole("button", { name: "Open chest · 80 Gold + 4 Scrap" }).tap();
     await expect(board.getByLabel("Weekly chest rewards")).toHaveText(/3\/8 orders/);
     await page.screenshot({ path: resolve(out, "daily-" + width + ".png") });

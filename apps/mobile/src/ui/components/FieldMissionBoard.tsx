@@ -1,3 +1,4 @@
+import { GameSymbol } from "./GameSymbol";
 import { useState } from "react";
 import { Insignia, CampMusic } from "./Collection";
 import { eventStock, styleFor, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, type fieldMissionBoard, type FieldCommand, type FieldOrder } from "@emberbound/game-core";
@@ -27,6 +28,19 @@ export function Treasure({ token, size = 32 }: { token: Token; size?: number }) 
   }} />;
 }
 
+const shortOrder: Record<FieldOrder["work"], string> = {
+  channel: "Channel Mana", supply: "Deliver supplies", salvage: "Salvage gear",
+  challenge: "Challenge boss", hunt: "Track hunt", rift: "Enter Rift",
+};
+
+export function OrderPayout({ gold, time, count = 1 }: { gold: number; time?: string; count?: number }) {
+  const reward = (count > 1 ? count + " × " : "") + gold;
+  return <span className="order-payout" role="img" aria-label={reward + " Gold" + (time ? " · " + time + " left" : "")}>
+    <i className="coin" aria-hidden="true" />{reward}
+    {time && <><GameSymbol name="time" />{time}</>}
+  </span>;
+}
+
 function remaining(ms: number) {
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
   if (minutes < 60) return minutes + "m";
@@ -40,7 +54,7 @@ function RewardTrack({ board, relicIcon }: { board: Board; relicIcon: Token }) {
   const tokens: Token[] = ["chest", "tonic", milestones[2]?.name === "Reserve Tonics" ? "tonic" : relicIcon];
   return <details className="event-track">
     <summary aria-label="Event reward milestones">
-      <div className="event-track-title"><h3>Reward trail</h3><span>{board.earnedSeals} earned</span><i className="event-chevron" /></div>
+      <div className="event-track-title"><h3>Reward trail</h3><span className="symbol-row" aria-label={board.earnedSeals + " Seals earned"}><Treasure token="seal" size={18}/>{board.earnedSeals}</span><i className="event-chevron" /></div>
       <div className="event-track-stops">
         {milestones.map((m, i) => <div key={m.required} className="event-stop"
           data-state={m.claimed ? "collected" : m.ready ? "ready" : m === next ? "next" : "later"}>
@@ -78,10 +92,11 @@ function MissionGroup({ orders, board, gold, locked, act }: {
     <details>
       <summary aria-label={closest.label + " tier details"} aria-description={closest.claimed ? "Complete" : ready ? ready + " ready" : closest.reward + " Seals"}>
         <OrderArt order={closest}/>
-        <div className="event-order-info"><strong>{closest.label}</strong><Progress order={closest}/></div>
+        <div className="event-order-info"><strong>{shortOrder[closest.work]}</strong><Progress order={closest}/></div>
         <span className="event-order-side">{closest.claimed ? "✓" : ready ? ready + " ready" : <span>+{closest.reward}<Treasure token="seal" size={18}/></span>}<i className="event-chevron"/></span>
       </summary>
       <div className="event-tier-list">
+        <strong>{closest.label}</strong>
         {orders.map(o => <div key={o.id}><strong>Day {Math.floor((o.issuedAt - board.eventStart) / 86_400_000) + 1}</strong>
           <ol>{o.tiers.map((t, i) => <li key={t.target}><span>Tier {i + 1} · {Math.min(o.totalProgress, t.target)}/{t.target}</span>
             <span>{t.claimed ? "Collected" : t.ready ? "Ready · " + t.reward + " Seals" : t.reward + " Seals"}</span></li>)}</ol>
@@ -113,10 +128,12 @@ function DailyOrders({ board, atMs, gold, locked, act }: {
     </div>
     <div className="event-section-heading"><h3>Daily orders</h3><span>Next pair in {remaining(board.waveEnd - atMs)}</span></div>
     <div className="event-list">{orders.map(o => <article key={o.id} aria-label={o.label} className="event-order event-daily">
-      <div className="event-daily-main"><OrderArt order={o}/><div className="event-order-info"><strong>{o.label}</strong>
-        <span className="event-order-note">{o.claimed ? "Collected" : "Expires in " + remaining(o.expiresAt - atMs)} · {o.reward} Gold</span></div></div>
-      {o.claimed ? null : o.progress === o.target ? <button className="event-inline-btn" disabled={locked}
-        onClick={() => act({ type: "claimFieldMission", id: o.id })}>Claim {o.reward} Gold</button> : <>
+      <div className="event-daily-main"><OrderArt order={o}/><div className="event-order-info"><strong>{shortOrder[o.work]}</strong>
+        <span className="event-order-note">{o.claimed
+          ? <span className="symbol-row"><GameSymbol name="check"/>Collected</span>
+          : <OrderPayout gold={o.reward} time={remaining(o.expiresAt - atMs)} />}</span></div></div>
+      {o.claimed ? null : o.progress === o.target ? <button className="event-inline-btn" disabled={locked} aria-label={"Claim " + o.reward + " Gold"}
+        onClick={() => act({ type: "claimFieldMission", id: o.id })}>Claim</button> : <>
         <Progress order={o}/>{o.work === "supply" && <button className="event-inline-btn" disabled={locked || gold < SUPPLY_COST}
           onClick={() => act({ type: "supplyFieldCamp", id: o.id, progress: o.totalProgress })}>Deliver · {SUPPLY_COST} Gold</button>}</>}
     </article>)}</div>

@@ -926,48 +926,21 @@ h3 {
   position: relative;
 }
 .nav-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 30px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
 }
-.nav-icon svg {
-  width: 23px;
-  height: 23px;
-}
+.nav-icon svg { width:22px; height:22px; }
 .nav-label {
   white-space: nowrap;
 }
 .nav-btn.active {
   color: var(--gold);
 }
-.nav-btn.active .nav-icon {
-  background: linear-gradient(180deg, #423623, #2a2920);
-  border-color: #776044;
-}
 .nav-btn:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: -3px;
-}
-.nav-adventure .nav-icon {
-  width: 47px;
-  height: 47px;
-  border-radius: 50%;
-  border-color: #9a784b;
-  margin-top: -16px;
-  background: radial-gradient(circle at 48% 35%, #394442, #172729 74%);
-  box-shadow: 0 3px 9px #0009, inset 0 0 0 3px #1d2b2b;
-}
-.nav-adventure.active .nav-icon {
-  border-color: var(--gold);
-  background: radial-gradient(circle at 48% 35%, #6a4e2d, #33291c 74%);
-  box-shadow: 0 3px 10px #0009, inset 0 0 0 3px #392c20;
-}
-.nav-adventure .nav-icon svg {
-  width: 27px;
-  height: 27px;
 }
 .nav-badge {
   position: absolute;

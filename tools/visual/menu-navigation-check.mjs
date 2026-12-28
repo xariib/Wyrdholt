@@ -296,7 +296,7 @@ async function checkBankedMage(browser, level) {
     }
     await characterNav.click();
     const card = page.getByRole('button', { name: 'Mage skill tree', exact: true });
-    await expect(card).toHaveAccessibleDescription(level === 9 ? 'Driving blow at Lv 11' : 'Combat skill ready');
+    await expect(card).toHaveAccessibleDescription(level === 9 ? `${tree.branches[0].nodes[3].name} at Lv 11` : 'Combat skill ready');
     const stats = page.getByRole('button', { name: 'Mage stat tree', exact: true });
     await expect(stats).toHaveAccessibleDescription(level === 9 ? 'No upgrades available' : '7 stat points ready');
     const statTree = await openTree(page, 'Mage', 'stat');

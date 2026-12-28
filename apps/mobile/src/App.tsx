@@ -325,7 +325,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village")) || (id === "gear" && tab === "training");
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "training"));
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
@@ -338,7 +338,7 @@ export function App() {
               <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
               <span className="nav-label">{label}</span>
               {id === "gear" && gearBadge && <>
-                <span className={`nav-badge gear-${gearBadge.kind}`} aria-hidden="true">{gearBadge.mark}</span>
+                <span className={`nav-badge gear-${gearBadge.kind}`} aria-hidden="true">{gearBadge.kind === "upgrade" ? <span title={gearBadge.mark}>↑</span> : <NavIcon name="forge" />}</span>
                 <span id="nav-gear-ready" hidden>{gearBadge.label}</span>
               </>}
               {showSkillBadge && <>

@@ -11,7 +11,7 @@ import { buildSummary } from '../../apps/mobile/src/ui/gearModel.ts';
 const content = new ContentIndex(CONTENT);
 const out = resolve('tools/smoke/out/active-effects');
 mkdirSync(out, { recursive: true });
-const server = await preview({ root: resolve('apps/mobile'), configFile: false, preview: { host: '127.0.0.1', port: 0 } });
+const server = await preview({ root: resolve('apps/mobile'), configFile: false, build: {outDir: process.env.EMBERBOUND_QA_DIST ?? 'dist'}, preview: { host: '127.0.0.1', port: 0 } });
 const report = { cases: [], errors: [] };
 let browser;
 try {
@@ -64,7 +64,7 @@ try {
         }, raw);
         await page.goto(base);
         await page.getByRole('navigation').getByRole('button', { name: 'Gear', exact: true }).click();
-        await expect(page.locator('.loadout-overview')).toContainText(`${rank === 20 ? 6 : 0} / 6 equipped`);
+        await expect(page.locator('.loadout-overview')).toContainText(`${rank === 20 ? 6 : 0}/6 equipped`);
         await expect(page.locator('.slot-effect')).toHaveCount(expected.length);
         await page.screenshot({ path: resolve(out, `${classId}-m${rank}-loadout.png`) });
         await page.getByRole('button', { name: 'Build summary', exact: true }).click();

@@ -1,3 +1,4 @@
+import { GameSymbol } from "./GameSymbol";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { session, type AdventureReward, type CombatFrame } from "../../game/session";
 import { watchLifecycle } from "../../platform/lifecycle";
@@ -36,11 +37,11 @@ export function SoundToggle() {
   }
   return <div className="audio-settings" role="group" aria-label="Audio settings">
     <button type="button" className="btn" aria-label="Sound" aria-pressed={on} onClick={() => toggle(false)}>
-      Sound · {on ? "On" : "Off"}
+      <GameSymbol name="sound" />Sound<span className="audio-toggle" aria-hidden="true" />
     </button>
     <button type="button" className="btn" aria-label="Region audio" disabled={!on}
       aria-pressed={regional} onClick={() => toggle(true)}>
-      Region audio · {!on ? "Muted" : regional ? "On" : "Off"}
+      <GameSymbol name="region" />Region<span className="audio-toggle" aria-hidden="true" />
     </button>
   </div>;
 }

@@ -1,5 +1,11 @@
 # Art progress
 
+## 2026-12-28 — Navigation correction after 124
+
+The owner rejected the enlarged 16-pixel navigation icons. The eight former emblem consumers now use original SVG strokes from `apps/mobile/src/ui/components/GameSymbol.tsx` on a 24-unit view box. Bottom navigation renders at 20 or 22 CSS pixels, with a single active indicator and an unchanged five-tab order. Keep bitmap filtering and integer-scale art rules for game sprites. Let the browser render interface strokes at the native screen density. No external assets or texture sheets were introduced.
+
+Gear now offers Inventory, Forge and Build. Use Menu → Village → Training or a supported defeat to open Training Grounds. Gear slot marks, gold, time, target odds, trophy, class switching and sound controls have corresponding accessible names or labelled parents.
+
 ## 2026-12-28 — 21.0 A–E
 
 One [visual update](../reports/PIXEL_OVERHAUL.md) across the six playable regions. Keep the existing illustrations and their provenance. The native Skadiir keys, equipment layers, four portrait retouches, sky and trail overlays, village travellers, battle effects and interface emblems are original project code. Rebuild the eight first-paint class images after editing the lineup or face anchors. Rebuild Frostveil with the two-pixel atlas margin check after changing any joint. Both tool paths are in the report.

@@ -18,7 +18,7 @@ Warrior, Monk, Mage and Ranger must all be solo viable. No mandatory Tank/Healer
 
 ## IMPLEMENTED — Training Grounds
 
-Open Practice from Gear, a Push defeat, or a supported failed challenge. Choose a reached Adventure stage or unlocked sparring boss. A single practice fight is available before the first gear drop. Build A and B can use the current build, a single replacement or an existing loadout. Practice includes queued changes. Use Refresh builds to bring in later progress.
+Open Practice from Menu → Village → Training, a Push defeat, or a supported failed challenge. Choose a reached Adventure stage or unlocked sparring boss. A single practice fight is available before the first gear drop. Build A and B can use the current build, a single replacement or an existing loadout. Practice includes queued changes. Use Refresh builds to bring in later progress.
 
 Each fight starts at full HP. Push carries remaining HP between stages. Paired trials use the same encounter, rules and combat seed. Run 100 reports wins out of 100 and medians for elapsed time, hero HP, total enemy HP and effective DPS across all outcomes. Effect counts are totals across trials. Watch replays one actual trial, favoring majority outcomes on both sides and measurements close to the medians.
 

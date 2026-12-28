@@ -1,3 +1,5 @@
+import { NavIcon } from "../components/icons";
+import { GameSymbol } from "../components/GameSymbol";
 import { RewardTarget } from "../components/RewardTarget";
 import { EncounterHeading } from "../components/MenuArt";
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -118,7 +120,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         {boss.endless && nextTier > boss.tiers.length && <p className="small">{["Armored duel", "Rapid strikes", "Cinder Imp escort"][(nextTier - boss.tiers.length) % 3]} · {(Math.min(nextTier, 100000) * boss.endless.goldStep).toLocaleString()} Gold</p>}
         {!attempt && pressure > 0 && <p className="small muted">+{pct(pressure)} boss damage · No penalty at Lv {nextBudget!.levelPressure!.level}</p>}
         {!attempt && boss.kingForms && nextTier <= boss.tiers.length && <details className="guide-note small boss-tactics">
-          <summary><AbilityIcon id="crown" /> Three forms · Hold out for the split</summary>
+          <summary><AbilityIcon id="crown" /> Three forms</summary>
           <p>At two-thirds HP the King speeds up. Hits take {boss.kingForms.intervalBp / 100}% of the usual time and deal {boss.kingForms.damageBp / 100}% damage.</p>
           <p>In the last third he returns to normal speed and takes {boss.kingForms.exposedBp / 100 - 100}% more damage. Bring sustain to reach this opening.</p>
         </details>}
@@ -155,7 +157,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
             {(boss.endless || nextTier < boss.tiers.length) && (
               <label className="row boss-auto-push">
                 <input type="checkbox" aria-label="Auto-push after wins while online" checked={autoPush} disabled={starting} onChange={event => setAutoPush(event.target.checked)} />
-                <span>Auto-push on win · Online</span>
+                <span className="symbol-row"><GameSymbol name="repeat" />Auto-push · Online</span>
               </label>
             )}
             <DetailPage title="Fight details" className="btn ghost fight-help"
@@ -176,7 +178,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         <DetailPage title="Artifact milestones" className="btn block crown-entry" trigger={<>
           <AbilityIcon id="crown" />
           <span><strong>{ASHEN_CROWN.name}</strong>
-            <small>{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : "Unlocks at Tier 1"}</small></span>
+            <small>{crown ? `Rank ${crown.rank} · +${pct(crown.attackBp)} Attack` : <span className="symbol-row"><NavIcon name="lock" />Tier 1</span>}</small></span>
         </>}>
           <p>{ASHEN_CROWN.name} · Permanent · Both classes</p>
           <div className="list">

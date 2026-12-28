@@ -76,7 +76,19 @@
 .event-order-delivery .event-order-side > span { display: none; }
 .event-order[data-ready=true] { box-shadow: inset 2px 0 #e4c688; }
 .event-inline-btn { display: block; margin: 0 0 6px auto; padding: 4px 12px; }
-.event-daily { padding-bottom: 1px; }
+.event-daily {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:6px;
+  align-items:center;
+  padding-bottom:1px;
+}
+.event-daily-main, .event-daily > .event-progress { grid-column:1; }
+.event-daily .event-inline-btn {
+  grid-column:2; grid-row:1/3;
+  min-width:64px; max-width:80px;
+  margin:4px 0; padding:4px 6px;
+}
 .event-order-delivery { display: grid; column-gap: 7px; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .event-order-delivery details[open] { grid-column: 1/-1; }
 .event-order-delivery .event-inline-btn { grid-column: 2; margin: 4px 0; padding: 4px 6px; max-width: 77px; }

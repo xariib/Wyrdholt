@@ -71,11 +71,15 @@ function fixture(classId) {
   return { profile, pieces };
 }
 
-async function gear(page) {
+async function openTraining(page) {
   await nav(page, "Gear").tap();
+  await expect(page.locator(".armory-links button")).toHaveCount(3);
+  await expect(button(page, "Training Grounds")).toHaveCount(0);
+  await capture(page, "gear");
+  await nav(page, "Menu").tap();
+  await button(page, "Village").tap();
   const link = button(page, "Training Grounds");
   await expect(link).toBeInViewport({ ratio: 1 });
-  await capture(page, "gear");
   await link.tap();
   const screen = page.locator(".training-screen");
   await expect(screen).toBeVisible();
@@ -105,7 +109,7 @@ async function checkMetrics(results, before, builds, trials, target = elite) {
 async function checkPair(page, classId) {
   const { profile, pieces } = fixture(classId);
   await openFixtureSave(page, base, profile, now);
-  const screen = await gear(page);
+  const screen = await openTraining(page);
   const back = button(screen, "Back");
   const opponents = screen.getByLabel("Opponent", { exact: true });
   const a = screen.getByLabel("Build A", { exact: true });
@@ -179,8 +183,8 @@ async function checkPair(page, classId) {
   await expect(b).toHaveValue("loadout:2");
   assert.deepEqual(await read(page), before, "Practice notes changed the save");
   await back.tap();
-  await expect(page.getByRole("region", { name: "Loadout" })).toBeVisible();
-  console.log("PASS", classId, page.viewportSize().width, "Gear, item, two loadouts, cancellation, 100 trials, both replays, Back and isolation");
+  await expect(page.getByRole("region", { name: "Village map" })).toBeVisible();
+  console.log("PASS", classId, page.viewportSize().width, "Village, item, two loadouts, cancellation, 100 trials, both replays, Back and isolation");
 }
 
 async function checkQueued(page) {
@@ -194,7 +198,7 @@ async function checkQueued(page) {
   }
   const before = await read(page);
   assert.equal(before.adventure.run.phase, "fight");
-  const screen = await gear(page);
+  const screen = await openTraining(page);
   await screen.getByLabel("Build B", { exact: true }).selectOption("loadout:2");
   await button(screen, "Try once").tap();
   const apply = button(screen, "Apply B");

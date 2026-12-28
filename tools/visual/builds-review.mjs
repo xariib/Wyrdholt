@@ -16,7 +16,7 @@ const baseline = !locks && !ringOnly ? process.argv[2] : undefined;
 const content = new ContentIndex(CONTENT);
 const out = resolve('tools/smoke/out/builds-review');
 mkdirSync(out, { recursive: true });
-const server = await preview({ root: resolve('apps/mobile'), build:{outDir:resolve(baseline??'apps/mobile/dist')}, configFile: false, preview: { host: '127.0.0.1', port: 0 } });
+const server = await preview({ root: resolve('apps/mobile'), build:{outDir:resolve(baseline??process.env.EMBERBOUND_QA_DIST??'apps/mobile/dist')}, configFile: false, preview: { host: '127.0.0.1', port: 0 } });
 const report = { cases: [], errors: [] };
 let browser;
 try {
@@ -112,12 +112,14 @@ try {
       await screen(baseline?"before":ringOnly?"ring":"alerts");
       if(baseline) continue;
       const badge=page.locator(".gear-upgrade");
-      await expect(badge).toHaveText(ringOnly?"↑ Ring":"↑ Boots +1");
+      await expect(badge).toHaveText("↑");
+      await expect(page.locator("#nav-gear-ready")).toHaveText(ringOnly?"Unseen higher rarity · Ring":"Unseen higher rarity · Boots, Ring");
       const button=name=>page.getByRole("button",{name,exact:typeof name==="string"});
       const nav=name=>page.getByRole("navigation").getByRole("button",{name,exact:true});
       await button(/Compare unseen higher rarity Ring/).click();
       if(!ringOnly) {
-        await expect(badge).toHaveText("↑ Boots");
+        await expect(badge).toHaveText("↑");
+        await expect(page.locator("#nav-gear-ready")).toHaveText("Unseen higher rarity · Boots");
         await button("Close equipment").click();
         await button(/Compare unseen higher rarity Boots/).click();
       }
@@ -128,6 +130,8 @@ try {
       await nav("Gear").click();
       await expect(badge).toHaveCount(0);
       await expect(page.locator('[data-slot=ring]')).toContainText('Glassfire');
+      await expect(page.locator(".slot-card .set-crest")).toHaveCount(6);
+      await expect(page.locator(".slot-card .worn-mark i[data-active=true]")).toHaveCount(18);
       if (ringOnly) { console.log(width,"Ring reviewed and original retained on restart"); continue; }
       await page.locator('[data-slot=chest]').click();
       await page.locator('.slot-inventory button').filter({hasText:"Lamplit Husk Mantle"}).click();
@@ -146,6 +150,10 @@ try {
         await button(/^Equip .*Precision/).first().click();
       }
       await expect(page.locator(".outfit-links")).toContainText("Precision 2/6");
+      // The Lamplit chest broke Glassfire first. Three pieces remain beside two Precision pieces.
+      await expect(page.locator(".outfit-links")).toContainText("Glassfire 3/6");
+      await expect(page.locator(".slot-card .worn-mark")).toHaveCount(5);
+      await expect(page.locator(".slot-card .worn-mark i[data-active=true]")).toHaveCount(5);
       await screen("mixed");
       await nav("Character").click();
       await button("Mage skill tree").click();

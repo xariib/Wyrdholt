@@ -10,10 +10,24 @@ import { InspectableItem } from "./ItemInspection";
 import { outfitSetCounts, SetTrack } from "./EquipmentSets";
 import { WhereToFind } from "./GearSources";
 
-const roles: Record<string,string> = {
-  precision:"◎ Critical hits", tempo:"» Attack speed", bulwark:"⬟ Defense", stillbell:"✚ Healing",
-  glassfire:"✦ Ward & fire", anvilwatch:"⚒ Armor & Bleed", thornrunner:"❧ Poison"
+// Use both contour and pigment so mixed outfits remain legible without colour.
+const crests: Record<string, [string,string,string]> = {
+  precision: ["Critical hits", "#f7ca78", "M12 2v5m0 10v5M2 12h5m10 0h5M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14M12 11v2"],
+  tempo: ["Attack speed", "#76dace", "M4 5l7 7-7 7m9-14 7 7-7 7"],
+  bulwark: ["Defense", "#b3cef0", "M4 4h16v8l-8 9-8-9zM12 5v15"],
+  stillbell: ["Healing", "#9eddaf", "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"],
+  glassfire: ["Ward & fire", "#d9adff", "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"],
+  anvilwatch: ["Armor & Bleed", "#ff9478", "M3 5h18l-3 6h-3v5l4 3H5l4-3v-5H6zM9 11h6"],
+  thornrunner: ["Poison", "#c5dc7a", "M4 20 17 7M7 17Q1 5 21 3q-2 19-14 14z"],
 };
+
+export function SetCrest({ id }: { id: string }) {
+  const crest = crests[id];
+  if (!crest) return null;
+  return <svg className="set-crest" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke={crest[1]} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+    <path d={crest[2]} />
+  </svg>;
+}
 
 export function Outfit({profile,counts}: {profile: Profile; counts: Map<string,number>}) {
   const {content} = session;
@@ -32,14 +46,14 @@ export function Outfit({profile,counts}: {profile: Profile; counts: Map<string,n
       const link = n%2 && owned.map(i=>content.item(i.baseId)).find(item=>item.gearSetId===id &&
         content.items.get(findInstance(profile,profile.equipment[item.slot]??-1)?.baseId??"")?.gearSetId!==id);
       return <button key={id} onClick={() => select(id)}>
-        <span><b>{def.name} {n}/6</b> · {roles[id]}</span>
+        <span className="symbol-row"><SetCrest id={id} /><b>{def.name} {n}/6</b></span>
         <span>{[2,4,6].map(t => <i key={t} data-lit={n>=t}>{n>=t ? "✓" : "○"}{t} </i>)}</span>
         {!!link && <small>◇ {SLOT_LABELS[link.slot]} can unlock {n+1}/6</small>}
-        {n>=2 && <small>{n} traits{n>=4 && " · " + def.four.name}{n===6 && " · " + def.six.name + " + " + def.complete.name}</small>}
       </button>;
     })}
     {set && <Sheet label={set.name} onClose={() => select("")}>
       <div className="row spread"><h2>{set.name} · Worn {count}/6</h2><button className="btn" onClick={()=>select("")}>Done</button></div>
+      <p className="symbol-row"><SetCrest id={selected} />{crests[selected]?.[0]}</p>
       {pending && <p>After queue · {outfitSetCounts(pending,content).get(selected) ?? 0}/6</p>}
       <p>{count < 6 ? (count % 2 ? 1 : 2) + " more for " + (count < 2 ? "linked traits" : count < 4 ? set.four.name : set.six.name + " + " + set.complete.name) : "Full set active"}</p>
       <SetTrack set={set} count={count} expanded />

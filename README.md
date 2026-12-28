@@ -111,6 +111,8 @@ these routes on four mobile layouts and desktop. Evidence stays in ignored
 `tools/smoke/out/menu-navigation`; browser checks do not replace device validation
 or human playtesting.
 
+For a matched five-tab phone review set `EMBERBOUND_QA_DIST` to an absolute QA build path and run `node --import tsx tools/visual/mobile-icons-check.mjs`. Use `--baseline` with the previous build. Review both sets under ignored `tools/smoke/out/mobile-icons`. Open Training through **Menu → Village → Training**. Gear has Inventory, Forge and Build.
+
 Run `node --import tsx tools/visual/menu-navigation-check.mjs --skills` to check path locking, stat purchases, the displayed Health bonus, reset and reload across phone and desktop layouts.
 
 The 27 enemy designs and six regional variants have dedicated pixel art for idle, attack, hit, defeat and flash. See the [enemy art contract](docs/design/REFINED_PIXEL_ENEMIES.md).

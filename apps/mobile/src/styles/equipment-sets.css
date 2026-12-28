@@ -26,7 +26,8 @@
 .set-comparison { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .set-comparison p { margin: 4px 0; }
 .set-comparison p span { display: block; color: var(--text-dim); }
-.gear-upgrade.nav-badge { left:50%; transform:translateX(-50%); top:0; white-space:nowrap; font-size:clamp(9px,2.6vw,11px); padding:0 3px }
+.gear-upgrade.nav-badge { padding:0 3px; font-size:13px }
+.gear-forge.nav-badge svg { width:12px; height:12px; }
 .gear-alerts,.outfit-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr)); gap:4px }
 .gear-alerts .btn,.fresh-rarity .slot-label,.fresh-rarity .item-name span[aria-label] { color:#b9e394!important }
 .gear-alerts .btn,.immersive .fresh-rarity.fresh-rarity { border-color:#84b46a!important; background:linear-gradient(125deg,#294036,#1c2929); min-height:44px; padding:4px; font-size:12px }
@@ -36,3 +37,8 @@
 .outfit-links i { font-style:normal; color:#aab8b8 }
 .outfit-links i[data-lit=true] { color:#c1e39e }
 .outfit-links small { font-size:11px; color:#fff1d2 }
+
+.worn-mark { display:inline-flex; align-items:center; gap:4px; color:var(--text-dim); }
+.set-crest { width:16px; height:16px; flex:none; }
+.worn-mark i { width:5px; height:5px; transform:rotate(45deg); border:1px solid #879696; }
+.worn-mark i[data-active=true] { border-color:#c1e39e; background:#c1e39e; }

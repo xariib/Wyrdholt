@@ -8,6 +8,7 @@ import { AdventureGoals } from "../components/AdventureGoals";
 import { DailyEntry } from "../components/DailyEntry";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import type { ChallengeSection } from "./Challenges";
+import { GameSymbol } from "../components/GameSymbol";
 import { FarmIcon, ItemIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
 import { AbilityIcon } from "../components/AbilityIcon";
 import { EncounterHeading } from "../components/MenuArt";
@@ -138,7 +139,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
       <section className="run-readout stack">
         <div className="row spread small run-rewards">
           <span data-loot-target="xp">
-            <b>{number(run?.totals.xp ?? 0)}</b> <span className="muted">XP</span>
+            <GameSymbol name="star" /><b>{number(run?.totals.xp ?? 0)}</b> <span className="sr-only">XP</span>
           </span>
           <span>
             <MasteryIcon /><b>{number(run?.totals.mastery ?? 0)}</b> <span className="sr-only">Mastery XP</span>
@@ -149,10 +150,11 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
           <span>
             <NavIcon name="gear" /><b>{run?.totals.items ?? 0}</b> <span className="sr-only">{run?.totals.items === 1 ? "item" : "items"}</span>
           </span>
-          <span className="muted">Best {zp?.bestStage ?? 0}/{zone.stages.length}</span>
+          <span className="muted"><GameSymbol name="challenges" /><span className="sr-only">Best stage</span>{zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
-        {showHpHint && !pending && <div className="small faint">{adv.activity === "farm"
-          ? "Train in Character · Push to retry" : "Auto combat · Keep loot on defeat"}</div>}
+        {showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
+          ? <><GameSymbol name="character" />Train <PushIcon />Push to retry</>
+          : <><GameSymbol name="repeat" />Auto <GameSymbol name="shield" />Loot kept on defeat</>}</div>}
         {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">Recommended · Lv {stage.levelPressure.level}</p>}
         {pending && (
           <div className="row spread">

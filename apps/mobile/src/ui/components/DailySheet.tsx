@@ -6,7 +6,7 @@ import { dailyDuel, deviceKey, readLocal, writeLocal, type Board, type dailyOrde
 import { number } from "../format";
 import { Sheet } from "./Common";
 import { GoalIcon, type DailyRoutes } from "./DailyEntry";
-import { Treasure } from "./FieldMissionBoard";
+import { OrderPayout, Treasure } from "./FieldMissionBoard";
 import { CombatView } from "./CombatView";
 import { MenuBackdrop, SheetBack } from "./MenuArt";
 import { SpriteImage } from "./icons";
@@ -184,7 +184,7 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
               <details>
                 <summary aria-label={work[o.work][0] + " order details"}>
                   <strong>{work[o.work][0]}{o.target > 1 && " " + o.progress + "/" + o.target} ⌄</strong>
-                  <span>{(count > 1 ? count + " × " : "") + o.reward + " Gold · " + remaining(o.expiresAt - at)}</span>
+                  <OrderPayout gold={o.reward} time={remaining(o.expiresAt - at)} count={count} />
                 </summary>
                 <p>{o.work === "channel" ? "Tap Channel Mana once it charges in a Farm or Push fight." :
                   o.work === "salvage" ? "Choose a spare copy in Inventory. Review and confirm salvage there." :

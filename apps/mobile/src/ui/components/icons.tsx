@@ -1,4 +1,4 @@
-import { PixelEmblem } from "./PixelEmblem";
+import { GameSymbol } from "./GameSymbol";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
@@ -228,7 +228,7 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
     case "gear":
     case "challenges":
     case "menu":
-      return <PixelEmblem name={name} />;
+      return <GameSymbol name={name} />;
     case "book":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1zm0 0v14M5 9l4 1m6 0 4-1" />

@@ -99,7 +99,8 @@ async function check(cls, branch, phone) {
       await button(details,"Back").tap();
     }
     await sheet.locator(".sheet-close").tap();
-    await button(page.getByRole("navigation"), "Gear").tap({ timeout: 8000 });
+    await button(page.getByRole("navigation"), "Menu").tap({ timeout: 8000 });
+    await button(page, "Village").tap();
     await button(page, "Training Grounds").tap();
     const screen = page.locator(".training-screen");
     await screen.getByLabel("Opponent",{exact:true}).selectOption(core.sparringTargetKey(plan.target));

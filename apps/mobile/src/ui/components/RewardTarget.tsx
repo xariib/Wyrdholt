@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { activeBossAttempt, bossProgress, selectedTarget, targetOdds, targetsFor, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
+import { GameSymbol } from "./GameSymbol";
 import { ItemIcon } from "./icons";
 import { rarityColor } from "../format";
 
@@ -23,7 +24,7 @@ export function RewardTarget({ profile, source }: { profile: Profile; source: st
         <span className="target-guarantee">
           <strong>{item.name}</strong>
           <progress aria-label={`Guaranteed drop for ${item.name}`} aria-valuetext={guarantee} value={maximum - remaining} max={maximum} />
-          <small>Target · {chanceBp / 100}% next roll</small>
+          <small className="symbol-row"><GameSymbol name="target" />{chanceBp / 100}% next roll</small>
         </span>
       </summary>
       <div className="stack target-info">

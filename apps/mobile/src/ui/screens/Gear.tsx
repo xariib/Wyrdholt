@@ -1,4 +1,4 @@
-import { Outfit, ResolvedSwap } from "../components/Outfit";
+import { Outfit, ResolvedSwap, SetCrest } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
@@ -14,7 +14,7 @@ import { EmptySlotIcon, ItemIcon, NavIcon, SpriteImage } from "../components/ico
 import { AbilityIcon } from "../components/AbilityIcon";
 import { EquipmentComparison } from "../components/EquipmentComparison";
 import { BuildLoadouts } from "../components/BuildLoadouts";
-import { TrainingLink } from "../components/TrainingLink";
+import { GameSymbol } from "../components/GameSymbol";
 import { outfitSetCounts, SetComparison, SetTrack } from "../components/EquipmentSets";
 import { ItemCard, ItemPreviewButton } from "../components/ItemInspection";
 import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
@@ -80,7 +80,6 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
           </button>
           <button className="btn" onClick={() => setForgeOpen(true)}><NavIcon name="forge" />Forge</button>
           <button className="btn" aria-label="Build summary" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}><NavIcon name="stats" />Build</button>
-          <TrainingLink compact />
         </div>
         {alerts.length > 0 && <div className="gear-alerts" aria-label="Unseen higher rarity">
           {alerts.map(({slot, candidates}) => {
@@ -93,10 +92,10 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
           })}
         </div>}
         <div className="loadout-overview">
-          <span className="small muted">{equippedCount} / {slots.length} equipped</span>
+          <span className="small muted symbol-row"><GameSymbol name="gear" />{equippedCount}/{slots.length}<span className="sr-only"> equipped</span></span>
           {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery
             ? <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>
-            : <span className="small muted">Tap a slot to compare</span>}
+            : <span className="small muted symbol-row"><GameSymbol name="swap" />Tap to compare</span>}
         </div>
         <Outfit profile={profile} counts={setCounts}/>
         <div className="loadout compact-loadout">
@@ -107,31 +106,40 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
             const name = item?.name ?? "Empty";
+            const set = item?.gearSetId && content.gearSets.get(item.gearSetId);
+            const locked = v.equipped && isItemLocked(profile, v.equipped.instance.id);
             const shortName = name.startsWith(className + "'s ") || name.startsWith(className + "’s ") ? name.slice(className.length + 3) : name;
             return (
               <ItemPreviewButton item={item}
                 key={v.slot}
                 data-slot={v.slot}
                 className={`slot-card${v.candidates.length ? " fresh-rarity" : ""}`}
-                aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}`}
+                aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}${locked ? " · Locked" : ""}${set ? ` · ${set.name} ${setCounts.get(set.id) ?? 0}/6` : ""}`}
                 onClick={() => {
                   setInitialBase(undefined);
                   setInitialInstance(undefined);
                   setOpenSlot(v.slot);
                 }}
               >
-                <span className="slot-heading">
-                  <span className="slot-label">{v.candidates.length > 0 && "↑ "}{SLOT_LABELS[v.slot]}</span>
-                  {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
-                </span>
                 <span className="slot-item">
                   {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
                     : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
                   <span className="item-name">{shortName}</span>
                 </span>
-                {item?.effect && <span className="slot-effect">{item.gearSetId ? content.gearSets.get(item.gearSetId)?.name + " · " + (setCounts.get(item.gearSetId) ?? 0) + "/6" : item.effect.name}</span>}
+                <span className="slot-heading">
+                  <span className="slot-label symbol-row" title={SLOT_LABELS[v.slot]}>
+                    {v.candidates.length > 0 && "↑ "}<GameSymbol name={v.slot} />{!item?.effect && SLOT_LABELS[v.slot]}
+                  </span>
+                  {item?.effect && <span className="slot-effect">{set
+                    ? <span className="worn-mark" title={set.name} aria-hidden="true">
+                        <SetCrest id={set.id} />
+                        {[2,4,6].map(tier => <i key={tier} data-active={(setCounts.get(set.id) ?? 0) >= tier} />)}
+                      </span>
+                    : item.effect.name}</span>}
+                  {locked && <span className="tag locked" title="Locked"><NavIcon name="lock" /></span>}
+                  {v.newCount > 0 && <span className="badge-dot">{v.newCount > 99 ? "99+" : v.newCount} NEW</span>}
+                </span>
                 {v.queued && <span className="queued-slot" title={v.queued.item.name}>Change queued</span>}
-                {v.equipped && isItemLocked(profile, v.equipped.instance.id) && <span className="tag locked">Locked</span>}
               </ItemPreviewButton>
             );
           })}

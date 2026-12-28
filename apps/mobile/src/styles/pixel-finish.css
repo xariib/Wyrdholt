@@ -1,29 +1,117 @@
 /* Carved bronze, smoked wood and woven enamel. Preserve the existing tap areas. */
 .immersive .nav {
-  background: linear-gradient(180deg, #233138 0, #142229 18%, #0d191e 100%);
-  border-top: 1px solid #846d4c;
-  box-shadow: inset 0 2px #11191e, 0 -2px #060e14a6;
+  background: linear-gradient(#1b282e, #101b21);
+  border-color: #465253;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -3px 12px #080f1440;
+  padding-top: 0;
 }
-.immersive .nav-btn .nav-icon .pixel-emblem {
+
+/* Symbols sit beside the value or action they describe. */
+.game-symbol {
+  flex: none;
+  vertical-align: middle;
+}
+.symbol-row {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.symbol-row svg,
+.switch-class .game-symbol,
+.audio-settings .game-symbol {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.slot-heading .symbol-row svg,
+.compact-loadout .locked svg {
+  width: 14px;
+  height: 14px;
+}
+.compact-loadout .locked {
+  display: inline-flex;
+  padding: 1px 3px;
+}
+.run-rewards [data-loot-target="xp"] svg {
+  color: #91e4df;
+}
+.run-rewards .muted svg,
+.boss-auto-push svg,
+.audio-settings svg {
+  color: var(--gold);
+}
+.run-readout .symbol-row {
+  flex-wrap: wrap;
+}
+.run-readout .symbol-row svg:not(:first-child) {
+  margin-left: 6px;
+}
+.audio-settings .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-inline: 4px;
+}
+.audio-toggle {
   width: 26px;
-  height: 26px;
-  filter: drop-shadow(0 2px #0b1017);
+  height: 15px;
+  border-radius: 12px;
+  background: #0f191f;
+  border: 1px solid #798b8e;
+  padding: 2px;
 }
-.immersive .nav-btn:not(.active) .pixel-emblem {
-  filter: saturate(0.67) brightness(0.93) drop-shadow(0 2px #0b1017);
+.audio-toggle::before {
+  content: "";
+  display: block;
+  background: #bdc5c6;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
 }
-.immersive .nav-btn.active .nav-icon {
-  border-color: #c49b58;
-  background: radial-gradient(ellipse at 50% 30%, #815631, #3b2a25 75%);
-  box-shadow: inset 0 0 0 2px #211d1e, 0 1px 5px #090e14;
+.audio-settings .btn[aria-pressed="true"]:enabled .audio-toggle {
+  background: #41625a;
+  border-color: #9cc8ac;
 }
-.immersive .nav-btn.nav-adventure .pixel-emblem {
-  width: 32px;
-  height: 32px;
+.audio-settings .btn[aria-pressed="true"]:enabled .audio-toggle::before {
+  background: #d0f0bf;
+  margin-left: auto;
 }
-.immersive .nav-btn.active .nav-label {
-  color: #ffe09f;
-  text-shadow: 0 1px 2px #110c07;
+
+.immersive .nav-btn {
+  color: #b4c3c6;
+  min-width: 0;
+  gap: 4px;
+}
+.immersive .nav-btn.active {
+  color: #ffda91;
+  background: linear-gradient(#d7a55222, transparent 95%);
+}
+.immersive .nav-btn.active::after {
+  inset: 0 28% auto;
+  border-radius: 0 0 4px 4px;
+  height: 3px;
+  background: #efbd6e;
+}
+.immersive .nav-badge {
+  top: 3px;
+  left: calc(50% + 9px);
+  height: 16px;
+  min-width: 16px;
+  box-shadow: 0 0 0 1px #172328;
+}
+@media (max-height: 700px) {
+  .immersive .nav-btn {
+    gap: 3px;
+  }
+  .immersive .nav-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .immersive .nav-badge {
+    top: 1px;
+  }
 }
 .immersive .world-zone {
   border-color: #876d4e;
@@ -213,4 +301,38 @@
   to {
     background-position: 0 center, center;
   }
+}
+
+.event-board .order-payout,
+.daily-sheet .order-payout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.order-payout i.coin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.order-payout svg {
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  color: var(--text-dim);
+}
+
+.immersive .compact-loadout .slot-heading {
+  justify-content: flex-start;
+  gap: 3px 6px;
+}
+.compact-loadout .slot-heading .slot-effect {
+  min-width: 0;
+  flex: 1 1 4em;
+  overflow-wrap: anywhere;
+}
+.compact-loadout .slot-heading .badge-dot {
+  margin-left: auto;
 }

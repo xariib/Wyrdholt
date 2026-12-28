@@ -1,5 +1,6 @@
 import { classScene, MenuBackdrop } from "../components/MenuArt";
 import { ASHEN_CROWN, ashenCrownAt, plannedTalentIds, masteryProgress, nextMilestone, promotionCleared, techniqueStatuses, type Profile } from "@emberbound/game-core";
+import { GameSymbol } from "../components/GameSymbol";
 import { useState, type ReactNode } from "react";
 import { session } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
@@ -47,10 +48,10 @@ export function CharacterScreen({ profile }: { profile: Profile }) {
             <button className="btn" onClick={() => setBonuses(false)}>Done</button>
           </Modal>}
         </section>
-        <button className="btn block switch-class" disabled={queued || classLocked}
+        <button className="btn block switch-class" aria-label={classLocked ? undefined : `Switch to ${alternate.name}${queued ? " queued" : ""}`} disabled={queued || classLocked}
           onClick={() => session.dispatch({ type: "setActiveClass", classId: alternate.id })}>
           <SpriteImage name={alternate.sprite} />
-          {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : `Switch to ${alternate.name}`}
+          {classLocked ? "Class locked until encounter ends" : queued ? `Switch to ${alternate.name} queued` : <><GameSymbol name="swap" />{alternate.name}</>}
         </button>
       </div>
     </>
@@ -129,11 +130,12 @@ function ClassCard({ profile, classId, progress }: {
           </div>
           <div className="row small" style={{ marginTop: 4, color: "var(--green-bright)", fontWeight: 700 }}>
             <MasteryIcon /> Mastery {rank} / {progress.maxLevel}
+            {!progress.levelSize && <span role="img" aria-label="Mastery complete"><GameSymbol name="check" /></span>}
           </div>
           <Bar value={progress.intoLevel} max={progress.levelSize} kind="mastery" />
-          <div className="small faint" style={{ marginTop: 2 }}>
-            {progress.levelSize ? `${number(progress.intoLevel)} / ${number(progress.levelSize)} XP` : "Mastery complete"}
-          </div>
+          {progress.levelSize > 0 && <div className="small faint" style={{ marginTop: 2 }}>
+            {number(progress.intoLevel)} / {number(progress.levelSize)} XP
+          </div>}
         </div>
       </div>
       {profile.pending?.talents?.[classId] && <div className="small class-skill-path">Changes apply next fight</div>}

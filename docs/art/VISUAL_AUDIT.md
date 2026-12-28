@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2026-12-28 — Mobile navigation and copy
+
+Compared the 124 implementation with the navigation correction using a disposable Warrior on all five tabs. The earlier 16-unit grid was enlarged to 26 pixels on four tabs and 32 pixels in an elevated 47-pixel ring on Adventure. On compact screens the ring shrank while its icon stayed large. Removed that special case. Tested 320 × 568, 360 × 640, 390 × 844 and 412 × 915 with 12 pixels of bottom safe area and browser scale factors 1, 2 and 3. Tests verify a shared baseline, equal icon dimensions, visible captions and minimum 44-pixel tap targets. See `tools/visual/mobile-icons-check.mjs` and ignored `tools/smoke/out/mobile-icons`. Compare the previous QA build with `--baseline` first.
+
+The longest initial copy in the matched 390-pixel profile was on Adventure, Challenges and Gear. Keep readable names on the five destinations and prices on paid actions. The Gear view has three equal-height shortcuts. It keeps empty slot names and shows an icon beside the effect for equipped pieces. The daily board keeps precise payout and expiry values. The repeat, trophy and timer symbols do not affect simulation outcomes.
+
 ## 2026-12-28 — Six-region comparison
 
 Use the [21.0 fixtures and review notes](../reports/PIXEL_OVERHAUL.md). Compare at phone scale before opening a crop. Check the eye line under helmets, the rear shoulder on the Warrior, the elbow over the Ranger quiver, the Mage collar, the Monk sash and the health bars at ground level. Verify the quiet setting and that Welcome back keeps all three totals, All rewards and Continue in reach. The gallery now checks every choice including forks and Hunts, sharing a contour only for a common glyph key.
