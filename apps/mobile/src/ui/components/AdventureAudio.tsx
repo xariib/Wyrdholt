@@ -2,11 +2,17 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { session, type AdventureReward, type CombatFrame } from "../../game/session";
 import { watchLifecycle } from "../../platform/lifecycle";
 import { bellSignals } from "../../game/bellSignals";
+import { startRegionAudio } from "./regionAudio";
 
 const preference = "ember.sound";
+const regionPreference = "ember.region-audio";
 const subscribers = new Set<() => void>();
 let enabled = true;
-try { enabled = localStorage.getItem(preference) !== "0"; } catch { /* Session only. */ }
+let regions = true;
+try {
+  enabled = localStorage.getItem(preference) !== "0";
+  regions = localStorage.getItem(regionPreference) !== "0";
+} catch { /* Session only. */ }
 
 function subscribe(notify: () => void) {
   subscribers.add(notify);
@@ -19,14 +25,23 @@ export function useSoundEnabled() {
 
 export function SoundToggle() {
   const on = useSoundEnabled();
-  function toggle() {
-    enabled = !enabled;
-    try { localStorage.setItem(preference, enabled ? "1" : "0"); } catch { /* Session only. */ }
+  const regional = useSyncExternalStore(subscribe, () => regions);
+  function toggle(region: boolean) {
+    if (region) regions = !regions;
+    else enabled = !enabled;
+    try { localStorage.setItem(region ? regionPreference : preference, (region ? regions : enabled) ? "1" : "0"); }
+    catch { /* Session only. */ }
     for (const notify of subscribers) notify();
   }
-  return <button type="button" className="btn block" aria-label="Sound" aria-pressed={on} onClick={toggle}>
-    Sound · {on ? "On" : "Off"}
-  </button>;
+  return <div className="audio-settings" role="group" aria-label="Audio settings">
+    <button type="button" className="btn" aria-label="Sound" aria-pressed={on} onClick={() => toggle(false)}>
+      Sound · {on ? "On" : "Off"}
+    </button>
+    <button type="button" className="btn" aria-label="Region audio" disabled={!on}
+      aria-pressed={regional} onClick={() => toggle(true)}>
+      Region audio · {!on ? "Muted" : regional ? "On" : "Off"}
+    </button>
+  </div>;
 }
 
 // Original Wyrdholt effects synthesized here with Web Audio. No sampled assets.
@@ -216,14 +231,18 @@ export function listenForAdventureSounds(emit: (cue: Cue) => void) {
   return () => { frames(); rewards(); };
 }
 
-export function useCombatAudio(active: boolean, practice: boolean) {
+export function useCombatAudio(active: boolean, practice: boolean, zone?: string) {
+  const positions = useRef(new Map<string, number>());
   const playback = useRef<((frame: CombatFrame) => void) | null>(null);
   const on = useSoundEnabled();
   useEffect(() => {
     if (!active || !on || typeof AudioContext === "undefined") return;
     let audio: AudioContext | undefined;
     let stop: (() => void) | undefined;
+    let stopRegion: (() => void) | undefined;
     function close() {
+      stopRegion?.();
+      stopRegion = undefined;
       stop?.();
       stop = undefined;
       void audio?.close().catch(() => {});
@@ -234,6 +253,7 @@ export function useCombatAudio(active: boolean, practice: boolean) {
       try {
         audio ??= new AudioContext();
         if (audio.state === "suspended") void audio.resume().catch(() => {});
+        if (zone && !stopRegion) stopRegion = startRegionAudio(audio, zone, positions.current);
       } catch { /* A missing audio device must not interrupt combat. */ }
     }
     function start() {
@@ -258,11 +278,12 @@ export function useCombatAudio(active: boolean, practice: boolean) {
       unwatch();
       close();
     };
-  }, [active, on, practice]);
+  }, [active, on, practice, zone]);
   return playback;
 }
 
-export function AdventureAudio({ active }: { active: boolean }) {
-  useCombatAudio(active, false);
+export function AdventureAudio({ active, zone }: { active: boolean; zone?: string }) {
+  const regional = useSyncExternalStore(subscribe, () => regions);
+  useCombatAudio(active, false, regional ? zone : undefined);
   return null;
 }

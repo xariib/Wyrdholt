@@ -233,7 +233,8 @@ export function App() {
       }
     }}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
-      <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult} />
+      <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult}
+        zone={equippedStyle(profile,"music") ? undefined : profile.adventure.zoneId} />
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       {tab !== "training" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>

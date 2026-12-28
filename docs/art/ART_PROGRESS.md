@@ -1,5 +1,25 @@
 # Art progress
 
+## 2026-12-28 — Regional scores
+
+Five original scores and soundscapes for Wyrdholt are authored in `apps/mobile/src/ui/components/regionAudio.ts`. All parts use the project's Web Audio workflow. These are new in-project compositions and synthesized effects with no samples, borrowed recordings, paid services or external licensing dependencies. Source, arrangements and playback are tracked with the game. The existing equipped Camp Music takes priority.
+
+| Region | Theme | Instrument and environment |
+|---|---|---|
+| Greenfields | The Gate at Dawn | Plucked strings, birds and grass |
+| Darkwood | Bark and Shadow | Reed, wood taps and rustling leaves |
+| Ashen Mountains | Stonewake | Twin horn voices and gusts |
+| Wisp Fen | Lantern Drift | Bell overtones, insects and water |
+| Cinder Spire | Furnace Watch | Damped metal, furnace rumble and sparks |
+
+Use Menu → Region audio to keep just combat cues on Adventure. Sound mutes all game audio. Switching tabs advances to the next regional phrase on return. No settings enter combat records or the player save. The regional layer shares the combat audio context and uses one second of mono noise in memory. All scheduled sources have a stop time. A delayed phrase starts cleanly without playing skipped time.
+
+Reproduce the silent offline render with `node tools/visual/region-levels.mjs`. In 80 isolated phrases at 44.1 kHz, absolute peaks ranged up to 0.0476 and RMS ranged from 0.0043 to 0.0059. These measurements exclude combat. They cannot establish speaker response, listening comfort or the audibility of warnings under music on a physical phone.
+
+## 2026-12-28 — Bell Keeper
+
+The original third-strike brass bell, two burn indicators and contact animation use the encounter log. The danger cue changes to an extinguished bell on a real cleanse. The panel links the result to the item reserved for this exact fight. The original sprites and loot tables are unchanged. Other boss cues require matching experimental events. The timed presentation, assets, phone-width checks and hosted Android installation are recorded in [the project log](../project/DEVELOPMENT.md).
+
 ## 2026-12-28 — Elder Root
 
 The Sproutling reaches toward Elder Root during the two-second warning. A leafy cross marks the caster and sap travels toward the boss along a root. A second cross appears on the boss only when the log confirms HP restored. The warning stops immediately on interruption. Both creatures finish on the ground among fallen leaves. Reduced motion keeps the warning and heal marks still and omits the falling pieces.

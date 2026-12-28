@@ -1,0 +1,190 @@
+// Original Wyrdholt scores. The pitch offsets are semitones above the local
+// tonic. A phrase spans eight pulses, including rests after its last note.
+type Note = readonly [pulse: number, pitch: number, length: number];
+interface Score {
+  tonic: number;
+  pulse: number;
+  bass: readonly number[];
+  phrases: readonly Note[][];
+  voice: "harp" | "hollow" | "horn" | "glass" | "bronze";
+  // Centre frequency, sweep end, Q and level of the filtered noise.
+  air: readonly [number, number, number, number];
+}
+
+const scores = new Map<string, Score>([
+  ["greenfields", {
+    // The Gate at Dawn. Plucked strings, answering birds and grass.
+    tonic: 196, pulse: .56, voice: "harp", bass: [0,5,9,7,5,0,2,7],
+    phrases: [
+      [[0,7,1.8],[1.5,14,1],[2,11,2],[4.5,9,1.4],[5.5,7,2]],
+      [[.5,9,1.8],[2,12,2.4],[5,7,1],[6,5,1.6]],
+      [[0,4,1.5],[1,7,1.5],[3,14,1.8],[4.5,16,2],[6.5,12,1]],
+      [[0,9,2],[2,7,2.3],[5,2,1.5],[6,0,2]]
+    ], air: [1600,2950,.56,.021],
+  }],
+  ["darkwood", {
+    // Bark and Shadow. Off-beat wooden taps under a distant reed.
+    tonic: 164.81, pulse: .72, voice: "hollow", bass: [0,3,5,0,8,7,3,0],
+    phrases: [
+      [[.5,12,2.5],[3,10,.65],[4,7,2.8]],
+      [[1,3,1],[2.5,5,2.3],[5.5,10,1.8]],
+      [[0,15,2],[2,14,.9],[3.5,10,1.3],[6,7,2]],
+      [[.5,5,1.8],[3.5,3,1.3],[5,0,2.5]]
+    ], air: [560,1140,1.3,.039],
+  }],
+  ["ashen_mountains", {
+    // Stonewake. Long, open horn intervals and gusts through a pass.
+    tonic: 146.83, pulse: .68, voice: "horn", bass: [0,0,10,5,0,3,10,0],
+    phrases: [
+      [[0,7,3.8],[4,12,1.3],[5.5,14,2]],
+      [[0,15,2.8],[3,10,2.1],[6,7,1.6]],
+      [[1,5,1.6],[3,10,3.7]],
+      [[0,14,1.8],[2,12,4.6]]
+    ], air: [245,740,.83,.052],
+  }],
+  ["wisp_fen", {
+    // Lantern Drift. Bell harmonics, falling water and marsh insects.
+    tonic: 220, pulse: .61, voice: "glass", bass: [0,5,3,0,10,5,8,0],
+    phrases: [
+      [[0,15,2.7],[2.5,19,3],[6.5,14,1.4]],
+      [[1,10,2.5],[4,12,3.6]],
+      [[.5,7,2],[1.5,15,2.5],[4.5,17,2.2],[6,10,2]],
+      [[0,14,3],[3.5,7,2.4],[6,12,2]]
+    ], air: [3820,2730,6,.026],
+  }],
+  ["cinder_spire", {
+    // Furnace Watch. Damped metal and a broken five-plus-three tread.
+    tonic: 130.81, pulse: .52, voice: "bronze", bass: [0,1,0,7,5,1,7,0],
+    phrases: [
+      [[0,12,1.3],[1.5,7,1.1],[3,13,1.9],[5,12,2.8]],
+      [[0,8,1.8],[3,7,1],[4,5,1],[5,8,2.2]],
+      [[0,12,1.8],[3,15,1.6],[5,19,2.2],[7,13,1]],
+      [[0,7,2.1],[3.5,1,1.5],[5,0,2.9]]
+    ], air: [175,430,.7,.062],
+  }],
+]);
+
+// Space the statements apart and vary the backing on return. No use of
+// gameplay entropy, player state, network, or external audio files.
+const order = [0,1,-1,2,3,-1,1,-1,2,0,-1,3,-1,-1,2,3];
+const pitch = (root: number, step: number) => root * 2 ** (step / 12);
+
+export function regionPhrase(zone: string, index: number) {
+  const score = scores.get(zone);
+  if (!score) return;
+  const { tonic, voice, pulse, bass, phrases, air } = score;
+  const degree = bass[index % bass.length]!;
+  const notes = phrases[order[index % order.length]!] ?? [];
+  const tones: { hz: number; end: number; at: number; duration: number; level: number;
+    attack: number; wave: OscillatorType }[] = [];
+  function tone(at: number, hz: number, length: number, level: number, attack: number,
+    wave: OscillatorType = "sine", end = hz) {
+    tones.push({ hz, end, at: at * pulse, duration: length * pulse, level, wave, attack });
+  }
+  const low = pitch(tonic / 2, degree);
+  tone(0, low, 7.92, .022, .36);
+  tone(index % 2 ? 3 : 1, low * 1.5, 4.6, .009, .48, "triangle");
+  for (const [at,step,len] of notes) {
+    const hz = pitch(tonic, step);
+    switch (voice) {
+      case "harp":
+        tone(at,hz,len,.018,.012,"triangle");
+        tone(at,hz*2,len*.46,.006,.007);
+        break;
+      case "hollow":
+        tone(at,hz,len,.018,.15);
+        tone(at,hz*3,len*.78,.003,.1);
+        break;
+      case "horn":
+        tone(at,hz,len,.019,.24,"triangle");
+        tone(at,hz*1.003,len,.008,.28);
+        break;
+      case "glass":
+        tone(at,hz,len,.011,.018);
+        tone(at,hz*2.71,len*.36,.003,.01);
+        break;
+      case "bronze":
+        tone(at,hz,len,.016,.02,"triangle");
+        tone(at,hz*3.23,len*.46,.005,.009);
+        break;
+    }
+  }
+  const shift = (index * 5 % 9) * .28;
+  if (voice === "harp" && index % 3 === 1) {
+    tone(5+shift,1450,.34,.005,.02,"sine",2110);
+    tone(5.42+shift,1860,.25,.004,.014,"sine",1550);
+  } else if (voice === "hollow") {
+    tone(1.5+shift,208,.26,.024,.004,"triangle",124);
+    tone(4+shift,165,.23,.015,.006,"triangle",110);
+  } else if (voice === "glass") {
+    tone(2+shift,560,.24,.009,.01,"sine",1020);
+    tone(5+shift,730,.16,.006,.01,"sine",990);
+  } else if (voice === "bronze") {
+    for (const t of [0,3,5]) tone(t,128,.66,.032,.006,"sine",59);
+    tone(3.2+shift,1720,.075,.005,.003,"triangle",510);
+  }
+  return { seconds: pulse * 8, tones, air };
+}
+
+// Cold sprite uploads can stall the UI thread for over a second. Schedule
+// the next phrase on the audio thread while the current one is still playing.
+// The shortest phrase is 4.16 s, so at most one future phrase is queued.
+const lookahead = 2.5;
+export function startRegionAudio(audio: AudioContext, zone: string, positions = new Map<string, number>()): () => void {
+  if (!scores.has(zone) || !audio.createBufferSource) return () => {};
+  const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  const channel = noise.getChannelData(0);
+  let seed = 4937;
+  for (let i=0; i<channel.length; i++) {
+    seed = Math.imul(1664525, seed) + 1013904223 >>> 0;
+    channel[i] = seed / 2147483648 - 1;
+  }
+  let index = positions.get(zone) ?? 0, at = audio.currentTime + .12;
+  let timer: ReturnType<typeof setTimeout>;
+  const bus = audio.createGain();
+  bus.connect(audio.destination);
+  function schedule() {
+    if (audio.state === "closed") return;
+    if (audio.state !== "running" || at > audio.currentTime + lookahead + .1) {
+      timer = setTimeout(schedule, 480);
+      return;
+    }
+    const bar = regionPhrase(zone,index++)!;
+    // Keep progress only for the life of this screen. A trip to Gear should
+    // not replay the first motif or write anything to the player's save.
+    positions.set(zone, index);
+    at = Math.max(at, audio.currentTime + .04);
+    function envelope(t: number, attack: number, length: number, peak: number) {
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(peak,t+attack);
+      gain.gain.exponentialRampToValueAtTime(.00001,t+length);
+      gain.connect(bus);
+      return gain;
+    }
+    const [from,to,q,volume] = bar.air;
+    const wind = audio.createBufferSource(), filter = audio.createBiquadFilter();
+    wind.buffer = noise;
+    wind.loop = true;
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(index % 2 ? from : to, at);
+    filter.frequency.exponentialRampToValueAtTime(index % 2 ? to : from, at+bar.seconds);
+    filter.Q.value = q;
+    wind.connect(filter).connect(envelope(at, bar.seconds*.48, bar.seconds*1.26, volume));
+    wind.start(at);
+    wind.stop(at + bar.seconds*1.26);
+    for (const tone of bar.tones) {
+      const voice = audio.createOscillator(), start = at+tone.at;
+      voice.type = tone.wave;
+      voice.frequency.setValueAtTime(tone.hz,start);
+      if (tone.end !== tone.hz) voice.frequency.exponentialRampToValueAtTime(tone.end,start+tone.duration);
+      voice.connect(envelope(start,tone.attack,tone.duration,tone.level));
+      voice.start(start);
+      voice.stop(start+tone.duration);
+    }
+    at += bar.seconds;
+    timer = setTimeout(schedule,Math.max(100,(at-audio.currentTime-lookahead)*1000));
+  }
+  schedule();
+  return () => { clearTimeout(timer); bus.disconnect(); };
+}

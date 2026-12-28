@@ -99,6 +99,12 @@ The owner approved an Elder Root experiment and integration conditional on a via
 
 - [Hosted Android 35](https://github.com/xariib/Wyrdholt/actions/runs/52266846657/job/161636240853) installed candidate 92 over 76 through the in-game updater and reopened the same disposable character. Stable promotion was skipped. Physical Play Protect and human playtests remain open.
 
+### 19 · feature/19-region-sound
+
+- [Scores and provenance](../art/ART_PROGRESS.md). Greenfields, Darkwood, Ashen Mountains, Wisp Fen and Cinder Spire each have original music and environmental sound. Menu → Region audio keeps combat cues when disabled. Sound is the master switch. Equipped Camp Music takes priority, and previews pause the equipped track. No game rules, save or server changes.
+- Browser verification uses disposable contexts on a loopback QA build. Run `node --import tsx tools/visual/region-audio-check.mjs artifacts/19-audio-bound/dist` after building that directory. The five regions, 320/360/390/412 widths with insets, 44 px controls, settings, resume, background, tab changes, defeat, Camp Music and silent master passed. The first cold-start check found a repeated 1.18 s delay. Scheduling up to one phrase ahead with a 2.5 s lead removed that delay in the repeat run. The player-facing audio shares the combat audio context. The browser test mutes output.
+- All 80 isolated phrases passed `node tools/visual/region-levels.mjs`. TypeScript, art validation, engine purity and 2,071 tests passed. The final scheduling change has its own mobile and browser rerun. No human or physical speaker listening test yet.
+
 ### 19.2 · study/19-2-paths
 
 - `2039858` [Baseline](../reports/PATH_BASELINE.md) measured 54,400 outcomes. Eight paths share the last attack. Mirrorcraft and Stone Form showed no measurable benefit from the last point in the measured fights. [Isolated finishers](../reports/PATH_FINISHERS.md) compared 108,800 outcomes, then equipment and additional Ranger groups. The sixteen level 40 abilities prime at five basic hits and release at six. Old talent IDs and prices are preserved. No changes in the shipped catalog.

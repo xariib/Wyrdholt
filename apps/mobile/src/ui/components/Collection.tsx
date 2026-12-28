@@ -1,3 +1,4 @@
+import { watchLifecycle } from "../../platform/lifecycle";
 import { useEffect, type CSSProperties } from "react";
 import { useSoundEnabled } from "./AdventureAudio";
 import { styleFor, type Profile, type Stock, type Style } from "@emberbound/game-core";
@@ -30,13 +31,17 @@ export function Insignia({offer,size=32}:{offer:Stock;size?:number}) {
   </svg>;
 }
 
+// The latest preview temporarily takes the audio channel from the equipped track.
+const tracks: Array<() => void> = [];
 export function CampMusic({theme}:{theme:number}) {
   const enabled = useSoundEnabled();
   useEffect(()=>{
-    if (!enabled) return;
-    const audio = new AudioContext();
+    if (!enabled || typeof AudioContext === "undefined") return;
+    let context: AudioContext | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    let foreground = !document.hidden;
     const melody = [0,7,12,10,7,3,5,7,0,3,10,7,5,3,2,-5];
-    const play = ()=>{
+    const play = (audio: AudioContext)=>{
       melody.forEach((note,i)=>{
         const start = audio.currentTime+i*0.42;
         const voice = audio.createOscillator(), gain = audio.createGain();
@@ -48,11 +53,45 @@ export function CampMusic({theme}:{theme:number}) {
         voice.start(start); voice.stop(start+1.3);
       });
     };
-    const resume=()=>{ if (audio.state==="suspended") void audio.resume(); };
-    document.addEventListener("pointerdown",resume);
-    play();
-    const timer = setInterval(play,6720);
-    return ()=>{clearInterval(timer);document.removeEventListener("pointerdown",resume);void audio.close();};
+    function stop() {
+      clearTimeout(timer);
+      void context?.close().catch(() => {});
+      context = undefined;
+    }
+    function repeat() {
+      if (!context) return;
+      if (context.state === "running") {
+        play(context);
+        timer = setTimeout(repeat,6720);
+      } else timer = setTimeout(repeat,500);
+    }
+    function sync() {
+      if (!foreground || tracks[tracks.length-1] !== sync) { stop(); return; }
+      if (!context && navigator.userActivation?.hasBeenActive === false) return;
+      try {
+        if (!context) {
+          context = new AudioContext();
+          repeat();
+        }
+        if (context.state === "suspended") void context.resume().catch(() => {});
+      } catch { stop(); }
+    }
+    tracks.push(sync);
+    const unwatch = watchLifecycle({
+      onForeground: () => { foreground = true; sync(); },
+      onBackground: () => { foreground = false; stop(); }
+    });
+    tracks.forEach(update => update());
+    document.addEventListener("pointerup",sync);
+    document.addEventListener("keydown",sync);
+    return () => {
+      unwatch();
+      stop();
+      document.removeEventListener("pointerup",sync);
+      document.removeEventListener("keydown",sync);
+      tracks.splice(tracks.indexOf(sync),1);
+      tracks.forEach(update => update());
+    };
   },[theme, enabled]);
   return null;
 }
