@@ -35,6 +35,7 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (/\/frostveil_peaks|\/(firn_wolf|rime_light|icebound|pass_guard|skadiir|aurora_stag)-v1\.png$/.test(file)) return 'tools/art/draw-frostveil.mjs';
   if (/art\/scenery\/.*-combat\.png$|\/enemies\/(?:wisp_fen|cinder_spire)-/.test(file)) return 'tools/art/draw-regional-art.py';
   if (file.startsWith('art/darkwood/')) return 'docs/art/darkwood-production-v1/MANIFEST.json';
   if (file.startsWith('art/painted/')) return 'docs/art/painted-character-prompts.json';

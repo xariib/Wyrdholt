@@ -16,6 +16,7 @@ import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
 import { CalderaDrakeArt } from "./calderaDrake";
+import { FrostMantleArt } from "./frostMantle";
 import { AshenKingArt, BellKeeperArt } from "./duelArt";
 import { isFinisher } from "../art/finisherGlyphs";
 import { FinisherArt } from "./finisherArt";
@@ -66,6 +67,7 @@ const PIP_COLORS: Record<string, number> = {
   matron_cocoon: 0xd7cede,
   matron_weave: 0xffbe66,
   drake_eruption: 0xffaa44,
+  frost_mantle: 0x86ebff,
   king_haste: 0xf06e3a,
   king_exposed: 0xceeff0,
   death_knell: 0xffc35e,
@@ -205,8 +207,9 @@ export class CombatRenderer {
   private release?: FinisherArt;
   private matron?: HollowMatronArt;
   private drake?: CalderaDrakeArt;
+  private frost?: FrostMantleArt;
   private duel?: BellKeeperArt | AshenKingArt;
-  private get caster() { return this.matron ?? this.drake ?? this.duel; }
+  private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.duel; }
   private get bossArt() { return this.roots ?? this.caster; }
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
@@ -401,6 +404,7 @@ export class CombatRenderer {
     this.roots = undefined;
     this.matron = undefined;
     this.drake = undefined;
+    this.frost = undefined;
     this.duel = undefined;
     for (const a of this.actors.values()) { a.root.destroy({ children: true }); a.hud.destroy({ children: true }); }
     this.actors.clear();
@@ -444,7 +448,7 @@ export class CombatRenderer {
     const encounter = fight.record.encounter;
     const hasForms = boss?.kingForms && "bossId" in encounter && encounter.bossId === "ashen_king"
       && encounter.tier >= 1 && encounter.tier <= 5;
-    const enteredAt = live ? now - (hasEgg || hasEruption || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
+    const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
       const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
       // Re-entering during a warning must not hide the actor underneath it.
@@ -455,6 +459,8 @@ export class CombatRenderer {
       this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
     } else if (hasEgg) {
       this.matron = new HollowMatronArt(this.actors.get(boss.id)!, this.actors.get(egg.id)!);
+    } else if (boss?.frostMantle) {
+      this.frost = new FrostMantleArt(this.actors.get(boss.id)!, hero);
     } else if (hasEruption) {
       this.drake = new CalderaDrakeArt(this.actors.get(boss.id)!, hero);
     } else if (boss && knell) {
@@ -710,6 +716,7 @@ export class CombatRenderer {
         const usesContactArt = src?.motion && e.via === "basic" && this.events.includes(e)
           && this.contactArt(src, tgt, now, e.crit === 1);
         if (src && !(src.attackName === "warrior" && usesContactArt) && !(this.drake && e.via === "drake_eruption")
+          && !(this.frost && e.via === "frost_mantle")
           && !isFinisher(e.via))
           this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
         const crit = e.crit === 1;

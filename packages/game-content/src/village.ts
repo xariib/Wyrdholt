@@ -56,6 +56,17 @@ export const VILLAGE_CHAPTERS = [
     objective: "Find Bell Keeper gear",
     homecoming: "One chime for the living. Two for the dead. Tonight it rang three times. Shall I set a place?",
   },
+  {
+    numeral: "VI", zoneId: "frostveil_peaks", title: "The seventh place",
+    name: "Runa", trade: "Pass keeper", keepsake: "Split star",
+    opening: "The seventh bowl was full of snow. Under it I found my brother’s star, broken clean in two.",
+    discovery: "Above the tenth cairn the frozen gods stand shoulder to shoulder. Skadiir alone still breathes.",
+    aftermath: "The ice broke. Six voices came down the pass, and a seventh answered from the well.",
+    change: "A star of ice now shines above the spirit arch.",
+    request: "Follow the Aurora Stag. The other half of the star hangs between its antlers.",
+    objective: "Find Aurora Stag gear",
+    homecoming: "Hold the halves together. Hear that tide? My brother is keeping watch under the sea.",
+  },
 ] as const;
 
 export type VillageChapter = typeof VILLAGE_CHAPTERS[number];

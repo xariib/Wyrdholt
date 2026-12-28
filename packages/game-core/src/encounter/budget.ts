@@ -8,6 +8,7 @@ import { ASHEN_KING_ID } from "../boss/progress";
 export interface EnemyInit {
   cocoon?: EnemyArchetypeDef["cocoon"];
   drakeEruption?: EnemyArchetypeDef["drakeEruption"];
+  frostMantle?: EnemyArchetypeDef["frostMantle"];
   kingForms?: SoloBossDef["kingForms"];
   behavior?: UniqueEnemyBehavior;
   rootHeal?: EnemyArchetypeDef["rootHeal"];
@@ -39,9 +40,13 @@ export interface BossEncounterSetup {
 // Keep the encounter and replay rule selectors together. Other zones and
 // unique substitutions reuse the same archetypes without the boss phases.
 export function adventureBossPhase(content: ContentIndex, zoneId: string, stageIndex: number) {
-  if (zoneId !== "darkwood" && zoneId !== "ashen_mountains") return;
+  if (zoneId !== "darkwood" && zoneId !== "ashen_mountains" && zoneId !== "frostveil_peaks") return;
   const stage = content.zones.get(zoneId)?.stages[stageIndex];
   if (stage?.role !== "boss") return;
+  if (zoneId === "frostveil_peaks" && stage.enemies[0] === "skadiir") {
+    const frostMantle = content.enemy("skadiir").frostMantle;
+    if (frostMantle) return { frostMantle };
+  }
   if (zoneId === "darkwood" && stage.enemies.join("/") === "hollow_matron/matron_brood/matron_brood") {
     const cocoon = content.enemy("hollow_matron").cocoon;
     if (cocoon) return { cocoon };

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fieldMissionBoard, FIRST_FIELD_EVENT, villageLevel, type Profile } from "@emberbound/game-core";
+import { VILLAGE_CHAPTERS } from "@emberbound/game-content";
 import type { SlotId } from "@emberbound/shared-types";
 import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
@@ -63,8 +64,8 @@ export function Village({ profile, active, onBack, onAdventure, onBook, onClan, 
       <SheetBack label={place === "market" ? rooms[0] === "alchemy" ? "Back to alchemist" : "Back to sanctuary"
         : place ? "Back to village" : "Back"} onBack={back} />
       <h2>{place ? destinations[place] : "Village"}</h2>
-      {!place && <div className="village-progress" role="img" aria-label={progress + " of 5 chapters cleared"}>
-        {[1,2,3,4,5].map(level => <i key={level} data-cleared={level <= progress} />)}
+      {!place && <div className="village-progress" role="img" aria-label={progress + " of " + VILLAGE_CHAPTERS.length + " chapters cleared"}>
+        {VILLAGE_CHAPTERS.map((part, i) => <i key={part.zoneId} data-cleared={i < progress} />)}
       </div>}
     </header>
     {!place && <VillageMap profile={profile} level={progress} onOpen={enter} />}

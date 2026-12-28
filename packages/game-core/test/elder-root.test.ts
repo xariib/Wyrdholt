@@ -234,7 +234,7 @@ describe("Elder Root encounter integration", () => {
   });
 
   it("leaves all other stage and unique encounter budgets unchanged, including the hidden test arena", () => {
-    for (const zone of content.zones.values()) {
+    for (const zone of previous.zones.values()) {
       for (const stage of zone.stages) {
         const same = buildEncounter(previous, zone.id, stage.index, effects, 10);
         const current = buildEncounter(content, zone.id, stage.index, effects, 10);

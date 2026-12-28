@@ -1,4 +1,5 @@
 import { FORGE_V1 } from "./forge";
+import { frostveil } from "./frostveil";
 import { GEAR_SETS, withGearSets } from "./gearSets";
 import { withDailyChallenges } from "./dailyChallenges";
 import { withWeaponForms } from "./weaponForms";
@@ -43,7 +44,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.28.0-class-identity";
+export const CONTENT_VERSION = "emberbound-content/0.29.0-frostveil";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -177,9 +178,9 @@ const elderRoot: ContentSnapshot = {
 
 // Talent IDs are persistent. Historical fights need the definition that was
 // active at lock-in, including both Hunt options and the level 40 mechanic.
-export const CONTENT: ContentSnapshot = {
+const identity: ContentSnapshot = {
   ...withPathIdentity(withBossPhases(elderRoot)),
-  contentVersion: CONTENT_VERSION,
+  contentVersion: "emberbound-content/0.28.0-class-identity",
   previousEnemyCatalog: {
     contentVersion: elderRoot.contentVersion,
     enemies: elderRoot.enemies,
@@ -188,3 +189,5 @@ export const CONTENT: ContentSnapshot = {
     previousEnemyCatalog: elderRoot.previousEnemyCatalog,
   },
 };
+
+export const CONTENT = frostveil(identity, CONTENT_VERSION);

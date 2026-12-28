@@ -8,8 +8,8 @@ import { adventureFightRecord } from "../src/adventure/record";
 import { canDiscoverItem } from "../src/items/inventory";
 import { content, newProfile, setLevel } from "./helpers";
 
-const zones = content.snapshot.zones.filter(z => z.implemented && !z.hidden);
 const shared = content.forFightVersion(content.snapshot.previousSharedUniqueCatalog!.contentVersion);
+const zones = shared.snapshot.zones.filter(z => z.implemented && !z.hidden);
 const rules = combineRuleEffects(content, []);
 const classes = ["mage", "monk", "warrior", "ranger"];
 

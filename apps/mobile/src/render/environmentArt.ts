@@ -10,6 +10,7 @@ const weather = {
   ashen: { count: 6, tint: 0xbfb5ac, dx: -25, dy: 26, period: 7500 },
   wisp_fen: { count: 7, tint: 0x9edbc0, dx: 6, dy: -9, period: 4400 },
   cinder_spire: { count: 6, tint: 0xf0ac66, dx: 11, dy: -34, period: 4100 },
+  frostveil_peaks: { count: 10, tint: 0xe6fcff, dx: -23, dy: 39, period: 5400 },
 };
 
 /** Windborne pixels live behind the actors and use the combat view's own clock. */

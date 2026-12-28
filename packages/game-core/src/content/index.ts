@@ -379,6 +379,9 @@ export class ContentIndex {
     }
     for (const enemy of this.enemies.values()) {
       const cocoon = enemy.cocoon, heat = enemy.drakeEruption;
+      const frost = enemy.frostMantle;
+      if (frost && (enemy.id !== "skadiir" || frost.thresholdBp !== 6000 || frost.telegraphMs !== 3000 ||
+        frost.hitBp !== 6500 || frost.armor !== 24)) throw new Error("Invalid frost mantle for " + enemy.id);
       if (cocoon && (enemy.id !== "hollow_matron" || cocoon.hatchMs !== 6000 || cocoon.tellMs !== 2000 ||
         cocoon.hpBp !== 400 || cocoon.thresholdBp !== 4000)) throw new Error("Invalid cocoon for " + enemy.id);
       if (heat && (enemy.id !== "caldera_drake" || heat.thresholdBp !== 5000 || heat.telegraphMs !== 2000 ||

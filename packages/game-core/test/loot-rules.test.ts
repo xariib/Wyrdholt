@@ -6,7 +6,8 @@ import { content, newProfile, run } from "./helpers";
 it("keeps the previous fight catalog and reduces only repeatable equipment odds", () => {
   const prior = content.forFightVersion("emberbound-content/0.23.0-sudden-encounters");
   expect(prior.hash).toBe("e4a735fb220ae863ca98f01bb0f6711dd690d36750d5ed844ee4fbd448902c57");
-  for (const table of content.lootTables.values()) {
+  for (const { id } of prior.lootTables.values()) {
+    const table = content.lootTable(id);
     expect(table.dropChanceBp).toBe(prior.lootTable(table.id).dropChanceBp * (table.id.endsWith("_cache") ? 1 : 0.8));
   }
 });

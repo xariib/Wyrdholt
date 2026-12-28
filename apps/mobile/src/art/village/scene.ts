@@ -106,8 +106,17 @@ export function villagePlate(scene: VillageScene) {
       box(u, v, 1, Math.min(4, foot - v), "#adf3e5a0");
       box(x + ((tick + i * 7) % 19) - 10, foot + 1 + (i * 3 % 5), 3, 1, "#ecfff8a0");
     }
-    if (level === 5) {
+    if (level >= 5) {
       const gateY = Math.round(h * .175);
+      if (level >= 6) {
+        const cy = gateY - 15;
+        const ray = 5 + (tick % 12 < 3 ? 2 : 0);
+        target.glow(x, cy, 13, "#80d9ff82");
+        line(x - ray, cy, x + ray, cy, "#8ad7ed");
+        line(x, cy - ray, x, cy + ray, "#8ad7ed");
+        for (const dx of [-1, 1]) line(x - dx * 3, cy - 3, x + dx * 3, cy + 3, "#a9f6ff");
+        oval(x, cy, 2, 2, "#f6ffff");
+      }
       for (let j = 0; j < 5; j++) box(x - 5 + j * 2, gateY - (tick + j * 7) % 11, 1, 1, "#c8fff3");
     }
     for (const d of dust) {

@@ -13,7 +13,7 @@ const slots: readonly SlotId[] = ["weapon", "weapon", "head", "chest", "chest", 
 const icons: Record<SlotId, string> = { weapon: "weapon", head: "hood", chest: "tunic", gloves: "gloves", boots: "boots", ring: "ring" };
 const factors: Record<string, number> = { rare: 100, epic: 155, legendary: 215, mythic: 270 };
 
-function makeItem(zoneId: string, encounterId: string, classId: ClassId, rarity: string, minEncounterLevel: number,
+export function makeItem(zoneId: string, encounterId: string, classId: ClassId, rarity: string, minEncounterLevel: number,
   index: number, [key, name, effect, buildRole, values, active]: UniqueRecipe): ItemDef {
   const id = `unique_${zoneId}_${classId}_${key}`;
   const slot = slots[index]!;

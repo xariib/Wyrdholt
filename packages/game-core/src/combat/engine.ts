@@ -415,14 +415,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     bump("matron_cocoon");
   }
-  const eruption = input.enemies[0]?.drakeEruption;
+  const mantle = input.enemies[0]?.frostMantle;
+  const eruption = mantle ?? input.enemies[0]?.drakeEruption;
+  const pulseId = mantle ? "frost_mantle" : "drake_eruption";
   const drake = enemies[0]!;
   let eruptionAt = NEVER;
   let heatSpent = false;
   function finishEruption(reason: "eruption" | "boss_down" | "defeat" | "timeout"): void {
     if (eruptionAt === NEVER) return;
     eruptionAt = NEVER;
-    if (rec) emit({ t, type: "status_end", status: "drake_eruption", src: drake.id, tgt: drake.id, reason });
+    if (rec) emit({ t, type: "status_end", status: pulseId, src: drake.id, tgt: drake.id, reason });
   }
 
   const kill = (actor: ActorState): void => {
@@ -496,7 +498,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
       if (src.isHero) counters.crits += 1;
     }
-    let armor = damageType === "magic" ? mulDivFloor(tgt.armor, 1, 2) : tgt.armor;
+    const defense = tgt.armor + (mantle && drake === tgt && eruptionAt !== NEVER ? mantle.armor : 0);
+    let armor = damageType === "magic" ? mulDivFloor(defense, 1, 2) : defense;
     const attacker = asHero(src);
     if (attacker) {
       // Execute checks the target of this hit, before the hit lands.
@@ -1324,14 +1327,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       if (!heatSpent && drake.hp100 * BP <= drake.maxHp100 * eruption.thresholdBp) {
         heatSpent = true;
         eruptionAt = t + eruption.telegraphMs;
-        if (rec) emit({ t, type: "status", status: "drake_eruption", src: drake.id, tgt: drake.id,
+        if (rec) emit({ t, type: "status", status: pulseId, src: drake.id, tgt: drake.id,
           stacks: 1, until: eruptionAt });
       } else if (t === eruptionAt) {
         finishEruption("eruption");
-        bump("drake_eruption");
+        bump(pulseId);
         const hpBefore = eruptionTarget.hp100;
         const power = mulDivFloor(drake.attack100, eruption.hitBp, BP);
-        dealDamage(drake, eruptionTarget, power, drake.damageType, "drake_eruption", "enemy", true);
+        dealDamage(drake, eruptionTarget, power, drake.damageType, pulseId, "enemy", true);
         afterStrike(drake, eruptionTarget, hpBefore);
       }
     }

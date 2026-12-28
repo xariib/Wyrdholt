@@ -62,6 +62,16 @@ const scores = new Map<string, Score>([
       [[0,7,2.1],[3.5,1,1.5],[5,0,2.9]]
     ], air: [175,430,.7,.062],
   }],
+  ["frostveil_peaks", {
+    // Seventh Star. A distant glass call answered by soft pairs across the pass.
+    tonic: 174.61, pulse: .82, voice: "glass", bass: [0,7,2,9,5,0,9,4],
+    phrases: [
+      [[.5,19,2.4],[2.5,14,1.3],[5,9,2.6]],
+      [[0,12,2],[3,16,1.6],[4.5,21,2.5]],
+      [[1,11,1.8],[3.5,7,2.1],[6,14,1.7]],
+      [[0,21,1.7],[1.5,19,1.4],[4,14,2.7],[7,12,.8]]
+    ], air: [920,2380,1.8,.032],
+  }],
 ]);
 
 // Space the statements apart and vary the backing on return. No use of

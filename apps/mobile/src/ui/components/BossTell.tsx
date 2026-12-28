@@ -4,7 +4,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
-type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell";
+type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle";
 export interface BossMoment {
   icon: Icon;
   phase: Phase;
@@ -47,7 +47,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
       const next = frame.fight;
       const rule = next?.setup.enemies[1]?.rootHeal;
       const lead = next?.setup.enemies[0];
-      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && lead.behavior?.kind !== "knell")) return reset();
+      if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && lead.behavior?.kind !== "knell")) return reset();
       const time = frame.elapsedMs;
       if (next !== fight || time < elapsed) {
         if (!fight || time < elapsed) skipped = false;
@@ -56,12 +56,13 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         capacity = 0;
         bell = bellSignals(lead.behavior);
         erupted = false;
-        icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
+        icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
         const intro = !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
         const description = {
           root_pulse: "The Sproutling heals its guardian.",
           matron_cocoon: "Her brood weaves a shield.",
           drake_eruption: "Eruption at half HP.",
+          frost_mantle: "At 60% HP, ice hardens for 3s.",
           crown: "Three forms. Watch the crown.",
           death_knell: "Every third blow burns.",
         };
@@ -97,6 +98,15 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
             set({ phase: "exposed", text: "III · Crown split", detail: "King takes +" + (lead.kingForms.exposedBp / 100 - 100) + "% damage" }, Infinity);
           } else if (e.type === "death" && e.actor === "e0") {
             set(null, 0);
+          }
+        } else if (lead.frostMantle) {
+          if (e.type === "status" && e.status === "frost_mantle") {
+            castAt = e.t;
+            set({ phase: "casting", text: "Frost · +24 Armor", detail: "", meter: "Time to frost strike", progress: 0 }, Number(e.until));
+          } else if (e.type === "status_end" && e.status === "frost_mantle") {
+            set(null, 0);
+          } else if (e.type === "hit" && e.via === "frost_mantle") {
+            set({ phase: "power", text: "Ice shattered", detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t + 1700);
           }
         } else if (lead.drakeEruption) {
           if (e.type === "status" && e.status === "drake_eruption") {
@@ -189,6 +199,13 @@ export function bossGuide(content: ContentIndex, zoneId: string, index: number) 
     counter: "Use Forked Bow to clear both spiders and stop the weave. Or build Attack to tear through the cocoon.",
   };
   const heat = boss.drakeEruption;
+  const mantle = boss.frostMantle;
+  if (zoneId === "frostveil_peaks" && mantle) return {
+    name: boss.name, icon: "frost_mantle", tactic: "Time the thaw", hint: "Channel Mana when the ice breaks",
+    effect: "At " + mantle.thresholdBp / 100 + "% HP, Skadiir gains " + mantle.armor + " Armor for " +
+      mantle.telegraphMs / 1000 + "s. The ice then breaks for an extra magic strike at " + mantle.hitBp / 100 + "% power.",
+    counter: "Bring armor pierce or keep a ward for the strike. Channel Mana after the armor drops.",
+  };
   if (zoneId === "ashen_mountains" && heat) return {
     name: boss.name, icon: "drake_eruption", tactic: "Survive the eruption", hint: "Keep HP or a ward for half health",
     effect: "At " + heat.thresholdBp / 100 + "% HP, the Drake charges for " + heat.telegraphMs / 1000 +

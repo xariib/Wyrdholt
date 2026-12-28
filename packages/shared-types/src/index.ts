@@ -366,6 +366,7 @@ export interface EnemyArchetypeDef {
   rootHeal?: { bossId: Id; telegraphMs: number; pulseTimesMs: number[]; healBp: number };
   cocoon?: { hatchMs: number; tellMs: number; hpBp: number; thresholdBp: number };
   drakeEruption?: { thresholdBp: number; telegraphMs: number; hitBp: number };
+  frostMantle?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp; armor: number };
   /** Share of the stage HP budget relative to other members. */
   hpWeight: number;
   /** Share of the stage damage budget relative to other members. */
@@ -651,9 +652,12 @@ export const LEGACY_CATALOG_MARKERS = {
   catalog27: "emberbound-content/0.27.0-elder-root",
 } as const;
 
-/** Encounter-only revisions share equipment, progression and server-scheduled rotations. */
+/** Encounter revisions share rotations. A regional expansion also pins the former campaign and items. */
 export interface EnemyCatalog {
   contentVersion: string;
+  zones?: ZoneDef[];
+  items?: ItemDef[];
+  lootTables?: ContentSnapshot["lootTables"];
   enemies: EnemyArchetypeDef[];
   /** Snapshot the prior definitions when a solo boss changes in this revision. */
   soloBosses?: SoloBossDef[];

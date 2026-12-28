@@ -50,6 +50,7 @@ describe("SAVE-001 parser boundaries and compatibility", () => {
     profile.contentVersion = "emberbound-content/0.4.0-c2";
     delete profile.adventure.zones.wisp_fen;
     delete profile.adventure.zones.cinder_spire;
+    delete profile.adventure.zones.frostveil_peaks;
     profile.inventory.instances[0]!.baseId = "wayfarer_blade";
     for (const instance of profile.inventory.instances.slice(1)) instance.baseId = instance.baseId.replace(/_monk$/, "");
     const text = serializeSave(profile, 123);

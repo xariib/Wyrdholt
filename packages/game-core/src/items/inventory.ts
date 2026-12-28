@@ -133,8 +133,17 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
-  // The encounter-only update has no equipment, currency or milestone migration.
+  // Existing clears unlock new exits at this same safe boundary, without replaying rewards.
   if (content.encounterVersions.includes(profile.contentVersion)) {
+    if (content.snapshot.previousEnemyCatalog?.zones) {
+      for (const zone of content.zones.values()) {
+        if (!profile.adventure.zones[zone.id]?.cleared) continue;
+        for (const next of zone.unlocks) {
+          const progress = profile.adventure.zones[next] ??= { unlocked: true, cleared: false, bestStage: 0, completions: 0, checkpoint: null };
+          progress.unlocked = true;
+        }
+      }
+    }
     profile.contentVersion = content.snapshot.contentVersion;
     return false;
   }

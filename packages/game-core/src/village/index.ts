@@ -1,7 +1,7 @@
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
 
-const zones = ["greenfields", "darkwood", "ashen_mountains", "wisp_fen", "cinder_spire"] as const;
+const zones = ["greenfields", "darkwood", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks"] as const;
 type VillageZone = typeof zones[number];
 
 /** The furthest clear includes earlier chapters, even on sparse legacy saves. */
@@ -36,9 +36,10 @@ export function villageVisit(profile: Profile, content: ContentIndex, zoneId: Vi
         achieved = profile.ashenKing?.highestClearedTier ?? 0;
         break;
       case "cinder_spire":
+      case "frostveil_peaks":
         // The discovery survives salvage and includes both old shared and new class drops.
         achieved = Number(Object.entries(profile.discoveries ?? {}).some(([id, record]) =>
-          record.copies > 0 && content.items.get(id)?.uniqueEncounterId === "bell_keeper"));
+          record.copies > 0 && content.items.get(id)?.uniqueEncounterId === (zoneId === "cinder_spire" ? "bell_keeper" : "aurora_stag")));
         break;
     }
   }

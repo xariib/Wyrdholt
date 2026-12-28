@@ -12,6 +12,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 }
+.tavern-chapters { grid-template-columns: repeat(6,minmax(44px,1fr)); gap:3px; overflow-x:auto; }
 .tavern-chapters button {
   display: flex;
   align-items: center;

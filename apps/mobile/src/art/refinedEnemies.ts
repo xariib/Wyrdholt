@@ -11,6 +11,13 @@ export const ENEMY_SOURCES = {
   uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
+  // Procedural native frames in tools/art/draw-frostveil.mjs, separate from the painted source sheets.
+  { name: "firn_wolf", zone: "frostveil", cell: [0, 0], height: 74 },
+  { name: "rime_light", zone: "frostveil", cell: [1, 0], height: 78 },
+  { name: "icebound", zone: "frostveil", cell: [2, 0], height: 92 },
+  { name: "pass_guard", zone: "frostveil", cell: [0, 1], height: 102 },
+  { name: "skadiir", zone: "frostveil", cell: [1, 1], height: 114 },
+  { name: "aurora_stag", zone: "frostveil", cell: [2, 1], height: 108 },
   { name: "slime", zone: "greenfields", cell: [0, 0], height: 42 },
   { name: "boar", zone: "greenfields", cell: [1, 0], height: 72 },
   { name: "wolf", zone: "greenfields", cell: [2, 0], height: 72 },
@@ -41,6 +48,8 @@ const poses: Pose[] = ["idle", "attack", "hit", "death"];
 const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [150, 60, 110, 150], hit: [80, 120], death: [100, 140, 170, 1] };
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
+  firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
+  pass_guard: [275,140,105,230], skadiir: [340,170,165,260], aurora_stag: [205,95,85,200],
   slime: [230, 105, 165, 100], boar: [210, 105, 85, 180],
   boar_elite: [235, 125, 100, 195], root_boss: [265, 150, 210, 155], sprout: [155, 75, 120, 110],
   wisp: [125, 145, 130, 155], brute: [230, 110, 150, 160],

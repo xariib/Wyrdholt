@@ -8,6 +8,7 @@ const anchors = {
   ashen: { x: 112, y: 206 },
   wisp_fen: { x: 137, y: 216 },
   cinder_spire: { x: 252, y: 220 },
+  frostveil_peaks: { x: 204, y: 214 },
 };
 export type SceneryId = keyof typeof anchors;
 export const sceneryIds = Object.keys(anchors) as SceneryId[];
@@ -34,6 +35,7 @@ const combatGrounds: Record<SceneryId, ArtAsset["anchor"]> = {
   ashen: { x: 102, y: 330 },
   wisp_fen: { x: 119, y: 330 },
   cinder_spire: { x: 296, y: 330 },
+  frostveil_peaks: { x: 204, y: 330 },
 };
 export const combatSceneryAssets: ArtAsset[] = sceneryAssets.map((trail, i) => {
   const scenery = sceneryIds[i]!;

@@ -297,7 +297,7 @@ describe("unique encounters during Adventure", () => {
   const playable = CONTENT.zones.filter(z => z.implemented && !z.hidden);
   it.each(playable)("awards exactly one piece from $name on each of 32 repeat kills", region => {
     const p = player();
-    if (region.id === "cinder_spire") withMythicTempoGear(p);
+    if (region.order >= 5) withMythicTempoGear(p);
     const tree = content.talentTrees.get("monk")!;
     const tracks = tree.statTracks!.filter(t => t.group === "basic");
     const stats = tracks[0]!.ranks.flatMap((_, rank) => tracks.map(track => track.ranks[rank]!.id)).slice(0, 40);

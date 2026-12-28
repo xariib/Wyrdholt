@@ -63,14 +63,15 @@ describe("class-exclusive encounter progression", () => {
     expect(CONTENT.config.offlineCapMs).toBe(86_400_000);
     const all = zones.flatMap(zone => classes.flatMap(classId => {
       const current = content.zone(zone).uniqueEncounter!;
-      const archive = shared.zone(zone).uniqueEncounter!;
-      expect({ ...current, lootPool: archive.lootPool, classLootPools: undefined }).toEqual(archive);
+      const archive = shared.zones.get(zone)?.uniqueEncounter;
+      if (!archive) expect(zone).toBe("frostveil_peaks");
+      else expect({ ...current, lootPool: archive.lootPool, classLootPools: undefined }).toEqual(archive);
       const pool = content.uniqueRewardPool(zone, classId).map(id => content.item(id));
       expect(pool).toHaveLength(10);
       expect(SLOT_ORDER.map(slot => pool.filter(item => item.slot === slot).length)).toEqual([2, 1, 2, 2, 1, 2]);
       for (const item of pool) {
         expect(item).toMatchObject({ classId, uniqueEncounterId: current.id, uniqueZoneId: zone,
-          rarity: content.item(archive.lootPool[0]!).rarity });
+          rarity: archive ? content.item(archive.lootPool[0]!).rarity : "mythic" });
         expect(item.effect?.description).toBeTruthy();
         expect(item.buildRole).toBeTruthy();
         expect(item.artworkBase).toBeTruthy();
@@ -80,16 +81,16 @@ describe("class-exclusive encounter progression", () => {
       }
       return pool;
     }));
-    expect(all.length).toBe(200);
-    expect(new Set(all.map(item => item.id)).size).toBe(200);
-    expect(new Set(all.map(item => item.name)).size).toBe(200);
-    expect(new Set(all.map(item => item.effect?.name)).size).toBe(200);
-    expect(CONTENT.items.filter(item => item.uniqueZoneId)).toHaveLength(200);
+    expect(all.length).toBe(240);
+    expect(new Set(all.map(item => item.id)).size).toBe(240);
+    expect(new Set(all.map(item => item.name)).size).toBe(240);
+    expect(new Set(all.map(item => item.effect?.name)).size).toBe(240);
+    expect(CONTENT.items.filter(item => item.uniqueZoneId)).toHaveLength(240);
   });
 
   it.each(zones.flatMap(zone => classes.map(cls => [zone, cls] as const)))("delivers the same reserved reward foreground and offline in %s as %s", (zoneId, classId) => {
     const current = hunter(classId);
-    if (zoneId === "cinder_spire") withMythicTempoGear(current);
+    if (content.zone(zoneId).order >= 5) withMythicTempoGear(current);
     advanceAdventure(current, content, arm(current, zoneId), live);
     const attempt = current.uniqueEncounters!.active!;
     const pool = content.uniqueRewardPool(zoneId, classId);

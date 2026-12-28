@@ -43,6 +43,7 @@ const quarryMaterials: Record<string, { colors: [string, string, string, string]
   ashen_mountains: { colors: ["#9a5843", "#453337", "#db9871", "#ffcb68"], mark: [".#.", "##.", ".##", ".#."] },
   wisp_fen: { colors: ["#4c8383", "#2c4b5c", "#9acbcc", "#d9ffd5"], mark: [".#.", "###", "#.#", "###"] },
   cinder_spire: { colors: ["#987557", "#523c40", "#dabb87", "#f08d5f"], mark: [".#.", "###", "###", ".#."] },
+  frostveil_peaks: { colors: ["#528ab9", "#25345b", "#d0f4ff", "#64f0d7"], mark: ["#.#", ".#.", "###", ".#."] },
   hunt_mossfang: { colors: ["#65784f", "#343f36", "#a9b685", "#d8c49b"], mark: ["#.#", "#.#", ".#."] },
   hunt_barkbreaker: { colors: ["#86634b", "#423536", "#bc9271", "#d5b75f"], mark: ["#..", "##.", ".##", "..#"] },
   hunt_ashrunner: { colors: ["#705761", "#35333f", "#b7999a", "#ed945e"], mark: ["..#", ".##", "##.", "..."] },
@@ -54,7 +55,8 @@ export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
-  const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId;
+  const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId ??
+    (item.signature?.source === "frostveil_peaks" ? item.signature.source : undefined);
   const quarry = source ? quarryMaterials[source] : undefined;
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
