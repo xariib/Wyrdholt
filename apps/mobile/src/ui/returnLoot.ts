@@ -28,6 +28,6 @@ export function returnLoot(results: OfflineSummary["uniqueResults"], notable: { 
   const encounters = [...hunts.values()];
   const items = new Set(encounters.flatMap(h => [...h.drops.keys()]));
   const other = notable.filter(i => !items.has(i.baseId));
-  const preview = [...items, ...other.map(i => i.baseId)].filter(id => id !== featured).slice(0, 3);
+  const preview = [...new Set([...(featured ? [featured] : []), ...items, ...other.map(i => i.baseId)])].slice(0, 3);
   return { encounters, exclusive, other, preview };
 }

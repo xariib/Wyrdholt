@@ -1,17 +1,17 @@
-import { ASHEN_KING_ID, findInstance, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
+import { ASHEN_KING_ID, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
 import { useMemo, useState } from "react";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
 import { returnFind } from "../returnFind";
 import { useTracked } from "../components/GearSources";
-import { ItemIcon, FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
+import { FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
 import { MenuBackdrop } from "../components/MenuArt";
 import { Treasure } from "../components/FieldMissionBoard";
 import { ReturnRewards } from "./ReturnRewards";
 import { zoneScenery } from "../../art/scenery";
 import { TrainingLink } from "../components/TrainingLink";
 import { BossTactics, bossGuide } from "../components/BossTell";
-import { bossResultLabel, duration, hp, number, rarityColor } from "../format";
+import { bossResultLabel, duration, hp, number } from "../format";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
 import { attemptHistory, attemptLabel, attemptProgress, buildChanges, buildState, type Attempt } from "../../game/attempts";
@@ -79,6 +79,7 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
           <path d="M7 0h2v4h2v2h2v1h3v2h-4v1h-1v2H9v4H7v-4H5v-2H4V9H0V7h3V6h2V4h2Z"/>
           <path fill="#efffea" d="M7 5h2v2h2v2H9v2H7V9H5V7h2Z"/>
         </svg> XP</span><b>{s.xp > 0 ? "+" : ""}{number(s.xp)}</b></div>
+        <div className="return-mastery-xp"><span>Mastery XP</span> <b>{s.mastery > 0 ? "+" : ""}{number(s.mastery)}</b></div>
       </div>
       <div className="return-growth">
         <div><span>Wins</span> <b>{number(s.victories)}</b></div>
@@ -91,20 +92,6 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
           (last ? attemptProgress(prev, last) : "reached encounter " + s.push.stage)}</strong>
           {summary && <div className="muted">{changes.length > 2 ? changes[0] + " · +" + (changes.length - 1) + " more" : summary}</div>}</div>}
         {s.boss && <div className="small">{bossName} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</div>}
-        {find && <div className="return-item">
-          <ItemIcon item={find.item} icon={find.item.icon} rarityColor={rarityColor(content, find.item.rarity)} size={44} />
-          <span><strong>{find.item.name}</strong>
-            <small>{find.tracked ? "Tracked" : content.rarity(find.item.rarity).name} · {find.hint}</small>
-          </span>
-          {data.kept && <button className="btn" aria-label={(find.duplicate ? "Review " : "Compare ") + find.item.name}
-            onClick={() => {
-              const copy = findInstance(profile, find.instanceId);
-              onReview(find.duplicate || copy?.baseId !== find.item.id ? "new" :
-                { slot: find.item.slot, instanceId: find.instanceId, baseId: find.item.id, viaInventory: true });
-            }}>
-            {find.duplicate ? "Review" : "Compare"}
-          </button>}
-        </div>}
         {data.kept && bossId ? <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
           {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
         </button> : canTrain && !find && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>

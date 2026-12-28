@@ -85,7 +85,7 @@
 .first-moment .goal-primary > svg { width:28px; height:28px; flex:none; }
 .first-moment .goal-copy strong { color:#ffe3a2; white-space:normal; overflow-wrap:anywhere; }
 @media(prefers-reduced-motion:no-preference) {
-  .first-moment .goal-primary > :first-child, .return-item > :first-child { animation:reward-arrives .46s ease-out; }
+  .first-moment .goal-primary > :first-child { animation:reward-arrives .46s ease-out; }
   @keyframes reward-arrives {
     0% { transform:translateY(5px) scale(.8); }
     42% { transform:translateY(-2px) scale(1.09); filter:brightness(1.6); }

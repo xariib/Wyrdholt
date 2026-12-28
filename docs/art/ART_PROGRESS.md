@@ -4,7 +4,7 @@
 
 The offline report pairs the starting zone's packaged scenery with the 24 px chest in `art/events/vigil-treasures.png` at 3×. It reuses the currency and Mastery marks, adds a two-tone XP star on a 16-unit grid, and shows the actual equipment skins and encounter portraits. No new texture, external art, or combat animation changes.
 
-Run `node --import tsx tools/visual/welcome-back-check.mjs` after the QA build. Compare the same disposable Darkwood returns at 320, 360, 390 and 412 CSS px with `--before` on the prior build. The local captures under `tools/smoke/out/welcome-back/` show the two earnings columns, the selected copy and the grouped receipt. Native Android appearance and owner review remain separate.
+Run `node --import tsx tools/visual/welcome-back-check.mjs` after the QA build. Compare the same disposable Darkwood returns at 320, 360, 390 and 412 CSS px with `--before` on the prior build. The local captures under `tools/smoke/out/welcome-back/` show Gold and XP above earned Mastery XP, with rank in the progress row. All rewards holds the item previews and opens the grouped receipt. The landscape chest uses 2× scale to keep the progress row visible. Native Android appearance and owner review remain separate.
 
 ## 2026-12-28 — The Living Village
 

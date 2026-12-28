@@ -60,7 +60,7 @@ export function ReturnRewards({ data, featured, changes, onReview }: {
   const escapes = loot.encounters.reduce((n, { escapes: e }) => n + e.left + e.defeat + e.timeout, 0);
   const extra = loot.exclusive ? number(loot.exclusive) + " exclusive" :
     escapes ? number(escapes) + (escapes === 1 ? " escape" : " escapes") : "";
-  const caption = [s.itemsFound && count, extra].filter(Boolean).join(" · ") || "+" + number(s.mastery) + " Mastery";
+  const caption = [s.itemsFound && count, extra].filter(Boolean).join(" · ") || (s.lootHandled ? "No gear kept" : "No gear found");
   const classes = Object.entries(telemetry.masteryByClass);
   return <>
     <button className="return-more" aria-haspopup="dialog" aria-label="All rewards" aria-describedby="return-count" onClick={() => setOpen(true)}>
@@ -94,9 +94,9 @@ export function ReturnRewards({ data, featured, changes, onReview }: {
       <section>
         <h3>Progress</h3>
         <div>{s.gold >= 0 ? "+" : ""}{number(s.gold)} Gold · +{number(s.xp)} XP</div>
-        <div>Level {s.levelBefore}{s.levelBefore !== s.levelAfter && " → " + s.levelAfter} · +{number(s.mastery)} Mastery</div>
+        <div>Level {s.levelBefore}{s.levelBefore !== s.levelAfter && " → " + s.levelAfter} · +{number(s.mastery)} Mastery XP</div>
         {(classes.length > 1 || classes[0]?.[0] !== telemetry.classAtEnd) &&
-          classes.map(([id, xp]) => <div key={id}>{content.classDef(id).name} · +{number(xp)} Mastery</div>)}
+          classes.map(([id, xp]) => <div key={id}>{content.classDef(id).name} · +{number(xp)} Mastery XP</div>)}
         <div>{content.classDef(telemetry.classAtEnd).name} rank {telemetry.masteryRankBefore}
           {telemetry.masteryRankBefore !== telemetry.masteryRankAfter && " → " + telemetry.masteryRankAfter}</div>
         {!!s.riftShards && <div>+{number(s.riftShards)} Rift Shards</div>}

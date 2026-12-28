@@ -147,6 +147,8 @@ const checks = {
   backgroundSettlesXp: first.shown && level(h1) > level(h0),
   rewardsShowMasteryAndTarget: /Level\s*\d+\s*→\s*\d+/i.test(first.text) && /Mastery\s*\d+/i.test(first.text) && /Greenfields/.test(first.text),
   rewardsShowExactMastery: first.shown && totalMastery === first.mastery.toLocaleString("en-US"),
+  summaryShowsExactMastery: [first, second].every(r => r.shown &&
+    r.text.match(/Mastery XP\s*\+([\d,]+)/)?.[1] === r.mastery.toLocaleString("en-US")),
   defeatKeepsFarming: defeated && /Farming/.test(modeTag) && /Keep farming/.test(resultText),
   closedOnResultScreenStillProgresses: second.shown && (second.mastery ?? 0) > 0,
   greenfieldsClearedOffline: third.shown && /Greenfields cleared/.test(third.text),

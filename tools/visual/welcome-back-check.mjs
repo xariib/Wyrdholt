@@ -105,18 +105,14 @@ async function run(width, height, { name, now, summary, drops }) {
     await expect(report.locator(".return-totals")).toContainText("+" + number(summary.gold));
     await expect(report.locator(".return-totals")).toContainText("+" + number(summary.xp));
     await expect(report.locator(".return-growth")).toContainText(number(summary.victories));
-    await expect(report.locator(".return-item")).toHaveCount(summary.itemsFound ? 1 : 0);
-    if (tracked) {
-      await expect(report.locator(".return-item strong")).toHaveText(catalog.item(tracked).name);
-      await expect(report.locator(".return-item small")).toContainText("Tracked");
-    }
-    if (summary.itemsFound) {
-      await expect(report.locator(".return-item").getByRole("button", { name: /^Compare / })).toBeInViewport({ ratio: 1 });
-    }
+    await expect(report.locator(".return-mastery-xp")).toHaveText("Mastery XP " + (summary.mastery > 0 ? "+" : "") + number(summary.mastery));
+    await expect(report.locator(".return-item")).toHaveCount(0);
+    await expect(report.getByRole("button", { name: /^(Compare|Review) / })).toHaveCount(0);
+    if (summary.itemsFound) await expect(report.locator(".return-preview > :first-child")).toBeVisible();
     const rewards = button(report, "All rewards");
     const awarded = Object.values(drops).reduce((n, count) => n + count, 0);
     await expect(rewards).toContainText(summary.itemsFound ?
-      number(summary.itemsFound) + " items" + (awarded ? " · " + awarded + " exclusive" : "") : "+" + number(summary.mastery) + " Mastery");
+      number(summary.itemsFound) + " items" + (awarded ? " · " + awarded + " exclusive" : "") : "No gear found");
     await expect(rewards).toBeInViewport({ ratio: 1 });
     await rewards.tap();
     const details = dialog(page, "All rewards");
@@ -127,7 +123,7 @@ async function run(width, height, { name, now, summary, drops }) {
     await expect(items).toBeVisible();
     await expect(details).toContainText(number(summary.gold) + " Gold");
     await expect(details).toContainText(number(summary.xp) + " XP");
-    await expect(details).toContainText(number(summary.mastery) + " Mastery");
+    await expect(details).toContainText(number(summary.mastery) + " Mastery XP");
     await expect(details).toContainText(number(summary.victories) + " wins");
     await expect(details).toContainText(summary.capped ? "29h 47m away · 24h 0m rewarded" : "1m 5s away · 1m 5s rewarded");
     await expect(button(details, "Review new gear")).toHaveCount(summary.itemsFound ? 1 : 0);

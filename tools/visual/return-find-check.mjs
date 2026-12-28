@@ -25,7 +25,8 @@ try {
     const report = page.getByRole("dialog", { name: "Offline rewards" });
     await expect(report).toBeVisible({ timeout: 60000 });
     const button = name => page.getByRole("button", { name, exact: true });
-    await expect(report).toContainText("Mastery");
+    await expect(report.locator(".return-mastery-xp")).toContainText("Mastery XP");
+    await expect(report.getByRole("button",{name:/^(Compare|Review) /})).toHaveCount(0);
     await expect(report).toContainText("Greenfields");
     if (hours > 24) await expect(report).toContainText("24h cap");
     await page.screenshot({ path: resolve(out, width + "-summary.png") });
@@ -40,9 +41,13 @@ try {
     await expect(details).toHaveCount(0);
     await expect(button("Continue")).toBeInViewport({ ratio: 1 });
     if (hours >= 1) {
-      const card = report.locator(".return-item");
-      const name = await card.locator("strong").innerText();
-      await button("Compare " + name).tap();
+      await button("All rewards").tap();
+      await details.getByRole("button",{name:"Review new gear"}).tap();
+      const inventory = page.getByRole("dialog",{name:"Gear inventory"});
+      const compare = inventory.getByRole("button",{name:/^Compare /}).first();
+      await expect(compare).toBeVisible();
+      const name = (await compare.getAttribute("aria-label")).slice("Compare ".length);
+      await compare.tap();
       await button("Equip " + name).tap();
       await button("Retry Greenfields").tap();
       await expect(page.locator(".adventure-screen")).toBeVisible();

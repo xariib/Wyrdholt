@@ -18,7 +18,7 @@ describe("offline reward stacks", () => {
     expect(loot.encounters).toHaveLength(1);
     expect(loot.encounters[0]?.wins).toBe(3);
     expect([...loot.encounters[0]!.drops]).toEqual([["wraps", 2], ["vest", 1]]);
-    expect(loot.preview).toEqual(["wraps", "boots"]);
+    expect(loot.preview).toEqual(["vest", "wraps", "boots"]);
     expect(loot.other).toEqual([{ baseId: "boots" }]);
   });
 
