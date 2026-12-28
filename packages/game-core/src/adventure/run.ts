@@ -117,6 +117,9 @@ export function prepareFight(
   run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs">,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
+  // A legacy copy's baseId can migrate in place when this fight settles.
+  // Keep the original gear for the runEnded record even without playback.
+  const keepSnapshot = options.recordEvents || profile.contentVersion !== content.snapshot.contentVersion;
   content = content.forFightVersion(profile.contentVersion);
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
@@ -137,7 +140,7 @@ export function prepareFight(
 
   const hero = heroStatsFor(profile, content, options.cache, build);
   const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index },
-    run.hp100, ruleIds, seed, options.recordEvents, run.surgeAtMs);
+    run.hp100, ruleIds, seed, keepSnapshot, run.surgeAtMs);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
   const prepared: PreparedFight = {
@@ -320,7 +323,7 @@ export type AdventureEvent =
     }
   | { type: "runStarted"; zoneId: string; mode: RunMode; runIndex: number; stageIndex: number }
   | { type: "zoneCleared"; zoneId: string; firstClear: boolean; unlockedZoneIds: string[]; mode: RunMode; cacheXp?: number }
-  | { type: "runEnded"; result: RunResult }
+  | { type: "runEnded"; result: RunResult; record: FightRecord }
   | { type: "fallback"; fromMode: RunMode; toMode: RunMode; zoneId: string }
   | { type: "stopped"; reason: string };
 
@@ -597,7 +600,7 @@ function settleFight(
       profile.adventure.lastResult = result;
       clearedEvents.push({ type: "zoneCleared", zoneId: zone.id, firstClear, unlockedZoneIds: unlocked, mode: run.mode,
         ...(cacheXp === cache.xp ? {} : { cacheXp }) });
-      clearedEvents.push({ type: "runEnded", result });
+      clearedEvents.push({ type: "runEnded", result, record: fight.record });
     }
 
     options.onEvent?.({
@@ -678,7 +681,7 @@ function settleFight(
     itemIds: [],
     buildChanged,
   });
-  options.onEvent?.({ type: "runEnded", result });
+  options.onEvent?.({ type: "runEnded", result, record: fight.record });
 
   if (!options.offline) {
     profile.adventure.run = null;

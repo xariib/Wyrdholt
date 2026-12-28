@@ -23,12 +23,13 @@ export interface GearFocus {
   slot: SlotId;
   baseId?: string;
   instanceId?: number;
+  viaInventory?: boolean;
 }
 
 export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction }: {
   profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
-  const [inventory, setInventory] = useState<{ newOnly: boolean; key: number } | null>(null);
+  const [inventory, setInventory] = useState<{ newOnly: boolean; key: number; compare?: GearFocus } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Loadouts">("Stats");
@@ -53,9 +54,13 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
     if (!focus) return;
     setForgeOpen(false);
     setSummaryOpen(false);
-    if (focus === "new") {
+    if (focus === "new" || focus.viaInventory) {
       setOpenSlot(null);
-      setInventory(current => ({ newOnly: true, key: (current?.key ?? 0) + 1 }));
+      setInventory(current => ({
+        key: (current?.key ?? 0) + 1,
+        newOnly: focus === "new",
+        ...(focus !== "new" && { compare: focus }),
+      }));
     } else {
       setInventory(null);
       setOpenSlot(focus.slot);
@@ -204,6 +209,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
       </Sheet>}
 
       {inventory && <InventorySheet key={inventory.key} profile={profile} initiallyNewOnly={inventory.newOnly} retryAction={retryAction}
+        initialComparison={inventory.compare}
         onClose={() => setInventory(null)} renderComparison={(focus, selection, back, equipped) =>
         <SlotSheet key={focus.instanceId} profile={profile} slot={focus.slot} initialBaseId={focus.baseId}
           initialInstanceId={focus.instanceId} selection={selection} onClose={back} onEquipped={equipped} />

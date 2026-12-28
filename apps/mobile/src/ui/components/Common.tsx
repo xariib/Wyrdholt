@@ -216,7 +216,7 @@ export function ToastView({ toast }: { toast: Toast | null }) {
     const timer = setTimeout(() => session.clearToast(id), 2600);
     return () => clearTimeout(timer);
   }, [toast]);
-  if (!toast) return null;
+  if (!toast?.text) return null;
   return (
     <div key={toast.id} className={`toast ${toast.tone}`} role="status">
       {toast.text}

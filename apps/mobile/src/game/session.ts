@@ -42,9 +42,9 @@ import { randomSeed, DEV_TOOLS } from "../platform/device";
 import { CapacitorSaveFs, storageDescription, withStorageOwnership, type SaveOwnership } from "../platform/storage";
 import { SaveGuard, initialSaveGate, type GateInfo, type SaveOutcome, type ActionOutcome, type SaveIntent, type SaveSlot } from "./saveGuard";
 export type { GateInfo, SaveOutcome, ActionOutcome, SaveIntent, SaveSlot } from "./saveGuard";
-import { runOfflineCatchUp } from "./offlineRunner";
+import { runOfflineCatchUp, type OfflineRunResult } from "./offlineRunner";
 import { resumeAfterDefeat, settlementTelemetry, type SettlementTelemetry } from "./settlement";
-import { buildState, recordAttempt, setRetryTarget } from "./attempts";
+import { attemptHistory, fightBuildState, recordAttempt, setRetryTarget } from "./attempts";
 
 /**
  * GameSession owns the authoritative profile on the client and the
@@ -60,6 +60,7 @@ export interface Toast {
   id: number;
   text: string;
   tone: "info" | "loot" | "success" | "warning";
+  pastStage?: number;
 }
 
 export interface UiState {
@@ -446,6 +447,22 @@ export class GameSession {
     return task;
   }
 
+  /** Publish local history only after accepting the replacement save. */
+  private recordOfflinePush({ profile, summary, pushRecord }: OfflineRunResult, atWallMs: number): void {
+    const push = summary.push;
+    if (!pushRecord || !push.zoneId || push.status === "none") return;
+    const stagesTotal = this.content.forFightVersion(pushRecord.contentVersion).zone(push.zoneId).stages.length;
+    recordAttempt(
+      profile,
+      this.content,
+      { zoneId: push.zoneId, cleared: push.status === "cleared", stage: push.stage, stagesTotal,
+        enemyHp100: push.enemyHp100, enemyMaxHp100: push.enemyMaxHp100 },
+      "offline",
+      atWallMs,
+      fightBuildState(pushRecord, this.content),
+    );
+  }
+
   private async settleCatchUp(nowWallMs: number, reason: "startup" | "resume"): Promise<void> {
     const profile = this.profile;
     if (!profile || this.catchingUp || !this.canSettle()) return;
@@ -504,19 +521,7 @@ export class GameSession {
       this.acknowledge(receipt);
       this.lastSettlement = telemetry;
       if (resumedRetry) setRetryTarget(result.profile, resumedRetry);
-      const push = result.summary.push;
-      if (push.status !== "none" && push.zoneId) {
-        // The offline Push runs at the start of the absence, with the build the player left.
-        const total = this.content.zone(push.zoneId).stages.length;
-        recordAttempt(
-          result.profile,
-          this.content,
-          { zoneId: push.zoneId, cleared: push.status === "cleared", stage: push.stage, stagesTotal: total, enemyHp100: push.enemyHp100, enemyMaxHp100: push.enemyMaxHp100 },
-          "offline",
-          profile.clock.lastSettledWallMs,
-          buildState(profile, this.content),
-        );
-      }
+      this.recordOfflinePush(result, profile.clock.lastSettledWallMs);
       const show = elapsed >= SHOW_OFFLINE_SUMMARY_MS || result.summary.push.status !== "none" || Boolean(result.summary.boss?.result || result.summary.uniqueResults?.length);
       this.bump({
         profile: result.profile,
@@ -741,9 +746,19 @@ export class GameSession {
           }
           if (e.levelsGained > 0) toast = this.makeToast(`Level up! Character Level ${profile.character.level}`, "success");
           if (e.buildChanged) toast = this.makeToast("Queued build change applied", "info");
+          if (e.mode === "push" && e.outcome === "victory" && e.role !== "boss") {
+            const history = attemptHistory(profile, e.zoneId);
+            const previous = history[history.length - 1];
+            if (previous?.outcome === "failed" && previous.stage === e.stageIndex + 1) {
+              // Keep the crossing in the zone strip, away from Channel Mana.
+              const notice = lootToast ?? (toast ??= this.makeToast("", "success"));
+              notice.pastStage = previous.stage;
+            }
+          }
           break;
         }
         case "zoneCleared": {
+          if (!e.firstClear && e.mode !== "push") break;
           const zone = this.content.zone(e.zoneId);
           const unlocked = e.unlockedZoneIds.map((id) => this.content.zone(id).name).join(", ");
           toast = this.makeToast(
@@ -753,15 +768,16 @@ export class GameSession {
           break;
         }
         case "runEnded":
-          if (e.result.kind !== "cleared") runResult = e.result;
           if (e.result.mode === "push") {
             const r = e.result;
+            if (r.kind !== "cleared") runResult = r;
             recordAttempt(
               profile,
               this.content,
               { zoneId: r.zoneId, cleared: r.kind === "cleared", stage: r.stage, stagesTotal: r.stagesTotal, enemyHp100: r.enemyHp100, enemyMaxHp100: r.enemyMaxHp100 },
               "online",
               Date.now(),
+              fightBuildState(e.record, this.content),
             );
           }
           break;
@@ -771,11 +787,14 @@ export class GameSession {
     }
     if (profile.adventure.activity === "idle") {
       // Never stand still after a defeat: farm safe content while the player decides.
+      const failedPush = profile.adventure.lastResult?.mode === "push";
       const resumed = resumeAfterDefeat(profile, this.content, Date.now());
       if (resumed) {
         this.cloud.record({ kind: "command", at: Math.max(Date.now(), profile.clock.lastSettledWallMs), command: { type: "startFarm", zoneId: resumed.zoneId } });
-        const name = this.content.zone(resumed.zoneId).name;
-        toast = this.makeToast(resumed.mode === "trail" ? `Farming the ${name} trail while you decide` : `Farming ${name} while you decide`, "info");
+        if (failedPush) {
+          const name = this.content.zone(resumed.zoneId).name;
+          toast = this.makeToast(resumed.mode === "trail" ? `Farming the ${name} trail while you decide` : `Farming ${name} while you decide`, "info");
+        }
       }
     }
     // A simultaneous level-up, queued equip or zone clear must not hide the actual drop.
@@ -1122,6 +1141,7 @@ export class GameSession {
         if (receipt.status !== "saved" || epoch !== this.ownerEpoch) return;
         this.acknowledge(receipt);
         this.lastSettlement = patch.offline!.telemetry;
+        this.recordOfflinePush(result, profile.clock.lastSettledWallMs);
         patch.profile = result.profile;
         this.cache.clearFights();
         this.lastFight = null;
@@ -1176,6 +1196,7 @@ export class GameSession {
       const candidate = cloneProfile(parsed.profile);
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
+      const failed = candidate.adventure.lastResult;
       const resumed = resumeAfterDefeat(candidate, this.content, now);
       const elapsed = Math.max(0, now - candidate.clock.lastSettledWallMs);
       // Stage even a zero-duration simulation: consumer exceptions stop the import.
@@ -1201,6 +1222,8 @@ export class GameSession {
         steps.push({ kind: "offline", at });
         this.cloud.restored(cloud, steps, this.guard.observed("main")!);
       } else if (this.cloud.snapshot().linked) this.cloud.disconnect();
+      if (resumed && failed?.mode === "push") setRetryTarget(result.profile, { zoneId: failed.zoneId, stage: failed.stage });
+      this.recordOfflinePush(result, candidate.clock.lastSettledWallMs);
       this.bump({ profile: result.profile, phase: "playing", runResult: null, offline: null, notice: null, error: null });
       return { status: "imported", receipt };
     } catch {

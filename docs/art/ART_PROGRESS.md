@@ -1,5 +1,9 @@
 # Art progress
 
+## 2026-12-28 — Adventure rematch
+
+The defeat journal reuses the active zone card through MenuBackdrop and existing Mastery, coin, gear, Farm and Push symbols. A CSS stage track pairs the numbered change with a raised current stage and a light vertical marker at the previous loss. No artwork or texture allocation changes. Disposable 320/360/390/412 browser captures and the grayscale comparison are under ignored `artifacts/18-before` and `tools/smoke/out/first-steps`. At 320 × 568, the crossing notice moved to the zone heading to leave Channel Mana visible.
+
 ## 2026-12-17 — Mastery and phone navigation
 
 The 25 Mastery techniques now have individually drawn 12 × 12 pixel icons in `apps/mobile/src/art/skillArt.ts`. Each technique ID resolves to its own grid, including the two starting Mage abilities. The same palette and canvas cache serve the existing combat skills, a crown and a Rift symbol. `AbilityIcon` shows the art beside the ability name on Character, in Build effects and in the class guide. Technique details enlarge the same drawing. Learned, next and locked techniques also use checks, labels and locks.

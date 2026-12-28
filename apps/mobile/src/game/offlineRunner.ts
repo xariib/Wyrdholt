@@ -1,9 +1,9 @@
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, cloneProfile, simulateOffline, type OfflineSummary, type Profile } from "@emberbound/game-core";
+import { ContentIndex, cloneProfile, type Profile } from "@emberbound/game-core";
+import { settleForDisplay, type OfflineSettlement } from "./settlement";
 
-export interface OfflineRunResult {
+export interface OfflineRunResult extends OfflineSettlement {
   profile: Profile;
-  summary: OfflineSummary;
   /** Simulation time inside the worker (or main thread). */
   computeMs: number;
   /** Button-to-result time, including worker messaging. */
@@ -68,7 +68,7 @@ export async function runOfflineCatchUp(
     let timedOut = false;
     try {
       const id = (seq += 1);
-      const reply = await new Promise<{ ok: boolean; profile?: Profile; summary?: OfflineSummary; computeMs?: number; error?: string }>(
+      const reply = await new Promise<Partial<OfflineSettlement> & { ok: boolean; profile?: Profile; computeMs?: number; error?: string }>(
         (resolve, reject) => {
           const cleanup = () => {
             clearTimeout(timeout);
@@ -95,6 +95,7 @@ export async function runOfflineCatchUp(
         return {
           profile: reply.profile,
           summary: reply.summary,
+          pushRecord: reply.pushRecord,
           computeMs: reply.computeMs ?? 0,
           totalMs: performance.now() - started,
           mode: "worker",
@@ -116,11 +117,11 @@ export async function runOfflineCatchUp(
   const content = options.content ?? (fallbackContent ??= new ContentIndex(CONTENT));
   const copy = cloneProfile(profile);
   const computeStart = performance.now();
-  const summary = simulateOffline(copy, content, elapsedMs, contentTimeMs);
+  const settlement = settleForDisplay(copy, content, elapsedMs, contentTimeMs);
   const computeMs = performance.now() - computeStart;
   return {
     profile: copy,
-    summary,
+    ...settlement,
     computeMs,
     totalMs: performance.now() - started,
     mode: short ? "main-thread-short" : "main-thread-fallback",

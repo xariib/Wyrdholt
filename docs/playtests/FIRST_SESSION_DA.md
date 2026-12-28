@@ -1,5 +1,22 @@
 # Første spilgang i Wyrdholt
 
+## 28. december 2026 · Revanche på indhold 0.26
+
+Kør `node --import tsx tools/sim/first-rematch.mjs 32`. Testen kloner hver figur efter første nederlag og starten på sikker Farm. Ingen tid går i Farm, og intet udstyr tages på. Begge forsøg bruger samme nye run-indeks. Den eneste forskel er ét point i Attack.
+
+| Klasse | Længere straks | Længere med Attack |
+|---|---:|---:|
+| Monk | 0/32 | 32/32 |
+| Mage | 5/32 | 32/32 |
+| Warrior | 4/32 | 32/32 |
+| Ranger | 0/32 | 32/32 |
+
+Uden træning nåede 103 samme trin og 16 et tidligere trin. Tallene gælder disse 128 par på denne version. Forskellen mellem to almindelige forsøg kan også skyldes andre valg og variation i kampen.
+
+Med Monk og startværdi 2 viste den gamle browserudgave “Same build”, selv om spilleren havde brugt sit første point. Begge nederlag var på level 1 og Mastery 1. Den nye visning viser “Stage 3 → 4” og “Attack 0 → 1”. Ved ens trin sammenlignes fjendens resterende liv kun for samme kampopsætning. En ældre historik uden registrerede valg markeres som ufuldstændig.
+
+## Tidligere måling
+
 16. december 2026 · Greenfields · Spilindhold `emberbound-content/0.25.0-sets-and-challenges`
 
 **Første nederlag kommer hurtigt.** En ny spiller har i disse forløb mellem 36 og 61 sekunder til at forstå kampen, før figuren taber på trin 3 eller 4. Det vigtigste spørgsmål er, om spilleren opdager, at belønningerne er beholdt, og at et point kan bruges med det samme. Vi har derfor gjort træning til en direkte handling på nederlagsskærmen og fremhævet eliten på trin 5 som første mål. Kampbalancen er uændret.

@@ -11,10 +11,11 @@ import { EncounterHeading } from "../components/MenuArt";
 import { number } from "../format";
 
 import { equippedStyle, paint, Insignia } from "../components/Collection";
-export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: {
+export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
+  pastStage?: number | undefined;
   onChallenges: (section?: ChallengeSection) => void;
 }) {
   const boss = activeBossAttempt(profile);
@@ -77,7 +78,9 @@ export function AdventureScreen({ profile, active, retryZoneId, onChallenges }: 
           )}
           <div className="row spread">
             <h2 className="zone-name">{zone.name}</h2>
-            <span className="tag">{modeLabel}</span>
+            {pastStage && run?.mode === "push"
+              ? <span className="tag gold" role="status">Past stage {pastStage}!</span>
+              : <span className="tag">{modeLabel}</span>}
           </div>
           <div className="row spread">
             <StageDots total={zone.stages.length} current={stageIndex} roles={zone.stages.map((s) => s.role)} trail={run?.mode === "trail"} />

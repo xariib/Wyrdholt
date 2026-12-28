@@ -22,8 +22,9 @@ export interface InventorySelection {
 }
 
 /** Selection belongs to the overview, independently of filters, pages and comparison. */
-export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction, renderComparison }: {
+export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComparison, retryAction, renderComparison }: {
   profile: Profile; onClose: () => void; initiallyNewOnly: boolean; retryAction: ReactNode;
+  initialComparison?: GearFocus | undefined;
   renderComparison: (focus: GearFocus, selection: InventorySelection, back: () => void, equipped: () => void) => ReactNode;
 }) {
   const content = session.content;
@@ -33,7 +34,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, retryAction
   const listPosition = useRef<SheetPosition | null>(null);
   const copiesPosition = useRef<SheetPosition | null>(null);
   const [manage, setManage] = useState<{ baseId: string; instanceId?: number } | null>(null);
-  const [comparison, setComparison] = useState<GearFocus | null>(null);
+  const [comparison, setComparison] = useState<GearFocus | null>(initialComparison ?? null);
   const [ids, setIds] = useState<Set<number>>(() => new Set());
   const [bulkQuote, setBulkQuote] = useState<BulkSalvageReceipt | null>(null);
   const [singleQuote, setSingleQuote] = useState<SalvageReceipt | null>(null);

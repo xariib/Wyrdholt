@@ -1,48 +1,33 @@
-import { ASHEN_KING_ID, heroStatsFor, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
+import { ASHEN_KING_ID, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
 import { useState } from "react";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
+import { FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
 import { MenuBackdrop } from "../components/MenuArt";
 import { UniqueResult } from "../components/UniqueEncounter";
 import { zoneScenery } from "../../art/scenery";
 import { bossResultLabel, duration, hp, number } from "../format";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
-import { attemptHistory, attemptLabel, buildChanges, type Attempt } from "../../game/attempts";
+import { attemptHistory, attemptLabel, attemptProgress, buildChanges, buildState, type Attempt } from "../../game/attempts";
 import { skillTreeProgress, pointsLabel } from "../skillTreeModel";
 import { SkillTree, type TreeSection } from "../screens/SkillTree";
+import type { GearFocus } from "../screens/Gear";
 
-/**
- * The last few Push attempts in this zone and what changed since the previous one, so the
- * player can see progress between meaningful upgrades (C1 retune).
- */
-function AttemptTrail({ profile, zoneId }: { profile: Profile; zoneId: string }) {
-  const content = session.content;
-  const history: Attempt[] = attemptHistory(profile, zoneId);
-  if (history.length === 0) return null;
-  const last = history[history.length - 1]!;
-  const prev = history.length >= 2 ? history[history.length - 2]! : null;
-  const changes = prev ? buildChanges(prev, last, content) : [];
-  return (
-    <div className="small stack" data-testid="attempt-trail" style={{ gap: 2 }}>
-      <span>
-        <span className="muted">Your attempts: </span>
-        {history.slice(-4).map((a, i, arr) => (
-          <span key={a.atWallMs + ":" + i} style={i === arr.length - 1 ? { fontWeight: 700 } : undefined}>
-            {i > 0 ? " → " : ""}
-            {attemptLabel(a, content)}
-          </span>
-        ))}
-      </span>
-      {prev && (
-        <span className="muted">
-          {changes.length > 0
-            ? changes.join(" · ")
-            : "Same build · Train or equip gear before retrying."}
-        </span>
-      )}
-    </div>
-  );
+/** Only compare completed Push fights. Changes during Farm belong to the next try. */
+function comparison(history: Attempt[]) {
+  const last = history[history.length - 1];
+  const prev = history[history.length - 2];
+  const changes = last && prev ? buildChanges(prev, last, session.content) : [];
+  return { last, prev, changes, summary: prev ? changes.join(" · ") || "Same build" : "" };
+}
+
+function StageTrack({ stage, total, previous }: { stage: number; total: number; previous?: number }) {
+  return <div className="attempt-track" role="img" aria-label={`Stage ${stage} of ${total}`}>
+    {Array.from({ length: total }, (_, i) =>
+      <i key={i} className={i + 1 === stage ? "here" : i + 1 < stage ? "past" : ""}
+        data-previous={previous === i + 1 && previous !== stage || undefined} />)}
+  </div>;
 }
 
 export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onChallenge: (id: string) => void }) {
@@ -50,6 +35,8 @@ export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onCha
   const content = session.content;
   const finds = content.raritiesByOrder.filter(r => (s.gearByRarity?.[r.id] ?? 0) > 0);
   const target = s.push.zoneId && content.zone(s.push.zoneId).name;
+  const history = data.kept && s.push.zoneId && s.push.status !== "none" ? attemptHistory(data.profileAfter, s.push.zoneId) : [];
+  const { last, prev, summary } = comparison(history);
   const ashen = content.soloBosses.get(ASHEN_KING_ID);
   const newlyOpened = s.push.status === "cleared" && ashen?.unlockZoneId === s.push.zoneId;
   const bossId = s.boss ? s.boss.bossId ?? ASHEN_KING_ID : newlyOpened ? ASHEN_KING_ID : null;
@@ -59,7 +46,9 @@ export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onCha
     <p>{duration(s.requestedMs)} away{s.capped && <> · {duration(s.simulatedMs)} rewarded</>}</p>
     <p>{number(s.victories)} victories · Level {s.levelBefore}{s.levelAfter !== s.levelBefore && <> → {s.levelAfter}</>}
       {" · "}Mastery {telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → {telemetry.masteryRankAfter}</>}</p>
-    {target && <p>{s.push.status === "cleared" ? target + " cleared!" : target + " · reached encounter " + s.push.stage}</p>}
+    {target && <p>{s.push.status === "cleared" ? target + " cleared!" : target + " · " +
+      (last ? attemptProgress(prev, last) : "reached encounter " + s.push.stage)}
+      {summary && <span className="small"> · {summary}</span>}</p>}
     {s.boss && <p>{content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</p>}
     <strong>{s.gold >= 0 ? "+" : ""}{number(s.gold)} Gold · +{number(s.xp)} XP</strong>
     <div data-testid="offline-items">{finds.length ? finds.map(r => <span key={r.id} style={{color:r.color, marginRight:8}}>{r.name} ×{s.gearByRarity?.[r.id]}</span>) : s.lootHandled ? "No gear kept" : "No gear found"}</div>
@@ -76,7 +65,7 @@ export function OfflineOverlay({ data, onChallenge }: { data: OfflineView; onCha
 
 export function RunResultOverlay({ result, profile, newCount, onReview, onRetry }: {
   result: RunResult; profile: Profile; newCount: number;
-  onReview: (focus: "new" | null) => void; onRetry: () => void;
+  onReview: (focus: GearFocus | "new" | null) => void; onRetry: () => void;
 }) {
   const content = session.content;
   const zone = content.zone(result.zoneId);
@@ -93,51 +82,78 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const tree = content.talentTrees.get(profile.character.activeClassId);
   const points = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
   const train = points?.skillReady ? "Learn a skill" : points?.statsReady ? "Spend " + pointsLabel(points.statAvailable, "stat") : null;
-  const rank = heroStatsFor(profile, content).masteryRank;
+  const history = attemptHistory(profile, zone.id);
+  const { last, prev, changes, summary } = comparison(history);
+  const progress = last && attemptProgress(prev, last);
+  const next = last?.details ? buildChanges(last, buildState(profile, content), content) : [];
+  const trained = next.length > 0;
+  const retryPrimary = trained || (!train && !newCount);
   const equipped = new Map(slotViews(profile, content).map(slot => [slot.slot, slot.equipped?.instance]));
-  const hasBuildOption = classInventory(profile, content).some(item => {
+  const inventory = classInventory(profile, content);
+  const find = newCount === 1 ? inventory.find(item => item.isNew) : null;
+  const hasBuildOption = inventory.some(item => {
     const worn = equipped.get(content.item(item.baseId).slot);
     return item.id !== worn?.id && !isEquippedDuplicate(item, worn);
   });
-  const review = (focus: "new" | null) => {
+  const review = (focus: GearFocus | "new" | null) => {
     session.dismissRunResult();
     onReview(focus);
   };
   return (
-    <><Modal label={result.kind === "timeout" ? "Out of time" : "Defeated"}>
-      <header className="journal-heading">
-        <MenuBackdrop scene={zoneScenery(zone)} />
-        <h2 style={{ fontSize: 22 }}>{result.kind === "timeout" ? "Out of time" : "Defeated"}</h2>
-        <div className="muted small">
-          {zone.name} · stage {result.stage} / {result.stagesTotal}
-          {result.newBest && <span className="tag gold" style={{ marginLeft: 8 }}>New best</span>}
+    <><Modal label={result.kind === "timeout" ? "Out of time" : "Defeated"} onClose={() => session.dismissRunResult()}>
+      <div className="rematch">
+        <header className="journal-heading">
+          <MenuBackdrop scene={zoneScenery(zone)} />
+          <div className="small muted">{zone.name} · <span>{result.kind === "timeout" ? "Out of time" : "Defeated"}</span></div>
+          <div className="row spread">
+            <h2>{progress?.startsWith("Stage") ? progress : `Stage ${result.stage}`}</h2>
+            {result.newBest && <span className="tag gold">New best</span>}
+          </div>
+          <StageTrack stage={result.stage} total={result.stagesTotal} previous={prev?.stage} />
+        </header>
+        <div className="small rematch-hp">
+          {progress?.startsWith("Enemy") ? <strong>{progress}</strong> :
+            <div className="row spread"><span>Enemy HP left</span><strong>{hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)}</strong></div>}
+          <Bar value={result.enemyHp100} max={result.enemyMaxHp100} kind="hp" label="Enemy HP left" />
+          {summary && <div className="muted">{changes.length > 2 ? changes[0] + " · +" + (changes.length - 1) + " more" : summary}</div>}
+          {targetLevel !== undefined && profile.character.level < targetLevel && <p className="gold">Recommended · Lv {targetLevel}</p>}
         </div>
-        {targetLevel !== undefined && profile.character.level < targetLevel && <p className="small gold">Recommended · Lv {targetLevel}</p>}
-      </header>
-      <div className="stack small">
-        <div className="row spread"><span>Enemy HP left</span><strong>{hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)}</strong></div>
-        <Bar value={result.enemyHp100} max={result.enemyMaxHp100} kind="hp" label="Enemy HP left" />
+        <div className="small kept-rewards">
+          <strong>✓ Kept</strong>
+          <span>{number(result.totals.xp)} XP</span>
+          <span><MasteryIcon />{number(result.totals.mastery)} <span className="sr-only">Mastery</span></span>
+          <span><i className="coin" aria-hidden="true" />{number(result.totals.gold)} <span className="sr-only">gold</span></span>
+          <span><NavIcon name="gear" />{number(result.totals.items)} {result.totals.items === 1 ? "drop" : "drops"}</span>
+        </div>
+        <div className="stack retry-options">
+          {trained && <div className="small gold" role="status">{profile.pending ? "Queued" : "Next try"} · {next.slice(0, 2).join(" · ")}</div>}
+          {train && <button className={retryPrimary ? "btn block" : "btn primary block"} onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
+            <NavIcon name={points?.skillReady ? "skills" : "stats"} />{train}
+          </button>}
+          {newCount > 0 ? <button className={train || trained ? "btn block" : "btn primary block"}
+            onClick={() => review(find ? { slot: content.item(find.baseId).slot, baseId: find.baseId, instanceId: find.id, viaInventory: true } : "new")}>
+            <NavIcon name="gear" />{find ? "Compare " + content.item(find.baseId).name : `Review new gear (${newCount})`}</button>
+            : hasBuildOption && <button className="btn block" onClick={() => review(null)}>Change build</button>}
+          <div className="rematch-actions">
+            <button className="btn" aria-label={farmLabel} onClick={() => farming ? session.dismissRunResult() : void session.changeActivity("startFarm", farmZone.id)}>
+              <FarmIcon />{farming ? "Keep farming" : "Farm"}
+            </button>
+            <button className={retryPrimary ? "btn primary" : "btn"} aria-label={"Retry " + zone.name} onClick={onRetry}><PushIcon />Retry</button>
+          </div>
+        </div>
+        <details className="guide-note small"><summary>Battle details</summary>
+          {last && failedStage && <p>Lv {last.level} {content.classDef(last.classId).name} · M{last.rank} vs. {result.enemiesAlive} {result.enemiesAlive === 1 ? "enemy" : "enemies"} · Lv {failedStage.level}</p>}
+          <p>Enemy HP left · {hp(result.enemyHp100)} / {hp(result.enemyMaxHp100)}</p>
+          <p>XP and Mastery count up to their caps. Drops include gear processed by loot rules.</p>
+          <p>{farmLabel}. {farming && "Farming XP and gear, even offline."} Retry from stage 1.</p>
+          {history.length > 0 && <div data-testid="attempt-trail">
+            {history.slice(-4).map(a => attemptLabel(a, content)).join(" → ")}
+            {summary && <p>{summary}</p>}
+            {trained && <p>Next try · {next.join(" · ")}</p>}
+          </div>}
+          {targetLevel !== undefined && profile.character.level < targetLevel && <p>{zone.description}</p>}
+        </details>
       </div>
-      <div className="small kept-rewards">
-        <strong>✓ Kept</strong>
-        <span>{number(result.totals.xp)} XP</span><span>{number(result.totals.mastery)} Mastery</span>
-        <span>{number(result.totals.gold)} gold</span>{result.totals.items > 0 && <span>{result.totals.items} {result.totals.items === 1 ? "item" : "items"}</span>}
-      </div>
-      <div className="stack retry-options">
-        <p className="small muted">{farming ? "Farming XP and gear, even offline." : "Farm for XP and gear."}</p>
-        {train && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>{train}</button>}
-        {newCount > 0 ? <button className={train ? "btn block" : "btn primary block"} onClick={() => review("new")}>Review new gear ({newCount})</button>
-          : hasBuildOption && <button className="btn block" onClick={() => review(null)}>Change build</button>}
-        <button className={newCount || train ? "btn block" : "btn primary block"} onClick={() => farming ? session.dismissRunResult() : void session.changeActivity("startFarm", farmZone.id)}>
-          {farmLabel}
-        </button>
-        {result.mode === "push" && <button className="btn ghost block" onClick={onRetry}>Retry {zone.name}</button>}
-      </div>
-      <details className="guide-note small"><summary>Battle details</summary>
-        {failedStage && <p>Lv {profile.character.level} {content.classDef(profile.character.activeClassId).name} · M{rank} vs. {result.enemiesAlive} {result.enemiesAlive === 1 ? "enemy" : "enemies"} · Lv {failedStage.level}</p>}
-        {result.mode === "push" && <><p>Retry from stage 1.</p><AttemptTrail profile={profile} zoneId={result.zoneId} /></>}
-        {targetLevel !== undefined && profile.character.level < targetLevel && <p>{zone.description}</p>}
-      </details>
     </Modal>
     {tree && training && <SkillTree profile={profile} tree={tree} section={training} onClose={() => setTraining(null)} />}</>
   );

@@ -229,6 +229,7 @@ export function App() {
           scrollPositions.current.delete("challenges");
           setTab("challenges");
         }}
+          pastStage={ui.toast?.pastStage}
           retryZoneId={retry?.zoneId} />
       </main>
       {tab === "character" && (

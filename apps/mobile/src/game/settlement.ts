@@ -3,11 +3,32 @@ import {
   applyCommand,
   masteryRank,
   offlineFallback,
+  simulateOffline,
   type ContentIndex,
   type OfflineSummary,
   type Profile,
   type RunMode,
 } from "@emberbound/game-core";
+import type { FightRecord } from "@emberbound/shared-types";
+
+export interface OfflineSettlement {
+  summary: OfflineSummary;
+  pushRecord?: FightRecord;
+}
+
+/** Retain the final Push fight for local history, outside the deterministic summary.
+ * The remaining absence can include many Farm runs, level-ups and queued changes. */
+export function settleForDisplay(
+  profile: Profile, content: ContentIndex, elapsedMs: number, contentTimeMs: number,
+): OfflineSettlement {
+  let pushRecord: FightRecord | undefined;
+  const summary = simulateOffline(profile, content, elapsedMs, contentTimeMs, {
+    onEvent(event) {
+      if (event.type === "runEnded" && event.result.mode === "push") pushRecord = event.record;
+    },
+  });
+  return { summary, pushRecord };
+}
 
 /**
  * What an offline settlement changed, measured from the profile before and after
