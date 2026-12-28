@@ -1,0 +1,348 @@
+diff --git a/src/combat/engine.ts b/src/combat/engine.ts
+index 48e8955..a21981d 100644
+--- a/src/combat/engine.ts
++++ b/src/combat/engine.ts
+@@ -150,6 +150,15 @@ interface ActorState {
+ }
+
+ interface HeroRuntime extends ActorState {
++  finisher?: {
++    id: string;
++    potencyBp: number;
++    primed: boolean;
++    transfer: boolean;
++    transferredTo?: string;
++    bank100: number;
++    fortress?: { until: number; remaining100: number; strikes: number };
++  };
+   guard?: { rule: Extract<MechanicDef, { kind: "periodic_guard" }>; readyAt: number };
+   lastStand?: Extract<MechanicDef, { kind: "survive_strike" }>;
+   overhealWard?: Extract<MechanicDef, { kind: "overheal_ward" }>;
+@@ -211,7 +220,11 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       executes: [], pierceBp: 0, hasWard: false, ward100: 0, wardCap100: 0,
+       readyAt: stats.mechanics.map(() => 0), hitCount: 0, attackCount: 0,
+     };
+-    for (const m of stats.mechanics) {
++    for (const m of stats.mechanics as readonly (MechanicDef | { kind: "path_finisher"; id: string; potencyBp: number })[]) {
++      if (m.kind === "path_finisher") {
++        if (actor.finisher) throw Error("Multiple path finishers");
++        actor.finisher = { id: m.id, potencyBp: m.potencyBp, primed: false, transfer: false, bank100: 0 };
++      }
+       if (m.kind==="path_release" && m.alternate) {
+         if (m.path==="Dawn Palm") {
+           actor.hasWard=true;
+@@ -328,21 +341,32 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     nextRootAt = NEVER;
+   }
+
++  const endWindup = (ally: HeroRuntime, reason: FightOutcome | "release"): void => {
++    const f = ally.finisher;
++    if (!f?.primed) return;
++    f.primed = false;
++    if (rec) emit({ t, type: "status_end", src: ally.id, tgt: ally.id, status: f.id, reason });
++  };
++
+   const kill = (actor: ActorState): void => {
+     actor.alive = false;
+     actor.statuses = [];
+     actor.nextAttackAt = NEVER;
+     if (rec) emit({ t, type: "death", actor: actor.id });
++    if (actor.isHero) endWindup(actor as HeroRuntime, "defeat");
+     if (root && actor === root.caster) endChannel("caster_down");
+     if (root && actor === root.boss) endChannel("boss_down");
+   };
+
+   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
+   const absorb = (ally: HeroRuntime, amount: number): number => {
+-    if (ally.ward100 <= 0) return amount;
++    if (amount <= 0 || ally.ward100 <= 0) return amount;
+     const taken = Math.min(ally.ward100, amount);
+     ally.ward100 -= taken;
+     ally.absorbedCharges = Math.min(3,(ally.absorbedCharges ?? 0)+1);
++    if (ally.finisher?.id === "finisher_anvil_heart") {
++      ally.finisher.bank100 = Math.min(mulDivFloor(ally.attack100, 3000, BP), ally.finisher.bank100 + taken);
++    }
+     counters.absorbed100 = (counters.absorbed100 ?? 0) + taken;
+     return amount - taken;
+   };
+@@ -370,14 +394,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     damageType: DamageType,
+     via: string,
+     kind: SourceKind,
++    fixedPower = false,
+   ): number => {
+     let dmg = base100;
+-    if (cfg.damageVarianceBp > 0) {
++    if (!fixedPower && cfg.damageVarianceBp > 0) {
+       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
+       dmg = mulDivRound(dmg, BP - cfg.damageVarianceBp + roll, BP);
+     }
+     let crit = 0;
+-    if (rng.rollBp(src.critBp)) {
++    if (!fixedPower && rng.rollBp(src.critBp)) {
+       crit = 1;
+       dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
+       if (src.isHero) counters.crits += 1;
+@@ -397,12 +422,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+         armor-=mulDivFloor(armor,3500,BP);
+         bump(attacker.breach);
+       }
++      if (findStatus(tgt, "shattered_armor")) armor -= mulDivFloor(armor, 2500, BP);
+     }
+     const shell = tgt.behavior;
+     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {
+       dmg = mulDivRound(dmg, BP - shell.reductionBp, BP);
+       bump("kiln_shell");
+     }
++    const raw = dmg;
+     dmg = Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor));
+     const defender = asHero(tgt);
+     if (defender?.guard && t >= defender.guard.readyAt) {
+@@ -411,7 +438,20 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       defender.guard.readyAt = t + rule.cooldownMs;
+       bump(rule.id);
+     }
+-    const toHp = defender?.hasWard ? absorb(defender, dmg) : dmg;
++    const f = defender?.finisher;
++    const fortress = f?.fortress;
++    let blocked = 0;
++    if (fortress && fortress.until > t && fortress.strikes > 0) {
++      // Leave health damage available for Shieldwall's Riposte when unwarded.
++      blocked = Math.min(Math.floor(dmg / 2), fortress.remaining100);
++      fortress.remaining100 -= blocked;
++      fortress.strikes--;
++      counters.absorbed100 = (counters.absorbed100 ?? 0) + blocked;
++    }
++    const toHp = defender?.hasWard ? absorb(defender, dmg - blocked) : dmg - blocked;
++    if (defender && f?.id === "finisher_mountain_stance") {
++      f.bank100 = Math.min(mulDivFloor(defender.attack100, 1200, BP), f.bank100 + Math.max(0, raw - toHp));
++    }
+     const before = tgt.hp100;
+     tgt.hp100 = Math.max(0, before - toHp);
+     if (defender?.lastStand && tgt.hp100 === 0 && before * BP > tgt.maxHp100 * defender.lastStand.thresholdBp) {
+@@ -427,21 +467,25 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+       counters.damageTaken100 += effective;
+     }
+     if (rec) {
+-      if (defender?.hasWard) {
++      if (defender && (defender.hasWard || blocked)) {
+         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender.ward100 });
+       } else {
+         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100 });
+       }
+     }
+     if (tgt.hp100 === 0) kill(tgt);
++    if (defender?.alive && f && blocked >= 2 && src.alive) {
++      // A pure return can never trigger a second block, hit roll or retaliation.
++      dealPureDamage(defender, src, Math.floor(blocked / 2), f.id, "class");
++    }
+     return crit;
+   };
+
+-  const gainWard = (hero: HeroRuntime, gain: number, id: string, cap = hero.wardCap100): void => {
++  const gainWard = (hero: HeroRuntime, gain: number, id: string, cap = hero.wardCap100, countProc = true): void => {
+     const gained = Math.max(0, Math.min(gain, cap - hero.ward100));
+     if (gained === 0) return;
+     hero.ward100 += gained;
+-    bump(id);
++    if (countProc) bump(id);
+     if (rec) emit({ t, type: "ward", tgt: hero.id, amt: gained, via: id, ward: hero.ward100, cap: hero.wardCap100 });
+   };
+
+@@ -455,6 +499,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     }
+     if (rec) emit({ t, type: "heal", tgt: actor.id, amt: amount, eff: effective, via, hp: actor.hp100, ...cast });
+     const ally = asHero(actor);
++    if (ally?.finisher?.id === "finisher_ascension") {
++      ally.finisher.bank100 = Math.min(mulDivFloor(ally.attack100, 3000, BP), ally.finisher.bank100 + amount - effective);
++    }
+     if (ally && amount > effective) ally.healingBank = Math.min(mulDivFloor(ally.attack100,3500,BP), (ally.healingBank ?? 0) + Math.floor((amount-effective)/2));
+     if (ally?.overhealWard && amount > effective) {
+       const rule = ally.overhealWard;
+@@ -565,12 +612,130 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     return out;
+   };
+
++  // Called exactly once per basic, after class and equipment effects. Direct
++  // damage here never enters the basic attack loop or grants combo progress.
++  const finishCombo = (hero: HeroRuntime, target: ActorState, spent: number): void => {
++    const f = hero.finisher;
++    if (!f?.primed || hero.hitCount % 6 !== 0) return;
++    const foe = aliveOr(target);
++    if (!foe) return;
++    endWindup(hero, "release");
++    const { id, potencyBp, transfer, bank100 } = f;
++    f.bank100 = 0;
++    f.transfer = false;
++    bump(id);
++    const power = (bp: number) => mulDivRound(hero.attack100, bp, BP);
++    const strike = (enemy: ActorState, bp: number, bonus100 = 0) => {
++      if (enemy.alive) dealDamage(hero, enemy, power(bp) + bonus100, hero.damageType, id, "class", true);
++    };
++    const marks = (enemy: ActorState, first: string, second: string) => {
++      const owner = input.companions ? hero.id : undefined;
++      return (findStatus(enemy, first, owner)?.stacks ?? 0) + (findStatus(enemy, second, owner)?.stacks ?? 0);
++    };
++    const streak = foe === target ? hero.consecutive ?? 0 : 0;
++    const chain = () => [foe, ...otherTargets(foe, 2)];
++    switch (id) {
++      case "finisher_crimson_harvest": {
++        const cuts = Math.min(5, marks(foe, "bleed", "talent_bleed") + spent);
++        strike(foe, potencyBp + cuts * 300);
++        if (!foe.alive) timedStatus(hero, "harvest_rush", 1200, "class", 800);
++        break;
++      }
++      case "finisher_living_fortress":
++        f.fortress = { until: t + 2000, remaining100: mulDivFloor(hero.attack100, 800, BP), strikes: 2 };
++        strike(foe, potencyBp);
++        break;
++      case "finisher_anvil_heart":
++        strike(foe, potencyBp, bank100 ? Math.min(power(3000), bank100 + hero.armor * HP_SCALE) : 0);
++        break;
++      case "finisher_earthshatter":
++        timedStatus(foe, "shattered_armor", 1600, "class");
++        strike(foe, potencyBp);
++        break;
++      case "finisher_wildfire": {
++        const count = Math.min(3, marks(foe, "burn", "talent_ember_burn") + spent);
++        strike(foe, potencyBp + count * 1500);
++        if (count) for (const other of otherTargets(foe, 2)) strike(other, 2500);
++        break;
++      }
++      case "finisher_mirror_army": {
++        gainWard(hero, power(2000), id, hero.wardCap100, false);
++        const cost = Math.min(mulDivFloor(hero.attack100, 800, BP), hero.ward100);
++        hero.ward100 -= cost;
++        if (rec && cost) emit({ t, type: "ward", tgt: hero.id, amt: -cost, via: id, ward: hero.ward100, cap: hero.wardCap100 });
++        const half = Math.floor(cost / 2);
++        strike(foe, potencyBp, half);
++        const second = aliveOr(foe);
++        if (second) strike(second, potencyBp, cost - half);
++        break;
++      }
++      case "finisher_tempest": {
++        const foes = chain();
++        for (const enemy of foes) strike(enemy, foes.length === 1 ? 6000 : foes.length === 2 ? 5000 : potencyBp);
++        break;
++      }
++      case "finisher_absolute_zero":
++        strike(foe, streak >= 5 ? 6000 : potencyBp);
++        if (streak >= 5) for (const other of otherTargets(foe, 2)) strike(other, 3000);
++        break;
++      case "finisher_briar_volley":
++        for (const enemy of chain()) {
++          const marked = marks(enemy, "poison", "briar_venom") > 0;
++          strike(enemy, potencyBp);
++          if (marked) strike(enemy, potencyBp);
++        }
++        break;
++      case "finisher_venom_nova": {
++        const count = Math.min(6, marks(foe, "poison", "adder_venom") + spent);
++        strike(foe, potencyBp + count * 1500);
++        if (count) for (const other of otherTargets(foe, 2)) strike(other, count * 500);
++        break;
++      }
++      case "finisher_execution":
++        strike(foe, streak < 5 ? potencyBp : foe.hp100 * 100 <= foe.maxHp100 * 35 ? 9500 : 3500);
++        break;
++      case "finisher_wild_hunt":
++        if (transfer || foe !== target) {
++          if (foe !== target) f.transferredTo = foe.id;
++          strike(foe, 7000);
++          const other = otherAlive(foe);
++          if (other) strike(other, 3500);
++          timedStatus(hero, "hunt_rush", 1500, "class", 1200);
++        } else strike(foe, potencyBp);
++        break;
++      case "finisher_thousand_palms":
++        if (streak >= 3 && findStatus(hero, "gale_step")) {
++          for (let i = 0; i < 3; i++) strike(foe, 1200);
++        } else strike(foe, potencyBp);
++        break;
++      case "finisher_mountain_stance":
++        strike(foe, potencyBp, bank100);
++        if (bank100) heal(hero, bank100, id);
++        break;
++      case "finisher_ascension":
++        strike(foe, potencyBp, bank100);
++        break;
++      case "finisher_final_resonance": {
++        const foes = chain();
++        for (const enemy of foes) strike(enemy, potencyBp + (foes.length - 1) * 900);
++        break;
++      }
++      default: throw Error("Unknown path finisher");
++    }
++  };
++
+   const heroAttack = (hero: HeroRuntime): void => {
+     const { mechanics, sources, readyAt } = hero;
+     const target = firstAliveEnemy();
+     if (!target) return;
+     const freshTarget = hero.previousTarget !== target.id;
+     const changedTarget = freshTarget && hero.previousTarget !== undefined;
++    const f = hero.finisher;
++    if (f && changedTarget) {
++      if (f.transferredTo !== target.id) f.transfer = true;
++      delete f.transferredTo;
++    }
++    let spent = 0;
+     hero.consecutive = freshTarget ? 1 : (hero.consecutive ?? 0) + 1;
+     hero.previousTarget = target.id;
+     hero.attackCount += 1;
+@@ -740,6 +905,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+             cfg.minDamage100,
+             mulDivRound(mulDivRound(s.perStack100 * s.stacks, m.potencyBp, BP), effects.dotDamageBp, BP),
+           );
++          // A preceding burst on this same basic contributes once, like a live stack.
++          if (f && ((f.id === "finisher_wildfire" && m.statusId === "talent_ember_burn") ||
++            (f.id === "finisher_crimson_harvest" && m.statusId === "talent_bleed") ||
++            (f.id === "finisher_venom_nova" && (m.statusId === "adder_venom" || m.statusId === "poison")))) {
++            spent += s.stacks;
++          }
+           removeStatus(target, s);
+           dealPureDamage(hero, target, amount, m.id, kind);
+           bump(m.id);
+@@ -827,7 +998,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+           break;
+       }
+     }
++    if (f) finishCombo(hero, target, target.alive ? spent : 0);
+     hero.nextAttackAt = t + intervalOf(hero);
++    if (f && hero.hitCount % 6 === 5 && firstAliveEnemy()) {
++      f.primed = true;
++      if (rec) emit({ t, type: "status", src: hero.id, tgt: hero.id, status: f.id, stacks: 1, until: hero.nextAttackAt });
++    }
+   };
+
+   // These behaviors only occur in single-enemy fights. The same scheduler drives
+@@ -863,7 +1039,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+     }
+     const hpBefore = hero.hp100;
+     dealDamage(enemy, hero, damage100, enemy.damageType, via, "enemy");
+-    if (hero.alive && behavior?.kind === "knell" && counters.enemyAttacks % behavior.every === 0) {
++    if (hero.alive && enemy.alive && behavior?.kind === "knell" && counters.enemyAttacks % behavior.every === 0) {
+       applyDot(enemy, hero, { statusId: "death_knell", tickMs: behavior.tickMs,
+         durationMs: behavior.ticks * behavior.tickMs, maxStacks: 1 }, mulDivRound(enemy.attack100, behavior.tickBp, BP), "enemy");
+       bump("death_knell");
+@@ -1017,6 +1193,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary
+   }
+
+   if (root?.casting && outcome !== "victory") endChannel(outcome);
++  for (const ally of heroes) endWindup(ally, outcome);
+   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
+
+   const finalOf = (a: ActorState): ActorFinal => ({
+diff --git a/src/index.ts b/src/index.ts
+index bc3ab06..fdadd1a 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -51,7 +51,7 @@ export { ASHEN_KING_ID, createBossFightRecord } from "./boss/attempt";
+ export { ASHEN_CROWN, ashenCrownAt } from "./boss/artifact";
+ export { prepareBossFight, type BossFightCache, type PreparedBossFight } from "./boss/ladder";
+ export { advanceGame, type AdvanceGameOptions } from "./game";
+-export { prepareUniqueEncounter, uniqueEncounterSeed, selectedUniqueGear } from "./adventure/unique";
++export { prepareUniqueEncounter, uniqueEncounterSeed, selectedUniqueGear, creditUniqueEncounterTime } from "./adventure/unique";
+ export {
+   canUseItem,
+   findInstance,
