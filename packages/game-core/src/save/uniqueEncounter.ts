@@ -5,6 +5,7 @@ import { checkRecordCompatibility, executeRecord } from "../replay/replay";
 
 /** Content-dependent recovery gate, after the save codec's structural checks. */
 export function uniqueEncounterContentValid(profile: Profile, content: ContentIndex): boolean {
+  if (profile.gearHistory?.some(id => !content.items.has(id))) return false;
   for (const copy of profile.inventory.instances) {
     if (!copy.boundClassId) continue;
     const item = content.items.get(copy.baseId);

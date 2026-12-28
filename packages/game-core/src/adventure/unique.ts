@@ -2,6 +2,7 @@ import type { ItemInstance } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { currentBuild, equippedInstances, findInstance } from "../items/inventory";
 import { setItemLock } from "../items/locks";
+import { recordDesign } from "../items/gearHistory";
 import { Prng, deriveSeed } from "../math/prng";
 import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterPreparation, UniqueEncounterResult } from "../profile/types";
 import { executeRecord } from "../replay/replay";
@@ -125,6 +126,7 @@ function deliverGear(profile: Profile, attempt: UniqueEncounterAttempt, bindLega
   if ((instances.at(-1)?.id ?? 0) < id) instances.push(item);
   else instances.splice(instances.findIndex(i => i.id > id), 0, item);
   setItemLock(profile, id, true);
+  recordDesign(profile, item.baseId);
   const discovery = (profile.discoveries ??= {})[item.baseId] ??= { misses: 0, copies: 0 };
   discovery.copies = Math.min(Number.MAX_SAFE_INTEGER, discovery.copies + 1);
   return item;

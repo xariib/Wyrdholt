@@ -1,6 +1,6 @@
 # Gear discovery history · 20.2 decision
 
-**Pending approval.** Record each exact design once, starting at an explicit opt-in. Seed the record with gear still held and documented positive rewards. A blank entry on an older character means “No record”. Some earlier finds are impossible to recover. Ownership still counts current copies. Wearing an appearance, setting a reminder and choosing a preferred reward remain separate decisions.
+**Approved and implemented in schema 11.** Record each exact design once, starting at the first upgraded session. Seed the record with gear still held and documented positive rewards. A blank entry on an older character means “No record”. Some earlier finds are impossible to recover. Ownership still counts current copies. Wearing an appearance, setting a reminder and choosing a preferred reward remain separate decisions. See [production checks](../../tools/sim/collection-history.mjs) and [authority rollout](../technical/ONLINE_AUTHORITY.md). The original study below describes the pre-upgrade format.
 
 The [isolated study](../../tools/sim/discovery-ledger.mjs) uses disposable characters, a fixed timestamp and the approved 0.28.0 class identity catalog. Run it from the repository root.
 
@@ -41,7 +41,7 @@ The proposed member is a versioned, sorted list of distinct catalog IDs. The exp
 
 The last two rows are stress cases. A character has two classes. Duplicates add no bytes once the ID is present. Use stable IDs across content versions and preserve the archive for retired IDs. A class conversion or promotion only adds its concrete result. Never infer every variant from a shared design.
 
-## Work required if approved
+## Original rollout checklist
 
 1. **Keep the ledger separate from reward counters.** Seed once from validated inventory and exact known keys with positive `discoveries[id].copies`. Preserve the existing [signature calculations](../../packages/game-core/src/loot/targets.ts), Hunt and unique histories. Never turn misses, planned rewards, previews or active reservations into discoveries. Keep the current counters unchanged during initialization. Historical provenance can be absent after encoding.
 2. **Make writes atomic.** Record accepted [instance creation](../../packages/game-core/src/items/inventory.ts) before automatic cleanup, plus [unique delivery](../../packages/game-core/src/adventure/unique.ts) and in-place catalog replacements. Keep private candidate data isolated. Copy it through the successful [Forge batch](../../packages/game-core/src/items/bulkForge.ts) and [cleanup](../../packages/game-core/src/items/lootRules.ts) branches. Persist character, journal and discovery changes through the guarded commit. Check failed writes and interrupted recovery on all save slots.

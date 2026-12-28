@@ -13,6 +13,7 @@ import {
   canUseItem,
   canonicalJson,
   createProfile,
+  startGearHistory,
   findInstance,
   grantPartyGold, grantDelivery, type WorldDelivery,
   heroStatsFor,
@@ -377,6 +378,7 @@ export class GameSession {
         masterSeed: randomSeed(),
         nowWallMs: now,
       });
+      startGearHistory(profile, this.content);
       applyCommand(profile, this.content, { type: "startPush", zoneId: "greenfields" }, { contentTimeMs: now });
       const receipt = await this.track(this.guard.write(() => serializeSave(profile, now), {
         emptyOnly: true, newOwner: true, isCurrent: () => epoch === this.ownerEpoch,
@@ -476,12 +478,14 @@ export class GameSession {
     if (!profile || this.catchingUp || !this.canSettle()) return;
     const epoch = this.ownerEpoch;
     const working = cloneProfile(profile);
+    startGearHistory(working, this.content);
     upgradeClassGearIfSafe(working, this.content);
     const elapsed = Math.max(0, nowWallMs - profile.clock.lastSettledWallMs);
     // A character left standing after a defeat (e.g. the app was closed on the result
     // screen, or a save from the C1 playtest build) farms safely instead of idling.
     const failed = profile.adventure.lastResult;
     const at = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
+    if (!profile.gearHistory) this.cloud.record({ kind: "collection", at });
     this.cloud.record({ kind: "prepare", at });
     const resumed = resumeAfterDefeat(working, this.content, nowWallMs);
     if (resumed) this.cloud.record({ kind: "command", at, command: { type: "startFarm", zoneId: resumed.zoneId } });
@@ -1230,6 +1234,7 @@ export class GameSession {
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
       const failed = candidate.adventure.lastResult;
+      startGearHistory(candidate, this.content);
       const resumed = resumeAfterDefeat(candidate, this.content, now);
       const elapsed = Math.max(0, now - candidate.clock.lastSettledWallMs);
       // Stage even a zero-duration simulation: consumer exceptions stop the import.
@@ -1252,6 +1257,7 @@ export class GameSession {
       if (cloud && cloud.save === text) {
         const at = result.profile.clock.lastSettledWallMs;
         const steps: Step[] = resumed ? [{ kind: "command", at, command: { type: "startFarm", zoneId: resumed.zoneId } }] : [];
+        if (!parsed.profile.gearHistory) steps.unshift({ kind: "collection", at });
         steps.push({ kind: "offline", at });
         this.cloud.restored(cloud, steps, this.guard.observed("main")!);
       } else if (this.cloud.snapshot().linked) this.cloud.disconnect();

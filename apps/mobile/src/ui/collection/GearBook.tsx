@@ -32,7 +32,7 @@ function Page({ entry, profile, region, onFarm }: Pick<Props, "profile" | "onFar
       <ItemIcon item={item} icon={item.icon} size={42} rarityColor={rarity.color} />
       <div><b style={{color: rarity.color}}>{rarity.name} · {slot}</b>
         <small>{found ? "Found" : "No record"} · {owned} owned</small>
-        <small>Look tied to gear</small>
+        <small>{entry.unlocked ? "Look unlocked" : "Look locked"}</small>
       </div>
       <TryOn item={item} profile={profile} />
     </div>
@@ -87,7 +87,7 @@ export function GearBook({ profile, initialRegion, onFarm }: Props) {
           <strong>{found}/{group.length} found · {owned} owned</strong>
           <progress value={found} max={group.length || 1} aria-label="Designs found" />
         </summary>
-        <p>Counts distinct pieces in this selection. Owned includes equipped gear. Found also includes past drops the game recorded. Older sold or salvaged gear may have no record.</p>
+        <p>Each design counts once. Owned includes worn gear. Found designs stay unlocked after salvage or fusion. Older gear without a record stays unknown.</p>
       </details>
       <select aria-label="Collection status" value={filter.state} onChange={e => update({ state: e.target.value })}>
         <option value="">All gear</option>

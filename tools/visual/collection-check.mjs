@@ -145,6 +145,8 @@ try {
       const hunt = dialog.getByRole("group", { name: "Unique hunt" });
       await expect(hunt).toContainText("1 in 10 per win");
       await expect(hunt).toContainText("0/10 found");
+      await expect(dialog).toContainText("Look locked");
+      assert.deepEqual((await saved()).gearHistory,[past.id,item.id].sort());
       await expect(dialog.getByRole("progressbar", { name: "Combat credit for next appearance roll" }))
         .toHaveAttribute("aria-valuetext", "23 seconds of winning combat left");
       await expect(dialog).toContainText("Region locked");

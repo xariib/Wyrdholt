@@ -192,6 +192,7 @@ export interface Profile {
   forgeScrap?: number;
   lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;
+  gearHistory?: string[];
   targets?: Record<string, string>;
   rift?: {
     shards: number;

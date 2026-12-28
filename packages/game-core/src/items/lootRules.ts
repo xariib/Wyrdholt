@@ -113,6 +113,7 @@ export function applyLootCleanup(profile: Profile, content: ContentIndex, key: s
   const { candidate, quote } = cleanupCandidate(profile, content);
   if (quote.key !== key || !(quote.salvaged || quote.merges)) return { ok: false as const, error: "Inventory changed. Preview cleanup again." };
   profile.inventory = candidate.inventory;
+  if (candidate.gearHistory) profile.gearHistory = candidate.gearHistory;
   profile.gold = candidate.gold;
   profile.schema = candidate.schema;
   if (candidate.forge) profile.forge = candidate.forge;

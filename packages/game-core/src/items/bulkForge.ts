@@ -136,6 +136,7 @@ export function forgeBatch(profile: Profile, content: ContentIndex, config: Forg
   if (!quote.steps.length || quote.key !== key) return { ok: false as const, error: "Materials or Gold changed. Review the batch again." };
   profile.gold = candidate.gold;
   profile.inventory = candidate.inventory;
+  if (candidate.gearHistory) profile.gearHistory = candidate.gearHistory;
   profile.forge = candidate.forge!;
   profile.schema = candidate.schema;
   return { ok: true as const, queued: false };

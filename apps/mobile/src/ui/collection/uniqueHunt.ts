@@ -11,7 +11,7 @@ export function uniqueHunt(profile: Profile, content: ContentIndex, item: ItemDe
   if (!config || !enemy) return null;
   const pool = content.uniqueRewardPool(zone.id, item.classId);
   if (!pool.includes(item.id)) return null;
-  const found = new Set(pool.filter(id => (profile.discoveries?.[id]?.copies ?? 0) > 0));
+  const found = new Set(pool.filter(id => profile.gearHistory?.includes(id) || (profile.discoveries?.[id]?.copies ?? 0) > 0));
   if (found.size < pool.length) {
     for (const copy of profile.inventory.instances) {
       if (pool.includes(copy.baseId)) found.add(copy.baseId);

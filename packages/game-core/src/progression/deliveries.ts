@@ -16,6 +16,11 @@ export function vaultRoll(classId: string, seed: number) {
 
 /** Apply the next server-issued delivery on the same journal boundary on both devices. */
 export function grantDelivery(profile: Profile, content: ContentIndex, delivery: WorldDelivery) {
+  // Validate the entire delivery before creating an item or recording its design.
+  const scrap = (profile.forgeScrap ?? 0) + (delivery.scrap ?? 0);
+  if (!Number.isSafeInteger(scrap) || scrap < 0) return false;
+  const state = delivery.tonic || delivery.cosmetic ? fieldMissionBoard(profile,profile.clock.lastSettledWallMs).state : undefined;
+  if (state && delivery.tonic && !Number.isSafeInteger(state.boostStages + delivery.tonic)) return false;
   if (delivery.itemId) {
     const item = content.items.get(delivery.itemId);
     const active = activeBossAttempt(profile);
@@ -24,17 +29,9 @@ export function grantDelivery(profile: Profile, content: ContentIndex, delivery:
     const copy = createInstance(profile,item.id,{ isNew:true, provenance:{ source:item.dungeonId } });
     setItemLock(profile,copy.id,true);
   }
-  if (delivery.scrap) {
-    const next = (profile.forgeScrap ?? 0) + delivery.scrap;
-    if (!Number.isSafeInteger(next)) return false;
-    profile.forgeScrap = next;
-  }
-  if (delivery.tonic || delivery.cosmetic) {
-    const state = fieldMissionBoard(profile,profile.clock.lastSettledWallMs).state;
-    if (delivery.tonic) {
-      if (!Number.isSafeInteger(state.boostStages+delivery.tonic)) return false;
-      state.boostStages += delivery.tonic;
-    }
+  if (delivery.scrap) profile.forgeScrap = scrap;
+  if (state) {
+    if (delivery.tonic) state.boostStages += delivery.tonic;
     if (delivery.cosmetic && styleFor(delivery.cosmetic) && !state.collection?.includes(delivery.cosmetic)) (state.collection ??= []).push(delivery.cosmetic);
     profile.fieldMissions = state;
   }

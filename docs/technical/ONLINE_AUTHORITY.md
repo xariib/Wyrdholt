@@ -80,3 +80,9 @@ The server loads and validates the manifest at startup. A rotation names a bundl
 ```
 
 `GET /v1/events` serves the calendar, the active rule and reward track. `GET /v1/leaderboard?season=<id>` returns authority-validated standings. Production deployment needs an HTTPS origin, a persistent database location and a registration policy. The local test server binds to loopback.
+
+## Permanent gear discoveries · 20.2
+
+An upgraded client sends `historyVersion: 1` on sync. The request identity remains cursor, original steps and expected checksum. A lost-response retry can therefore complete unchanged. On the first catch-up of an older profile, place one `collection` entry with its timestamp and catalog between the previous journal and any new preparation or settlement. An imported legacy save follows the same ordering. A newly created character starts with the record enabled. No transition runs during parsing or old replay.
+
+Realms derives the sorted design list from owned copies and positive discovery counters. It accepts no design list in a transition. Subsequent writes require the capability after the cursor and retry checks. The player can restore the upgraded profile on another updated client. The old format stays readable but older clients cannot open schema 11. Discovery IDs refer to the full catalog, including retired designs. The list never substitutes for loot counters or inventory. Server storage and signing identity are unchanged.

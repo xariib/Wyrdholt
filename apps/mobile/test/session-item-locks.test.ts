@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FORGE_V1 } from "@emberbound/game-content";
-import { advanceAdventure, cloneProfile, createInstance, DEFAULT_SAVE_PATHS as paths, MemorySaveFs, parseSave, serializeSave, simulateOffline, UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION } from "@emberbound/game-core";
+import { advanceAdventure, cloneProfile, createInstance, DEFAULT_SAVE_PATHS as paths, MemorySaveFs, parseSave, serializeSave, simulateOffline, GEAR_HISTORY_SAVE_SCHEMA_VERSION } from "@emberbound/game-core";
 import type { ForgeInput } from "@emberbound/shared-types";
 vi.mock("../src/platform/device", () => ({ randomSeed: () => 1042, DEV_TOOLS: true }));
 vi.mock("../src/platform/perfMonitor", () => ({ perfMonitor: { mark: vi.fn(), markStartup: vi.fn(), start: vi.fn(), pause: vi.fn(), recordCatchUp: vi.fn() } }));
@@ -90,10 +90,10 @@ describe("ITEM-LOCKS-007 guarded durable lock commands", () => {
     expect(s.profile!.inventory.instances.filter(i => ids.includes(i.id)).every(i => i.isNew)).toBe(true);
     expect((await s.forge(input)).ok).toBe(false); expect(s.profile!.gold).toBe(before.gold);
     const saved = parseSave(fs.files.get(paths.main)!);
-    expect(saved.ok && saved.envelope.schema).toBe(3);
+    expect(saved.ok && saved.envelope.schema).toBe(GEAR_HISTORY_SAVE_SCHEMA_VERSION);
     const reloaded = await open(fs); expect(reloaded.profile!.itemLocks).toEqual(s.profile!.itemLocks);
     expect((await reloaded.setItemLock(ids[0]!, false)).ok).toBe(true);
-    expect((await reloaded.forge(input)).ok).toBe(true); expect(reloaded.profile!.schema).toBe(3);
+    expect((await reloaded.forge(input)).ok).toBe(true); expect(reloaded.profile!.schema).toBe(GEAR_HISTORY_SAVE_SCHEMA_VERSION);
   });
   it("a pending Forge prevents late lock mutations from changing the transaction inputs", async () => {
     const { s, fs, ids, input } = await setup();
@@ -137,11 +137,11 @@ describe("ITEM-LOCKS-007 guarded durable lock commands", () => {
     expect((await s.setItemLock(999999, true)).ok).toBe(false);
     expect(s.profile).toEqual(before); expect([...fs.files]).toEqual(slots);
   });
-  it("schema 2 receipt/output identities survive first lock, export/import and offline catch-up", async () => {
+  it("Forge receipt/output identities survive first lock, export/import and offline catch-up", async () => {
     const { s, fs, ids, input } = await setup(); const result = await s.forge(input);
     if (!result.ok || !result.forge) throw new Error("Expected Forge receipt");
     const output = result.forge.outputInstanceId;
-    expect(s.profile!.schema).toBe(2);
+    expect(s.profile!.schema).toBe(GEAR_HISTORY_SAVE_SCHEMA_VERSION);
     expect((await s.setItemLock(output, true)).ok).toBe(true);
     expect((await s.setItemLock(ids[5]!, true)).ok).toBe(true);
     const exported = s.exportSave(), receipt = cloneProfile(s.profile!).forge!.lastReceipt;
@@ -152,9 +152,10 @@ describe("ITEM-LOCKS-007 guarded durable lock commands", () => {
     const imported = await open(new MemorySaveFs()); const intent = await imported.prepareImport(exported);
     if (intent.status !== "ready") throw new Error("Expected import intent");
     expect((await imported.importSave(exported, intent.intent)).status).toBe("imported");
+    expect(imported.profile!.gearHistory).toContain(result.forge.outputBaseId);
     expect(imported.profile!.itemLocks).toEqual(reloaded.profile!.itemLocks);
     expect(imported.profile!.forge!.lastReceipt).toEqual(receipt);
     expect(imported.profile!.uniqueEncounters).toEqual(reloaded.profile!.uniqueEncounters);
-    expect(JSON.parse(serializeSave(imported.profile!, Date.now())).schema).toBe(UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION);
+    expect(JSON.parse(serializeSave(imported.profile!, Date.now())).schema).toBe(GEAR_HISTORY_SAVE_SCHEMA_VERSION);
   });
 });

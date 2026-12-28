@@ -60,6 +60,8 @@ try {
   await button(old, "Begin in Greenfields").tap();
   await tab(old, "Menu").tap();
   const initial = await read(old);
+  assert.equal(initial.schema, 11);
+  assert(Array.isArray(initial.gearHistory));
   await button(old, "Cloud save & login").tap();
   assert.equal(await old.getByRole("combobox").count(), 0);
   assert(await old.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -110,6 +112,8 @@ try {
   assert.equal(restored.createdAtWallMs, initial.createdAtWallMs);
   assert.deepEqual(restored.character, remote.character);
   assert.deepEqual(restored.inventory.instances, remote.inventory.instances);
+  assert.deepEqual(restored.gearHistory, remote.gearHistory);
+  assert(remote.inventory.instances.every(copy => remote.gearHistory.includes(copy.baseId)));
   assert.equal(restored.gold, remote.gold);
   await fresh.getByRole("button", { name: /^Cloud save/ }).tap();
   assert.equal(await sync(fresh), id);

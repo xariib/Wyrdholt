@@ -5,7 +5,7 @@ import type { GameSession } from "./session";
 
 export type Step = { at: number; catalog26?: true; catalog27?: true; catalog?: string } & (
   | { kind: "live"; ms: number }
-  | { kind: "prepare" | "offline" | "resume" }
+  | { kind: "collection" | "prepare" | "offline" | "resume" }
   | { kind: "command"; command: Command }
   | { kind: "delivery"; id: string }
   | { kind: "reward"; gold: number }
@@ -210,7 +210,7 @@ export class CloudSync {
       this.persist(j);
       const steps = j.steps.slice(0, pending.end - j.start);
       const receipt = await request<Receipt>(account, "cloud/sync", {
-        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps,
+        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1,
       });
       if (j !== this.journal || receipt.profileId !== j.receipt.profileId || receipt.cursor !== pending.requestId) {
         throw new Error("Save changed during sync.");

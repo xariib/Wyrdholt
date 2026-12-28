@@ -348,7 +348,8 @@ try {
   await bossPage.getByRole("button", { name: "Challenge Tier 1", exact: true }).tap();
   await bossPage.getByRole("region", { name: "Ashen King tier 1 combat" }).locator(".combat-canvas").waitFor();
   const started = await readBossSave();
-  assert.equal(started.schema, 4);
+  assert.equal(started.schema, 11);
+  assert(started.inventory.instances.every(copy => started.gearHistory.includes(copy.baseId)));
   assert.equal(started.ashenKing.attemptCount, 1);
   const record = started.ashenKing.active.record;
   const firstDuration = executeRecord(content, record, { recordEvents: false }).summary.durationMs;
@@ -417,7 +418,8 @@ try {
   await trials.getByRole("button", { name: "Enter Arcanist Trial" }).tap();
   await c5Page.getByRole("region", { name: "Arcanist Trial combat" }).waitFor();
   const promotion = await readC5();
-  assert.equal(promotion.schema, 5);
+  assert.equal(promotion.schema, 11);
+  assert(promotion.inventory.instances.every(copy => promotion.gearHistory.includes(copy.baseId)));
   const trialRecord = promotion.longTerm.ladders.trial_mage.active.record;
   const trialDuration = executeRecord(content, trialRecord, { recordEvents: false }).summary.durationMs;
   const categories = c5Page.getByRole("group", { name: "Challenge categories" });

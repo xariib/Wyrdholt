@@ -3,7 +3,7 @@ import { FORGE_V1 } from "@emberbound/game-content";
 import {
   selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
-  upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
+  startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
 import { LEGACY_CATALOG_MARKERS, SLOT_ORDER } from "@emberbound/shared-types";
 import { isPlayerCommand } from "./commands";
@@ -113,6 +113,7 @@ export class CloudSaves {
     const requestHash = sha256Hex(JSON.stringify([input.cursor, input.steps, input.checksum]));
     if (input.requestId === cursor(state)) return state.cloud?.requestHash === requestHash ? receipt(state) : changed();
     if (input.cursor !== cursor(state)) return changed();
+    if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
     const profile = cloneProfile(state.profile);
     const cloud = { ...state.cloud, ...(state.cloud?.deliveries ? {deliveries:[...state.cloud.deliveries]} : {}), cursor: input.requestId, requestHash, pendingGold: state.cloud?.pendingGold ?? 0, leadMs: state.cloud?.leadMs ?? 0 };
     profile.gold -= cloud.pendingGold;
@@ -156,6 +157,10 @@ export class CloudSaves {
           if (elapsed > at - state.profile.clock.lastSettledWallMs + 5000) return invalid("Clock changed. Review cloud save.");
           advanceGame(profile, rules, step.ms, { offline: false, contentTimeMs: at, ...hooks });
           profile.clock.lastSettledWallMs = at;
+        } else if (step.kind === "collection") {
+          if (input.historyVersion !== 1 || !step.catalog || profile.gearHistory ||
+            Object.keys(step).some(k => !["kind", "at", "catalog"].includes(k))) return invalid("Invalid collection upgrade.");
+          startGearHistory(profile, rules);
         } else if (step.kind === "prepare") {
           upgradeClassGearIfSafe(profile, rules);
         } else if (step.kind === "offline" || step.kind === "resume") {

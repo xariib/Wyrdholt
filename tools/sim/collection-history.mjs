@@ -16,7 +16,7 @@ const known = profile => new Set([
 ]);
 const bytes = value => new TextEncoder().encode(JSON.stringify(value)).length;
 
-// Keep this proposed ledger outside the save. Only confirmed steps are evidence.
+// Compare the saved ledger with the independently confirmed Forge steps.
 function batchEvidence(initial, hero) {
   const p = core.cloneProfile(initial);
   const cfg = catalog.snapshot.forgeConfig;
@@ -26,6 +26,7 @@ function batchEvidence(initial, hero) {
   p.gold = 10000;
   for (let i = 0; i < n; i++) core.createInstance(p, ingredient, { isNew: true });
   const ledger = known(p);
+  core.startGearHistory(p, catalog);
   const before = core.serializeSave(p, start);
   const quote = core.previewForgeBatch(p, catalog, cfg, selection);
   assert.equal(quote.steps.length, cfg.recipes.uncommon.count + 1, quote.reason);
@@ -40,6 +41,7 @@ function batchEvidence(initial, hero) {
   const loaded = core.parseSave(after);
   assert(loaded.ok, loaded.reason);
   const visible = known(loaded.profile);
+  assert.deepEqual(loaded.profile.gearHistory, [...ledger].sort());
   const hidden = [...ledger].filter(id => !visible.has(id));
   assert(hidden.includes(ingredient));
   assert(hidden.some(id => catalog.item(id).rarity === "uncommon"));
@@ -48,11 +50,60 @@ function batchEvidence(initial, hero) {
   console.log(hero, "Forge", { consumed: n, steps: quote.steps.length, hidden });
 }
 
+function roundTrip(p) {
+  const parsed = core.parseSave(core.serializeSave(p, start));
+  assert(parsed.ok, parsed.reason);
+  assert(core.uniqueEncounterContentValid(parsed.profile, catalog));
+  return parsed.profile;
+}
+
+function encounter(initial) {
+  const p = core.cloneProfile(initial);
+  const opts = { contentTimeMs: start, offline: false };
+  const run = core.startRun(p, catalog, "darkwood", "farm", 0);
+  const { intervalMs, chanceBp } = catalog.snapshot.config.uniqueEncounters;
+  let n = 1;
+  while (!new core.Prng(core.uniqueEncounterSeed(p.masterSeed, n, "appearance")).rollBp(chanceBp)) n++;
+  p.schema = 9;
+  p.uniqueEncounters = { rollIndex: n - 1, eligibleMs: intervalMs - 1, active: null, lastResult: null };
+  core.advanceAdventure(p, catalog, core.prepareFight(p, catalog, run, opts).summary.durationMs, opts);
+  const { rewardBaseId, reservedInstanceId } = p.uniqueEncounters.active;
+  const old = roundTrip(p);
+  core.startGearHistory(old, catalog);
+  assert(!roundTrip(old).gearHistory.includes(rewardBaseId));
+  const leave = roundTrip(old);
+  const active = leave.uniqueEncounters.active;
+  assert(core.applyCommand(leave, catalog, { type:"leaveUniqueEncounter", occurrenceId: active.occurrenceId }, opts).ok);
+  assert(!roundTrip(leave).gearHistory.includes(rewardBaseId));
+  const win = roundTrip(old);
+  const ms = core.prepareUniqueEncounter(catalog, active, false).summary.durationMs;
+  core.simulateOffline(win, catalog, ms + 1, start + ms + 1);
+  const saved = roundTrip(win);
+  assert(saved.gearHistory.includes(rewardBaseId));
+  assert(core.isItemLocked(saved, reservedInstanceId));
+  assert.equal(core.findInstance(saved, reservedInstanceId).baseId, rewardBaseId);
+  assert.equal(saved.discoveries[rewardBaseId].copies, 1);
+}
+
+function migration() {
+  const p = core.createProfile(catalog, { activeClassId:"monk", alternateClassId:"mage", name:"Probe", masterSeed:1, nowWallMs:start });
+  const [yes, no] = catalog.uniqueRewardPool("darkwood","monk");
+  p.discoveries = { [yes]:{ copies:2, misses:0 }, [no]:{ copies:0, misses:1 } };
+  core.startGearHistory(p,catalog);
+  assert.deepEqual(roundTrip(p).gearHistory, [yes]);
+  for (const bad of [null, [1], [yes,yes], [yes,no].sort().reverse(), undefined, ["a/b"]]) {
+    assert(!core.parseSave(core.serializeSave({...p, gearHistory:bad}, start)).ok);
+  }
+  assert(!core.uniqueEncounterContentValid({...p, gearHistory:["unknown_design"]},catalog));
+}
+migration();
 for (const hero of classes) {
   const initial = builds({ core, catalog }, hero, 0, stages[0], { picks: ["main"] }).profiles.main;
   batchEvidence(initial, hero);
-  function farm(dispose) {
+  encounter(initial);
+  function farm(dispose, optIn = false) {
     const p = core.cloneProfile(initial);
+    if (optIn) core.startGearHistory(p, catalog);
     const command = input => {
       const result = core.applyCommand(p, catalog, input, { contentTimeMs: start });
       assert(result.ok, result.error);
@@ -76,6 +127,19 @@ for (const hero of classes) {
   assert.equal(keep.report.itemsFound, salvage.report.itemsFound + salvage.report.lootHandled.salvaged);
   const evidence = known(salvage.profile);
   const history = [...known(keep.profile)].sort();
+  for (const [dispose, control] of [[true, salvage], [false, keep]]) {
+    const trial = farm(dispose, true);
+    const {gearHistory, schema, ...rest} = trial.profile;
+    assert.deepEqual(gearHistory, history);
+    assert.equal(schema, 11);
+    assert.deepEqual(trial.report, control.report);
+    assert.deepEqual({ ...rest, schema:control.profile.schema }, control.profile);
+    const saved = core.serializeSave(trial.profile, now);
+    core.startGearHistory(trial.profile, catalog);
+    assert.equal(core.serializeSave(trial.profile, now), saved);
+    const old = core.serializeSave(control.profile, now);
+    assert.equal(core.serializeSave(core.parseSave(old).profile, now), old);
+  }
   const missing = history.filter(id => !evidence.has(id));
   assert(missing.length > 0 && missing.every(id => !catalog.item(id).uniqueEncounterId));
   console.log(hero, { wins: keep.report.victories, copies: keep.report.itemsFound,

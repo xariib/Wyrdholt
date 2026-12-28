@@ -1,4 +1,5 @@
 import { milestoneGear, zoneMilestoneGold } from "../loot/targets";
+import { recordDesign } from "./gearHistory";
 import { canonicalJson } from "../hash/canonical";
 import { fieldEventAt } from "../progression/fieldMissions";
 import { refundRetiredTalents } from "../character/talents";
@@ -43,6 +44,7 @@ export function createInstance(
   if (options.provenance) instance.provenance = options.provenance;
   // ids only grow, so appending keeps the list sorted.
   profile.inventory.instances.push(instance);
+  recordDesign(profile, baseId);
   return instance;
 }
 
@@ -155,7 +157,11 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
     const queued = profile.pending?.equipment?.[item.slot] === instance.id && profile.equipment[item.slot] !== instance.id;
     const classId = (queued ? profile.pending?.activeClassId : undefined) ?? profile.character.activeClassId;
     const replacement = item.classVariants?.[classId];
-    if (replacement) { instance.baseId = replacement; migrated = true; }
+    if (replacement) {
+      instance.baseId = replacement;
+      recordDesign(profile, replacement);
+      migrated = true;
+    }
   }
   for (const [id, copies] of legacyHuntCopies) {
     (profile.discoveries ??= {})[id] ??= {misses:0,copies};
