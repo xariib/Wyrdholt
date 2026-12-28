@@ -14,8 +14,8 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | 20.2 | 20.1 | Integrated 987d832, 877193a, 05e2ad0 and bc3c688. Signed candidate 110. | Collection book, sources, permanent discovery, ownership and unlocked looks, targeted hunting and duplicate study. |
 | 20.3 | 20.2 | Integrated b60b3e1, Realms 17 live, stable Android 117. | Crafting, runes, powers and outfits across replay, offline, failed writes and two devices. |
 | Daily Adventures & Player Goals | 20.3 | Integrated 1f1dd7a, stable Android 117. | Combine live orders, weekly progress and a player-selected goal on mobile. |
-| 21.0 A–E | 21.1 VI on main | [Integrated ab75972](../reports/PIXEL_OVERHAUL.md), signed candidate 124 | Compare matched scenes, test all four heroes, enemy poses, village motion and mobile rewards, then ship together. |
-| 21.1 | Daily Adventures & Player Goals | [VI implemented](../reports/FROSTVEIL.md), signed candidate 121, VII–IX open | Complete Frostveil first, then three regions through Worldtree with full campaign integration. |
+| 21.0 A–E | 21.1 VI on main | [Integrated ab75972](../reports/PIXEL_OVERHAUL.md), corrected fd4c3a9, stable Android 126 | Compare matched scenes, test all four heroes, enemy poses, village motion and mobile rewards, then ship together. |
+| 21.1 | Daily Adventures & Player Goals | [VI implemented](../reports/FROSTVEIL.md), stable Android 126, VII–IX open | Complete Frostveil first, then three regions through Worldtree with full campaign integration. |
 | 21.2 | 21.1 | Open | Resumable Tower, rotating dungeons and expeditions with bounded, retry-safe payouts. |
 | 22.1 | 21.2 | Open | Test helper cap first, then history, guild projects, moderation and access changes. |
 | 22.2 | 22.1 | Open | Scheduled raids, asynchronous clan and world bosses. Test concurrent endings and retries. |
@@ -25,11 +25,9 @@ Keep character saves and replay identities compatible. Present progression, bala
 
 ## Current handover
 
-21.0 A–E is integrated at `ab75972` as [signed Android 0.17.85 (124)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.85-124), including Frostveil. GitHub passed 117 → 124. Use this candidate for physical validation. Check the latest entry for the exact APK and release gate.
+Stable Android [0.17.87 (126)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.87-126) from `fd4c3a9` includes the 21.0 update with corrected navigation and compact Gear, plus chapter VI. Use 126 as the next update baseline. Neither 121 nor 124 needs promotion. The owner's one-time physical-test exception covered 126 only. See the latest entry for Android evidence.
 
-Stable Android [0.17.78 (117)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.78-117) from `1f1dd7a` includes permanent gear history, the Workshop, saved appearances, the updated Welcome back receipt, Daily Adventures and Player Goals. Use 117 as the baseline for the next update. The owner's one-time physical-test exception for 117 does not extend to later builds.
-
-Realms version 18 is live. Candidate 124 supersedes 121 and contains chapter VI. Stable remains 117 pending physical validation or a separate owner exception. See the latest 21.1 checkpoint and [Frostveil report](../reports/FROSTVEIL.md). Keep VII Sunken Kingdom next, then VIII The Hollow Realm and IX Worldtree. The decisions for VI cover only Frostveil.
+Realms version 18 is live. See the latest 21.1 checkpoint and [Frostveil report](../reports/FROSTVEIL.md). Keep VII Sunken Kingdom next, then VIII The Hollow Realm and IX Worldtree. The decisions for VI cover only Frostveil.
 
 1. The owner approved the latest tested 19.1 and 19.2 balance on 2026-12-28. **19.1b–d** and **19.2** use one catalog and signed client delivery from `8aec14b`.
 2. **19.2** approval covers the [Hunt revision](../../tools/sim/path-identity/revision.md) on top of [the second study](../reports/PATH_IDENTITY.md), including 16 releases every sixth basic and the intermediate choices. Reference catalog `3a64141f` and combined study `7fe31ba7`. Preserve talent IDs, loadouts and historic content. Final combined catalog tested below. No change to economy, progression or save schema in this release.
@@ -308,3 +306,11 @@ Owner rejected the oversized navigation treatment in 124, requested removal of P
 Reproduce from the [visual audit](../art/VISUAL_AUDIT.md). The local comparison is `artifacts/nav21/Navigation.html`. At 390 × 844, the disposable veteran's five initial screens went from 190 to 157 whitespace-separated text tokens in the main content, counting numbers and symbols. Use the images for judgment. Confirmed no extra scrolling for the tested portrait Gear layouts and retained landscape scrolling. Training passed single, paired, queue, reload, cancellation and defeat flows. Region audio, Today and the seasonal board passed including the compact Claim layout and weekly chest. The release handover below records the final checks.
 
 The final browser passes covered 320–430 px gear alerts and mixed sets, all five tabs at four widths and three screen densities, eight active-effect inspections, the Mage skill unlock and the in-game updater with a disposable save. After a timeout under concurrent browser load, the isolated updater passed without changing timeouts. All 2,275 tests passed again after the seven crest designs were added. Type checking, purity, asset validation, production web build and WebView 97 compatibility passed.
+
+### 21.0 · Android 126 publication
+
+The owner authorized a one-time physical-test exception for 126 after a successful GitHub installation, accepting installation risk. [Build and hosted test](https://github.com/xariib/Wyrdholt/actions/runs/52376086518) produced `com.xariib.wyrdholt` version 0.17.87 (126) from `fd4c3a9`. On the first attempt Android installed the version but the installer Open tap at y=252 left the test on the launcher. The repeat with the same binary and the unmodified test tapped Open at y=871, found UpdateFixture and confirmed Gear. Cause of the first missed reopening is unconfirmed. No physical phone test or human playtest.
+
+Promoted the existing signed release without rebuilding. Both normal public downloads and the updater request headers returned the stable 126 APK, 31,800,681 bytes. SHA-256 `3ae54afce9cd8fea88ba0a3fb34fc0809709fa535652507aa35229f84b1446de` matched both the sidecar checksum and public asset digest. Signer SHA-256 `fc4252be43679975154230c0a90dad8f1853dcef2f7530809d9fd2ecdbf3ea93` matches 117.
+
+[Public-feed verification](https://github.com/xariib/Wyrdholt/actions/runs/52378641312) passed on GitHub's hosted Android device. The installed 117 client discovered 126 via the live in-game feed, downloaded the APK, confirmed installation and reopened UpdateFixture with Gear available. No further promotion step is pending. Keep the visual references in the audit for future UI changes.
