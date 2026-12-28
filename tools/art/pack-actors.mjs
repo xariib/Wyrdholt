@@ -1,4 +1,4 @@
-// Shared by chapters VII and VIII. Frames are padded and clamped at authoring time.
+// Shared by chapters VII to IX. Frames are padded and clamped at authoring time.
 import { raster } from "./pixel-raster.mjs";
 export function packActors({names, pose, root, evidence, ink, white}) {
   const review=raster(8*128,names.length*128);

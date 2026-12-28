@@ -4,7 +4,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
-type Icon = "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical";
+type Icon = "last_root" | "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical";
 export interface BossMoment {
   icon: Icon;
   phase: Phase;
@@ -62,7 +62,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           root_pulse: "The Sproutling heals its guardian.",
           matron_cocoon: "Her brood weaves a shield.",
           drake_eruption: "Eruption at half HP.",
-          mirror_magic: "", mirror_physical: "",
+          last_root: "", mirror_magic: "", mirror_physical: "",
           tidal_surge: "Wave at 55% HP.",
           frost_mantle: "At 60% HP, ice hardens for 3s.",
           crown: "Three forms. Watch the crown.",
@@ -79,7 +79,15 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           // finish a surviving add after the actual fight has already ended.
           set(null, 0);
         } else if (lead.mirrorGuard) {
-          if (e.type === "status" && (e.status === "mirror_magic" || e.status === "mirror_physical")) {
+          if (e.type === "status" && e.status === "last_root") {
+            icon = "last_root";
+            castAt = e.t;
+            set({ phase: "casting", text: "Last root", detail: "", meter: "Time to magic strike", progress: 0 }, Number(e.until));
+          } else if (e.type === "status_end" && e.status === "last_root") {
+            set(null, 0);
+          } else if (e.type === "hit" && e.via === "last_root") {
+            set({ phase: "power", text: "Roots break", detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t+1400);
+          } else if (e.type === "status" && (e.status === "mirror_magic" || e.status === "mirror_physical")) {
             icon = e.status;
             castAt = e.t;
             const kind = icon === "mirror_magic" ? "Magic" : "Physical";
@@ -219,6 +227,13 @@ export function bossGuide(content: ContentIndex, zoneId: string, index: number) 
   };
   const heat = boss.drakeEruption;
   const mirror = boss.mirrorGuard;
+  if (mirror?.lastRoot) return {
+    name: boss.name, icon: "last_root", tactic: "Break the roots", hint: "Save a ward for half health",
+    effect: "Aldren switches between magic and physical protection every " + mirror.periodMs / 1000 +
+      "s. Direct hits of that type deal " + mirror.reductionBp / 100 + "% less damage until " + mirror.lastRoot.thresholdBp / 100 + "% HP.",
+    counter: "When the shield falls, finish him in " + mirror.lastRoot.telegraphMs / 1000 +
+      "s or face one magic hit at " + mirror.lastRoot.hitBp / 100 + "% power.",
+  };
   if (zoneId === "hollow_realm" && mirror) return {
     name: boss.name, icon: "mirror_magic", tactic: "Watch the glass", hint: "Strike when your symbol fades",
     effect: "Orren reduces direct magic damage by " + mirror.reductionBp / 100 +

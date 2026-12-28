@@ -97,6 +97,29 @@ function face(b: Brush, guest: Guest) {
 function portrait(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Ylva":
+      coat(b,iron,steel,silver);
+      oval(22,23,20,22,ink);
+      oval(22,23,18,21,wine);
+      line(6,23,13,8,rose,3);
+      line(13,8,22,3,coral,2);
+      face(b,guest);
+      line(10,21,24,7,wine,5);
+      line(23,7,37,15,wine,5);
+      line(14,19,24,9,brass);
+      line(24,9,37,16,gilt);
+      for(let j=0;j<7;j++){
+        const x=12+j%2*2,y=23+j*3;
+        oval(x,y,3,3,ink);
+        oval(x,y,2,2,silver);
+        line(x-1,y,x+1,y-1,bone);
+      }
+      line(20,40,26,47,brass);
+      line(26,47,34,40,brass);
+      oval(26,47,3,4,ink);
+      oval(26,47,2,3,gilt);
+      box(25,45,2,3,light);
+      break;
     case "Edda":
       coat(b,wine,rose,coral);
       oval(22,21,19,19,ink);
@@ -318,6 +341,15 @@ function portrait(b: Brush, guest: Guest) {
 function token(b: Brush, guest: Guest) {
   const { oval, box, line } = b;
   switch (guest) {
+    case "Ylva":
+      oval(8,9,6,6,ink);
+      oval(8,9,5,5,brass);
+      oval(8,9,4,4,wine);
+      line(8,11,8,4,gilt,2);
+      line(8,9,4,6,light);
+      line(8,9,12,6,light);
+      box(7,3,2,2,light);
+      break;
     case "Edda":
       for(let j=0;j<13;j++){
         const w=Math.floor((6-Math.abs(j-6))*.8);

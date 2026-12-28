@@ -380,8 +380,13 @@ export class ContentIndex {
     for (const enemy of this.enemies.values()) {
       const cocoon = enemy.cocoon, heat = enemy.drakeEruption;
       const mirror = enemy.mirrorGuard;
-      if (mirror && (!["veil_knight","orren"].includes(enemy.id) || mirror.periodMs !== 6000 ||
-        mirror.first !== enemy.damageType || mirror.reductionBp !== (enemy.id === "orren" ? 1800 : 1500))) {
+      const guardian = enemy.id === "aldren";
+      const royal = guardian || enemy.id === "orren";
+      const root = mirror?.lastRoot;
+      if ((guardian && (!root || root.thresholdBp !== 5000 || root.telegraphMs !== 3000 || root.hitBp !== 7000)) ||
+        (!guardian && root) || (mirror && (!royal && !["veil_knight","gallows_knight"].includes(enemy.id) ||
+        mirror.periodMs !== 6000 || mirror.first !== (royal ? "magic" : "physical") ||
+        mirror.first !== enemy.damageType || mirror.reductionBp !== (royal ? 1800 : 1500)))) {
         throw new Error("Invalid mirror guard for " + enemy.id);
       }
       const tide = enemy.tidalSurge;

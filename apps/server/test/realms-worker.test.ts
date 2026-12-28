@@ -231,6 +231,7 @@ describe("hosted clan and rankings service", () => {
     ["emberbound-content/0.28.0-class-identity", "cinder_spire", "frostveil_peaks"],
     ["emberbound-content/0.29.0-frostveil", "frostveil_peaks", "sunken_kingdom"],
     ["emberbound-content/0.30.0-sunken-kingdom", "sunken_kingdom", "hollow_realm"],
+    ["emberbound-content/0.31.0-hollow-realm", "hollow_realm", "worldtree"],
   ] as const)("syncs %s, ranks actual progress after %s and refuses a catalog downgrade", async (version, origin, destination) => {
     const db = fixture();
     const { content } = loadLiveConfig();

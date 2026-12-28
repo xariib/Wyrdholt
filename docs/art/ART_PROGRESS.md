@@ -1,5 +1,12 @@
 # Art progress
 
+## 2026-12-29 — The last root
+
+Chapter IX follows Edda's thread down to a split trunk in a ruined chapel. A hot amber seam, votive lights and the dark opening behind Aldren keep the player and guard legible. The blade, star and branching root tell the phases apart without color. The village tree flowers on the ninth victory. Ylva wears a mourning hood, a braid and a gold seed.
+
+- Original source in `tools/art/worldtree-scene.mjs` and `tools/art/draw-worldtree.mjs`. Run each with Node for ignored review output or with `--ship` to reproduce just the new plates and six enemy sheets. Rebuild the inventory with `node --import tsx tools/art/build-asset-inventory.mjs`. No external jobs, paid credits or reference sprite reuse.
+- Actor export uses the shared two-pixel grid. Check the folded ears, lowered beak, Knight's shield and Aldren's branch tips across idle, strike, hit, defeat and flash. Gear uses the regional red and brass fork mark. The warning glyph and Ylva's portrait and seed are drawn at native resolution in the client.
+
 ## 2026-12-29 — Combat contact and flight
 
 Original Wyrdholt effects in `apps/mobile/src/render/attackEffects.ts`. The

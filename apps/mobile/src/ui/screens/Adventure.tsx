@@ -62,8 +62,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const members = tidal ? stageFormation(stage, fightSeed(profile.masterSeed, run.runIndex, stageIndex)) : stage.enemies;
   const high = members === stage.floodEnemies;
   const enemyNames = members.map((id) => content.enemy(id).name);
-  const compact = zone.id === "sunken_kingdom" || zone.id === "hollow_realm";
-  const enemyLabel = members[0] === "orren" ? "Orren" : members[0] === "vaelora" ? "Vaelora" :
+  const compact = zone.id === "sunken_kingdom" || zone.id === "hollow_realm" || zone.id === "worldtree";
+  const enemyLabel = members[0] === "aldren" ? "Aldren" : members[0] === "orren" ? "Orren" : members[0] === "vaelora" ? "Vaelora" :
     stage.role === "boss" || enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`;
   const modeLabel =
     adv.activity === "idle"

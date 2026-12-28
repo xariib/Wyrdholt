@@ -255,9 +255,9 @@
   color:var(--text);
   font-size:clamp(17px,5.5vw,26px);
   line-height:1.15}
-.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .zone-name{font-size:clamp(15px,4.6vw,23px)}
-.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .tag{padding:0}
-.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"]) .tag .activity-icon{height:22px;width:22px}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"],[data-zone="worldtree"]) .zone-name{font-size:clamp(15px,4.6vw,23px)}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"],[data-zone="worldtree"]) .tag{padding:0}
+.world-zone:is([data-zone="sunken_kingdom"],[data-zone="hollow_realm"],[data-zone="worldtree"]) .tag .activity-icon{height:22px;width:22px}
 .world-zone .tide{display:inline-flex;align-items:center;color:#8cece9;margin-right:5px;vertical-align:middle}
 .world-zone .tide .ability-icon,.world-zone .tide img{width:24px;height:24px;background:none;border:0;padding:0}
 .world-zone .tide b{font-size:15px;line-height:1}

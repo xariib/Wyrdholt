@@ -32,6 +32,7 @@ const species = {
   bell_keeper: "bell",
   aurora_stag: "ice",
   shardling: "glass", glass_fox: "claw", mirror_echo: "glass",
+  thorn_rat: "claw", wake_crow: "soul", briar_squire: "root", gallows_knight: "stone", aldren: "root", golden_hare: "rush",
   veil_knight: "glass", orren: "glass", vesper_moth: "silk",
   reef_crab: "claw",
   shoal_ray: "tide",
@@ -67,6 +68,7 @@ const crests: Record<string, number> = {
   bell_keeper: 0xfacc8a,
   aurora_stag: 0x75fff9,
   vaelora: 0x79ffee,
+  aldren: 0xffae41, golden_hare: 0xffe994,
   orren: 0xffcf72, vesper_moth: 0xff98d9,
   pearl_nautilus: 0xffc7ba,
 };

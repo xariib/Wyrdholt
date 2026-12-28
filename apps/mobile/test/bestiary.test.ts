@@ -13,11 +13,11 @@ const player = () => createProfile(content, {
 });
 const find = (name: string, region = "") => bestiaryMatches(creatures, region, name)[0]!;
 
-it("lists every playable archetype once and keeps all eight unique encounters", () => {
-  expect(regions).toHaveLength(8);
-  expect(creatures).toHaveLength(40);
+it("lists every playable archetype once and keeps all nine unique encounters", () => {
+  expect(regions).toHaveLength(9);
+  expect(creatures).toHaveLength(46);
   expect(new Set(creatures.map(c => c.id)).size).toBe(creatures.length);
-  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(8);
+  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(9);
   expect(bestiaryMatches(creatures, "test_grounds", "")).toEqual([]);
   for (const zone of regions) {
     const matches = bestiaryMatches(creatures, zone.id, "");
@@ -29,6 +29,16 @@ it("lists every playable archetype once and keeps all eight unique encounters", 
       if (creature.enemy) expect(encounterHint(creature.enemy, habitat)).toBeTruthy();
     }
   }
+});
+
+it("links the final guard and the single magic strike to the same chapter", () => {
+  const { creature, habitat } = find("Aldren","worldtree");
+  expect(habitat.stages.map(s => s.index)).toEqual([19]);
+  expect(encounterHint(creature.enemy!,habitat)).toContain("50% HP");
+  expect(bossGuide(content,"worldtree",19)).toMatchObject({
+    icon:"last_root", effect:expect.stringContaining("18%"), counter:expect.stringContaining("70%"),
+  });
+  expect(bossGuide(content,"worldtree",14)).toBeUndefined();
 });
 
 it("includes flood-only appearances and keeps the boss warning in reach", () => {

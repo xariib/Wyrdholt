@@ -74,11 +74,16 @@ const conch: SpriteDef = { anchorX: 6, rows: [
   "jjJWJJJJJjJj", ".jJWJJJJjJj.", "..jJjjjjJj..", ".jJJJJJJj...", "jjjjjjj.....", "jj..........",
 ] };
 
+const briar: SpriteDef = { anchorX: 5, rows: [
+  "Y...WW...Y","jY..YQ..Yj",".jY.YQ.Yj.","..jYYYYj..","...jYQj...",
+  "....YQ....","...jYQj...","..jYjjQj..",".jYj..jQj.","Yj......jQ",
+] };
 const prism: SpriteDef = { anchorX: 5, rows: [
   "....WW....","...WJJJ...","..WJJjjJ..",".WJJjjjjJ.","WJJJjjjjjJ",
   "jJJJjjjjjJ",".jJJjjjjJ.","..jJjjjJ..","...jJjJ...","....jj....",
 ] };
 export const SPRITES: Record<string, SpriteDef> = {
+  thorn_rat: briar, wake_crow: briar, briar_squire: briar, gallows_knight: briar, aldren: briar, golden_hare: briar,
   shardling: prism, glass_fox: prism, mirror_echo: prism, veil_knight: prism, orren: prism, vesper_moth: prism,
   reef_crab: conch, shoal_ray: conch, tide_lancer: conch,
   reef_warden: conch, vaelora: conch, pearl_nautilus: conch,

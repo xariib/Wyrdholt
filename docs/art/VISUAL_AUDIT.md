@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2026-12-29 — Worldtree
+
+- Reviewed the generated pose sheet in color, silhouette and gray. Lowered the hare's body less on defeat to keep the feet planted. Shared checks passed for 51 enemies, 765 frames, 612 impact contacts and 1,620 combat compositions. Art validation counted 308 approved assets and 1,216 named designs.
+- Inspected live captures at 320 and 390 CSS pixels. Kept the same frame-safe slots as VII and VIII after a tighter experiment crowded two health bars. The active blade or star changes with the protection timer. The branching gold root replaces it below half health. Reduced motion retains the timer. The chapter strip scrolls horizontally in a single row with 44 px minimum targets, bringing IX into view without pushing Ylva's actions down.
+- The controlled 390 px scene with the Monk and Aldren used 18,024,540 bytes for the measured sprite and environment textures, under the 32 MiB scene check. This excludes other WebView and GPU costs. Browser scheduling passed for all nine regions with audio output muted. No physical display, listening session or human playtest is implied.
+
 ## 2026-12-29 — Combat effects
 
 The original midpoint fell on transparent pixels in 123 of 540 contact poses.

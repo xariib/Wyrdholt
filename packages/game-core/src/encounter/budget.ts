@@ -42,9 +42,10 @@ export interface BossEncounterSetup {
 // Keep the encounter and replay rule selectors together. Other zones and
 // unique substitutions reuse the same archetypes without the boss phases.
 export function adventureBossPhase(content: ContentIndex, zoneId: string, stageIndex: number) {
-  if (zoneId === "hollow_realm") {
+  if (zoneId === "hollow_realm" || zoneId === "worldtree") {
     const stage = content.zones.get(zoneId)?.stages[stageIndex];
-    const lead = stage?.role === "elite" ? "veil_knight" : stage?.role === "boss" ? "orren" : undefined;
+    const [elite, boss] = zoneId === "worldtree" ? ["gallows_knight","aldren"] : ["veil_knight","orren"];
+    const lead = stage?.role === "elite" ? elite : stage?.role === "boss" ? boss : undefined;
     if (lead && stage?.enemies[0] === lead) {
       const mirrorGuard = content.enemy(lead).mirrorGuard;
       if (mirrorGuard) return { mirrorGuard };

@@ -125,6 +125,14 @@ export function villagePlate(scene: VillageScene) {
           oval(u+d*5,v-9,3,2,"#e88d46");
           oval(u+d*6,v-10,2,1,"#fff495");
           oval(u+d*2,v-13,2,3,"#f4b24f");
+          if (level >= 9) {
+            line(u,v-8,u+d*7,v-15,"#ffcd68",2);
+            for (const [a,b] of [[8,13],[5,17],[2,19],[10,10]] as const) {
+              oval(u+d*a,v-b,4,3,"#a33234");
+              oval(u+d*a,v-b-1,3,2,"#f57635");
+              oval(u+d*a-1,v-b-2,2,1,"#fff692");
+            }
+          }
         }
         oval(u,v-14,2,2,"#fff2a1");
       }

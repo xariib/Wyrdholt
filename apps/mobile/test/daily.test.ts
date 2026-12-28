@@ -29,7 +29,7 @@ it("offers chapter VI after Spire and keeps a claimed chapter V goal pinned", ()
   const p = hero();
   for (const [id,zone] of Object.entries(p.adventure.zones)) {
     zone.unlocked = true;
-    zone.cleared = id !== "frostveil_peaks" && id !== "sunken_kingdom" && id !== "hollow_realm";
+    zone.cleared = id !== "frostveil_peaks" && id !== "sunken_kingdom" && id !== "hollow_realm" && id !== "worldtree";
   }
   const track = (pin: string) => personalGoals(p,content,pin).find(g=>g.id==="zones");
   expect(track("zones/5")).toMatchObject({value:5,target:5,pinned:true,next:6});
@@ -41,7 +41,10 @@ it("offers chapter VI after Spire and keeps a claimed chapter V goal pinned", ()
   expect(track("zones/7")).toMatchObject({value:7,target:7,pinned:true,earned:7,next:8});
   expect(track("zones/8")).toMatchObject({value:7,target:8,pinned:true});
   p.adventure.zones.hollow_realm!.cleared = true;
-  expect(track("zones/8")).toMatchObject({value:8,target:8,pinned:true,earned:8,next:undefined});
+  expect(track("zones/8")).toMatchObject({value:8,target:8,pinned:true,earned:8,next:9});
+  expect(track("zones/9")).toMatchObject({value:8,target:9,pinned:true});
+  p.adventure.zones.worldtree!.cleared = true;
+  expect(track("zones/9")).toMatchObject({value:9,target:9,pinned:true,earned:9,next:undefined});
 });
 
 it("handles the last milestone without suggesting another one", () => {

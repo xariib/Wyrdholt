@@ -35,6 +35,8 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
+  if (file.includes('/worldtree')) return 'tools/art/worldtree-scene.mjs';
+  if (/\/(thorn_rat|wake_crow|briar_squire|gallows_knight|aldren|golden_hare)-v1\.png$/.test(file)) return 'tools/art/draw-worldtree.mjs';
   if (file.includes('/hollow_realm')) return 'tools/art/hollow-scene.mjs';
   if (/\/(shardling|glass_fox|mirror_echo|veil_knight|orren|vesper_moth)-v1\.png$/.test(file)) return 'tools/art/draw-hollow.mjs';
   if (file.includes('/sunken_kingdom')) return 'tools/art/sunken-study.mjs';

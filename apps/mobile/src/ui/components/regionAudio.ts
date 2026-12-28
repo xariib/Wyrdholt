@@ -62,6 +62,16 @@ const scores = new Map<string, Score>([
       [[0,7,2.1],[3.5,1,1.5],[5,0,2.9]]
     ], air: [175,430,.7,.062],
   }],
+  ["worldtree", {
+    // At the last root. Low bells leave room for the upper answer.
+    tonic: 110, pulse: .82, voice: "bronze", bass: [0,5,1,8,0,3,7,1],
+    phrases: [
+      [[0,12,2],[2.75,13,1.25],[5,7,2.4]],
+      [[.5,8,1.7],[3,15,2],[6.25,10,1.2]],
+      [[0,19,1.6],[2,13,2.2],[5.5,17,1.8]],
+      [[.75,8,1.7],[3,7,1.5],[5,12,2.7]],
+    ], air: [230,840,2.6,.015],
+  }],
   ["hollow_realm", {
     // The Glassmaker. Reflected intervals between a struck rim and a soft answering voice.
     tonic: 155.56, pulse: .79, voice: "mirror", bass: [0,3,8,2,0,7,3,5],

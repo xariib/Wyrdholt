@@ -70,6 +70,7 @@ const PIP_COLORS: Record<string, number> = {
   matron_cocoon: 0xd7cede,
   matron_weave: 0xffbe66,
   drake_eruption: 0xffaa44,
+  last_root: 0xffb754,
   mirror_magic: 0xda99ff,
   mirror_physical: 0xffda82,
   tidal_surge: 0x78ffee,
@@ -1574,7 +1575,7 @@ export class CombatRenderer {
 
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
-  if ((zone === "sunken_kingdom" || zone === "hollow_realm") && count > 1) {
+  if ((zone === "sunken_kingdom" || zone === "hollow_realm" || zone === "worldtree") && count > 1) {
     // The hero attack padding can move its centre to x=50 at the 160px minimum.
     const first = Math.max(76, Math.round(width * .405));
     const last = width - 34;

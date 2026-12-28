@@ -7,6 +7,7 @@ const places = {
   ashen: ["#1d192b", "#392836", "#835147", "#ee8054", "#ffb14d"],
   wisp_fen: ["#100f1c", "#201e2a", "#325056", "#7c9f96", "#75e3b4"],
   cinder_spire: ["#1a172b", "#3e293c", "#794452", "#ea8251", "#ff7750"],
+  worldtree: ["#190f1e", "#402131", "#803736", "#ef852e", "#ffe795"],
   hollow_realm: ["#1a102a", "#382640", "#684574", "#cea1cf", "#ffcb81"],
   sunken_kingdom: ["#0b1930", "#173352", "#217b83", "#70daca", "#92fff3"],
   frostveil_peaks: ["#131e3a", "#243759", "#527597", "#b6e0ed", "#81f6ed"],
@@ -36,7 +37,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     c.fillStyle = light;
     c.fillRect(x - r, y - r, 2 * r, 2 * r);
   };
-  const glass = zone === "hollow_realm", sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks",
+  const glass = zone === "hollow_realm" || zone === "worldtree", sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks",
     marsh = zone === "wisp_fen",
     fire = zone === "ashen" || zone === "cinder_spire";
   // A cool recess along the edge, with broad shafts broken into stepped bands.

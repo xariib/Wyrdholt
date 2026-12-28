@@ -12,6 +12,7 @@ const weather = {
   ashen: { count: 6, tint: 0xbfb5ac, dx: -25, dy: 26, period: 7500 },
   wisp_fen: { count: 7, tint: 0x9edbc0, dx: 6, dy: -9, period: 4400 },
   cinder_spire: { count: 6, tint: 0xf0ac66, dx: 11, dy: -34, period: 4100 },
+  worldtree: { count: 9, tint: 0xffb456, dx: -18, dy: 39, period: 5400 },
   hollow_realm: { count: 8, tint: 0xffc7fa, dx: -9, dy: -26, period: 4800 },
   sunken_kingdom: { count: 11, tint: 0xb9fff5, dx: 7, dy: -74, period: 4200 },
   frostveil_peaks: { count: 10, tint: 0xe6fcff, dx: -23, dy: 39, period: 5400 },

@@ -103,6 +103,10 @@ export function stageSources(habitat: Habitat, content: ContentIndex) {
 
 export function encounterHint(enemy: EnemyArchetypeDef, habitat: Habitat) {
   const { zone, stages } = habitat;
+  const shield = enemy.mirrorGuard;
+  if (shield?.lastRoot) return "Every " + shield.periodMs / 1000 + "s the shield switches between magic and physical. Matching direct hits deal " +
+    shield.reductionBp / 100 + "% less damage. At " + shield.lastRoot.thresholdBp / 100 + "% HP the shield breaks. Finish him within " +
+    shield.lastRoot.telegraphMs / 1000 + "s to stop one magic hit at " + shield.lastRoot.hitBp / 100 + "% power.";
   if (enemy.mirrorGuard) return "The shield changes every " + enemy.mirrorGuard.periodMs / 1000 +
     "s. Direct hits of the shown type deal " + enemy.mirrorGuard.reductionBp / 100 + "% less damage. Damage over time bypasses it.";
   const boss = stages.find(s => s.role === "boss");

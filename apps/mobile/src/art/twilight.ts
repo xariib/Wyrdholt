@@ -10,6 +10,7 @@ const lights: Record<SceneryId | "village", Light> = {
   cinder_spire: ["#140a1b", "#6b152b", "#120a19"],
   frostveil_peaks: ["#0f1023", "#41314e", "#161423"],
   sunken_kingdom: ["#100d23", "#343252", "#0c1021"],
+  worldtree: ["#170e1b", "#912615", "#130918"],
   hollow_realm: ["#150919", "#7c193e", "#100918"],
   village: ["#1e0e22", "#561a35", "#1b1020"],
 };

@@ -89,6 +89,17 @@ export const VILLAGE_CHAPTERS = [
     objective: "Find Vesper Moth gear",
     homecoming: "See the gold thread in the dust? It runs all the way to the Worldtree.",
   },
+  {
+    numeral: "IX", zoneId: "worldtree", title: "The last thread",
+    name: "Ylva", trade: "Gravekeeper", keepsake: "Freed seed",
+    opening: "Edda found the thread. My father tied the last knot.",
+    discovery: "Aldren held the roots shut. Every year, they took another name.",
+    aftermath: "His crown split. I heard him say my name again.",
+    change: "The sapling blooms beside the falls.",
+    request: "Follow the Golden Hare. Bring back a seed from its trail.",
+    objective: "Find Golden Hare gear",
+    homecoming: "I buried the seed beside his crown. This spring, every grave grew leaves.",
+  },
 ] as const;
 
 export type VillageChapter = typeof VILLAGE_CHAPTERS[number];

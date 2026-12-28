@@ -16,10 +16,10 @@ describe("village history", () => {
     expect(CONTENT).not.toHaveProperty("village");
     const zones = [...content.zones.values()].filter(z => !z.hidden).sort((a, b) => a.order - b.order);
     expect(VILLAGE_CHAPTERS.map(c => c.zoneId)).toEqual(zones.map(z => z.id));
-    expect(new Set(VILLAGE_CHAPTERS.map(c => c.name)).size).toBe(8);
+    expect(new Set(VILLAGE_CHAPTERS.map(c => c.name)).size).toBe(9);
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])("restores step %i on first visit, with no change to the profile", level => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])("restores step %i on first visit, with no change to the profile", level => {
     const p = resident(level);
     const before = serializeSave(p, 0);
     expect(villageLevel(p)).toBe(level);

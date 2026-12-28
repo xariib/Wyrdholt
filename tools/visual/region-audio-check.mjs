@@ -11,7 +11,7 @@ import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs
 import { regionPhrase } from "../../apps/mobile/src/ui/components/regionAudio.ts";
 
 const content = new core.ContentIndex(CONTENT);
-const zones = ["greenfields","darkwood","ashen_mountains","wisp_fen","cinder_spire","frostveil_peaks","sunken_kingdom","hollow_realm"];
+const zones = ["greenfields","darkwood","ashen_mountains","wisp_fen","cinder_spire","frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"];
 
 function fixture(zoneId, mode = "farm") {
   const profile = playerFor(core, content, "monk", 4001, { level:40, rank:20, rarity:"legendary" });
@@ -208,7 +208,7 @@ async function preferences(page, zone) {
 }
 
 try {
-  const sizes = [[320,568],[360,640],[390,844],[412,915],[320,568],[390,844],[360,640],[412,915]];
+  const sizes = [[320,568],[360,640],[390,844],[412,915],[320,568],[390,844],[360,640],[412,915],[320,568]];
   for (const [i,zone] of zones.entries()) {
     const page = await open(zone,...sizes[i]);
     await region(page,zone);
@@ -218,7 +218,7 @@ try {
       await lifecycle(page,zone);
     }
     if (zone === "cinder_spire") await preferences(page,zone);
-    await press(page,["Character","Gear","Challenges","Menu","Menu","Gear","Character","Menu"][i]);
+    await press(page,["Character","Gear","Challenges","Menu","Menu","Gear","Character","Menu","Gear"][i]);
     await silent(page);
     const before = await totalBars(page);
     await press(page,"Adventure");

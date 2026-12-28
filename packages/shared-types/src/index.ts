@@ -366,7 +366,9 @@ export interface EnemyArchetypeDef {
   rootHeal?: { bossId: Id; telegraphMs: number; pulseTimesMs: number[]; healBp: number };
   cocoon?: { hatchMs: number; tellMs: number; hpBp: number; thresholdBp: number };
   drakeEruption?: { thresholdBp: number; telegraphMs: number; hitBp: number };
-  mirrorGuard?: { periodMs: number; reductionBp: Bp; first: DamageType };
+  mirrorGuard?: { periodMs: number; reductionBp: Bp; first: DamageType;
+    lastRoot?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp };
+  };
   tidalSurge?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp };
   frostMantle?: { thresholdBp: Bp; telegraphMs: number; hitBp: Bp; armor: number };
   /** Share of the stage HP budget relative to other members. */

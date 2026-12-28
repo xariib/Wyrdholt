@@ -32,9 +32,11 @@ Immediately viable, gradually specialized. M1/M5/M10/M15/M20/M25 add or improve 
 
 Channel Mana charges during the first two seconds of each standard Push, Farm or Trail fight. One tap grants 50% attack haste for four seconds or until the fight ends. The action uses the current simulation time and carries through a reload or offline settlement. It intensifies active Cinderweaving embers and Mirrorcraft facets. Challenges and unique encounters use their own combat rules.
 
-Greenfields, Darkwood, Ashen Mountains, Wisp Fen, Cinder Spire, Frostveil Peaks, Sunken Kingdom and The Hollow Realm have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 12% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
+Greenfields, Darkwood, Ashen Mountains, Wisp Fen, Cinder Spire, Frostveil Peaks, Sunken Kingdom, The Hollow Realm and Worldtree have 20 encounters each. Elites at 5, 10 and 15 each offer a one-time gear and Gold milestone plus a repeatable 12% gear roll. Encounter 20 is the boss. Enemies in a group share the encounter budget.
 
 [The Hollow Realm](../reports/HOLLOW_REALM.md) opens after a Sunken Kingdom clear. Choose Push to enter. The Veil Knight starts with 15% protection against physical hits. Orren starts with 18% against magic. Every six seconds the protected type switches before hits resolve. Damage over time is unaffected. Vesper Moth delays your next attack by 0.2 seconds every fifth hit. One of its ten Mythic finds for your class fulfills Edda's last request.
+
+[Worldtree](../reports/WORLDTREE.md) closes the campaign. After Orren, choose Push to enter. Gallows Knights start with physical protection and Aldren starts with magic protection. These switch type every six seconds. At half HP Aldren loses protection and gives three seconds of warning before one magic strike at 70% power. Find Golden Hare gear to complete Ylva's story.
 
 [Sunken Kingdom](../reports/SUNKEN_KINGDOM.md) opens after a Frostveil clear, including existing clears at the next safe boundary. Select Push to enter. High tide adds one Shoal Ray to the shared budget on stages 1–19. At 55% HP Vaelora warns for three seconds before one extra 70% magic strike. Her defeat interrupts it. Pearl Nautilus closes its shell for two seconds every ten, taking 20% less damage. Its ten Mythic items per class count towards Tor's request.
 

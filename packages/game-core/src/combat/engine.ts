@@ -417,8 +417,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   }
   const mantle = input.enemies[0]?.frostMantle;
   const tide = input.enemies[0]?.tidalSurge;
-  const pulseRule = tide ?? mantle ?? input.enemies[0]?.drakeEruption;
-  const pulseId = tide ? "tidal_surge" : mantle ? "frost_mantle" : "drake_eruption";
+  const lastRoot = input.enemies[0]?.mirrorGuard?.lastRoot;
+  const pulseRule = lastRoot ?? tide ?? mantle ?? input.enemies[0]?.drakeEruption;
+  const pulseId = lastRoot ? "last_root" : tide ? "tidal_surge" : mantle ? "frost_mantle" : "drake_eruption";
   const pulseBoss = enemies[0]!;
   // Change before any strike at the boundary. DoT ticks bypass direct-hit protection.
   const mirror = input.enemies[0]?.mirrorGuard;
@@ -428,7 +429,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (rec && protectedType) emit({ t, type: "status", status: "mirror_" + protectedType,
       src: pulseBoss.id, tgt: pulseBoss.id, until: switchAt, stacks: 1 });
   }
-  function endGuard(reason: "switch" | "boss_down" | "timeout" | "defeat") {
+  function endGuard(reason: "unbound" | "switch" | "boss_down" | "timeout" | "defeat") {
     if (switchAt === NEVER) return;
     if (rec) emit({ t, type: "status_end", status: "mirror_" + protectedType,
       src: pulseBoss.id, tgt: pulseBoss.id, reason });
@@ -437,7 +438,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   if (mirror) showGuard();
   let pulseAt = NEVER;
   let pulseSpent = false;
-  function finishPulse(reason: "surge" | "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
+  function finishPulse(reason: "release" | "surge" | "thaw" | "eruption" | "boss_down" | "defeat" | "timeout"): void {
     if (pulseAt === NEVER) return;
     pulseAt = NEVER;
     if (rec) emit({ t, type: "status_end", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id, reason });
@@ -533,7 +534,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       }
       if (findStatus(tgt, "shattered_armor")) armor -= mulDivFloor(armor, 2500, BP);
     }
-    if (mirror && tgt === pulseBoss && damageType === protectedType) {
+    if (mirror && tgt === pulseBoss && damageType === protectedType &&
+        (!lastRoot || tgt.hp100 * BP > tgt.maxHp100 * lastRoot.thresholdBp)) {
       dmg = mulDivRound(dmg, BP - mirror.reductionBp, BP);
       bump("mirror_" + protectedType);
     }
@@ -1353,12 +1355,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     const pulseTarget = pulseRule && pulseBoss.alive && heroes.find(ally => ally.alive);
     if (pulseRule && pulseTarget) {
       if (!pulseSpent && pulseBoss.hp100 * BP <= pulseBoss.maxHp100 * pulseRule.thresholdBp) {
+        if (lastRoot) {
+          endGuard("unbound");
+          protectedType = undefined;
+        }
         pulseSpent = true;
         pulseAt = t + pulseRule.telegraphMs;
         if (rec) emit({ t, type: "status", status: pulseId, src: pulseBoss.id, tgt: pulseBoss.id,
           stacks: 1, until: pulseAt });
       } else if (t === pulseAt) {
-        finishPulse(tide ? "surge" : mantle ? "thaw" : "eruption");
+        finishPulse(lastRoot ? "release" : tide ? "surge" : mantle ? "thaw" : "eruption");
         bump(pulseId);
         const hpBefore = pulseTarget.hp100;
         const power = mulDivFloor(pulseBoss.attack100, pulseRule.hitBp, BP);

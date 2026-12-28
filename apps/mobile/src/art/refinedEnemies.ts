@@ -11,6 +11,13 @@ export const ENEMY_SOURCES = {
   uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
+  // Native frames from tools/art/draw-worldtree.mjs.
+  { name: "thorn_rat", zone: "worldtree", cell: [0, 0], height: 72 },
+  { name: "wake_crow", zone: "worldtree", cell: [1, 0], height: 80 },
+  { name: "briar_squire", zone: "worldtree", cell: [2, 0], height: 74 },
+  { name: "gallows_knight", zone: "worldtree", cell: [0, 1], height: 96 },
+  { name: "aldren", zone: "worldtree", cell: [1, 1], height: 114 },
+  { name: "golden_hare", zone: "worldtree", cell: [2, 1], height: 92 },
   // Native frames from tools/art/draw-hollow.mjs.
   { name: "shardling", zone: "hollow", cell: [0, 0], height: 80 },
   { name: "glass_fox", zone: "hollow", cell: [1, 0], height: 66 },
@@ -63,6 +70,7 @@ const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [
 // Native frame coordinates for silhouettes that leave the frame centre exposed.
 // One solid patch per creature keeps the impact steady through attack, recoil and the lethal hit.
 const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
+  thorn_rat: { x: 64, y: 90 }, golden_hare: { x: 64, y: 90 }, briar_squire: { x: 64, y: 78 },
   glass_fox: { x: 60, y: 90 }, veil_knight: { x: 64, y: 72 },
   reef_crab: { x: 64, y: 84 },
   firn_wolf: { x: 64, y: 88 }, icebound: { x: 64, y: 78 }, aurora_stag: { x: 60, y: 74 },
@@ -75,6 +83,8 @@ const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
   firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
+  thorn_rat: [153,97,128,165], wake_crow: [190,148,174,128], briar_squire: [205,152,134,182],
+  gallows_knight: [261,128,166,224], aldren: [335,202,165,258], golden_hare: [215,96,113,216],
   shardling: [235,130,120,193], glass_fox: [165,125,115,176], mirror_echo: [250,155,145,228],
   veil_knight: [282,164,154,215], orren: [315,176,174,248], vesper_moth: [156,124,145,160],
   reef_crab: [250,120,110,210], shoal_ray: [158,135,135,155], tide_lancer: [235,148,98,220],
