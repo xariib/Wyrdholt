@@ -61,3 +61,7 @@ Keep character saves and replay identities compatible. Present progression, bala
 - At levels 35–39 compare an optional practice prompt on a quiet visit after seven days against exactly the same campaign. Swap one already unlocked fork on copies and measure 100 paired fights. No automatic application or payout. A changed measurement is evidence of a difference, not human engagement. Repeated actions, automatic rewards and identical comparisons do not shorten reported decision gaps.
 - Pilot Mage 17 short, four days. A restart from day two and an uninterrupted run produced identical JSON through 79,772 fights. Report fixture tests pass with `node --test tools/sim/pace-report.test.mjs`.
 - Next action is to collect all 16 completions, check the edge where interruption leaves a level-40 checkpoint without a report, run `node tools/sim/pace-report.mjs`, review the comparisons and document a recommendation before changing any progression rules.
+
+## 19.1 · Owner decision, 2026-12-28
+
+The owner approved an Elder Root experiment and integration conditional on a viable solo path for all four classes. The existing Sproutling telegraphs for two seconds before healing the living boss at 6, 12 and 18 seconds. At most 2% of maximum boss HP per pulse, at most 6% total. Area damage can eliminate the support, focused damage can end the fight early. Keep rewards, XP and the player save format unchanged. This decision covers Elder Root only. Start implementation after 18.4.
