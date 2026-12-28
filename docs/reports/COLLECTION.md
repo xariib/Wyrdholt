@@ -10,9 +10,25 @@ Run from the repository root with the workspace dependencies installed.
 
 ```sh
 node --import tsx tools/sim/collection-study.mjs
+node --import tsx tools/sim/collection-history.mjs
 ```
 
 The [study](../../tools/sim/collection-study.mjs) pins the released `emberbound-content/0.28.0-class-identity` catalog by version and hash. It asserts the real reward pools, draws, locks, signature resets, first-clear payouts and Farm time accounting, then prints one JSON object per measurement. The alternative counters exist only in this script. The run uses no player saves or network services.
+
+## How much history can the book recover?
+
+The [history probe](../../tools/sim/collection-history.mjs) compares two hours of Darkwood Farm at level 22, Mastery 11 and seed 4001. Start with six equipped designs. Keep all loot on one run and salvage every eligible arrival on the other. Reload both. The book can still see inventory and recorded copies. Victories, defeats, XP, Mastery, encounter results, item allocation and signature history agree. Gold and scrap reflect the selected loot rules.
+
+| Class | Wins | Salvaged copies | Designs with Keep | Visible after salvage | Lost designs | Sorted list bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Warrior | 989 | 25 | 28 | 6 | 22 | 704 |
+| Mage | 1,102 | 28 | 29 | 6 | 23 | 684 |
+| Ranger | 1,154 | 29 | 29 | 6 | 23 | 750 |
+| Monk | 1,109 | 28 | 29 | 6 | 23 | 736 |
+
+In a second trial each class fused 25 Common hoods into five Uncommon items and then one Rare in a single batch. Counting only the final inventory misses two or three distinct designs. Stale confirmation and repeat submission left the entire serialized save unchanged. The trial kept a separate list of confirmed outputs for comparison. No history field was written.
+
+**Proposed migration.** Seed a distinct design list from owned gear and positive recorded copies. Older consumed gear without evidence stays unknown. Record awarded items before automatic cleanup, including intermediate Forge outputs, and commit history with the transaction. Ignore previews, failed writes, misses, reservations and escapes. Keep this list independent of signature counters. The proposed JSON array alone needs 30,184 bytes for all 1,027 catalog IDs. Newer clients would have to replay the same transition on Realms before restoring a migrated save.
 
 ## What is already guaranteed
 

@@ -88,6 +88,9 @@ async function run(width, height, { name, now, summary, drops }) {
       document.documentElement.style.setProperty("--safe-area-inset-top", safe.top + "px");
       document.documentElement.style.setProperty("--safe-area-inset-bottom", safe.bottom + "px");
     }), insets);
+    const tracked = !before && width === 320 && Object.keys(drops).at(-1);
+    if (tracked) await page.addInitScript(([key, id]) => localStorage.setItem(key, id),
+      ["gear-track/" + hero.createdAtWallMs + "/monk", tracked]);
     await openFixtureSave(page, site.base, hero, now);
     const report = dialog(page, "Offline rewards");
     await expect(report).toBeVisible({ timeout: 60000 });
@@ -103,6 +106,10 @@ async function run(width, height, { name, now, summary, drops }) {
     await expect(report.locator(".return-totals")).toContainText("+" + number(summary.xp));
     await expect(report.locator(".return-growth")).toContainText(number(summary.victories));
     await expect(report.locator(".return-item")).toHaveCount(summary.itemsFound ? 1 : 0);
+    if (tracked) {
+      await expect(report.locator(".return-item strong")).toHaveText(catalog.item(tracked).name);
+      await expect(report.locator(".return-item small")).toContainText("Tracked");
+    }
     if (summary.itemsFound) {
       await expect(report.locator(".return-item").getByRole("button", { name: /^Compare / })).toBeInViewport({ ratio: 1 });
     }

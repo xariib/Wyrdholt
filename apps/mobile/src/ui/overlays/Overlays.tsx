@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal } from "../components/Common";
 import { returnFind } from "../returnFind";
+import { useTracked } from "../components/GearSources";
 import { ItemIcon, FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
 import { MenuBackdrop } from "../components/MenuArt";
 import { Treasure } from "../components/FieldMissionBoard";
@@ -51,9 +52,10 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
   const [training, setTraining] = useState<TreeSection | null>(null);
   const tree = content.talentTrees.get(profile.character.activeClassId);
   const points = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
+  const trackedId = useTracked(profile, profile.character.activeClassId)?.id;
   const find = useMemo(() => returnFind(profile, content, telemetry.firstNewId, telemetry.endNewId,
-    new Set(s.uniqueResults?.flatMap(r => r.reward ? [r.reward.instanceId] : []))),
-  [data, content, profile, telemetry, s]);
+    new Set(s.uniqueResults?.flatMap(r => r.reward ? [r.reward.instanceId] : [])), trackedId),
+  [data, content, profile, telemetry, s, trackedId]);
   const bossName = s.boss && content.soloBosses.get(s.boss.bossId ?? ASHEN_KING_ID)?.name;
   const time = duration(s.requestedMs).replace(/ 0[ms]$/, "");
   const cap = duration(s.simulatedMs).replace(/ 0[ms]$/, "");
@@ -92,7 +94,7 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
         {find && <div className="return-item">
           <ItemIcon item={find.item} icon={find.item.icon} rarityColor={rarityColor(content, find.item.rarity)} size={44} />
           <span><strong>{find.item.name}</strong>
-            <small>{content.rarity(find.item.rarity).name} · {find.hint}</small>
+            <small>{find.tracked ? "Tracked" : content.rarity(find.item.rarity).name} · {find.hint}</small>
           </span>
           {data.kept && <button className="btn" aria-label={(find.duplicate ? "Review " : "Compare ") + find.item.name}
             onClick={() => {

@@ -31,6 +31,8 @@ try {
       name: "Winterlight", nowWallMs: now });
     const [past, target] = targetsFor(content, "wisp_fen", cls);
     p.discoveries = { [past.id]: { copies: 1, misses: 0 }, [target.id]: { copies: 0, misses: 6 } };
+    p.schema = 9;
+    p.uniqueEncounters = { rollIndex: 2, eligibleMs: 37555, active: null, lastResult: null };
     const item = CONTENT.items.find(i => i.classId === cls && i.rarity === "uncommon" && !i.promotionBase);
     const first = createInstance(p, item.id, { isNew: false });
     if (width === 390) p.equipment[item.slot] = first.id;
@@ -133,6 +135,26 @@ try {
       await tracked.getByRole("button",{name:"Where to find"}).tap();
       await button("Stop tracking").tap();
       await expect(tracked).toHaveCount(0);
+      assert.deepEqual((await saved()).targets,after.targets);
+      await expect(dialog).toHaveCount(0);
+      await button("Encyclopedia").tap();
+      await page.getByRole("group",{name:"Encyclopedia categories"}).getByRole("button",{name:"Gear",exact:true}).tap();
+      const unique = content.item(content.uniqueRewardPool("darkwood", cls)[0]);
+      await book.getByRole("searchbox").fill(unique.name);
+      await book.locator(".book-card").tap();
+      const hunt = dialog.getByRole("group", { name: "Unique hunt" });
+      await expect(hunt).toContainText("1 in 10 per win");
+      await expect(hunt).toContainText("0/10 found");
+      await expect(dialog.getByRole("progressbar", { name: "Combat credit for next appearance roll" }))
+        .toHaveAttribute("aria-valuetext", "23 seconds of winning combat left");
+      await expect(dialog).toContainText("Region locked");
+      await shot("unique-hunt");
+      await dialog.getByText("How encounters work").tap();
+      await expect(dialog.getByText(/Time carries across regions/)).toBeVisible();
+      await button("Track for "+content.classDef(cls).name).tap();
+      await button("Back").tap();
+      await expect(pin(book)).toContainText("0/10 found · 1 in 10 per win");
+      assert.deepEqual((await saved()).uniqueEncounters,p.uniqueEncounters);
       assert.deepEqual((await saved()).targets,after.targets);
       console.log("PASS",width,cls,"found, owned, missing, try-on, Forge, target, tracker, class switch, reload");
     } catch (e) {

@@ -6,7 +6,8 @@ import {
 } from "@emberbound/game-core";
 import type { HuntDef, ItemDef } from "@emberbound/shared-types";
 import { session } from "../../game/session";
-import { RegionThumbnail } from "../components/icons";
+import { RegionThumbnail, SpriteImage } from "../components/icons";
+import { uniqueHunt } from "./uniqueHunt";
 import { number, pct, SLOT_LABELS } from "../format";
 import { useChallengeClock } from "../useChallengeClock";
 import "../../styles/find-sources.css";
@@ -188,16 +189,32 @@ function Signature({ item, profile }: Props) {
 
 function Unique({ item, profile }: Props) {
   const { content } = session;
-  if (!item.uniqueZoneId) return <p>Archived encounter reward.</p>;
-  const zone = content.zone(item.uniqueZoneId);
-  const count = content.uniqueRewardPool(zone.id, item.classId!).length;
-  const config = content.snapshot.config.uniqueEncounters!;
+  const hunt = uniqueHunt(profile, content, item);
+  if (!hunt) return <p>Archived encounter reward.</p>;
+  const { zone, enemy, config, count, found, credit, remaining } = hunt;
   return <>
-    <strong>1 in {count} per win · Locked on delivery</strong>
-    <p>{!profile.adventure.zones[zone.id]?.unlocked && "Region locked. "}
-      {pct(config.chanceBp)} appearance roll per {config.intervalMs / 1000}s of normal and elite combat won.
-      Time carries between regions. Only one encounter can appear per stage.</p>
-    <p>Win before {config.durationMs / 1000}s. The triggering victory sets the reward class. Offline wins count.</p>
+    <div className="find-hunt" role="group" aria-label="Unique hunt">
+      <SpriteImage name={enemy.sprite} portrait />
+      <div>
+        <strong>1 in {count} per win</strong>
+        <span>{content.classDef(item.classId!).name} · {found}/{count} found</span>
+        <span>Win in under {config.durationMs / 1000}s</span>
+      </div>
+    </div>
+    {!profile.adventure.zones[zone.id]?.unlocked && <strong className="gold">Region locked</strong>}
+    <div className="find-rate">
+      <strong>{remaining}s of wins to next {pct(config.chanceBp)} roll</strong>
+      <progress aria-label="Combat credit for next appearance roll" value={credit} max={config.intervalMs}
+        aria-valuetext={remaining + " seconds of winning combat left"} />
+      <span>Normal and elite fights · All regions</span>
+    </div>
+    <details className="find-hunt-rules">
+      <summary>How encounters work</summary>
+      <p>Every {config.intervalMs / 1000}s of winning combat gives a {pct(config.chanceBp)} chance to meet the local unique enemy.
+        Time carries across regions. Only one can appear per stage.</p>
+      <p>Win in {zone.name} as {content.classDef(item.classId!).name} to hunt this piece.
+        The triggering victory sets the class. Offline wins count. Drops arrive locked and can repeat.</p>
+    </details>
   </>;
 }
 

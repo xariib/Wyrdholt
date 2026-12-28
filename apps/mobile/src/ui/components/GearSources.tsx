@@ -6,6 +6,7 @@ import { Modal } from "./Common";
 import { pct, rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 import { FindSources } from "../collection/FindSources";
+import { uniqueHunt } from "../collection/uniqueHunt";
 import { ForgeSheet } from "../screens/Forge";
 
 type Routes = {
@@ -112,11 +113,13 @@ export function TrackedItem({profile, classId = profile.character.activeClassId}
   const odds = rule && targetOdds(rule, history?.misses ?? 0, history?.copies);
   const chosen = rule && selectedTarget(profile, content, rule.source, classId)?.id === base.id;
   const owned = profile.inventory.instances.some(copy => copy.baseId === item.id);
+  const hunt = uniqueHunt(profile, content, base);
   return <div className="book-pin" aria-label="Tracked gear" role="group">
     <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content,item.rarity)} size={32} />
     <div>
       <strong>{item.name}</strong>
       <small>{owned ? "Owned · " : ""}{label}</small>
+      {hunt && <small>{hunt.found}/{hunt.count} found · 1 in {hunt.count} per win</small>}
       {rule && odds && <>
         <progress aria-label={"Rolls towards " + base.name} value={history?.misses ?? 0} max={targetOdds(rule, 0, history?.copies).remaining} />
         <small>{base.id !== item.id && "Base · "}{chosen ? pct(odds.chanceBp) + " next roll" : "Target inactive"} · ≤{odds.remaining} rolls</small>
