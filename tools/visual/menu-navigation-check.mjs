@@ -101,6 +101,18 @@ async function openTree(page, hero, kind) {
   return dialog;
 }
 
+// Locked trial actions are both hidden and disabled. Check the underlying
+// buttons as well as what is exposed to keyboard and screen reader users.
+async function checkUnavailableSkills(detail, expected = 1, title = /^Learn /) {
+  const actions = detail.locator('.trial-skill button').filter({ hasText: title });
+  await expect(actions).toHaveCount(expected);
+  for (const action of await actions.all()) {
+    await expect(action).toBeDisabled();
+    await expect(action).toBeHidden();
+  }
+  await expect(detail.getByRole('button', { name: title })).toHaveCount(0);
+}
+
 async function checkSkillTree(page, nav, width) {
   const characterNav = nav.getByRole('button', { name: 'Character', exact: true });
   const skillBadge = characterNav.locator('.nav-badge');
@@ -123,7 +135,7 @@ async function checkSkillTree(page, nav, width) {
   assert(await skills.locator(".path-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth));
   await rows.nth(3).click();
   await expect(detail).toContainText("Requires level 8 and tier 2");
-  await expect(detail.getByRole("button",{name:/Learn Light Hands/})).toBeDisabled();
+  await checkUnavailableSkills(detail, 1, /^Learn Light Hands/);
   await detail.getByText("Back",{exact:true}).click();
   await stone.focus();
   await page.keyboard.press("Enter");
@@ -152,7 +164,7 @@ async function checkSkillTree(page, nav, width) {
     await expect(other).toHaveAccessibleDescription(/Preview only/);
     await other.click();
     await rows.nth(1).click();
-    await expect(detail.getByRole("button",{name:/Learn/})).toBeDisabled();
+    await checkUnavailableSkills(detail);
     await detail.getByText("Back",{exact:true}).click();
   }
   await gale.click();
@@ -305,14 +317,13 @@ async function checkBankedMage(browser, level) {
     const combatStatus=mage.locator('header [aria-live]');
     await mage.getByRole("button",{name:"Mirrorcraft",exact:true}).tap();
     await rows.nth(1).tap();
-    await expect(detail.getByRole("button",{name:/Learn/})).toBeDisabled();
+    await checkUnavailableSkills(detail);
     await detail.getByText("Back",{exact:true}).tap();
     await mage.getByRole("button",{name:"Cinderweaving",exact:true}).tap();
     if(level===9){
       await expect(combatStatus).toHaveText("Next at Lv 11");
       await rows.nth(4).tap();
-      await expect(detail.getByRole("button",{name:/Learn/})).toHaveCount(2);
-      await expect(detail.getByRole("button",{name:/Learn/}).first()).toBeDisabled();
+      await checkUnavailableSkills(detail, 2);
       await detail.getByText("Back",{exact:true}).tap();
       await rows.nth(3).tap();
       await detail.getByRole("button",{name:"Refund Bellows"}).tap();
@@ -710,13 +721,13 @@ try {
       await nav.getByRole('button', { name: 'Menu', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Reset save', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: /save management|back up save|restore backup|restart save/i })).toHaveCount(0);
-      await page.locator('.menu-encyclopedia').click();
+      await page.getByRole('button', { name: 'Encyclopedia', exact: true }).click();
       const guide = page.getByRole('group', { name: 'Encyclopedia categories' });
       await page.locator('.encyclopedia-entry').filter({ hasText: 'Warrior' }).click();
       const classGuide = page.getByRole('dialog', { name: 'Warrior', exact: true });
       const chapters = classGuide.getByLabel('Read about');
       await chapters.selectOption('Red Blade');
-      const sever = classGuide.getByRole('button', { name: 'Sever, level 30', exact: true });
+      const sever = classGuide.getByRole('button', { name: 'Sever, level 29', exact: true });
       await sever.click();
       await expect(sever).toHaveAttribute('aria-pressed', 'true');
       await expect(classGuide.locator('.guide-skill-effect')).toContainText('At two Open Wound stacks');

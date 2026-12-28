@@ -62,6 +62,10 @@ export {
   buildKey,
 } from "./items/inventory";
 export { rollLoot } from "./loot/loot";
+export {
+  collectionSource, collectionRegions, collectionForge, collectionRolls, ordinaryDropChance, ordinarySources,
+  type ItemChance, type StageChance,
+} from "./loot/collection";
 export { vaultRoll, grantDelivery, type WorldDelivery } from "./progression/deliveries";
 export { stageReward, grantRewards, grantPartyGold, type StageReward } from "./progression/rewards";
 export {

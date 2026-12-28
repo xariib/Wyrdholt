@@ -7,7 +7,7 @@ import type { Profile } from "../profile/types";
 
 const eligibleCache = new WeakMap<ContentIndex, Map<string, ItemDef[]>>();
 
-function eligibleItems(content: ContentIndex, rarityId: string, encounterLevel: number, classId: string, characterLevel: number): ItemDef[] {
+export function eligibleItems(content: ContentIndex, rarityId: string, encounterLevel: number, classId: string, characterLevel: number): readonly ItemDef[] {
   let byKey = eligibleCache.get(content);
   if (!byKey) {
     byKey = new Map();

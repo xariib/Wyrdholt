@@ -67,7 +67,7 @@ try {
       }
       await page.getByRole('button', { name: 'Close Forge', exact: true }).click();
       await page.getByRole('navigation').getByRole('button', { name: 'Menu', exact: true }).click();
-      await page.locator('.menu-encyclopedia').click();
+      await page.getByRole('button', { name: 'Encyclopedia', exact: true }).click();
       await page.getByRole('group', { name: 'Encyclopedia categories' }).getByRole('button', { name: 'Gear', exact: true }).click();
       await checkVisibleSkins(page.locator('.encyclopedia-screen'), active);
       return ids.length;

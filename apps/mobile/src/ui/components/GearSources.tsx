@@ -1,73 +1,127 @@
-import { createContext, useContext, useState } from "react";
-import type { ItemDef } from "@emberbound/shared-types";
-import { bossProgress, dailyHuntsAt, riftUnlocked, riftWindowAt, targetOdds, type Profile } from "@emberbound/game-core";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import type { ItemDef, SlotId } from "@emberbound/shared-types";
+import { collectionForge, collectionRegions, collectionSource, selectedTarget, targetOdds, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { Modal } from "./Common";
-import { pct, rarityColor } from "../format";
+import { pct, rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
+import { FindSources } from "../collection/FindSources";
+import { ForgeSheet } from "../screens/Forge";
 
-export const GearDestination=createContext<((item:ItemDef)=>void)|null>(null);
+type Routes = {
+  go: (item: ItemDef, zoneId?: string) => void;
+  compare: (slot: SlotId, baseId: string, instanceId: number) => void;
+};
+export const GearDestination = createContext<Routes | null>(null);
 
 function trackingKey(profile: Profile, cls: string) {
   return "gear-track/" + profile.createdAtWallMs + "/" + cls;
 }
 
-function source(item: ItemDef, profile: Profile) {
-  const {content} = session;
-  const base = item.promotionBase ? content.item(item.promotionBase) : item;
-  const zone = base.uniqueZoneId && content.zone(base.uniqueZoneId);
-  const hunt = base.huntId && content.hunts.get(base.huntId);
-  if (base.dungeonId) return {title:"Party · Dungeon · Briar Vault",
-    detail:"Clear Greenfields, then lead a victorious run with two borrowed heroes. One lead per UTC day. Your first three rewarded dungeon wins qualify for Gold. Only a rewarded leader rolls for gear. 7.5% per piece for your entry class."};
-  if (zone) return { title: "Adventure · " + zone.name + " · " + zone.uniqueEncounter!.name,
-    detail: `${profile.adventure.zones[zone.id]?.unlocked ? "Open" : "Clear the preceding region first"}. Win normal or elite stages here. Every 60 cumulative combat seconds gives a 1% appearance roll. Win before 90s for one locked item. 10% for this piece per timely win as ${content.classDef(base.classId!).name}. Duplicates possible. Offline wins count.` };
-  if (hunt) {
-    const now = Math.max(Date.now(), profile.clock.lastSettledWallMs);
-    const day = riftWindowAt(now).index;
-    const claimed = bossProgress(profile,hunt.boss.id)?.huntCompletedDay === day;
-    const next = Array.from({length:content.hunts.size + 1}, (_,i) => i).find(i => (!claimed || i > 0) && dailyHuntsAt(content,now + i*86400000).includes(hunt));
-    const gate = hunt.rift ? riftUnlocked(profile) : profile.adventure.zones[hunt.boss.unlockZoneId]?.cleared;
-    return { title: "Challenges · " + (hunt.rift ? "Rifts" : "Hunts") + " · " + hunt.boss.name,
-      detail: `${gate ? "Unlocked" : hunt.rift ? "Reach Greenfields stage 6" : "Clear " + content.zone(hunt.boss.unlockZoneId).name}. ${claimed ? "Claimed today. " : ""}${next === 0 ? "In rotation today" : "Next " + new Date((day + (next ?? 0))*86400000).toISOString().slice(0,10) + " UTC"}. First eligible win grants the entry class reward. Enter as ${content.classDef(base.classId!).name}.` };
-  }
-  if (base.signature) {
-    const {source,minTier} = base.signature;
-    const history = profile.discoveries?.[base.id];
-    const odds = targetOdds(base.signature,history?.misses ?? 0,history?.copies ?? 0);
-    return { title: content.zones.get(source)?.name ?? content.soloBosses.get(source)?.name ?? source,
-      detail: `${content.zones.has(source) ? "Elite" : "Tier"} ${minTier}+. Select as reward target in the activity. Next eligible target roll ${pct(odds.chanceBp)}, guaranteed within ${odds.remaining} rolls.` };
-  }
-  return { title: "Adventure · Caches · Forge", detail: `Find ${content.rarity(base.rarity).name} gear${base.minFindLevel ? " from character level " + base.minFindLevel : " from encounter level "+base.minEncounterLevel}. Pool and odds depend on level, slot and class.` };
+const changed = "emberbound-gear-tracked";
+function listen(refresh: () => void) {
+  window.addEventListener(changed, refresh);
+  window.addEventListener("storage", refresh);
+  return () => {
+    window.removeEventListener(changed, refresh);
+    window.removeEventListener("storage", refresh);
+  };
+}
+
+export function useTracked(profile: Profile, classId: string) {
+  const key = trackingKey(profile, classId);
+  const id = useSyncExternalStore(listen, () => {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }, () => null);
+  const item = id ? session.content.items.get(id) : undefined;
+  return item && (!item.classId || item.classId === classId) ? item : undefined;
+}
+
+type Props = { item: ItemDef; profile: Profile };
+
+export function SourceActions({ item, profile, onFarm, region, onLeave }: Props & {
+  onFarm?: (id: string) => void; region?: string; onLeave?: () => void;
+}) {
+  const routes = useContext(GearDestination);
+  const [forge, showForge] = useState(false);
+  const [error, failed] = useState(false);
+  const { content } = session;
+  const cls = item.classId ?? profile.character.activeClassId;
+  const key = trackingKey(profile, cls);
+  const current = useTracked(profile, cls);
+  const tracked = current?.id === item.id;
+  const { kind, base } = collectionSource(content, item);
+  const regions = collectionRegions(content, item, cls, profile.character.level);
+  const zoneId = region && regions.includes(region) ? region :
+    regions.find(id => profile.adventure.zones[id]?.cleared) ??
+    regions.find(id => profile.adventure.zones[id]?.unlocked) ?? regions[0];
+  const sourceId = zoneId ?? base.uniqueZoneId ?? base.signature?.source;
+  const zone = sourceId ? content.zones.get(sourceId) : undefined;
+  const zoneState = zone && profile.adventure.zones[zone.id];
+  const challenge = base.huntId || (base.signature && content.soloBosses.has(base.signature.source));
+  const activity = challenge ? "Open Challenges" :
+    kind === "vault" && import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false" ? "Open Party" :
+    zone ? "View " + zone.name : undefined;
+  const toggle = () => {
+    try {
+      if (tracked) localStorage.removeItem(key);
+      else localStorage.setItem(key, item.id);
+      failed(false);
+      window.dispatchEvent(new Event(changed));
+    } catch { failed(true); }
+  };
+  return <>
+    <div className="book-actions">
+      <button className="btn gold" onClick={toggle}>{tracked ? "Stop tracking" : "Track for " + content.classDef(cls).name}</button>
+      {routes && activity && <button className="btn" onClick={() => { onLeave?.(); routes.go(base, zoneId); }}>{activity}</button>}
+      {zone && zoneState?.cleared && onFarm && cls === (profile.pending?.activeClassId ?? profile.character.activeClassId) &&
+        <button className="btn" onClick={() => onFarm(zone.id)}>Farm {zone.name}</button>}
+      {routes && collectionForge(content, item, profile) &&
+        <button className="btn" onClick={() => showForge(true)}>Open Forge</button>}
+    </div>
+    <small className="muted">{!tracked && current && <>Replaces {current.name}. </>}Tracking pins a reminder on this device. Drop odds stay the same.</small>
+    {error && <span role="alert">Could not save this reminder on this device.</span>}
+    {forge && routes && <ForgeSheet profile={profile} onClose={() => showForge(false)} onCompare={(slot, baseId, id) => {
+      onLeave?.();
+      routes.compare(slot, baseId, id);
+    }} />}
+  </>;
 }
 
 export function WhereToFind({item}: {item: ItemDef}) {
+  const [open, setOpen] = useState(false);
   const profile = session.profile;
-  const navigate = useContext(GearDestination);
-  const [open,setOpen] = useState(false);
-  const [,refresh] = useState(0);
   if (!profile) return null;
-  const key = trackingKey(profile,item.classId ?? profile.character.activeClassId);
-  const entry = open && source(item,profile);
-  const tracked = open && localStorage.getItem(key) === item.id;
   return <><button className="btn ghost" onClick={() => setOpen(true)}>Where to find</button>
-    {entry && <Modal label="Where to find" onClose={() => setOpen(false)}>
-      <h2>{item.name}</h2><h3>{entry.title}</h3>
-      <p className="small gold">{session.content.classDef(item.classId??profile.character.activeClassId).name} · {item.slot}</p>
-      <p>{entry.detail}</p>{item.promotionBase && <p>Promote the base piece at the Forge.</p>}
-      <p className="small muted">Tracking on this device is a reminder only. It never changes loot odds.</p>
-      <button className="btn gold" onClick={() => {
-        if (tracked) localStorage.removeItem(key); else localStorage.setItem(key,item.id);
-        refresh(n=>n+1);
-      }}>{tracked ? "Stop tracking" : "Track for " + session.content.classDef(item.classId ?? profile.character.activeClassId).name}</button>
-      {navigate && <button className="btn" onClick={()=>{setOpen(false); navigate(item.promotionBase ? session.content.item(item.promotionBase) : item);}}>Open activity or preview</button>}
-      <button className="btn" onClick={() => setOpen(false)}>Done</button>
+    {open && <Modal label="Where to find" onClose={() => setOpen(false)}>
+      <div className="row spread"><h2>{item.name}</h2><button className="btn" onClick={() => setOpen(false)}>Done</button></div>
+      <p className="small gold">{session.content.classDef(item.classId ?? profile.character.activeClassId).name} · {SLOT_LABELS[item.slot]}</p>
+      <SourceActions profile={profile} item={item} onLeave={() => setOpen(false)} />
+      <FindSources item={item} profile={profile} />
     </Modal>}
   </>;
 }
 
-export function TrackedItem({profile}: {profile: Profile}) {
-  const id = localStorage.getItem(trackingKey(profile,profile.character.activeClassId));
-  const item = id && session.content.items.get(id);
-  return item ? <div className="row small"><ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(session.content,item.rarity)} size={32} />
-    <span>{item.name} · {source(item,profile).title}</span><WhereToFind item={item}/></div> : null;
+export function TrackedItem({profile, classId = profile.character.activeClassId}: {profile: Profile; classId?: string}) {
+  const item = useTracked(profile, classId);
+  if (!item) return null;
+  const { content } = session;
+  const { label, base } = collectionSource(content, item);
+  const history = profile.discoveries?.[base.id];
+  const rule = base.signature;
+  const odds = rule && targetOdds(rule, history?.misses ?? 0, history?.copies);
+  const chosen = rule && selectedTarget(profile, content, rule.source, classId)?.id === base.id;
+  const owned = profile.inventory.instances.some(copy => copy.baseId === item.id);
+  return <div className="book-pin" aria-label="Tracked gear" role="group">
+    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content,item.rarity)} size={32} />
+    <div>
+      <strong>{item.name}</strong>
+      <small>{owned ? "Owned · " : ""}{label}</small>
+      {rule && odds && <>
+        <progress aria-label={"Rolls towards " + base.name} value={history?.misses ?? 0} max={targetOdds(rule, 0, history?.copies).remaining} />
+        <small>{base.id !== item.id && "Base · "}{chosen ? pct(odds.chanceBp) + " next roll" : "Target inactive"} · ≤{odds.remaining} rolls</small>
+      </>}
+    </div>
+    <WhereToFind item={item}/>
+  </div>;
 }

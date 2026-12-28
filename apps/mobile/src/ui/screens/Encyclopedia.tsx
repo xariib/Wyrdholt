@@ -1,18 +1,17 @@
 import { RewardTarget } from "../components/RewardTarget";
-import { WhereToFind } from "../components/GearSources";
+import { GearBook } from "../collection/GearBook";
+import { Bestiary } from "../collection/Bestiary";
 import { useId, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
-import { bossProgress, canUseItem, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
+import { bossProgress, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
-import { ItemIcon, RegionThumbnail, SpriteImage } from "../components/icons";
-import { pct, rarityColor, rate, SLOT_LABELS } from "../format";
-import { statRows } from "../gearModel";
+import { RegionThumbnail, SpriteImage } from "../components/icons";
+import { pct } from "../format";
 import { COMBAT_CUES, TechniqueList } from "./Character";
 import { DetailPage, MenuPages } from "../components/Common";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
-import { UniqueLootGuide, uniqueGearSource } from "../components/UniqueEncounter";
 import { inventoryPage } from "../inventoryModel";
 import { skillArt } from "../../art/skillArt";
 
@@ -77,12 +76,18 @@ function ClassGuide({ classId }: { classId: string }) {
   </>;
 }
 
-export function EncyclopediaScreen({ profile, onBack, onFarm, region }: { region?:string; profile: Profile; onBack: () => void; onFarm: (zoneId: string) => void }) {
+export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection }: { collection?: boolean; region?:string; profile: Profile; onBack: () => void; onFarm: (zoneId: string) => void }) {
   const classId = profile.character.activeClassId;
-  const [section, setSection] = useState<Section>(region!==undefined ? "Regions":"Classes");
+  const [section, setSection] = useState<Section>(region !== undefined ? "Regions" : collection ? "Gear" : "Classes");
   const [search, setSearch] = useState(region??"");
   const [page, setPage] = useState(0);
-  const [gearClass, setGearClass] = useState(classId);
+  const [gearRegion, filterRegion] = useState("");
+  function browse(category: Section, zoneId = "") {
+    filterRegion(category === "Gear" ? zoneId : "");
+    setSection(category);
+    setSearch(category === "Regions" && zoneId ? session.content.zone(zoneId).name : "");
+    setPage(0);
+  }
   const content = session.content;
   const zones = content.snapshot.zones.filter(zone => zone.implemented && !zone.hidden);
   const query = search.trim().toLowerCase();
@@ -95,7 +100,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region }: { region
         ["Push and farm", "Adventure", "Push to clear a region and open the next one. Enter the new region manually. Farm for gear and XP. HP carries over and recovers after wins. Defeat keeps earned rewards."],
         ["Offline progress", "Time away", `Your adventure can simulate up to ${content.snapshot.config.offlineCapMs / 3_600_000} hours per return. Your current build fights automatically, including unique encounters.`],
         ["Skills and stats", "Character", "Open Skill tree to learn a combat skill. Your first choice sets your path. Spend stat points separately in Stat tree. A free reset can keep your stat ranks or refund both trees."],
-        ["Target rewards", "Gear collection", "Tap a target in Regions or Challenges to choose a weapon and see how many clears guarantee it. Each weapon keeps its progress when you switch targets."],
+        ["Target rewards", "Gear collection", "Tap a target in Regions or Challenges to choose a weapon and see how many eligible rolls guarantee it. Each weapon keeps its progress when you switch targets."],
         ["Equipment sets", "Gear", "Two matching pieces awaken their traits. Four unlock another bonus. Six add a bonus and a full-set talent. Tap a set in Build → Effects for its rules."],
         ["Loadouts and salvage", "Gear", "Build → Loadouts saves three builds per class with gear, skills, stat ranks and Rift Art. Salvage and fusion protect locked, equipped, queued and saved copies. Trade Forge Scrap for Gold in the Forge."],
         ["Party and raids", "Clan", "Online progress is separate. Clear Greenfields online, then choose two friends or clanmates who share their builds. For raids, join the same clan and stay in the raid lobby. Everyone must ready up again for each attempt."],
@@ -126,52 +131,17 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region }: { region
       });
       break;
     case "Gear":
-      entries = content.snapshot.items.flatMap(item => {
-        if (item.uniqueEncounterId && !item.uniqueZoneId) return [];
-        if (!canUseItem(item, gearClass)) return [];
-        const rarity = content.rarity(item.rarity);
-        const slot = SLOT_LABELS[item.slot] ?? item.slot;
-        const className = item.classId ? content.classDef(item.classId).name : "";
-        const source = item.uniqueEncounterId ? uniqueGearSource(item.uniqueEncounterId) : undefined;
-        const hunt = item.huntId ? content.hunts.get(item.huntId) : undefined;
-        const target = item.signature;
-        const origin = item.promotionBase ? `Forge promotion from ${content.item(item.promotionBase).name}.`
-          : item.dungeonId ? "Exclusive to Briar Vault."
-          : source ? `Exclusive gear from ${source.uniqueEncounter!.name} in ${source.name}.`
-          : target && content.zones.has(target.source) ? `${content.zone(target.source).name} · Elite 15 and the zone boss.`
-          : target ? `${content.soloBosses.get(target.source)?.name} · Tier ${target.minTier} or higher.`
-          : hunt ? `${hunt.rift ? "Rift Hunt" : "Daily Hunt"} reward from ${hunt.boss.name}.`
-          : `Minimum encounter level ${item.minEncounterLevel}.`;
-        if (!matches(item.name, className, rarity.name, slot, origin, item.effect?.name ?? "", item.effect?.description ?? "", ...item.tags)) return [];
-        return <Entry key={item.id} name={item.name} detail={`${rarity.name} · ${slot}${className ? ` · ${className} only` : ""}`} art={<ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={34} />}>
-          <div className="chips">{statRows(null, item).map(stat => <span className="tag" key={stat.key}>{stat.candidate > 0 && "+"}{stat.format(stat.candidate)} {stat.label}</span>)}</div>
-          {item.effect && <p><b>{item.effect.name}</b> · {item.effect.description}</p>}
-          <p className="small muted">{origin}</p><WhereToFind item={item}/>
-          {item.minFindLevel && <p className="small">Can drop or be forged from character level {item.minFindLevel}.</p>}
-        </Entry>;
-      });
-      break;
     case "Bestiary":
-      entries = zones.flatMap(zone => {
-        const def = zone.uniqueEncounter;
-        if (!def || !matches(def.name, "unique encounter", zone.name, def.description,
-          ...content.uniqueRewardPool(zone.id, classId).map(id => content.item(id).name))) return [];
-        return <Entry key={def.id} name={def.name} detail={`Unique encounter · ${zone.name}`} art={<SpriteImage name={def.sprite} portrait />}>
-          <UniqueLootGuide zone={zone} classId={classId} discoveries={profile.discoveries} browse />
-          {profile.adventure.zones[zone.id]?.unlocked &&
-            <button type="button" className="btn small" onClick={() => onFarm(zone.id)}>Farm {zone.name}</button>}
-        </Entry>;
-      }).concat(content.snapshot.enemies.flatMap(enemy => {
-        const habitats = zones.filter(zone => zone.stages.some(stage => stage.enemies.includes(enemy.id))).map(zone => zone.name);
-        if (habitats.length === 0 || !matches(enemy.name, enemy.damageType, ...habitats)) return [];
-        return <Entry key={enemy.id} name={enemy.name} detail={habitats.join(" · ")} art={<SpriteImage name={enemy.sprite} portrait />}>
-          <p>{enemy.damageType === "magic" ? "Magic" : "Physical"} damage · {enemy.armor} Armor · {rate(enemy.attackRateMilli)} attack rate</p>
-        </Entry>;
-      }));
+      entries = [];
       break;
     case "Regions":
       entries = zones.filter(zone => matches(zone.name, zone.description)).map(zone => <Entry key={zone.id} name={zone.name} detail={`${zone.stages.length} stages · ${profile.adventure.zones[zone.id]?.unlocked ? "Open" : "Locked"}`} art={<RegionThumbnail zone={zone} />}>
         <p>{zone.description}</p>
+        <div className="row">
+          <button className="btn" onClick={() => browse("Gear", zone.id)}>Browse drops</button>
+          {profile.adventure.zones[zone.id]?.unlocked &&
+            <button className="btn" onClick={() => onFarm(zone.id)}>Farm {zone.name}</button>}
+        </div>
         <RewardTarget profile={profile} source={zone.id} />
         {zone.uniqueEncounter && <p className="small">Unique enemy · {zone.uniqueEncounter.name}</p>}
         <p className="small muted">Normal encounters can drop up to {content.rarity(content.lootTable(zone.lootTableId).maxRarity).name} gear.</p>
@@ -219,22 +189,23 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region }: { region
   return <main className="screen encyclopedia-screen" aria-labelledby="encyclopedia-title">
     <div className="row encyclopedia-title">
       <MenuBackdrop scene="archive" />
-      <SheetBack label="Back to menu" onBack={onBack} />
-      <h2 id="encyclopedia-title">Encyclopedia</h2>
+      <SheetBack label={collection ? "Back to village" : "Back to menu"} onBack={onBack} />
+      <h2 id="encyclopedia-title">{collection ? "Collection" : "Encyclopedia"}</h2>
     </div>
     <div className="encyclopedia-filters" role="group" aria-label="Encyclopedia categories">
-      {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => { setSection(category); setSearch(""); setPage(0); }}>{category}</button>)}
+      {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => browse(category)}>{category}</button>)}
     </div>
+    {section === "Gear" ? <GearBook profile={profile} initialRegion={gearRegion} onFarm={onFarm} />
+      : section === "Bestiary" ? <Bestiary profile={profile} onFarm={onFarm}
+          onZone={id => browse("Regions", id)} onGear={id => browse("Gear", id)} />
+      : <>
     <div className="row guide-search">
       <input type="search" className="text-input" aria-label={`Search ${section.toLowerCase()}`}
         placeholder={`Search ${section.toLowerCase()}`} value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
-      {section === "Gear" && <select aria-label="Gear class" value={gearClass} onChange={event => { setGearClass(event.target.value); setPage(0); }}>
-        {content.snapshot.classes.filter(c => c.implemented && c.tier === 1).map(c =>
-          <option value={c.id} key={c.id}>{c.name}{c.id === classId ? " (active)" : ""}</option>)}
-      </select>}
       <span role="status" className="sr-only">{entries.length} entries</span>
     </div>
     <MenuPages page={pagination.page} pages={pagination.pages} onChange={setPage} noun="entries" />
     <div className="stack" key={`${section}-${search}-${page}`} aria-label={`${section} entries`}>{entries.length ? pagination.rows : <p className="small muted">No entries match your search.</p>}</div>
+    </>}
   </main>;
 }

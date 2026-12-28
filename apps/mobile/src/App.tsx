@@ -86,6 +86,13 @@ export function App() {
   const [challengeSections, setChallengeSections] = useState<ChallengeSection[]>(["boss"]);
   const [overlay, setOverlayState] = useState(readOverlayPref);
   const [regionPreview,previewRegion] = useState<string>();
+  const [collection, setCollection] = useState(false);
+  function openBook(fromVillage: boolean, region?: string) {
+    setCollection(fromVillage);
+    previewRegion(region);
+    scrollPositions.current.delete("encyclopedia");
+    setTab("encyclopedia");
+  }
   const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
   const clearFocus = useCallback(() => setGearFocus(null), []);
   // The save gate can retain an untrusted profile solely for recovery. Only a
@@ -217,7 +224,7 @@ export function App() {
       scrollPositions.current.delete("training");
       setTab("training");
     }}>
-    <GearDestination.Provider value={item=>{
+    <GearDestination.Provider value={{ compare: (slot, baseId, instanceId) => openGear({ slot, baseId, instanceId }), go: (item, zoneId) => {
       const source=item.signature?.source;
       if (item.dungeonId && ONLINE_PLAY_ENABLED) {
         setTab("menu");
@@ -227,12 +234,10 @@ export function App() {
         scrollPositions.current.delete("challenges");
         setTab("challenges");
       } else {
-        const id=item.uniqueZoneId??source;
-        previewRegion(id?session.content.zones.get(id)?.name??"":"");
-        scrollPositions.current.delete("encyclopedia");
-        setTab("encyclopedia");
+        const id = zoneId ?? item.uniqueZoneId ?? source;
+        openBook(false, id ? session.content.zones.get(id)?.name ?? "" : "");
       }
-    }}>
+    }}}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult}
         zone={equippedStyle(profile,"music") ? undefined : profile.adventure.zoneId} />
@@ -257,7 +262,7 @@ export function App() {
         active={!ui.offline && !runResult && !debugOpen}
         onClan={() => setOnlineOpen("clan")} onAdventure={returnToAdventure}
         onCompare={(slot, baseId, instanceId) => openGear({ slot, baseId, instanceId })}
-        onBook={() => { previewRegion(undefined); setTab("encyclopedia"); }}
+        onBook={() => openBook(true)}
         onChallenge={destination => {
           setChallengeSections([destination === "hunt" ? "hunts" : "boss"]);
           scrollPositions.current.delete("challenges");
@@ -289,7 +294,7 @@ export function App() {
             <b>Village</b>
           </button>
           {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
-          <button className="btn block menu-encyclopedia" onClick={() => {previewRegion(undefined); setTab("encyclopedia");}}>
+          <button className="btn block menu-encyclopedia" onClick={() => openBook(false)}>
             <MenuBackdrop scene="archive" />
             <NavIcon name="book" />
             <b>Encyclopedia</b>
@@ -313,7 +318,7 @@ export function App() {
           returnToAdventure();
         }} />}
       </main>
-      {tab === "encyclopedia" && <EncyclopediaScreen key={regionPreview??"index"} region={regionPreview} profile={profile} onBack={goBack}
+      {tab === "encyclopedia" && <EncyclopediaScreen key={regionPreview ?? (collection ? "collection" : "index")} collection={collection} region={regionPreview} profile={profile} onBack={goBack}
         onFarm={async zoneId => { if ((await session.changeActivity("startFarm", zoneId)).ok) setTab("adventure"); }} />}
 
       <nav className="nav" aria-label="Game navigation">

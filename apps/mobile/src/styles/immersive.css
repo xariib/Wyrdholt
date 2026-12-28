@@ -1214,7 +1214,11 @@
   .equipment-comparison tbody td { line-height:1.2; }
   .gear-comparison-sheet .comparison-actions { grid-column:2; grid-row:2; }
   .gear-comparison-sheet .comparison-space { grid-column:1 / -1; grid-row:3; }
-  .gear-comparison-sheet .equipment-comparison { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+  /* Use the space below the traits for secondary actions so the stat table keeps its full height. */
+  .gear-comparison-sheet .equipment-comparison { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; }
+  .gear-comparison-sheet .comparison-notes { padding-bottom:54px; }
+  .gear-comparison-sheet .comparison-space + .row.spread { grid-column:2; grid-row:3; align-self:end; gap:5px; z-index:1; }
+  .gear-comparison-sheet .comparison-space + .row.spread > .btn { flex:1; min-height:44px; padding:4px; font-size:13px; }
   .gear-comparison-sheet .comparison-effects { grid-template-columns:1fr; }
   .gear-comparison-sheet .comparison-items > div { padding:1px 3px; }
 }
