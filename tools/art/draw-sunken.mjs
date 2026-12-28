@@ -38,7 +38,7 @@ function pose(name,k) {
     arm(a,b,m,v,2,c,h);arm(m,v,u,v-2,1,c,h);l(u,v-2,u-1,v-4,h);
   }
   if(name==="reef_crab") {
-    const y=43+(down?down*2:bob);
+    const y=43+(down?Math.round(down*1.5):bob);
     for(const dir of [-1,1]) for(let i=0;i<3;i++){
       const a=32+dir*(19-i*5),b=49+down+i*2;
       arm(x+dir*6,y+3,a,b,2,plum,red);
@@ -193,13 +193,16 @@ const review=raster(8*128,6*128);
 review.rect(0,0,review.w,review.h,0x879db6);
 for(const [row,name] of names.entries()){
   const atlas=raster(576,512);
+  let standingFoot;
   for(let k=0;k<15;k++) {
     const frame=pose(name,k);
     const scale=128/frame.w;
+    let foot=-1;
     for(let y=0;y<frame.h;y++)for(let x=0;x<frame.w;x++){
       const value=frame.at(x,y);
       if(!value)continue;
       if(x*scale<2||(frame.w-1-x)*scale<2||y*scale<2||(frame.h-1-y)*scale<2) throw Error("Clipped "+name+" "+k+" "+x+"/"+y);
+      foot=y*scale+scale-1;
       const col=value>>>8;
       atlas.rect((k%4)*144+x*scale,Math.floor(k/4)*128+y*scale,scale,scale,k===14?white:col);
       for(const [index,key] of [0,4,5,6,8,13,0,0].entries())if(k===key) {
@@ -207,6 +210,8 @@ for(const [row,name] of names.entries()){
         review.rect(index*128+x*scale,row*128+y*scale,scale,scale,index===6?ink:index===7?lum*65793:col);
       }
     }
+    if (k===0) standingFoot=foot;
+    if (k===13 && Math.abs(foot-standingFoot)>2) throw Error("Defeat shifted baseline: "+name);
   }
   atlas.save(root+"refined-pixel/enemies/"+name+"-v1.png");
 }
