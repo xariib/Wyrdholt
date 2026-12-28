@@ -77,6 +77,10 @@ Adventure's sky tracker shows the ready Promotion Trial, first unclaimed daily H
 
 On Adventure victories, coins and XP sparks travel from the last defeated enemy to the run counters. Kept equipment flies to Gear. The green Gear badge names the first slot and counts any other slots with unseen wearable gear above the higher of worn and queued rarity. A visible comparison acknowledges only the represented IDs. The diamond in Gear indicates a possible set threshold regardless of rarity. When those slots are covered, an amber forge mark appears if Auto forge can complete a protected recipe with the available Gold.
 
+### Daily adventures and player goals
+
+Open Adventure → Today for [daily practice, orders, weekly chests and personal goals](../reports/DAILY_ADVENTURES.md). The icon shows the number of unclaimed daily rewards and chests that are ready. Pinning a goal adds its progress to the button. The sky tracker, new-zone confirmation and Welcome back receipt keep their existing roles.
+
 ### Targeted rewards and collections
 
 Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)

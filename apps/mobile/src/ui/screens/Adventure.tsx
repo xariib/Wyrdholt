@@ -5,6 +5,7 @@ import { zoneScenery } from "../../art/scenery";
 import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
+import { DailyEntry } from "../components/DailyEntry";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import type { ChallengeSection } from "./Challenges";
 import { FarmIcon, ItemIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
@@ -13,13 +14,16 @@ import { EncounterHeading } from "../components/MenuArt";
 import { number, rarityColor } from "../format";
 
 import { equippedStyle, paint, Insignia } from "../components/Collection";
-export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges, milestone, onGear, onTrain }: {
+export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges, milestone, onGear, onTrain, onBook, dailyReplay, onDailyReplay }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
   pastStage?: number | undefined;
   milestone: Toast | null;
-  onGear: (focus: GearFocus | "new") => void;
+  onGear: (focus: GearFocus | "new" | "inventory") => void;
+  onBook: () => void;
+  dailyReplay: boolean;
+  onDailyReplay: (watching: boolean) => void;
   onTrain: () => void;
   onChallenges: (section?: ChallengeSection) => void;
 }) {
@@ -82,6 +86,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
     <>
       <section className="adventure-world">
         <div className="zone-card world-zone zone-context">
+          {active && <DailyEntry key={[profile.createdAtWallMs, profile.masterSeed, profile.character.activeClassId].join("/")}
+            profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onDailyReplay={onDailyReplay} />}
           {showAshenKing && (
             <section className="boss-unlock" aria-label={`${ashenKing.name} unlocked`}>
               <button type="button" aria-label={`View ${ashenKing.name} challenge`} onClick={() => onChallenges("boss")}>
@@ -102,7 +108,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
         </div>
         <div className="combat-frame" data-background={scenery} style={equippedStyle(profile,"backdrop") && paint(equippedStyle(profile,"backdrop")!)}>
           {equippedStyle(profile,"flare") && <span className="victory-sparks" key={profile.stats.victories}><Insignia offer={equippedStyle(profile,"flare")!}/></span>}
-          <CombatView active={active} heroSprite={heroSprite} background={scenery} adventure />
+          <CombatView active={active && !dailyReplay} heroSprite={heroSprite} background={scenery} adventure />
           {milestone ? <div className="adventure-goals first-moment" key={milestone.id} role="status">
             <button type="button" className="goal-primary" onClick={() => {
               session.clearToast(milestone.id);

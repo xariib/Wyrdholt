@@ -28,7 +28,7 @@ export interface GearFocus {
 }
 
 export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction }: {
-  profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | null; onFocusHandled: () => void; retryAction: ReactNode;
+  profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | "inventory" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number; compare?: GearFocus } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
@@ -55,12 +55,12 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
     if (!focus) return;
     setForgeOpen(false);
     setSummaryOpen(false);
-    if (focus === "new" || focus.viaInventory) {
+    if (typeof focus === "string" || focus.viaInventory) {
       setOpenSlot(null);
       setInventory(current => ({
         key: (current?.key ?? 0) + 1,
         newOnly: focus === "new",
-        ...(focus !== "new" && { compare: focus }),
+        ...(typeof focus !== "string" && { compare: focus }),
       }));
     } else {
       setInventory(null);

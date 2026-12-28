@@ -9,7 +9,7 @@ import { adventureTestSite, openFixtureSave } from '../fixtures/browser-save.mjs
 
 const now = Date.UTC(2026, 11, 11, 12);
 const content = new ContentIndex(CONTENT);
-const server = await adventureTestSite();
+const server = await adventureTestSite(process.env.EMBERBOUND_QA_DIST);
 const { base } = server;
 const out = resolve('tools/smoke/out/adventure-goals'); mkdirSync(out, { recursive: true });
 let browser;

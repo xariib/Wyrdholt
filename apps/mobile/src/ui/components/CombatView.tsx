@@ -50,10 +50,13 @@ function loadRendererModule() {
  * subscribes to session frames directly. The renderer is disposable — it is
  * recreated after a WebGL context loss or a failed start.
  */
-export function CombatView({ active, heroSprite, background, practice, adventure, finishing = false }: {
+export function CombatView({ active, heroSprite, background, practice, adventure, finishing = false, onPracticeEnd }: {
   active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>; adventure?: boolean;
   finishing?: boolean;
+  onPracticeEnd?: () => void;
 }) {
+  const practiceEnd = useRef(onPracticeEnd);
+  practiceEnd.current = onPracticeEnd;
   const hostRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const [spellCharge, setSpellCharge] = useState<SpellCharge | null>(null);
@@ -166,6 +169,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
             }
             previous = now;
             if (presentationMs < practice.summary.durationMs + 650) request = requestAnimationFrame(play);
+            else practiceEnd.current?.();
           };
           request = requestAnimationFrame(play);
           unsubscribe = () => cancelAnimationFrame(request);

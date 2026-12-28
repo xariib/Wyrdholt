@@ -55,6 +55,7 @@ export function App() {
   const ui = useUi();
   const [tab, showTab] = useState<Tab>("adventure");
   const [sparring, setSparring] = useState<SparringTarget>();
+  const [dailyReplay, setDailyReplay] = useState(false);
   const routes = useRef<Tab[]>(["adventure"]);
   const shell = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef(new Map<Tab, number>());
@@ -93,7 +94,7 @@ export function App() {
     scrollPositions.current.delete("encyclopedia");
     setTab("encyclopedia");
   }
-  const [gearFocus, setGearFocus] = useState<GearFocus | "new" | null>(null);
+  const [gearFocus, setGearFocus] = useState<GearFocus | "new" | "inventory" | null>(null);
   const clearFocus = useCallback(() => setGearFocus(null), []);
   // The save gate can retain an untrusted profile solely for recovery. Only a
   // live, writable character may trigger scene navigation.
@@ -189,7 +190,7 @@ export function App() {
   const gearBadge = gearAttention(profile, session.content, DEV_TOOLS, gearSlots);
   const readySkills = readySkillCount(profile, session.content);
   const retry = activeBossAttempt(profile) ? null : retryTarget(profile, session.content);
-  const openGear = (focus: GearFocus | "new" | null) => {
+  const openGear = (focus: GearFocus | "new" | "inventory" | null) => {
     setGearFocus(focus);
     setTab("gear");
   };
@@ -239,13 +240,14 @@ export function App() {
       }
     }}}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
-      <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult}
+      <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult && !dailyReplay}
         zone={equippedStyle(profile,"music") ? undefined : profile.adventure.zoneId} />
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})}
         onVillage={tab === "adventure" ? () => setTab("village") : undefined} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       {tab !== "training" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
-        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={section => {
+        <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen}
+          dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
           setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
           scrollPositions.current.delete("challenges");
@@ -253,7 +255,7 @@ export function App() {
         }}
           pastStage={ui.toast?.pastStage}
           milestone={ui.toast?.milestone ? ui.toast : null}
-          onGear={openGear} onTrain={() => setTab("character")}
+          onGear={openGear} onTrain={() => setTab("character")} onBook={() => openBook(true)}
           retryZoneId={retry?.zoneId} />
       </main>}
       {tab === "training" && <TrainingGrounds key={owner} profile={profile} initial={sparring} onClose={goBack}
