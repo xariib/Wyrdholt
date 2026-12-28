@@ -1,0 +1,216 @@
+/* Carved bronze, smoked wood and woven enamel. Preserve the existing tap areas. */
+.immersive .nav {
+  background: linear-gradient(180deg, #233138 0, #142229 18%, #0d191e 100%);
+  border-top: 1px solid #846d4c;
+  box-shadow: inset 0 2px #11191e, 0 -2px #060e14a6;
+}
+.immersive .nav-btn .nav-icon .pixel-emblem {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px #0b1017);
+}
+.immersive .nav-btn:not(.active) .pixel-emblem {
+  filter: saturate(0.67) brightness(0.93) drop-shadow(0 2px #0b1017);
+}
+.immersive .nav-btn.active .nav-icon {
+  border-color: #c49b58;
+  background: radial-gradient(ellipse at 50% 30%, #815631, #3b2a25 75%);
+  box-shadow: inset 0 0 0 2px #211d1e, 0 1px 5px #090e14;
+}
+.immersive .nav-btn.nav-adventure .pixel-emblem {
+  width: 32px;
+  height: 32px;
+}
+.immersive .nav-btn.active .nav-label {
+  color: #ffe09f;
+  text-shadow: 0 1px 2px #110c07;
+}
+.immersive .world-zone {
+  border-color: #876d4e;
+  background: linear-gradient(95deg, #233536 0%, #14232e 74%, #0f1c25);
+  box-shadow: inset 0 2px #0c171c, inset 0 -2px #121920;
+}
+.world-zone .zone-name {
+  text-shadow: 0 2px #0d151e;
+}
+.immersive .activity-btn {
+  background: linear-gradient(#293938, #19292b);
+  border-color: #58605a;
+  box-shadow: inset 0 1px #ffffff12, 0 2px #081218;
+}
+.immersive .activity-btn.active {
+  border-color: #e2af62;
+  background: linear-gradient(105deg, #342722, #523923 54%, #392d23);
+  box-shadow: inset 0 0 0 2px #30241f, inset 0 3px #ffd98448, 0 2px #080f14;
+}
+.immersive .activity-btn.active .title {
+  color: #ffe19d;
+}
+.immersive .activity-btn.active .sub {
+  color: #fff1ce;
+}
+
+.item-icon[data-craft] {
+  position: relative;
+  isolation: isolate;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #141b2a, #263141 65%, #10151f);
+  box-shadow: inset 0 0 0 1px #0d111d, 0 2px #0a1118;
+}
+.item-icon[data-craft] img {
+  filter: drop-shadow(1px 1px #0c0e18);
+}
+.item-icon[data-craft]::before,
+.item-icon[data-craft]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+}
+.item-icon[data-craft]::before {
+  inset: 1px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 68%, var(--metal), transparent 74%);
+  opacity: 0.22;
+}
+.item-icon[data-craft="common"]::after {
+  display: none;
+}
+.item-icon[data-craft]::after {
+  left: 1px;
+  top: 1px;
+  width: 3px;
+  height: 3px;
+  background: var(--metal);
+  box-shadow: 2px 0 var(--metal), 0 2px var(--metal);
+}
+.item-icon:is([data-craft="epic"], [data-craft="legendary"], [data-craft="mythic"])::after {
+  left: auto;
+  right: 1px;
+  top: 1px;
+  width: 3px;
+  height: 3px;
+  background: #fff0b7;
+  box-shadow: -2px 0 var(--metal), 0 2px var(--metal), -2px 2px var(--metal);
+}
+.item-icon:is([data-craft="legendary"], [data-craft="mythic"])::before {
+  background: linear-gradient(125deg, transparent 30%, var(--metal) 48%, transparent 65%) center/230% 100%,
+    radial-gradient(ellipse at 50% 68%, var(--metal), transparent 72%);
+  opacity: 0.35;
+}
+.item-icon[data-craft="mythic"]::after {
+  right: 2px;
+  top: 2px;
+  background: #fffbdc;
+  box-shadow: -2px 0 #72fff2, 0 -2px #72fff2, 0 2px #72fff2, 2px 0 #72fff2, -4px 0 #237f90, 0 4px #237f90;
+}
+.immersive .compact-loadout .slot-card:not(.fresh-rarity) {
+  background: linear-gradient(115deg, #263639, #17252a);
+  box-shadow: inset 0 1px #5d675d40, inset 0 -2px #101a20;
+}
+.immersive .compact-loadout .slot-label {
+  color: #edd3a0;
+  letter-spacing: 0.04em;
+}
+.immersive .compact-loadout .equipped-figure {
+  box-shadow: inset 0 0 0 1px #866a40, inset 0 0 0 3px #151b21;
+}
+.immersive .modal.return-report {
+  border: 1px solid #d6ab67;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #20363b, #121e26 72%);
+  box-shadow: inset 0 0 0 3px #121a21, 0 12px 42px #05090dbc;
+}
+.return-heading {
+  border-bottom: 2px solid #a87b45;
+}
+.return-heading::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #ffe5a7;
+  box-shadow: 0 0 0 2px #845630;
+}
+.return-report .return-totals {
+  gap: 3px;
+}
+.return-report .return-totals > div {
+  padding-block: 5px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(#f2b74c1f, #e5af4909);
+  box-shadow: inset 0 -2px #b58b51;
+}
+.return-report .return-totals > div:nth-child(2) {
+  background: linear-gradient(#51ccdc1e, #73bfce09);
+  box-shadow: inset 0 -2px #438893;
+}
+.return-report .return-totals > .return-mastery-xp {
+  background: linear-gradient(#a9da601f, #a6dd7f08);
+  box-shadow: inset 0 -2px #85a45c;
+}
+.return-report .return-totals b {
+  text-shadow: 0 2px #0b1318;
+}
+.return-report .return-more {
+  background: linear-gradient(110deg, #303e3c, #192831);
+  border-color: #776c51;
+}
+.return-report .return-more strong {
+  color: #ffe7b0;
+}
+@media (max-height: 680px) {
+  .return-report .return-totals > div {
+    padding-block: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .return-report .event-treasure {
+    animation: unseal 500ms steps(6, end) both;
+    transform-origin: 50% 80%;
+  }
+  .return-report .return-totals > div {
+    animation: reveal-tally 340ms steps(5, end) both;
+  }
+  .return-report .return-totals > div:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .return-report .return-totals > div:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .item-icon:is([data-craft="legendary"], [data-craft="mythic"])::before {
+    animation: polish 1100ms steps(10, end) 1;
+  }
+}
+@keyframes reveal-tally {
+  from {
+    opacity: 0.72;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes unseal {
+  0% {
+    transform: translateY(2px);
+  }
+  48% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes polish {
+  from {
+    background-position: 100% center, center;
+  }
+  to {
+    background-position: 0 center, center;
+  }
+}

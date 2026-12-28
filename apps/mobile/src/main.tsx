@@ -16,6 +16,7 @@ import "./styles/immersive.css";
 import "./styles/field-guide.css";
 import "./styles/return.css";
 import "./styles/training.css";
+import "./styles/pixel-finish.css";
 
 // P2 investigation: all static imports are loaded, parsed and evaluated at this point.
 perfMonitor.mark("js");

@@ -14,6 +14,7 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | 20.2 | 20.1 | Integrated 987d832, 877193a, 05e2ad0 and bc3c688. Signed candidate 110. | Collection book, sources, permanent discovery, ownership and unlocked looks, targeted hunting and duplicate study. |
 | 20.3 | 20.2 | Integrated b60b3e1, Realms 17 live, stable Android 117. | Crafting, runes, powers and outfits across replay, offline, failed writes and two devices. |
 | Daily Adventures & Player Goals | 20.3 | Integrated 1f1dd7a, stable Android 117. | Combine live orders, weekly progress and a player-selected goal on mobile. |
+| 21.0 A–E | 21.1 VI on main | [Combined visual update](../reports/PIXEL_OVERHAUL.md) | Compare matched scenes, test all four heroes, enemy poses, village motion and mobile rewards, then ship together. |
 | 21.1 | Daily Adventures & Player Goals | [VI implemented](../reports/FROSTVEIL.md), signed candidate 121, VII–IX open | Complete Frostveil first, then three regions through Worldtree with full campaign integration. |
 | 21.2 | 21.1 | Open | Resumable Tower, rotating dungeons and expeditions with bounded, retry-safe payouts. |
 | 22.1 | 21.2 | Open | Test helper cap first, then history, guild projects, moderation and access changes. |
@@ -23,6 +24,8 @@ Resume at the first open row after fetching main and inspecting local changes, c
 Keep character saves and replay identities compatible. Present progression, balance, schema and economy proposals separately before adoption. Keep unapproved experiments isolated. Follow the [art review](../../.agents/skills/wyrdholt-pixel-art-director/SKILL.md), audio and portrait requirements in the brief, [checks](../../README.md) and [signed release workflow](../technical/BUILD_AND_DEPLOY.md). Report simulation, disposable browser, hosted Android, physical Android and human results separately. Never launch a local emulator. Track the exact candidate and verify the stable feed and downloaded checksum before announcing availability.
 
 ## Current handover
+
+21.0 A–E is a single combined client delivery including Frostveil. Check the latest entry for its Android status before choosing any older candidate.
 
 Stable Android [0.17.78 (117)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.78-117) from `1f1dd7a` includes permanent gear history, the Workshop, saved appearances, the updated Welcome back receipt, Daily Adventures and Player Goals. Use 117 as the baseline for the next update. The owner's one-time physical-test exception for 117 does not extend to later builds.
 
@@ -283,3 +286,9 @@ The owner approved an Elder Root experiment and integration conditional on a via
 
 ### 21.1 · VII · Isolated environment study
 - While decisions are pending, [Sunken Kingdom drawing source](../../tools/art/sunken-study.mjs) renders to ignored output only. Two QA crop passes at 320, 360, 390 and 412 pixels used chapter VI figures and a substituted image. The second pass retains coral on short screens. No chapter VII gameplay or artwork ships in 121. Before integration, confirm the owner’s answers on access, encounter limits and economy, then build the tide roster and recheck actual encounters. The 121 publication decision is separate.
+
+## 21.0 A–E combined art checkpoint
+
+Owner requested a single art delivery on top of chapter VI. Branch `art/21-0-pixel-overhaul` starts at `e6dbe85`. The six-scene comparison, four class layers, impact effects, Skadiir atlas, regional lighting, village residents, navigation and receipt are in place. First disposable browser pass covered 101 outfits, 1,919 frames, six regions, four phone widths, the updater, chapter VI, village, collection and Welcome back. Thirty focused tests passed. The follow-up review aligned the portraits, corrected attack clearance and Frostveil ground contact, and separated shared mechanic icons from unique glyphs in the gallery.
+
+All 2,275 tests passed, including 30 new presentation checks. Type checking, purity, asset validation, production web build, WebView 97 compatibility, DevTools and four-engine simulation parity passed. After formatting, all ten new files produced identical minified output and the mobile type check and 57 focused tests passed again. The final gallery, equipment and enemy suites passed. Combat playback covered all eight attack keys, 316 weapons and 2,904 grips, including sword depth in solo and multi-target scenes. The in-game browser updater blocked play on old versions and preserved the disposable save. See the [art report](../reports/PIXEL_OVERHAUL.md) for reproduction and the mobile comparison. Physical Android and human playtesting remain open.

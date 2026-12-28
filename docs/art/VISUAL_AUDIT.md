@@ -1,5 +1,9 @@
 # Visual audit
 
+## 2026-12-28 — Six-region comparison
+
+Use the [21.0 fixtures and review notes](../reports/PIXEL_OVERHAUL.md). Compare at phone scale before opening a crop. Check the eye line under helmets, the rear shoulder on the Warrior, the elbow over the Ranger quiver, the Mage collar, the Monk sash and the health bars at ground level. Verify the quiet setting and that Welcome back keeps all three totals, All rewards and Continue in reach. The gallery now checks every choice including forks and Hunts, sharing a contour only for a common glyph key.
+
 ## 2026-12-17 — Phone interface
 
 Compared with `origin/main` at `8d63c71` using a disposable level 17 Mage at Mastery 12. At 360 × 640, the six-item Build effects panel went from 946 to 119 pixels of vertical overflow. The Solo boss and Daily hunts screens went from 239 and 110 pixels respectively to zero in this fixture. Expanding details, longer lists and other encounter states can still require scrolling.

@@ -113,8 +113,7 @@ or human playtesting.
 
 Run `node --import tsx tools/visual/menu-navigation-check.mjs --skills` to check path locking, stat purchases, the displayed Health bonus, reset and reload across phone and desktop layouts.
 
-All 16 enemy types use matching detailed pixel art, with distinct idle and attack
-illustrations. See the [enemy art contract](docs/design/REFINED_PIXEL_ENEMIES.md).
+The 27 enemy designs and six regional variants have dedicated pixel art for idle, attack, hit, defeat and flash. See the [enemy art contract](docs/design/REFINED_PIXEL_ENEMIES.md).
 Run `node --import tsx tools/visual/enemy-art-check.mjs` to check all enemy poses,
 native-scale formations, shared textures and disposal in a real browser. Evidence
 stays in ignored `tools/smoke/out/enemy-art`.
@@ -128,9 +127,9 @@ for source artwork, reference credits, equipment attachment and rendering detail
 Run `node --import tsx tools/art/build-hero-portraits.mjs` after changing bare hero
 art or idle poses. Class selection uses these packaged strips on its first frame.
 
-Each of the five playable regions has a pixel landscape anchored to its combat
+Each of the six playable regions has a pixel landscape anchored to its combat
 floor. The [regional art brief](docs/art/region-scenery-prompts.json) records the
-landmark, palette and composition for each scene.
+landmark, palette and composition for the first five scenes. See the [Frostveil report](docs/reports/FROSTVEIL.md) for chapter VI. Use the [21.0 comparison](docs/reports/PIXEL_OVERHAUL.md) to review the six regions, portraits, outfits and combat effects together.
 The [armory and archive art brief](docs/art/menu-art-prompts.json) records the
 interior artwork and the two card layout references.
 

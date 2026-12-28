@@ -4,7 +4,8 @@ import { refinedBodies, refinedStrikes, refinedItems, dyedIllustration, pixelsOf
 import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
 import { enclosesHair, fitHeadgear } from "./headgear";
-import { dressFoundation, drawBackPanel, fitChest, hasBackPanel } from "./chestFit";
+import { mantle, clasp } from "./classMantles";
+import { dressFoundation, drawBackPanel, fitChest } from "./chestFit";
 import { bowDrawHand, drawBowDrawHand, drawWeaponArm, eraseBowDrawHand, eraseSupportArm, eraseWeaponArm, heavyAngle, isHeavy, supportArm, weaponArm } from "./weaponArms";
 import { armoryBytes, armorySprite, weaponCuts } from "./armory";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
@@ -72,7 +73,7 @@ function frameRig(look: HeroAppearance, pose: Pose | "flash", frame: number) {
     }
     if (draw) rig = { ...base, near: logical(bowDrawHand) };
     if (support) rig = { ...rig, far: logical(support.palm), farElbow: logical(support.elbow) };
-    return { rig, arm, support, draw, strike };
+    return { rig, arm, support, draw, strike, fallen: pose === "death" && frame >= 2 };
 }
 const staticLayers = new Map<string, PixelRaster>();
 // 48 full-size clothing layers occupy at most 6 MiB. Leave room for the
@@ -102,10 +103,10 @@ function nativeSkin(s: GearSkin): GearSkin {
 }
 
 function item(s: GearSkin): PixelRaster {
-    if (s.tier !== 5) return illustration(s);
+    if (s.tier < 2) return illustration(s);
     // Apply the inlay before fitting. It follows both hands, a moving shaft and
     // every pose without changing the source illustration or its alpha mask.
-    const key = "mythic/" + s.id;
+    const key = "finish/" + s.id;
     const cached = staticLayers.get(key);
     if (cached) return cached;
     const source = illustration(s);
@@ -113,16 +114,32 @@ function item(s: GearSkin): PixelRaster {
     const target = raster(width, height), ctx = ctxOf(target);
     const image = ctx.createImageData(width, height);
     image.data.set(rgba);
+    // Cold cut silver, violet enamel, blue-gold filigree and sunmetal.
+    // These run along existing seams. Cloth and boots receive a broken stitch.
+    const soft = s.slot === "boots" || (s.slot === "chest" && s.classId !== "warrior");
+    const metal = s.tier === 2 ? [154,199,223] : s.tier === 3 ? [203,156,244] : [246,165,74];
+    const glint = s.tier > 3 ? [255,247,185] : [221,240,246];
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const index = 4 * (y * width + x);
         if (!rgba[index + 3] || rgba[index]! + rgba[index + 1]! + rgba[index + 2]! < 115) continue;
         const edge = y < 2 || x < 2 || !rgba[index - width * 8 + 3] || !rgba[index - 8 + 3];
         const ridge = (x + 2 * y) % 23;
-        if (edge) image.data.set(ridge < 6 ? [255, 247, 185] : [246, 165, 74], index);
-        else if (ridge <= 2 && rgba[index + 1]! > 95) image.data.set([165, 250, 235], index);
+        if (s.tier === 5) {
+            if (edge) image.data.set(ridge < 6 ? glint : metal, index);
+            else if (ridge <= 2 && rgba[index + 1]! > 95) image.data.set([165,250,235],index);
+        } else if (edge && (x+y)%5 < (soft ? 2 : 4) && ridge < s.tier * 4) {
+            image.data.set(ridge < 3 ? glint : metal,index);
+        }
     }
     ctx.putImageData(image, 0, 0);
-    const result = { ...target, rgba: image.data };
+    // Seat a class-specific rune inside an opaque area of the original piece.
+    const marks = {
+        monk:[".##.","#..#",".##."], warrior:["#.#","#.#",".#."],
+        mage:[".#.","###",".#."], ranger:["..#",".##","##."],
+    };
+    const finished = { ...target, rgba: image.data };
+    const result = s.tier < 4 || s.quarryMark ? finished :
+      inlayQuarryMark(finished,marks[s.classId],s.tier===5?"#8bffed":"#ffdc90");
     if (staticLayers.size >= MAX_LAYERS) staticLayers.delete(staticLayers.keys().next().value!);
     staticLayers.set(key, result);
     return result;
@@ -256,21 +273,23 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
         ctx.restore();
     }
 }
-function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, support, draw }: ReturnType<typeof frameRig>): PixelRaster {
+function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, support, draw, fallen }: ReturnType<typeof frameRig>): PixelRaster {
     const s = nativeSkin(look.slots[slot === "cape" || slot === "lining" ? "chest" : slot]!);
     const moving = slot === "gloves" && arm;
     const underWraps = slot === "gloves" && look.classId === "monk" && !!look.slots.weapon && look.slots.weapon.weaponForm !== "quarterstaff";
     const drawHand = draw && (slot === "ring" || slot === "gloves");
     const movingJoint = moving ? [r.near, r.elbow, r.far, r.farElbow].join("/") : slot === "ring" && support ? String(r.far) : "";
-    const key = `${s.id}:${slot}:${strike}:${drawHand}:${underWraps}:${movingJoint}`;
+    const key = `${s.id}:${slot}:${strike}:${fallen && slot === "cape"}:${drawHand}:${underWraps}:${movingJoint}`;
     const existing = staticLayers.get(key);
     if (existing)
         return existing;
     const body = (strike ? refinedStrikes : refinedBodies).get(look.classId)!;
     const source = item(s);
     const p = slot === "lining" ? dressFoundation(body, source, s, strike) : raster(128, 128);
-    if (slot === "cape")
+    if (slot === "cape") {
         drawBackPanel(ctxOf(p), s, strike);
+        mantle(ctxOf(p),s,strike,fallen);
+    }
     if (slot === "chest")
         fitChest(ctxOf(p), source, s, strike);
     if (slot === "head")
@@ -348,6 +367,7 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
         ? clothingLayer(look, "lining", { ...posture, strike: true }).canvas
         : refinedStrikes.get(cls)!.canvas;
     const drawBody = !layer || layer === "body";
+    const coat = (!layer || layer === "chest") && look.slots.chest;
     if (drawBody) {
         ctx.drawImage(body.canvas, 0, 0);
         if (arm && cls !== "monk") {
@@ -364,6 +384,7 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
         const arms = support ? [] : arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : draw ? [r.arms[1]!] : r.arms;
         restore(body, result, look.slots.chest ? [...arms, r.face] : arms);
     }
+    if (coat) clasp(ctx,coat,strike);
     if (drawBody && support) drawWeaponArm(ctx, "warrior", support, sleeve);
     if (drawBody && arm && cls === "warrior") drawWeaponArm(ctx, cls, arm, sleeve);
     if (look.slots.head && (!layer || layer === "head"))
@@ -377,7 +398,7 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     }
     if (look.slots.ring && (!layer || layer === "ring"))
         ctx.drawImage(clothingLayer(look, "ring", posture).canvas, 0, 0);
-    if ((!layer || layer === "chest") && look.slots.chest && hasBackPanel(look.slots.chest)) {
+    if (coat) {
         ctx.globalCompositeOperation = "destination-over";
         ctx.drawImage(clothingLayer(look, "cape", posture).canvas, 0, 0);
     }
@@ -637,7 +658,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
 export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Layer): HTMLCanvasElement {
     const c = raster(asset.atlasWidth * 2, asset.atlasHeight * 2), ctx = ctxOf(c);
     const pose = (asset.id.split("/")[2] ?? "idle") as Pose | "flash";
-    const outfits = new Map<object | boolean | "draw", PixelRaster>();
+    const outfits = new Map<object | boolean | "draw" | "folded", PixelRaster>();
     for (const [i, f] of asset.frames.entries()) {
         const visualFrame = pose === "attack" && asset.frames.length === 4 ? i * 2 : i;
         ctx.save();
@@ -654,7 +675,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
                 ctx.translate(-i * 4, i * 3);
         }
         const posture = frameRig(look, pose, visualFrame);
-        const key = posture.arm ?? (posture.draw ? "draw" : posture.strike);
+        const key = posture.fallen ? "folded" : posture.arm ?? (posture.draw ? "draw" : posture.strike);
         let body = outfits.get(key);
         if (!body) {
             body = outfit(look, layer, posture);

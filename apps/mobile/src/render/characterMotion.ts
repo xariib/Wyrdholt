@@ -10,6 +10,17 @@ export const UNARMED_ATTACK: ProductionClip = {
   ms: [...unarmedPhases], min_ms: [210, 120, 140, 220], crit_hold_ms: 300, min_cycle_ms: unarmedPhases.reduce((sum, ms) => sum + ms, 0),
 };
 
+// Visual weight comes from the silhouette and footing. A caster remains planted,
+// a hunter recoils before a long leap, a heavy shell has a late follow-through.
+const heavy=[-3,4,6,0], pounce=[-4,10,6,0], channel=[-1,1,1,0];
+const strides:Record<string,number[]> = {
+  firn_wolf:pounce,wolf:pounce,hound:pounce,boar:pounce,aurora_stag:pounce,
+  root_boss:channel,skadiir:channel,matron:channel,wisp:channel,rime_light:channel,marsh_lantern:channel,
+  golem:heavy,icebound:heavy,pass_guard:heavy,boar_elite:heavy,warden:heavy,kilnback:heavy,
+  brute:heavy,warlord:heavy,bell_keeper:heavy,
+  slime:[-1,5,3,0],drake:[-4,5,6,0],shuttlewidow:[-3,6,2,0],harvest_hart:[-3,8,7,0],
+};
+
 /** Pixel offsets only: attacks and damage still belong to the prepared combat log. */
 export function characterOffset(name: string, pose: Pose, frame: number, elapsed: number, _phase = 0, attackName = name): readonly [number, number] {
   if (pose === "death") return [0, 0];
@@ -19,6 +30,8 @@ export function characterOffset(name: string, pose: Pose, frame: number, elapsed
     // Bow and staff users brace in place. The atlas carries their upper-body
     // recoil, and melee foot lifts are local to one leg of the illustration.
     if (attackName === "ranger" || attackName === "mage") return [0, 0];
+    const species = strides[name];
+    if (species) return [species[frame] ?? 0,0];
     const stride = attackName === "spider" ? [-1, 0, 1, 0]
       : name === "warrior" ? [-3, 6, 5, 0] : [-2, name === "monk" ? 9 : 7, 4, 0];
     return [stride[frame] ?? 0, 0];

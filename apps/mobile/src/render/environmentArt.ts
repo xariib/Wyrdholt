@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { isTrail, trailLight } from "./trailLight";
 import { lightAndWeather } from "./sky";
 import { environments, asset } from "../art/manifest";
 import { ArtScope, frameCanvas } from "../art/load";
@@ -19,6 +20,7 @@ export class EnvironmentArt {
   readonly front = new Container();
   private scope = new ArtScope();
   private textures: Texture[] = [];
+  get textureBytes() { return this.textures.reduce((bytes,t)=>bytes+t.width*t.height*4,0); }
   private closed = false;
   private readonly motes = new Container();
   private readonly wind: typeof weather.greenfields | undefined;
@@ -50,7 +52,13 @@ export class EnvironmentArt {
         changed();
       }).catch(() => { /* Procedural zone remains visible underneath. */ });
     }
-    this.back.addChild(this.light, this.air);
+    this.back.addChild(this.light);
+    if (isTrail(zone)) {
+      this.depth=trailLight(zone,width,height,ground);
+      this.textures.push(this.depth.texture);
+      this.back.addChild(this.depth.plate,this.depth.sparks);
+    }
+    this.back.addChild(this.air);
     this.wind = weather[zone as keyof typeof weather];
     if (this.wind) {
       this.back.addChild(this.motes);
@@ -102,8 +110,10 @@ export class EnvironmentArt {
     }
     air.fill({ color: rain ? 0x9dcbee : 0xe9fafa, alpha: rain ? .32 : .78 });
   }
+  private depth?: ReturnType<typeof trailLight>;
   private still = false;
   animate(now: number, quiet: boolean): void {
+    this.depth?.paint(now,quiet);
     const wind = this.wind;
     this.motes.visible = !!wind && !quiet;
     const tick = Math.floor(now / 90);

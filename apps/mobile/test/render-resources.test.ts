@@ -92,7 +92,7 @@ describe("weapon-driven attack playback", () => {
     const texture = {}, tex = { asset: {}, frames: [{ normal: texture }], normal: texture, anchorX: 32, anchorY: 56, width: 64, height: 64 };
     const motion = new ProductionMotion(actorPack.monk!, true);
     motion.attack(1000, 1000); motion.hit(1100, false);
-    const actor = { motion, isHero: true, alive: true, spriteName: "monk", attackName: "unarmed",
+    const actor = { motion, marks: {draw:vi.fn()}, isHero: true, alive: true, spriteName: "monk", attackName: "unarmed",
       root: { position: point() }, shadow: { y: 0 }, body: { texture: {}, anchor: point(), scale: point(), position: point() },
       flash: { alpha: 0, anchor: point(), scale: point(), position: point() }, flashAt: 1100, flashAbsorbed: false,
       baseX: 50, minX: 0, maxX: 200, groundOffset: 0, vfx: new Map(), tex, wardPhase: "off" };

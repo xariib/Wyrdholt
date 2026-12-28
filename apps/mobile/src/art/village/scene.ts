@@ -1,5 +1,6 @@
 import { brass, brick, brush, gilt, ink, light, places, scatter, timber, type Brush, type VillageScene } from "./ink";
 import { foreground, paintForest } from "./forest";
+import { residents } from "./residents";
 import { paintPlace } from "./houses";
 
 function lamp(p: Brush, x: number, y: number, spirit = false) {
@@ -93,6 +94,7 @@ export function villagePlate(scene: VillageScene) {
   function draw(target: Brush, tick: number) {
     const { ctx, box, oval, line } = target;
     ctx.drawImage(canvas, 0, 0);
+    residents(target, scene, tick);
     fire(target, x, y, tick);
     if (level > 0) fire(target, smith.x + 7, smith.y - 3, tick + 3);
     for (let n = 0; n < 8; n++) {

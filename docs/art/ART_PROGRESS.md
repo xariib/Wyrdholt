@@ -1,5 +1,9 @@
 # Art progress
 
+## 2026-12-28 — 21.0 A–E
+
+One [visual update](../reports/PIXEL_OVERHAUL.md) across the six playable regions. Keep the existing illustrations and their provenance. The native Skadiir keys, equipment layers, four portrait retouches, sky and trail overlays, village travellers, battle effects and interface emblems are original project code. Rebuild the eight first-paint class images after editing the lineup or face anchors. Rebuild Frostveil with the two-pixel atlas margin check after changing any joint. Both tool paths are in the report.
+
 ## 2026-12-28 — Welcome back
 
 The offline report pairs the starting zone's packaged scenery with the 24 px chest in `art/events/vigil-treasures.png` at 3×. It reuses the currency and Mastery marks, adds a two-tone XP star on a 16-unit grid, and shows the actual equipment skins and encounter portraits. No new texture, external art, or combat animation changes.

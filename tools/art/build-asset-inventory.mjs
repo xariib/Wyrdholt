@@ -35,7 +35,8 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
-  if (/\/frostveil_peaks|\/(firn_wolf|rime_light|icebound|pass_guard|skadiir|aurora_stag)-v1\.png$/.test(file)) return 'tools/art/draw-frostveil.mjs';
+  if (file.endsWith('/skadiir-v1.png')) return 'tools/art/still-god.mjs';
+  if (/\/frostveil_peaks|\/(firn_wolf|rime_light|icebound|pass_guard|aurora_stag)-v1\.png$/.test(file)) return 'tools/art/draw-frostveil.mjs';
   if (/art\/scenery\/.*-combat\.png$|\/enemies\/(?:wisp_fen|cinder_spire)-/.test(file)) return 'tools/art/draw-regional-art.py';
   if (file.startsWith('art/darkwood/')) return 'docs/art/darkwood-production-v1/MANIFEST.json';
   if (file.startsWith('art/painted/')) return 'docs/art/painted-character-prompts.json';
@@ -85,15 +86,15 @@ const sections = [
   ['rarityOrder', CONTENT.rarities.map(r => r.id)], ['zones', zones], ['runtimeCode', {
     heroFallback: 'apps/mobile/src/art/gearArt.ts',
     enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
-    classCutDrawings: ['apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts'],
+    classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
-    effects: ['apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
+    effects: ['apps/mobile/src/render/battleMarks.ts', 'apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
       'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts'],
-    ui: ['apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts'],
+    ui: ['apps/mobile/src/ui/components/PixelEmblem.tsx', 'apps/mobile/src/styles/pixel-finish.css', 'apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
-    atmosphere: ['apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],
-    village: ['apps/mobile/src/art/village/ink.ts', 'apps/mobile/src/art/village/forest.ts',
+    atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],
+    village: ['apps/mobile/src/art/village/residents.ts', 'apps/mobile/src/art/village/ink.ts', 'apps/mobile/src/art/village/forest.ts',
       'apps/mobile/src/art/village/houses.ts', 'apps/mobile/src/art/village/scene.ts',
       'apps/mobile/src/ui/village/TavernArt.tsx', 'apps/mobile/src/ui/village/lanternArt.ts',
       'apps/mobile/src/ui/village/ShopScene.tsx', 'apps/mobile/src/ui/village/VillageMap.tsx',

@@ -129,9 +129,34 @@ function palm(g: Graphics, x: number, y: number): void {
   bar(g, x - 1, y + 4, 3, 1, JADE);
 }
 
+// A matching seal breaks under the caster on release. Draw once per volley,
+// below the silhouette, leaving the enemy's telegraph and damage labels clear.
+const sealInk: Record<FinisherId,string> = {
+  finisher_crimson_harvest: ROSE, finisher_living_fortress: STEEL,
+  finisher_anvil_heart: FIRE, finisher_earthshatter: COAL,
+  finisher_wildfire: SUN, finisher_mirror_army: GLASS,
+  finisher_tempest: BLUE, finisher_absolute_zero: ICE,
+  finisher_briar_volley: LEAF, finisher_venom_nova: LIME,
+  finisher_execution: GOLD, finisher_wild_hunt: JADE,
+  finisher_thousand_palms: SILK, finisher_mountain_stance: ROCK,
+  finisher_ascension: SUN, finisher_final_resonance: JADE,
+};
+
+function breakSeal(g: Graphics, id: FinisherId, x: number, y: number, k: number) {
+  const color = sealInk[id];
+  for (const d of [-1, 1]) {
+    const u = x + d * (7 + k * 2);
+    bar(g, u - 2, y - 1, 5, 1, color);
+    bar(g, u + d * 3, y - 2, 2, 1, color);
+    bar(g, u - d * 2, y - 2 - k, 1, 1, k < 2 ? LIGHT : color);
+    if (k < 3) bar(g, u + d * k, y - 4 - k * 2, 1, 2, color);
+  }
+}
+
 // All seven keys start on the logged contact. No extra swipes can schedule a hit.
 export function contact(g: Graphics, id: FinisherId, [hx, hy]: Feet, [x, ground]: Feet, k: number, hits: number, previous?: Feet): void {
   const y = ground - 17, push = Math.min(5, k);
+  if (!previous && k < 5) breakSeal(g, id, hx, hy, k);
   switch (id) {
     case "finisher_crimson_harvest":
       for (let i = 0; i < 10; i++) {

@@ -1,5 +1,6 @@
 // Original, integer-grid pixel drawings. Run from the project root using Node 24.
 // No external textures, fonts or source images. The 64x64 actor grid is rendered at 2x.
+import { stillGod } from "./still-god.mjs";
 import { raster, mix } from "./pixel-raster.mjs";
 import { mkdirSync } from "node:fs";
 const root = "apps/mobile/public/art/";
@@ -148,7 +149,7 @@ function pose(name,k) {
     dot(tip,y-h,white);
   }
   function leg(x,y,foot,z,front,wide) {
-    const w=wide?6:3, knee=x+(front?-2:3),v=(z+y)/2;
+    const w=wide?6:3, knee=x+(front?-2:3),v=Math.min(z-w,(z+y)/2);
     l(x-w/2,y,knee-w/2,v,ink,w+1);l(knee-w/2,v,foot-w/2,z-w,ink,w+1);
     l(x-w/2,y,knee-w/2,v,front?mid:deep,w-1);
     l(knee-w/2+1,v,foot-w/2+1,z-w,front?steel:mid,w-1);
@@ -169,11 +170,17 @@ function pose(name,k) {
       gem(x,y,10);gem(x,y-14,4,iris);
       o(x-2,y,4,4,deep);star(x-3,y-1,k===5?6:2,white);
       r(x-1,y+11,2,6,green);
+      // A trail of broken crystals connects the floating light to its landing.
+      if(y<35) {
+        r(x-3,53,2,2,blue);
+        gem(x+2,56,2,iris);
+        r(x-6,58,3,1,pale);
+      }
     }else for(let i=0;i<5;i++)gem(13+i*8,56-i%2*4,2,i%2?green:iris);
   } else if(name==="aurora_stag"||name==="firn_wolf"){
     const stag=name==="aurora_stag",stride=k===5?6:k===6?4:0;
     const x=32+rush,y=Math.min(50,(stag?36:43)+dip+down*2);
-    const headX=Math.max(12,x-15+(down?2:0)),headY=Math.min(52,Math.max(stag?22:14,y-(stag?15:5)+(k===5?10:0)+down*4));
+    const headX=Math.max(12,x-15+(down?2:0)),headY=Math.min(50,Math.max(stag?22:14,y-(stag?15:5)+(k===5?10:0)+down*4));
     if(!down) {
       leg(x-6,y+3,29-stride,59-stride,false,false);
       leg(x+8,y,39,59,false,false);
@@ -210,19 +217,19 @@ function pose(name,k) {
     if(stride) r(headX-6,headY+6,2,2,white);
     for(let i=0;i<3;i++)gem(x-6+i*6,y-1+i%2,2,stag?green:pale);
   } else {
-    const god=name==="skadiir", sent=name==="icebound", guard=!god&&!sent;
-    const x=34+rush, y=Math.min(46,(god?33:guard?35:39)+dip+down*2);
-    const h=god?15:guard?13:10, head=y-h, body=god?13:guard?10:14;
-    const trim=god?gold:guard?green:pale;
-    if(god||guard) {
+    const sent=name==="icebound", guard=!sent;
+    const x=34+rush, y=Math.min(45,(guard?35:39)+dip+down*2);
+    const h=guard?13:10, head=y-h, body=guard?10:14;
+    const trim=guard?green:pale;
+    if(guard) {
       p(ink,x-5,y-7,x+12,y-8,x+22,53,x+14,58,x-10,55);
-      p(god?0x51376c:0x1e5266,x,y-6,x+11,y-6,x+20,53,x+12,55,x-5,50);
-      l(x+9,y-4,x+18,51,god?iris:blue,2);
+      p(0x1e5266,x,y-6,x+11,y-6,x+20,53,x+12,55,x-5,50);
+      l(x+9,y-4,x+18,51,blue,2);
     }
     if(down<3) {
       leg(x+6,y+5,44+down,59,false,true);
       leg(x-6,y+4,23-(k===5?5:0),59,true,true);
-    } else {o(x-7,56,16,4,ink);r(x-20,55,17,3,steel);}
+    } else {o(x-7,55,16,4,ink);r(x-20,55,17,3,steel);}
     p(ink,x-body,y-8,x+body,y-8,x+body-2,y+7,x+7,y+12,x-10,y+12);
     p(mid,x-body+2,y-7,x+body-2,y-6,x+7,y+10,x-8,y+10);
     for(let i=0;i<3;i++) {
@@ -244,23 +251,7 @@ function pose(name,k) {
     p(deep,hx-6,head-1,hx,head-5,hx+6,head-1,hx+3,head+7,hx-4,head+7);
     l(hx-6,head,hx-3,head+1,down>2?ink:green,2);
     l(hx-1,head+1,hx+3,head,down>2?ink:green);
-    if(god) {
-      if(!down) {
-        for(const s of [-1,1]) {
-          l(hx+s*4,head-4,hx+s*11,head-8,bronze,3);
-          l(hx+s*11,head-8,hx+s*12,head-12,gold,2);
-          l(hx+s*4,head-4,hx+s*11,head-8,pale);
-          gem(x+s*16,y-14,3,green);
-        }
-      }
-      for(let i=-1;i<=1;i++) {
-        const a=hx+i*4;
-        p(bronze,a-3,head-5,a+i*4,head-13,a+2,head-5);
-        l(a-2,head-5,a+i*4,head-13,gold);
-      }
-      gem(hx,head-6,3);l(hx+4,head+2,hx+1,head+10,pale,2);
-      l(hx-5,head+3,hx-3,head+8,steel);
-    } else if(guard) {
+    if(guard) {
       p(ink,hx-5,head-6,hx+7,head-12,hx+11,head-9,hx+4,head-5);
       l(hx-3,head-6,hx+8,head-10,green,2);
     }
@@ -273,8 +264,7 @@ function pose(name,k) {
       l(fistX-dx*.75,Math.min(56,fistY-dy*.75),X,Y,ink,4);
       l(fistX-dx*.75+1,Math.min(56,fistY-dy*.75),X+1,Y,bronze,2);
       p(ink,X-5,Y,X,Y-9,X+6,Y-1,X,Y+8);
-      gem(X,Y,5,god?green:gold);
-      if(god) { l(X-6,Y+3,X-5,Y-5,pale,2); l(X+6,Y+3,X+7,Y-5,pale,2); }
+      gem(X,Y,5,gold);
     }
     o(fistX,fistY,sent?7:4,sent?7:4,ink);o(fistX,fistY,sent?6:3,sent?5:3,mid);
     l(fistX-3,fistY-1,fistX+1,fistY-3,trim,2);
@@ -290,16 +280,17 @@ review.rect(0,0,review.w,review.h,0x879db6);
 for(const [row,name] of names.entries()){
   const atlas=raster(576,512);
   for(let k=0;k<15;k++) {
-    const frame=pose(name,k);
-    for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    const frame=name==="skadiir"?stillGod(k):pose(name,k);
+    const scale=128/frame.w;
+    for(let y=0;y<frame.h;y++)for(let x=0;x<frame.w;x++){
       const value=frame.at(x,y);
       if(!value)continue;
-      if(x===0||x===63||y===0||y===63) throw Error("Clipped "+name+" "+k+" "+x+"/"+y);
+      if(x*scale<2||(frame.w-1-x)*scale<2||y*scale<2||(frame.h-1-y)*scale<2) throw Error("Clipped "+name+" "+k+" "+x+"/"+y);
       const col=value>>>8;
-      atlas.rect((k%4)*144+x*2,Math.floor(k/4)*128+y*2,2,2,k===14?white:col);
+      atlas.rect((k%4)*144+x*scale,Math.floor(k/4)*128+y*scale,scale,scale,k===14?white:col);
       for(const [index,key] of [0,4,5,6,8,13,0,0].entries())if(k===key) {
         const lum=Math.round(.21*(col>>16)+.72*((col>>8)&255)+.07*(col&255));
-        review.rect(index*128+x*2,row*128+y*2,2,2,index===6?ink:index===7?lum*65793:col);
+        review.rect(index*128+x*scale,row*128+y*scale,scale,scale,index===6?ink:index===7?lum*65793:col);
       }
     }
   }

@@ -1,7 +1,7 @@
 import { CONTENT } from "@emberbound/game-content";
 import type { MechanicDef, MechanicKind } from "@emberbound/shared-types";
 import { spriteCanvas } from "../render/pixelArt";
-import { finisherIcon } from "./finisherGlyphs";
+import { finisherIcon, isFinisher } from "./finisherGlyphs";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
@@ -125,15 +125,23 @@ for (const tree of CONTENT.talentTrees ?? []) for (const { nodes, hunt } of tree
   }
 }
 
-export function skillArt(id: string): string {
+// Several nodes deliberately share the same mechanic or branch crest.
+export function skillGlyphId(id: string): string {
   id = pathIcons.get(id) ?? id;
-  const finisher = finisherIcon(id);
-  if (finisher) return finisher;
+  if (isFinisher(id)) return id;
   const skill = id.startsWith("promotion-") ? "crown" : id.includes("_rift_") ? "rift" : id.split("_focus_")[0]!;
   const motif = /_path(\d)_(.+)/.exec(skill);
   const glyph = motif && ["warrior_notch","mage_mirror_veil","monk_gale_step","ranger_deep_fangs","mage_cinder_spark","ranger_swift_draw","ranger_ricochet","monk_mending_palm"];
-  const crest=motif && skillGlyphs[skill.replace(/_path(\d)_.+$/, "_path$1_1")];
-  const rows = skillGlyphs[skill] ?? crest ?? (motif && glyph ? skillGlyphs[glyph[(Number(motif[1])*2 + Number(motif[2]!=="1"))%8]!] : undefined) ?? fallback;
+  if (skillGlyphs[skill] || !motif || !glyph) return skill;
+  const crest = skill.replace(/_path(\d)_.+$/, "_path$1_1");
+  return skillGlyphs[crest] ? crest : glyph[(Number(motif[1])*2 + Number(motif[2]!=="1"))%8]!;
+}
+
+export function skillArt(id: string): string {
+  const key = skillGlyphId(id);
+  const finisher = finisherIcon(key);
+  if (finisher) return finisher;
+  const rows = skillGlyphs[key] ?? fallback;
   let url = cache.get(rows);
   if (!url) {
     url = spriteCanvas({ anchorX: 0, rows: rows.split(" ") }).toDataURL();

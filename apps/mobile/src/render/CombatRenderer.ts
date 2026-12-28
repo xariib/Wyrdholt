@@ -12,6 +12,7 @@ import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } 
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
 import { refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
+import { BattleMarks, rankTrim } from "./battleMarks";
 import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
@@ -95,6 +96,7 @@ const statusFamily = (status: unknown): string => {
 };
 
 interface ActorView {
+  marks: BattleMarks;
   id: string;
   isHero: boolean;
   root: Container;
@@ -266,7 +268,7 @@ export class CombatRenderer {
       logicalHeight: this.H,
       scale: this.scale,
       renderer: this.app.renderer.name,
-      artDecodedBytes: this.sprites.decodedBytes,
+      artDecodedBytes: this.sprites.decodedBytes + (this.environment?.textureBytes ?? 0),
     };
   }
 
@@ -534,7 +536,10 @@ export class CombatRenderer {
     const hud = new Container(); hud.addChild(bar, pips); this.uiLayer.addChild(hud);
     root.position.set(x, this.ground());
     this.actorLayer.addChild(root);
+    const marks=new BattleMarks(spriteName,isHero?this.heroAppearance:undefined);
+    root.addChild(marks.ink);
     const view: ActorView = {
+      marks,
       id,
       isHero,
       root,
@@ -1000,6 +1005,7 @@ export class CombatRenderer {
     const g = a.bar;
     g.clear();
     g.rect(x, y, width, 4).fill(0x14121a);
+    rankTrim(g,a.spriteName,x,y,width);
     g.rect(x + 1, y + 1, width - 2, 2).fill(0x3a2a30);
     if (fill > 0) {
       g.rect(x + 1, y + 1, fill, 2).fill(low ? 0xf08a3a : a.isHero ? 0x499d80 : 0xd8434a);
@@ -1259,6 +1265,7 @@ export class CombatRenderer {
         a.bodySockets = { head: refinedBodySocket(look, pose, frame, "head"), chest: refinedBodySocket(look, pose, frame, "chest") };
       } else a.bodySockets = undefined;
     }
+    a.marks.draw(pose,held ?? sample.index,now,now-motion.start,this.reducedMotion.matches,a.bodySockets?.chest);
     // Heroes react immediately, even during a protected attack. Reuse the exact
     // visible pose and equipment so a legacy silhouette cannot flash behind it.
     a.flash.alpha = 0;
@@ -1274,7 +1281,9 @@ export class CombatRenderer {
       const flash = this.sprites.optional(`${id}/flash`);
       if (sample.pose === "hit" && !motion.absorbed && now - motion.start < 50 && flash) {
         a.flash.texture = flash.normal; a.flash.anchor.set(flash.anchorX / flash.width, flash.anchorY / flash.height);
-        a.flash.scale.set(1); a.flash.alpha = 1;
+        a.flash.scale.set(1);
+        // Keep the pose visible even in a rapid series of hits.
+        a.flash.alpha = this.reducedMotion.matches ? .16 : .58 - .36 * Math.min(1,(now - motion.start) / 50);
       }
     }
     for (const node of a.vfx.values()) node.visible = false;

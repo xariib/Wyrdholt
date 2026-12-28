@@ -1,3 +1,4 @@
+import { PixelEmblem } from "./PixelEmblem";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
@@ -86,7 +87,7 @@ export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
 function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef; classId: HeroClass; rarityColor: string; size: number }) {
   const ready = useRefinedHero(classId);
   const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
-  return <span className="item-icon" data-gear-skin={item.id} style={{ borderColor: rarityColor, width: size, height: size }}>
+  return <span className="item-icon" data-gear-skin={item.id} data-craft={item.rarity} style={{ borderColor: rarityColor, width: size, height: size, "--metal": rarityColor } as CSSProperties}>
     <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
   </span>;
 }
@@ -220,53 +221,14 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
         <path d="M5 5a10 10 0 1 1-2 11l2.5-1A7.3 7.3 0 1 0 7 7l3 3H2V2z"/>
       </svg>;
     case "party":
-      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M9 3h6v7H9zM8 12h8l2 3v6H6v-6z" />
-        <path opacity=".75" d="M2 6h5v5H2zm0 7h3l-1 2v4H0v-4zm15-7h5v5h-5zm2 7h3l2 2v4h-4v-4z" />
-      </svg>;
     case "clan":
-      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M4 3h2v18H4zM7 4h13l-3 4 3 4H7z" /><path opacity=".6" d="M8 14h9l-3 5-6-2z" />
-      </svg>;
     case "leaderboard":
-      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M9 10h6v11H9zM2 14h6v7H2zm14 3h6v4h-6zM12 1l1.5 2.5 3 .5-2.1 2.1.3 2.8-2.7-1.3-2.7 1.3.3-2.8L7.5 4l3-.5z"/>
-      </svg>;
     case "adventure":
-      return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <path fillRule="evenodd" d="M10 1h4v2h3l4 4v3h1v5h-1v2l-4 4h-3v1h-4v-1H7l-4-4v-3H2v-4h1V7l4-4h3zm-2 4L5 8v8l3 3h8l3-3V8l-3-3z"/>
-          <path d="m17 7-3 7-4-4z"/><path opacity=".6" d="m7 17 3-7 4 4z"/>
-        </svg>
-      );
     case "character":
-      return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <path fillRule="evenodd" d="M8 3h6l4 4v5l-3 3-3-2-4 1-3-3V7zm2 4-2 3 3 1 4-1V8l-3 1z"/>
-          <path d="m7 14 5 1 4 2-3 4H2v-3zm10 1 4 3v3h-6l3-4z"/>
-        </svg>
-      );
     case "gear":
-      return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5V3l2-2h4l2 2v2h-2V4l-1-1h-2l-1 1v1zM4 6h16v5l-3 2h-3v-2h-4v2H7l-3-2z"/>
-          <path opacity=".7" d="m3 13 3 2h4v2h4v-2h4l3-2v6l-3 2H6l-3-2z"/>
-          <path d="M11 12h2v4h-2z"/>
-        </svg>
-      );
     case "challenges":
-      return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M3 3h18v2H3zm3 3h12v13l-6-3-6 3z" fillRule="evenodd"/>
-          <path d="m12 7 3 3-3 4-3-4z" fill="var(--bg)"/>
-          <path opacity=".65" d="m6 20 6-3 6 3v2l-6-3-6 3z"/>
-        </svg>
-      );
     case "menu":
-      return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-        <path d="M9 6h11M9 12h11M9 18h11" />
-        <path fill="currentColor" stroke="none" d="m5 4-2 2 2 2 2-2zm0 6-2 2 2 2 2-2zm0 6-2 2 2 2 2-2z" />
-      </svg>;
+      return <PixelEmblem name={name} />;
     case "book":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1zm0 0v14M5 9l4 1m6 0 4-1" />

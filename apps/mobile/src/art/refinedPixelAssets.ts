@@ -1,3 +1,4 @@
+import { inkPortrait } from "./heroDetails";
 import type { HeroClass } from "./gearSkins";
 import { Pixels } from "./pixels";
 import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearFamilies, refinedGearSource, wardrobeFamilies, wardrobeSource } from "./refinedPixelSources";
@@ -233,6 +234,7 @@ export async function loadRefinedHero(cls: HeroClass): Promise<void> {
                             }
                     const c = raster(128, 128);
                     c.canvas.getContext("2d")!.drawImage(body.canvas, 64 - Math.round((footLeft + footRight) / 2), 120 - height);
+                    inkPortrait(c.canvas.getContext("2d")!, name, pose === 1);
                     return [name, pixelsOf(c.canvas)] as const;
                 });
                 for (const [name, body] of prepared)

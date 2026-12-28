@@ -154,16 +154,23 @@ try {
     { url: 'brand/wordmark-brass@2x.png', label: 'Wordmark', size: 206 },
     { url: 'brand/app-icon-32.png', label: 'App icon', size: 32 },
   ]);
-  const skillNodes = CONTENT.talentTrees.flatMap(tree => tree.branches.flatMap(branch => branch.nodes));
+  const skillNodes = CONTENT.talentTrees.flatMap(tree => tree.branches.flatMap(branch => [
+    ...branch.nodes.flatMap(node => node.alternative ? [node, node.alternative] : [node]), ...branch.hunt ?? []
+  ]));
   await capture('skills', 'Class skill tree icons', 9, skillNodes.map(node => ({ label: node.name, skill: node.id, size: 28 })));
   const techniques = CONTENT.masteryTracks.flatMap(track => track.techniques);
   await capture('mastery', 'Mastery techniques', 7, techniques.map(t => ({ label: t.name, skill: t.id, size: 24 })));
-  const glyphShapes = (ids, size) => page.evaluate(async ({ ids, size }) => {
-    const { skillArt } = await import('/src/art/skillArt.ts');
+  const glyphShapes = (ids, mastery) => page.evaluate(async ({ ids, mastery }) => {
+    const { skillArt, skillGlyphId } = await import('/src/art/skillArt.ts');
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
+    const { isFinisher } = await import('/src/art/finisherGlyphs.ts');
+    const shapes = new Map();
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    return Promise.all(ids.map(async id => {
+    for (const id of ids) {
+      const key = skillGlyphId(id);
+      const size = mastery.includes(key) || isFinisher(key) ? 12 : 10;
+      canvas.width = canvas.height = size;
+      if (skillArt(id) === skillArt('unknown')) throw Error('Missing artwork for ' + id);
       const image = new Image();
       image.src = skillArt(id);
       await image.decode();
@@ -176,12 +183,15 @@ try {
         if (data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 255) throw Error('Unknown glyph pigment: ' + id);
         mask += data[i + 3] ? '1' : '0';
       }
-      return mask;
-    }));
-  }, { ids, size });
-  const skillShapes = await glyphShapes([...new Set(skillNodes.map(node => node.id.split('_focus_')[0]))], 10);
+      if (shapes.has(key) && shapes.get(key) !== mask) throw Error('Inconsistent glyph ' + key);
+      shapes.set(key, mask);
+    }
+    return [...shapes.values()];
+  }, { ids, mastery });
+  const techniqueIds = techniques.map(t => t.id);
+  const skillShapes = await glyphShapes(skillNodes.map(node => node.id), techniqueIds);
   assert.equal(new Set(skillShapes).size, skillShapes.length, 'Base skills should be identifiable by glyph contour');
-  const masteryShapes = await glyphShapes(techniques.map(t => t.id), 12);
+  const masteryShapes = await glyphShapes(techniqueIds, techniqueIds);
   assert.equal(new Set(masteryShapes).size, techniques.length, 'Each mastery technique needs a distinct contour');
   assert.deepEqual(errors, []);
   writeFileSync(join(out, 'coverage.json'), JSON.stringify({
