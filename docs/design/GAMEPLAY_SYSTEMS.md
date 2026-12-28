@@ -1,5 +1,13 @@
 # Gameplay systems
 
+## Village
+
+Tap the Village label on the Adventure wordmark or open Menu → Village. The highest cleared chapter determines the village scene, including on an existing save. Entering a stage does not count as winning it. Each of the five tavern conversations has an opening, a discovery, a chapter outcome and an optional homecoming tied to a personal goal. Skip and Replay only change the presentation. Travel still requires an explicit action.
+
+The smith opens Forge, the bounty board opens the live season and daily Hunts, and the clan hall opens the existing social features. The alchemist sells Pathfinder’s Tonic for 12 Seals. Its ten charges apply on Adventure stage wins, including offline. Companions are the seven cosmetic Lantern Spirits from the Vigil Market and clan shop. Changing a companion has no effect on a fight.
+
+Trophy Hall distinguishes cleared bosses, recorded finds and the fastest rewarded Rift clear at each class’s highest winning level. Training Grounds can keep three comparison summaries per class on the local device. Choosing a saved pair selects its opponent and current build references. Rerunning uses the current equipment and talents. Missing choices cannot be applied through the comparison.
+
 ## IMPLEMENTED — character and classes
 
 One persistent character has shared Character Level and two learned classes, Active and Alternate. Each has separate Mastery XP. All four classes (Monk, Mage, Warrior, Ranger) are implemented in the current C2-based Codex integration; human validation is still pending. Build changes during a fight are queued to a safe boundary.

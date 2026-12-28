@@ -35,7 +35,7 @@ function WorldRank() {
   </span>;
 }
 
-export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () => void }) {
+export function Header({ profile, onDebug, onVillage }: { profile: Profile; onDebug?: () => void; onVillage?: () => void }) {
   const content = session.content;
   const c = profile.character;
   const progress = curveProgress(content.levelTotals, c.xp);
@@ -46,7 +46,10 @@ export function Header({ profile, onDebug }: { profile: Profile; onDebug?: () =>
         <Regalia profile={profile}/>
         <SpriteImage name={cls.sprite} profile={profile} />
       </div>
-      <div className="header-brand"><img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" /></div>
+      {onVillage ? <button className="header-brand village-brand" aria-label="Visit village" onClick={onVillage}>
+        <img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" />
+        <span>Village</span>
+      </button> : <div className="header-brand"><img src="./brand/wordmark-brass.png" width="103" height="42" alt="Wyrdholt: Idle" /></div>}
       <div className="header-main">
         <div className="hero-identity"><div className="header-name" style={equippedStyle(profile,"title") ? {...paint(equippedStyle(profile,"title")!),color:"var(--thread)"} : {}}>{equippedStyle(profile,"title") && "♛ "}{c.name}</div><WorldRank /></div>
         <div className="header-sub">

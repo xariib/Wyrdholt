@@ -1,0 +1,61 @@
+// Tavern scenes live outside the combat catalog. The objects in these stories
+// are keepsakes on the tavern shelf, never inventory items or claimed rewards.
+export const VILLAGE_CHAPTERS = [
+  {
+    numeral: "I", zoneId: "greenfields", title: "The second knock",
+    name: "Brann", trade: "Travelling smith", keepsake: "Split horseshoe",
+    opening: "Strike my anvil once. Hear that second knock? It comes from under the old forest.",
+    discovery: "A root split this shoe. Look in the crack. My hammer left that mark yesterday.",
+    aftermath: "With Elder Root gone, I can set the beams. Hear the forge? One knock at a time.",
+    change: "Brann has built a forge beside the fire.",
+    request: "Will you walk the road again? My mare still shies at the treeline.",
+    objective: "Clear Greenfields twice",
+    homecoming: "She came home at a trot. I hung her old shoe over the door, crack and all.",
+  },
+  {
+    numeral: "II", zoneId: "darkwood", title: "A thread of green",
+    name: "Nessa", trade: "Pathfinder", keepsake: "Warden’s pennant",
+    opening: "The wardens went in single file. I counted six trails of bootprints. None came out.",
+    discovery: "Their pennant is sewn into the web. Six shadows salute when I pull the thread.",
+    aftermath: "I cut it free when the Matron fell. In daylight the wardens still cast no shadows.",
+    change: "A green pennant flies over the Adventurer’s Guild.",
+    request: "My sister led those six. Break Gloamweaver’s web so I can follow her trail.",
+    objective: "Win the Gloamweaver Hunt",
+    homecoming: "She tied a knot in my sleeve last night. Only she knew that knot. She’s close.",
+  },
+  {
+    numeral: "III", zoneId: "ashen_mountains", title: "The king’s bronze",
+    name: "Orri", trade: "Bellfounder", keepsake: "Bronze bell",
+    opening: "The kingdom fell before I was born. Why does its curfew bell still ring at dusk?",
+    discovery: "Old bronze remembers. The king rang the dead to war. The forest let them through.",
+    aftermath: "I recast the bronze from the Drake’s lair. Let the bell call people home this time.",
+    change: "A bell hangs in the Trophy Hall tower.",
+    request: "Face the Ashen King. I need to know if he still answers the bell.",
+    objective: "Defeat the Ashen King at tier 1",
+    homecoming: "I rang it at dusk. For the first time, all I heard back was the miller’s dog.",
+  },
+  {
+    numeral: "IV", zoneId: "wisp_fen", title: "The quiet fare",
+    name: "Vesna", trade: "Ferrywoman", keepsake: "Reed lantern",
+    opening: "Six voices ask for passage. My boat sits low, yet every seat looks empty.",
+    discovery: "I know that laugh. Nessa’s sister says the dead are losing sight of their own shore.",
+    aftermath: "I lit the bridge for both banks. If you hear a whisper, leave room for someone to pass.",
+    change: "Blue lanterns light the village bridge.",
+    request: "Three crossings will show me where the current turns. Keep the fen clear for me?",
+    objective: "Clear Wisp Fen three times",
+    homecoming: "On the third crossing they sang. For a moment I could see all six faces in the water.",
+  },
+  {
+    numeral: "V", zoneId: "cinder_spire", title: "A table for six",
+    name: "Tove", trade: "Innkeeper", keepsake: "Tavern key",
+    opening: "Every morning I find six wet cloaks by the hearth. The door stays bolted all night.",
+    discovery: "My key turns in a gate at the Spire. Through it I can see our waterfall, from beneath.",
+    aftermath: "The gate stands among our trees now. Six wardens stepped through and asked for supper.",
+    change: "A spirit arch shines beside the waterfall.",
+    request: "Find a piece of the Bell Keeper’s gear. I want a chime that rings for guests on either side.",
+    objective: "Find Bell Keeper gear",
+    homecoming: "One chime for the living. Two for the dead. Tonight it rang three times. Shall I set a place?",
+  },
+] as const;
+
+export type VillageChapter = typeof VILLAGE_CHAPTERS[number];

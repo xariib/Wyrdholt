@@ -12,6 +12,7 @@ import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { ItemIcon, SpriteImage } from "../components/icons";
 import { number, rarityColor } from "../format";
 import { effectNames, sameTrainingChoice, trainingSetup, type TrainingChoice } from "../trainingModel";
+import { readNotes, saveNotes, type PracticeNote } from "../village/practiceNotes";
 
 const sideName = (index: number) => index ? "B" : "A";
 const outcome = { victory: "Victory", defeat: "Defeat", timeout: "Timeout" };
@@ -91,6 +92,7 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState("");
   const [notice, setNotice] = useState("");
+  const [notes, setNotes] = useState(() => readNotes(snapshot));
   const job = useRef<AbortController | null>(null);
   const screen = useRef<HTMLElement>(null);
   const replay = watch !== null ? results?.sides[watch]?.fight : undefined;
@@ -102,6 +104,7 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
   };
   const reset = () => {
     setSetup(trainingSetup(profile, content));
+    setNotes(readNotes(profile));
     setResults(null);
     setApplied("");
     setNotice("");
@@ -160,6 +163,23 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
   const guide = opponent && "zoneId" in opponent.target && bossGuide(content, opponent.zone.id, opponent.target.stageIndex);
   const hero = content.classDef(snapshot.character.activeClassId);
   const paired = selected.length === 2;
+  const updateNotes = (next: PracticeNote[], message: string) => {
+    if (!saveNotes(snapshot, next)) { setNotice("Could not save practice notes on this device."); return; }
+    setNotes(next);
+    setNotice(message);
+  };
+  const recordPair = () => {
+    if (!paired || !opponent || !results) return;
+    const note: PracticeNote = {
+      target: opponent.key, opponent: opponent.label, trials,
+      sides: results.sides.map(({ wins, durationMs }, i) => ({
+        key: selected[i]!.key, label: selected[i]!.label, wins, durationMs,
+      })),
+    };
+    const previous = notes.filter(n => n.target !== note.target || n.sides.some((s, i) => s.key !== note.sides[i]!.key));
+    if (previous.length >= 3) { setNotice("Remove a saved comparison first. Three per class on this device."); return; }
+    updateNotes([note, ...previous], "Comparison saved on this device.");
+  };
   const heading = replay ? "Practice replay" : results ? trials === 1 ? "Practice result" : paired ? "100 pairs" : "100 trials" : "Training Grounds";
   return <main className="screen training-screen" ref={screen}>
     <div className="training-heading">
@@ -190,6 +210,7 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
         </section>
         <div className="training-actions">
           <button className="btn" disabled={applying} onClick={reset}>Edit builds</button>
+          {paired && <button className="btn" disabled={applying} onClick={recordPair}>Save pair</button>}
           {trials === 1 && <button className="btn gold" disabled={applying} onClick={() => void start(100)}>Run 100</button>}
         </div>
         <details className="small guide-note"><summary>How to read results</summary>
@@ -220,6 +241,26 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
           <button className="btn gold" disabled={first === second} onClick={() => void start(100)}>Run 100</button>
         </div>
         <p className="small muted">Full HP each trial. Push carries HP between stages.</p>
+        {notes.length > 0 && <details className="guide-note small saved-pairs">
+          <summary>Saved comparisons · {notes.length}/3</summary>
+          <p>On this device. Choose a pair to rerun it with today’s gear and skills.</p>
+          {notes.map((note, i) => {
+            const available = opponents.some(o => o.key === note.target) &&
+              note.sides.every(s => choices.some(c => c.key === s.key));
+            return <article className="panel stack" key={i}>
+              <strong>{note.opponent} · {note.trials === 1 ? "One pair" : "100 pairs"}</strong>
+              {note.sides.map(s => <div key={s.key}>{s.label} · {s.wins}/{note.trials} wins · {(s.durationMs / 1000).toFixed(2)}s</div>)}
+              {!available && <span className="muted">An opponent, item or loadout is unavailable.</span>}
+              <div className="row spread">
+                <button className="btn" disabled={!available} onClick={() => {
+                  setTarget(note.target); setA(note.sides[0]!.key); setB(note.sides[1]!.key);
+                  setNotice("Pair selected. Run a fresh comparison."); screen.current?.scrollTo(0, 0);
+                }}>Use pair</button>
+                <button className="btn ghost" onClick={() => updateNotes(notes.filter((_, n) => n !== i), "Comparison removed.")}>Remove</button>
+              </div>
+            </article>;
+          })}
+        </details>}
         {guide && <BossTactics guide={guide} />}
         <details className="guide-note small"><summary>{hero.name} · Practice rules</summary>
           <p>Practice gives no loot or XP and costs no attempts. Adventure continues. Each pair faces the same enemies with the same seed.</p>

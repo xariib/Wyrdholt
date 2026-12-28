@@ -1,0 +1,160 @@
+.lantern-sprite {
+  display: inline-block;
+  width: var(--familiar-size,40px);
+  height: var(--familiar-size,40px);
+  vertical-align: middle;
+  pointer-events: none;
+  image-rendering: pixelated;
+  overflow: visible;
+}
+.trail-companion {
+  --familiar-size: 40px;
+  position: absolute;
+  z-index: 1;
+  left: max(0px, calc(50% - 194px));
+  bottom: calc(20% - 16px);
+  line-height: 0;
+  pointer-events: none;
+}
+.combat-frame[data-background="darkwood"] .trail-companion { bottom: 84px }
+.trail-companion::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 8px;
+  bottom: -1px;
+  width: 24px;
+  height: 4px;
+  background: #17182091;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lantern-sprite[data-motion="soar"] { animation: spirit-soar 1.65s steps(2) infinite }
+  .lantern-sprite[data-motion="swim"] { animation: spirit-swim 2.4s steps(2) infinite }
+  .lantern-sprite[data-motion="bound"] { animation: spirit-bound 3.2s steps(2) infinite }
+  .lantern-sprite[data-motion] [data-ink="x"] { animation: spirit-blink 4.1s steps(1) infinite }
+  .lantern-sprite [data-ink="l"] { animation: spirit-lamp 1.7s steps(4) infinite alternate }
+  .trail-companion[data-reaction="cheer"] { animation: spirit-cheer .48s steps(4) }
+  .trail-companion[data-reaction="flinch"] { animation: spirit-flinch .32s steps(2) }
+  .trail-companion[data-reaction="duck"] { animation: spirit-duck .68s steps(2) }
+}
+@keyframes spirit-soar { 50% { transform:translateY(-4px) } }
+@keyframes spirit-swim { 35% { transform:translate(4px,-2px) } 60% { transform:translate(2px,-4px) } }
+@keyframes spirit-bound { 68%,100% { transform:none } 82% { transform:translateY(-4px) } 92% { transform:none } }
+@keyframes spirit-blink { 0%,97% { fill:#fff5d8 } 94% { fill:#28212e } }
+@keyframes spirit-lamp { from { fill:#ef9c48 } to { fill:#fff4af } }
+@keyframes spirit-cheer { 18% { transform:translateY(4px) } 55% { transform:translateY(-12px) } }
+@keyframes spirit-flinch { 40% { transform:translate(-2px,4px) } }
+@keyframes spirit-duck { 20%,70% { transform:translateY(6px) } }
+
+.village-stall {
+  display: grid;
+  justify-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 430px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 10px 10px;
+  text-align: center;
+  color: #efdfc3;
+  background: linear-gradient(#212536,#1c1e2b 68%,#1e2130);
+  border: 1px solid #736055;
+  box-shadow: inset 0 0 0 2px #151722;
+  border-radius: 3px;
+}
+.village-still {
+  --familiar-size: 80px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 -10px;
+  height: 110px;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 70%,#6b8f79,#35565e 39%,#1d2735 74%);
+  border-bottom: 2px solid #957351;
+  box-shadow: 0 1px #171820;
+  overflow: hidden;
+}
+.village-still[data-still="true"] { background: radial-gradient(ellipse at 50% 60%,#bb7945,#5b3940 39%,#241f2b 72%) }
+.village-still > svg:first-child { position: absolute; width: 100%; height: 100%; z-index: -1 }
+.village-still > .lantern-sprite { margin-top: -6px }
+.village-stall h3 { font: 700 19px/1.1 var(--font-display); color: #ffdda0; margin: 2px 0 0 }
+.village-stall h3 span { color: #cabbac; font-size: 16px }
+.village-stall p { margin: 0; line-height: 1.3 }
+.village-stall .still-source { font-size: 13px; font-weight: 600 }
+.village-stall .still-source:first-of-type { margin-top: -4px; color: #c6baaa }
+.village-stall .still-notice { font-size: 13px; color: #cdc4b9; overflow-wrap: anywhere }
+.village-stall .still-dose { font-size: 15px }
+.village-stall .still-dose strong { color: #b7e5cd }
+.village-stall .btn { width: 100%; min-height: 44px; margin: 0; line-height: 1.25; padding: 7px 4px }
+.village-stall .btn.gold { font-size: 15px; font-weight: 700 }
+.still-counts, .still-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+.still-counts {
+  background: #171923;
+  border-block: 1px solid #514251;
+  padding-block: 6px;
+  line-height: 1.2;
+  font-size: 12px;
+}
+.still-counts b { display: block; font-size: 18px; color: #f5cb83; overflow-wrap: anywhere }
+.still-counts span + span { border-left: 1px solid #514251 }
+.still-links .btn { display: flex; flex-direction: column; justify-content: center; gap: 1px }
+.still-links .btn small { display: block; font-size: 11px; color: #d3c5a6; font-weight: 500 }
+.still-links .btn:only-child { grid-column: 1 / -1 }
+.spirit-roster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto;
+  width: min(100%,290px);
+}
+.spirit-roster button {
+  position: relative;
+  flex: 0 0 calc(25% - 5px);
+  height: 50px;
+  min-width: 44px;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#494259,#242735);
+  border: 1px solid #6b6371;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #181925;
+}
+.spirit-roster button[aria-pressed="true"] {
+  background: radial-gradient(#836d4b,#352e33);
+  border-color: #ffdf97;
+  box-shadow: inset 0 0 0 1px #e6a759;
+}
+.spirit-roster button:focus-visible { outline: 2px solid #a5ccbd; outline-offset: 1px }
+.spirit-roster .lantern-sprite, .spirit-roster .lantern-sprite path { animation: none }
+.spirit-roster button > svg:not(.lantern-sprite), .spirit-roster button > span {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 12px;
+  height: 14px;
+  color: #b3f6b6;
+  font: bold 13px/1 var(--font-body);
+  text-shadow: 1px 1px 1px #151723, -1px -1px 1px #151723;
+}
+@media (max-height:680px) {
+  .village-stall { gap: 6px }
+  .village-still { height: 90px; --familiar-size: 60px }
+  .spirit-roster button { height: 46px; padding: 2px }
+}
+@media (max-height:600px) {
+  .village-stall { gap: 4px; padding-bottom: 5px }
+  .village-still { height: 72px }
+  .village-stall .still-source:first-of-type { margin: 0 }
+  .village-stall .btn { padding-block: 4px }
+  .village-stall .still-notice { font-size: 12px }
+}

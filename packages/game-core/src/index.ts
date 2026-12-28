@@ -144,3 +144,4 @@ export { previewForgeBatch, forgeBatch, autoForgeReady, type ForgeBatch, type Fo
 export { targetsFor, selectedTarget, targetOdds, firstZoneSignature, milestoneGear, zoneMilestoneGold } from "./loot/targets";
 
 export { previewLootCleanup, type LootAction } from "./items/lootRules";
+export { villageLevel, villageVisit } from "./village";

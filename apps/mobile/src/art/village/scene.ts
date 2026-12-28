@@ -1,0 +1,127 @@
+import { brass, brick, brush, gilt, ink, light, places, scatter, timber, type Brush, type VillageScene } from "./ink";
+import { foreground, paintForest } from "./forest";
+import { paintPlace } from "./houses";
+
+function lamp(p: Brush, x: number, y: number, spirit = false) {
+  const { box, glow } = p;
+  box(x, y, 2, 8, timber);
+  box(x - 2, y - 4, 6, 6, ink);
+  box(x - 1, y - 3, 4, 4, spirit ? "#43cae8" : "#fc8f36");
+  box(x, y - 3, 2, 3, light);
+  box(x - 1, y - 5, 4, 1, brass);
+  glow(x, y - 2, 13, spirit ? "#5fd7ecb0" : "#ff9d4375");
+}
+
+function fire(p: Brush, x: number, y: number, tick: number) {
+  const { box, glow } = p;
+  for (let i = -3; i <= 3; i++) {
+    const h = 3 + (17 + i * 7 + tick) % 4 + (3 - Math.abs(i));
+    box(x + i, y - h + 1, 1, h, "#e14526");
+    box(x + i, y - h + 3, 1, h - 2, "#ffaa30");
+    if (Math.abs(i) < 2) box(x + i, y - 3, 1, 4, "#fff398");
+  }
+  for (let i = 0; i < 3; i++) {
+    const d = (tick + i * 5) % 13;
+    if (d < 10) box(x + Math.round(3 * Math.sin(d + i)), y - 6 - d, 1, 1, gilt);
+  }
+  glow(x, y - 2, 14 + (tick % 3), "#ff7d3378");
+}
+
+function cookpit(p: Brush, x: number, y: number) {
+  const { oval, box, line } = p;
+  oval(x, y + 1, 11, 3, "#543732");
+  for (let i = 0; i < 11; i++) {
+    const u = x + Math.round(8 * Math.cos(i * .571)), v = y + Math.round(3 * Math.sin(i * .571));
+    oval(u, v, 2, 1, "#594753");
+    box(u - 1, v - 1, 2, 1, "#b59978");
+  }
+  for (const s of [-1, 1]) {
+    line(x + s * 4, y - 4, x - s * 4, y + 1, ink, 2);
+    line(x + s * 5, y - 4, x - s * 5, y, brick);
+  }
+}
+
+/** Cache the complete landscape on resize, time-of-day or chapter changes.
+ * Fire, falls and weather share one low-frequency pass over the plate. */
+export function villagePlate(scene: VillageScene) {
+  const { width: w, height: h, night, weather, level, clan } = scene;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const p = brush(canvas.getContext("2d", { alpha: false })!);
+  paintForest(p, scene);
+  const x = Math.round(w / 2), foot = Math.round(h * .30), y = Math.round(h * .78);
+  const bridgeX = Math.round(w * .425), bridgeY = Math.round(h * .369);
+  const locations = places.map(([id,,, u, v]) => ({ id, x: Math.round(u * w), y: Math.round(v * h) }));
+  for (const site of locations) paintPlace(p, site.id, site.x, site.y, level, h > 235 && w > 172);
+  cookpit(p, x, y);
+  foreground(p, scene);
+  if (weather === "rain") p.box(0, 0, w, h, "#34365540");
+  if (night) p.box(0, 0, w, h, "#101c4868");
+  for (const site of locations) {
+    if (site.id === "clan" && !clan) continue;
+    if (site.id === "clan" || site.id === "tavern") {
+      for (const dx of [-13, 1, 10]) {
+        p.box(site.x + dx - 1, site.y - 7, 2, 2, "#ffe09d");
+        p.glow(site.x + dx, site.y - 6, 9, "#ff9c3170");
+      }
+    }
+    if (site.id === "alchemy") p.glow(site.x - 4, site.y - 6, 10, "#6effa86b");
+    if (night) {
+      const x = site.x + (site.x > w / 2 ? -17 : 17);
+      p.glow(site.x, site.y - 5, 23, "#ff934522");
+      if (site.id !== "smith" && site.id !== "tavern") lamp(p, x, site.y - 6);
+    }
+  }
+  lamp(p, x - 23, Math.round(h * .54));
+  lamp(p, x + 15, Math.round(h * .84));
+  if (level >= 4) {
+    lamp(p, bridgeX - 7, bridgeY - 5, true);
+    lamp(p, bridgeX + 6, bridgeY + 6, true);
+  }
+  if (level >= 5) {
+    lamp(p, x - 12, Math.round(h * .155));
+    p.glow(x, Math.round(h * .147), 16, "#68ffe74f");
+  }
+  const smith = locations.find(site => site.id === "smith")!;
+  const tavern = locations.find(site => site.id === "tavern")!;
+  const mouth = Math.round(h * .175);
+  const rand = scatter(891);
+  const dust = Array.from({ length: weather === "rain" ? 64 : 14 }, () => ({
+    x: rand(w), y: rand(h), phase: rand(20),
+  }));
+  function draw(target: Brush, tick: number) {
+    const { ctx, box, oval, line } = target;
+    ctx.drawImage(canvas, 0, 0);
+    fire(target, x, y, tick);
+    if (level > 0) fire(target, smith.x + 7, smith.y - 3, tick + 3);
+    for (let n = 0; n < 8; n++) {
+      const t = (tick + n * 3) % 25;
+      const chimney = level > 0 && n % 2 ? smith : tavern;
+      oval(chimney.x + 9 + Math.round(t / 4 + Math.sin(t / 3)), chimney.y - 28 - t,
+        1 + Math.floor(t / 8), 1, t < 10 ? "#fbdebc6c" : "#ecdcc03b");
+    }
+    for (let i = 0; i < 8; i++) {
+      const u = x + (i * 3 % 12) - 6, v = mouth + (tick * 2 + i * 9) % (foot - mouth);
+      box(u, v, 1, Math.min(4, foot - v), "#adf3e5a0");
+      box(x + ((tick + i * 7) % 19) - 10, foot + 1 + (i * 3 % 5), 3, 1, "#ecfff8a0");
+    }
+    if (level === 5) {
+      const gateY = Math.round(h * .175);
+      for (let j = 0; j < 5; j++) box(x - 5 + j * 2, gateY - (tick + j * 7) % 11, 1, 1, "#c8fff3");
+    }
+    for (const d of dust) {
+      if (weather === "rain") {
+        const u = (w + d.x - tick * 2 % w) % w, v = (d.y + tick * 7) % h;
+        line(u, v, u - 1, v + 3, "#beebef60");
+      } else if (night) {
+        const t = tick / 5 + d.phase;
+        if (Math.sin(t) > -.2) box(d.x + 5 * Math.sin(t), d.y + 3 * Math.cos(t), 1, 1, "#fff4a8");
+      } else if (weather === "leaves") {
+        const u = (d.x + tick + Math.round(Math.sin(tick / 4 + d.phase) * 4)) % w;
+        box(u, (d.y + tick) % h, 1 + (d.phase + tick) % 2, 1, d.phase % 2 ? "#ed924bf0" : "#f7e08dbf");
+      }
+    }
+  }
+  return draw;
+}

@@ -1,4 +1,5 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { lightAndWeather } from "./sky";
 import { environments, asset } from "../art/manifest";
 import { ArtScope, frameCanvas } from "../art/load";
 import { ART_BUDGET } from "../art/types";
@@ -21,7 +22,11 @@ export class EnvironmentArt {
   private readonly motes = new Container();
   private readonly wind: typeof weather.greenfields | undefined;
   private lastTick = -1;
-  constructor(zone: string, private readonly width: number, height: number, private readonly ground: number, changed: () => void) {
+  private readonly light = new Graphics();
+  private readonly air = new Graphics();
+  private sky: ReturnType<typeof lightAndWeather> | undefined;
+  private nextReading = 0;
+  constructor(private readonly zone: string, private readonly width: number, private readonly height: number, private readonly ground: number, changed: () => void) {
     const layers = (environments[zone] ?? []).slice(0, ART_BUDGET.maxLayers);
     // Containers are inserted synchronously so network completion cannot reorder layers.
     for (const layer of layers) {
@@ -44,6 +49,7 @@ export class EnvironmentArt {
         changed();
       }).catch(() => { /* Procedural zone remains visible underneath. */ });
     }
+    this.back.addChild(this.light, this.air);
     this.wind = weather[zone as keyof typeof weather];
     if (this.wind) {
       this.back.addChild(this.motes);
@@ -56,12 +62,55 @@ export class EnvironmentArt {
       this.motes.visible = false;
     }
   }
+  private paintSky(now: number, quiet: boolean) {
+    const w = this.width, g = this.ground;
+    if (!this.sky || now >= this.nextReading) {
+      this.nextReading = now + 30000;
+      this.sky = lightAndWeather(this.zone, new Date());
+      if (this.sky.cover === "clear") this.air.clear();
+      const { night, dusk, cover } = this.sky;
+      const tint = night ? 0x182350 : dusk ? 0xf38d5c : 0x243b52;
+      const strength = night ? .34 : dusk ? .16 : cover === "rain" ? .13 : 0;
+      this.light.clear();
+      if (strength) this.light.rect(0, 0, w, this.height).fill({ color: tint, alpha: strength });
+      if (night && this.zone === "greenfields") {
+        for (let i = 0; i < 13; i++) this.light.rect((i * 73 + 22) % w, 2 + i * 31 % Math.max(1, Math.floor(g * .21)), 1, 1);
+        this.light.fill({ color: 0xfff1cc, alpha: .68 });
+      }
+    }
+    const kind = this.sky.cover;
+    if (kind === "clear") return;
+    const air = this.air.clear();
+    const t = quiet ? 0 : now / 1000;
+    if (kind === "fog") {
+      for (let i = 0; i < 6; i++) {
+        const x = Math.floor((i * 53 + t * (2 + i % 3)) % (w + 85)) - 85;
+        const y = Math.floor(g * (.44 + (i * .079)));
+        air.rect(x, y, 85, 2).rect(x + 13, y - 2, 60, 2).rect(x + 32, y - 3, 26, 1);
+      }
+      air.fill({ color: 0xc3ebda, alpha: .13 });
+      return;
+    }
+    const rain = kind === "rain";
+    for (let i = 0; i < 23; i++) {
+      const y = Math.floor((i * .618 + t * (rain ? .88 : .087) * (1 + (i % 5) / 8)) % 1 * g);
+      const x = Math.floor((w + i * 71 + (rain ? -y / 5 : 6 * Math.sin(i + t) + y / 12)) % w);
+      air.rect(x, y, 1, rain ? 3 : 1);
+      if (rain) air.rect(x - 1, y + 3, 1, 2);
+      else if (i % 4 === 0) air.rect(x, y + 1, 2, 1);
+    }
+    air.fill({ color: rain ? 0x9dcbee : 0xe9fafa, alpha: rain ? .32 : .78 });
+  }
+  private still = false;
   animate(now: number, quiet: boolean): void {
     const wind = this.wind;
     this.motes.visible = !!wind && !quiet;
     const tick = Math.floor(now / 90);
-    if (!wind || quiet || tick === this.lastTick) return;
+    if (!wind || tick === this.lastTick) return;
     this.lastTick = tick;
+    if (!quiet || !this.still || now >= this.nextReading) this.paintSky(now, quiet);
+    this.still = quiet;
+    if (quiet) return;
     for (const [i, mote] of this.motes.children.entries()) {
       const age = (tick * 90 / wind.period + i * .38197) % 1;
       const x = (.11 + (i * .61803) % .78) * this.width;

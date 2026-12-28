@@ -12,6 +12,7 @@ import { BossTell, bossPlayback, type BossMoment } from "./BossTell";
 import { readReleases, type Release } from "../../game/releaseSignals";
 import { ReleaseBadge } from "./ReleaseCount";
 import { useCombatAudio } from "./AdventureAudio";
+import { AdventureCompanion } from "../village/VillageCompanion";
 
 /**
  * PixiJS (about 230 KB) is loaded on demand, after the first screen is interactive,
@@ -222,6 +223,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
+  const adventureProfile = adventure && active && !failed ? session.getSnapshot().profile : null;
   return (
     <><div className={(moment || release) && active && !finishing ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
       {moment && active && !finishing && <BossTell moment={moment} skip={() => bossHud.current?.skip()} />}
@@ -229,6 +231,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
       {adventure && active && <AdventureLoot renderer={rendererRef} />}
       <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
         {active && <SpellChargeRunes charge={spellCharge} />}
+        {adventureProfile && <AdventureCompanion profile={adventureProfile} />}
       </div>
       {failed && (
         <div className="small muted" style={{ padding: 12 }}>

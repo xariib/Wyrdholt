@@ -1,0 +1,76 @@
+.immersive .village-brand {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font: 700 10px/1.1 var(--font-body);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.immersive .village-brand img { max-height: 31px; object-fit: contain; }
+.immersive .village-brand:active { background: #394131; }
+.immersive .village-entry .menu-backdrop { object-position: center 62%; }
+.app.immersive .screen.village-outside {
+  padding: 0 0 calc(var(--nav-height) + var(--sab));
+  gap: 0;
+  background: #10232a;
+}
+.app.immersive .screen.village-room { padding-top: 0; gap: 8px; }
+.village-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #102127;
+  border-bottom: 1px solid #725f43;
+  padding: 1px 9px;
+  z-index: 3;
+  position: sticky;
+  top: 0;
+  flex: none;
+}
+.village-room .village-title { margin-inline: -10px; }
+.village-title h2 { font-size: clamp(17px, 5vw, 21px); line-height: 1.1; color: #ffe3af; }
+.village-title .sheet-back { flex: 0 0 44px; height: 44px; }
+.village-progress { display: flex; margin-left: auto; gap: 6px; padding: 0 7px; }
+.village-progress i {
+  width: 9px; height: 9px; transform: rotate(45deg);
+  border: 1px solid #a48f6d; background: #18262b;
+}
+.village-progress i[data-cleared=true] { border-color: #ffdda0; background: #ffc15a; box-shadow: 0 0 5px #ffae4755; }
+.village-hunt svg { width: 20px; height: 20px; margin-right: 6px; }
+.trophy-room, .trophy-wall { display: grid; gap: 6px; }
+.trophy-tabs, .village-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.trophy-tabs .btn { padding-inline: 3px; font-size: 13px; }
+.trophy-tabs .btn[aria-pressed=true] { border-color: var(--gold); background: #503c28; color: #ffe2aa; }
+.trophy-mount {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: 46px minmax(0,1fr) auto;
+  align-items: center; gap: 7px; padding: 4px 9px 4px 4px;
+  background: #18262b; border: 1px solid #46514e; border-radius: 6px;
+  font-size: 13px; min-height: 55px;
+}
+.trophy-art { display: grid; place-items: center; width: 46px; height: 46px; }
+.trophy-art > img, .trophy-art canvas { max-width: 46px; max-height: 46px; object-fit: contain; }
+.trophy-art .enemy-portrait img { display: block; max-width: none; max-height: none; object-fit: fill; image-rendering: pixelated; }
+.trophy-mount .menu-backdrop { z-index: -2; object-position: 50% 62%; }
+.trophy-wall .trophy-mount::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #10212662, #102126e8 28%, #101820df);
+}
+.trophy-mount[data-earned=true] { border-color: #9a7b45; }
+.trophy-mount[data-earned=false] .trophy-art { filter: grayscale(1) brightness(.6); }
+.trophy-mount strong { overflow-wrap: anywhere; }
+.trophy-mount small { display: block; font-size: 12px; color: #c0cfcb; }
+.trophy-mount > span:last-child { color: #ffda96; font-size: 12px; }
+.village-stats > span { display: grid; text-align: center; padding: 8px 0; background: #142528; font-size: 12px; }
+.village-stats strong { color: var(--gold); font-size: 17px; }
+.saved-pairs { overflow-wrap: anywhere; }
+.saved-pairs > summary { padding-block: 12px; }
+.training-results + .training-actions { display: flex; flex-wrap: wrap; }
+.training-results + .training-actions .btn { flex: 1 1 104px; }

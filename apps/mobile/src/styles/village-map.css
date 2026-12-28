@@ -1,0 +1,79 @@
+.village-map {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  flex: 1 0 320px;
+  min-height: 320px;
+  overflow: hidden;
+  background: #203439;
+}
+.village-map > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.village-map .village-hero, .village-map .village-pet {
+  position: absolute;
+  pointer-events: none;
+}
+.village-map .production-portrait {
+  padding: 0;
+  --portrait-unit: 1px;
+  transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
+  filter: hue-rotate(var(--dye, 0deg)) drop-shadow(0 1px 1px #201426);
+}
+.village-map .village-pet {
+  line-height: 0;
+  transform: translate(-50%, -90%);
+}
+.village-map .village-place {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  transform: translate(-50%, calc(-100% + 21px));
+  width: min(33%, 122px);
+  height: clamp(44px, 20%, 86px);
+  padding: 0;
+  border: 0;
+  color: #fff1d2;
+  background: transparent;
+  cursor: pointer;
+}
+.village-place span {
+  position: relative;
+  white-space: nowrap;
+  font: 700 13px/18px var(--font-body);
+  padding: 1px 11px;
+  border-top: 1px solid #d6a461;
+  border-bottom: 2px solid #28191c;
+  text-shadow: 0 1px #140b0b;
+  background: linear-gradient(#3f3028 0 2px, #241e20f5 2px);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 4px), 0 4px);
+}
+.village-place span::before, .village-place span::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  width: 3px;
+  height: 3px;
+  background: #be8e50;
+}
+.village-place span::after { left: auto; right: 4px; }
+.village-map .village-place:focus-visible { outline: 2px solid #ffebac; outline-offset: -2px; }
+.village-place:is(:focus-visible, :active) span {
+  color: #fff9db;
+  background: #764226;
+  border-color: #ffe599;
+}
+@media (min-height: 720px) and (min-width: 370px) {
+  .village-map .production-portrait { --portrait-unit: 1.25px; }
+  .village-place span { font-size: 14px; padding: 2px 12px; }
+}
+@media (max-height: 615px) {
+  .village-place span { font-size: 12px; line-height: 16px; }
+}

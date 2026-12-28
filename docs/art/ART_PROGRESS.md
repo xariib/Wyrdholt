@@ -1,5 +1,13 @@
 # Art progress
 
+## 2026-12-28 — The Living Village
+
+Wyrdholt original work drawn in source on integer grids. No external assets, paid jobs, texture sheet replacement or new licensing dependencies. The inventory lists the active drawing code. The scene uses a cached local plate with animated water, smoke, windows, wildlife and a separately equipped hero. The tavern layers five 48 × 52 portraits and five 16 × 16 keepsakes on existing region art. The grove, still, tonic and seven spirits use small vector paths on a pixel grid. The same spirit accompanies the hero and reacts to Adventure events. Motion preferences and scene disposal apply.
+
+The existing Pixi environment now adds local light and regional rain, mist or winter snow beneath actors. Mythic gold and pale turquoise inlays are applied to opaque pixels before rig fitting in `refinedPixelArt.ts`. Shared source alpha, weapon grip and body anchors stay intact. The material uses the existing capped layer cache. No new combat sheets.
+
+Reviewed at 320, 360, 390 and 412 CSS px with system insets, including day, night, reduced motion, grayscale and silhouettes. Seven disposable scenarios across levels 0–5, 56/56 targets at least 44 px with no overlap. Use `tools/visual/village-check.mjs`, `village-shops-check.mjs` and `village-tavern-check.mjs` on an isolated QA build. Automated review is separate from owner and device review.
+
 ## 2026-12-28 — Class identity
 
 The 16 skill glyphs and their matching charge, strike and contact drawings are original Wyrdholt pixel work from the in-repository studies. Production uses `art/finisherGlyphs.ts`, `render/finisherArt.ts` and `render/finisherMotifs.ts` under `apps/mobile/src`. A scene owns its graphics and clears them on seek or teardown. `render/labelLayout.ts` packs combat numbers away from the screen edges. `ui/components/finisherSounds.ts` synthesizes each cue locally with Web Audio. No third-party art, recordings, paid generation or replacements to approved sheets. See [the portrait review](../../tools/visual/path-study-ui/README.md) and the project log for integrated checks.

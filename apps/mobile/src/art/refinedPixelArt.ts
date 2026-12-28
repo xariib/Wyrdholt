@@ -102,6 +102,33 @@ function nativeSkin(s: GearSkin): GearSkin {
 }
 
 function item(s: GearSkin): PixelRaster {
+    if (s.tier !== 5) return illustration(s);
+    // Apply the inlay before fitting. It follows both hands, a moving shaft and
+    // every pose without changing the source illustration or its alpha mask.
+    const key = "mythic/" + s.id;
+    const cached = staticLayers.get(key);
+    if (cached) return cached;
+    const source = illustration(s);
+    const { width, height, rgba } = source;
+    const target = raster(width, height), ctx = ctxOf(target);
+    const image = ctx.createImageData(width, height);
+    image.data.set(rgba);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const index = 4 * (y * width + x);
+        if (!rgba[index + 3] || rgba[index]! + rgba[index + 1]! + rgba[index + 2]! < 115) continue;
+        const edge = y < 2 || x < 2 || !rgba[index - width * 8 + 3] || !rgba[index - 8 + 3];
+        const ridge = (x + 2 * y) % 23;
+        if (edge) image.data.set(ridge < 6 ? [255, 247, 185] : [246, 165, 74], index);
+        else if (ridge <= 2 && rgba[index + 1]! > 95) image.data.set([165, 250, 235], index);
+    }
+    ctx.putImageData(image, 0, 0);
+    const result = { ...target, rgba: image.data };
+    if (staticLayers.size >= MAX_LAYERS) staticLayers.delete(staticLayers.keys().next().value!);
+    staticLayers.set(key, result);
+    return result;
+}
+
+function illustration(s: GearSkin): PixelRaster {
     if (s.weaponForm) return armorySprite(s, s.weaponForm);
     const result = refinedItems.get(`${s.classId}/${s.illustration}`);
     if (!result)

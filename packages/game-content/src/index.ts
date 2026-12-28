@@ -22,6 +22,7 @@ import { LEVEL_XP_STEPS } from "./progression";
 import { LOOT_TABLES, PREVIOUS_ASHEN, PRE_RIFT_ZONES, ZONES } from "./zones";
 
 export { DEV_SAMPLE_ITEMS } from "./items";
+export { VILLAGE_CHAPTERS, type VillageChapter } from "./village";
 
 /**
  * Emberbound content (data only).

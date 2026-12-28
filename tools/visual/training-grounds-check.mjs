@@ -150,6 +150,8 @@ async function checkPair(page, classId) {
     await expect(button(results, action)).toBeInViewport({ ratio: 1 });
   }
   await capture(page, "pair");
+  await button(screen, "Save pair").tap();
+  await expect(screen.getByRole("status")).toContainText("Comparison saved");
   for (const [i, side] of ["A", "B"].entries()) {
     await button(screen, "Watch " + side).tap();
     const replay = screen.locator(".training-replay");
@@ -169,6 +171,13 @@ async function checkPair(page, classId) {
   }
   assert.deepEqual(await read(page), before, "Practice or replay changed the idle hero");
   await back.tap();
+  await screen.locator(".saved-pairs summary").tap();
+  await a.selectOption("current");
+  await b.selectOption("none");
+  await button(screen, "Use pair").tap();
+  await expect(a).toHaveValue("loadout:1");
+  await expect(b).toHaveValue("loadout:2");
+  assert.deepEqual(await read(page), before, "Practice notes changed the save");
   await back.tap();
   await expect(page.getByRole("region", { name: "Loadout" })).toBeVisible();
   console.log("PASS", classId, page.viewportSize().width, "Gear, item, two loadouts, cancellation, 100 trials, both replays, Back and isolation");

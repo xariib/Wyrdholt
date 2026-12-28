@@ -1,6 +1,7 @@
 import { activeBossAttempt, type SparringTarget } from "@emberbound/game-core";
 import { TrainingDestination } from "./ui/components/TrainingLink";
 import { TrainingGrounds } from "./ui/screens/TrainingGrounds";
+import { Village } from "./ui/village/Village";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
@@ -31,7 +32,7 @@ import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
-type Tab = NavTab | "encyclopedia" | "encounter" | "training";
+type Tab = NavTab | "encyclopedia" | "encounter" | "training" | "village";
 
 const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const TABS: { id: NavTab; label: string }[] = [
@@ -235,9 +236,10 @@ export function App() {
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
       <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult}
         zone={equippedStyle(profile,"music") ? undefined : profile.adventure.zoneId} />
-      <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
+      <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})}
+        onVillage={tab === "adventure" ? () => setTab("village") : undefined} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
-      {tab !== "training" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
+      {tab !== "training" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
           setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
@@ -251,6 +253,16 @@ export function App() {
       </main>}
       {tab === "training" && <TrainingGrounds key={owner} profile={profile} initial={sparring} onClose={goBack}
         active={!ui.offline && !runResult && !debugOpen} />}
+      {tab === "village" && <Village key={owner} profile={profile} onBack={goBack}
+        active={!ui.offline && !runResult && !debugOpen}
+        onClan={() => setOnlineOpen("clan")} onAdventure={returnToAdventure}
+        onCompare={(slot, baseId, instanceId) => openGear({ slot, baseId, instanceId })}
+        onBook={() => { previewRegion(undefined); setTab("encyclopedia"); }}
+        onChallenge={destination => {
+          setChallengeSections([destination === "hunt" ? "hunts" : "boss"]);
+          scrollPositions.current.delete("challenges");
+          setTab("challenges");
+        }} />}
       {tab === "character" && (
         <main className="screen character-screen">
           <CharacterScreen profile={profile} />
@@ -271,6 +283,11 @@ export function App() {
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
+          <button className="btn block menu-encyclopedia village-entry" onClick={() => setTab("village")}>
+            <MenuBackdrop scene="greenfields" />
+            <NavIcon name="clan" />
+            <b>Village</b>
+          </button>
           {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
           <button className="btn block menu-encyclopedia" onClick={() => {previewRegion(undefined); setTab("encyclopedia");}}>
             <MenuBackdrop scene="archive" />
@@ -301,7 +318,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && tab === "encyclopedia") || (id === "gear" && tab === "training");
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village")) || (id === "gear" && tab === "training");
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
