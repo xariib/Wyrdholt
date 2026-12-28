@@ -5,7 +5,7 @@ import {
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
-import { SLOT_ORDER } from "@emberbound/shared-types";
+import { LEGACY_CATALOG_MARKERS, SLOT_ORDER } from "@emberbound/shared-types";
 import { isPlayerCommand } from "./commands";
 import { hostedBody, type AuthorityProfile, type AuthorityStore } from "./profiles";
 
@@ -20,6 +20,17 @@ const receipt = (record: AuthorityProfile) => ({
   ok: true as const, profileId: record.profileId, revision: record.revision, cursor: cursor(record),
   pendingGold: record.cloud?.pendingGold ?? 0, deliveries: record.cloud?.deliveries ?? [],
 });
+
+/** Unmarked entries predate catalog flags. Reject ambiguous and unknown markers. */
+function journalCatalog(step: Record<string, unknown>): string | null | undefined {
+  const keys = Object.keys(step).filter(key => key.startsWith("catalog"));
+  if (!keys.length) return undefined;
+  if (keys.length !== 1) return null;
+  const key = keys[0];
+  if (key === "catalog") return typeof step.catalog === "string" ? step.catalog : null;
+  if ((key === "catalog26" || key === "catalog27") && step[key] === true) return LEGACY_CATALOG_MARKERS[key];
+  return null;
+}
 
 // Only initial enrollment accepts a device snapshot. Subsequent requests contain
 // inputs and a checksum, never a replacement profile, seed, balance or score.
@@ -122,18 +133,23 @@ export class CloudSaves {
       // Accumulate clock drift across uploads. Splitting a request cannot repeatedly
       // spend the tolerance for animation frame jitter.
       let elapsed = 0;
-      const { previousChallengeCatalog: prior, previousEnemyCatalog: beforeRoot } = this.content.snapshot;
-      let updated = profile.contentVersion === this.content.snapshot.contentVersion;
+      const { encounterVersions, snapshot } = this.content;
+      const prior = snapshot.previousChallengeCatalog;
+      let oldest = encounterVersions.indexOf(profile.contentVersion);
+      if (oldest < 0) oldest = encounterVersions.length;
       for (const step of input.steps) {
         if (!step || !count(step.at) || step.at > now + 60_000 || step.at < profile.clock.lastSettledWallMs) return invalid("Check the device clock.");
         const at = step.at;
-        // A journal can cross both installations. Replay queued 0.26 frames until the
-        // first new step, keeping an active fight on its pinned catalog until settlement.
-        if (step.catalog27) updated = true;
-        if (step.catalog26 && updated && beforeRoot) return invalid("Update the game first.");
-        const legacy = !updated && !step.catalog26 && prior && profile.contentVersion === prior.contentVersion;
-        const archived = legacy ? prior : step.catalog26 ? beforeRoot : undefined;
-        const rules = archived ? this.content.forFightVersion(archived.contentVersion) : this.content;
+        // A batch can span several installations. Versions are ordered newest first.
+        // The profile marker advances only when an in-flight encounter settles.
+        const marker = journalCatalog(step);
+        if (marker === null) return invalid("Invalid catalog marker.");
+        const legacy = marker === undefined && prior && profile.contentVersion === prior.contentVersion;
+        const version = legacy ? prior.contentVersion : marker ?? snapshot.contentVersion;
+        const index = legacy ? encounterVersions.length : encounterVersions.indexOf(version);
+        if (index < 0 || index > oldest) return invalid("Update the game first.");
+        oldest = index;
+        const rules = this.content.forFightVersion(version);
         const hooks = at>=joined && huntWeekAt(at)===huntWeekAt(now) ? observe : {};
         if (step.kind === "live" && count(step.ms) && step.ms <= 86_400_000) {
           elapsed += step.ms;

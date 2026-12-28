@@ -1,13 +1,16 @@
 import {it,expect} from "vitest";
 import {CONTENT} from "@emberbound/game-content";
-import {advanceGame,applyCommand,ContentIndex,createProfile,grantDelivery,prepareFight,serializeSave,sha256Hex,startRun,upgradeClassGearIfSafe,parseSave} from "@emberbound/game-core";
+import {advanceGame,applyCommand,ContentIndex,createProfile,grantDelivery,prepareFight,serializeSave,settleOffline,sha256Hex,startRun,upgradeClassGearIfSafe,parseSave} from "@emberbound/game-core";
+import { catalogChain } from "../../../packages/game-core/test/fixtures/catalog-chain";
 import {CloudSaves} from "../src/authority/cloud";
 import {SqliteAuthorityStore} from "../src/authority/sqlite";
+
+const { prior, elder, next } = catalogChain(new ContentIndex(CONTENT));
 
 it("replays old journal entries before installation and accepts a queued Vault reward exactly once",async()=>{
   const store=new SqliteAuthorityStore(":memory:");
   try{
-    const content=new ContentIndex(CONTENT);
+    const content=elder;
     const old=content.forFightVersion(CONTENT.previousChallengeCatalog!.contentVersion);
     const now=Date.UTC(2026,11,18);
     const cloud=new CloudSaves(content,store,()=>now);
@@ -21,7 +24,7 @@ it("replays old journal entries before installation and accepts a queued Vault r
     if(!link.ok)throw Error(link.error);
     const command={type:"setTalents" as const,classId:"mage",talentIds:old.talentTrees.get("mage")!.branches[0]!.nodes.slice(0,5).map(n=>n.id)};
     expect(applyCommand(p,old,command,{contentTimeMs:now}).ok).toBe(true);
-    upgradeClassGearIfSafe(p,content.forFightVersion(CONTENT.previousEnemyCatalog!.contentVersion));
+    upgradeClassGearIfSafe(p,prior);
     upgradeClassGearIfSafe(p,content);
     const steps=[{at:now,kind:"command",command},{at:now,kind:"prepare",catalog26:true},
       {at:now,kind:"prepare",catalog27:true}];
@@ -53,8 +56,8 @@ it("replays old journal entries before installation and accepts a queued Vault r
 it("replays queued Elder Root frames on 0.26 and refuses to downgrade an upgraded cloud save", async () => {
   const store = new SqliteAuthorityStore(":memory:");
   try {
-    const content = new ContentIndex(CONTENT);
-    const old = content.forFightVersion(CONTENT.previousEnemyCatalog!.contentVersion);
+    const content = elder;
+    const old = prior;
     let now = Date.UTC(2026, 11, 18);
     const cloud = new CloudSaves(content, store, () => now);
     const p = createProfile(old, { name: "Oak", activeClassId: "monk", alternateClassId: "mage", masterSeed: 71, nowWallMs: now });
@@ -85,6 +88,68 @@ it("replays queued Elder Root frames on 0.26 and refuses to downgrade an upgrade
     if (!updated.ok) throw Error(updated.error);
     expect(await cloud.sync(account, { requestId: "old", steps: [{ at: now, kind: "prepare", catalog26: true }],
       cursor: updated.cursor, checksum: checksum() })).toMatchObject({ ok: false, error: "Update the game first." });
+    expect((await store.read(account))!.profile).toEqual(p);
+  } finally { store.close(); }
+});
+
+it.each([
+  { history: "0.26 direct", old: prior, marker: { catalog26: true }, throughElder: false },
+  { history: "0.26 then 0.27", old: prior, marker: { catalog26: true }, throughElder: true },
+  { history: "0.27 direct", old: elder, marker: { catalog27: true }, throughElder: false },
+])("resolves $history before the generic marker and refuses a rollback after settlement", async ({ old, marker, throughElder }) => {
+  const store = new SqliteAuthorityStore(":memory:");
+  try {
+    let now = Date.UTC(2026, 11, 18);
+    const cloud = new CloudSaves(next, store, () => now);
+    const p = createProfile(old, { name: "Oak", activeClassId: "monk", alternateClassId: "mage", masterSeed: 71, nowWallMs: now });
+    p.character.level = 9;
+    p.character.xp = old.levelTotals[8]!;
+    const run = startRun(p, old, "greenfields", "push", 0);
+    run.stageIndex = 19;
+    p.adventure.zones.greenfields!.bestStage = 20;
+    const username = "test_oak";
+    const account = "login-" + sha256Hex(username);
+    const link = await cloud.link({ username, salt: "2".repeat(32), save: serializeSave(p, now) }, "test");
+    if (!link.ok) throw Error(link.error);
+    const duration = prepareFight(p, old, run, { contentTimeMs: now, recordEvents: false }).summary.durationMs;
+    const checksum = () => JSON.parse(serializeSave(p, now)).checksum;
+    const catalog = next.snapshot.contentVersion;
+    now += 5000;
+    advanceGame(p, old, 5000, { contentTimeMs: now, offline: false });
+    p.clock.lastSettledWallMs = now;
+    const prefix = [{ at: now, kind: "live", ms: 5000, ...marker }];
+    const prepare = { at: now, kind: "prepare", catalog };
+    if (throughElder) upgradeClassGearIfSafe(p, elder);
+    upgradeClassGearIfSafe(p, next);
+    expect(p.contentVersion).toBe(old.snapshot.contentVersion);
+
+    // Failing batches must leave the cursor available to retry the original input.
+    for (const invalid of [{ catalog26: true, catalog27: true }, { catalog27: true, catalog }, { catalog: "unknown" },
+      { catalog26: false }, { catalog99: true }, { catalog: null }]) {
+      const steps = [...prefix, { at: now, kind: "prepare", ...invalid }];
+      expect((await cloud.sync(account, { requestId: "invalid", cursor: link.cursor, steps, checksum: checksum() })).ok).toBe(false);
+    }
+    const stale = { at: now, kind: "prepare", catalog27: true };
+    expect((await cloud.sync(account, { requestId: "downgrade", cursor: link.cursor, checksum: checksum(),
+      steps: [...prefix, prepare, stale] })).ok).toBe(false);
+    const steps = throughElder ? [...prefix, stale, prepare] : [...prefix, prepare];
+    const batch = { requestId: "frames", cursor: link.cursor, checksum: checksum(), steps };
+    const synced = await cloud.sync(account, batch);
+    if (!synced.ok) throw Error(synced.error);
+    expect(await cloud.sync(account, batch)).toEqual(synced);
+    expect((await store.read(account))!.profile.contentVersion).toBe(old.snapshot.contentVersion);
+
+    now += duration - 5000;
+    const summary = settleOffline(p, next, now, now);
+    expect(summary.push.status).toBe("cleared");
+    expect(p.contentVersion).toBe(catalog);
+    const result = await cloud.sync(account, { requestId: "settle", cursor: synced.cursor, checksum: checksum(),
+      steps: [{ at: now, kind: "offline", catalog }] });
+    if (!result.ok) throw Error(result.error);
+    for (const tag of [{ catalog26: true }, { catalog27: true }, { catalog: elder.snapshot.contentVersion }]) {
+      expect(await cloud.sync(account, { requestId: "stale", cursor: result.cursor, checksum: checksum(),
+        steps: [{ at: now, kind: "prepare", ...tag }] })).toMatchObject({ ok: false, error: "Update the game first." });
+    }
     expect((await store.read(account))!.profile).toEqual(p);
   } finally { store.close(); }
 });

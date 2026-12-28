@@ -5,6 +5,9 @@ import { deriveSeed, Prng } from "../math/prng";
 import type { RuleEffects } from "../rules/modifiers";
 
 export interface EnemyInit {
+  cocoon?: EnemyArchetypeDef["cocoon"];
+  drakeEruption?: EnemyArchetypeDef["drakeEruption"];
+  kingForms?: SoloBossDef["kingForms"];
   behavior?: UniqueEnemyBehavior;
   rootHeal?: EnemyArchetypeDef["rootHeal"];
   id: string;

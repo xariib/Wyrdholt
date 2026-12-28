@@ -1,8 +1,9 @@
 import { parseSave, sha256Hex, type Command, type ForgeSelection, type Profile } from "@emberbound/game-core";
+import { LEGACY_CATALOG_MARKERS } from "@emberbound/shared-types";
 import { authorityRequest as request, loginKey, savedConnection, saveConnection, type OnlineAccount } from "../platform/onlineAccount";
 import type { GameSession } from "./session";
 
-export type Step = { at: number; catalog26?: true; catalog27?: true } & (
+export type Step = { at: number; catalog26?: true; catalog27?: true; catalog?: string } & (
   | { kind: "live"; ms: number }
   | { kind: "prepare" | "offline" | "resume" }
   | { kind: "command"; command: Command }
@@ -86,12 +87,21 @@ export class CloudSync {
     localStorage.setItem(storage, JSON.stringify({ ...j, steps: j.steps.slice(0, j.end - j.start) }));
   }
 
+  /** Stamp new input only. Stored entries may already be part of a pending request hash. */
+  private markCatalog(step: Step) {
+    const version = this.game.content.snapshot.contentVersion;
+    if (version === LEGACY_CATALOG_MARKERS.catalog26) step.catalog26 = true;
+    else if (version === LEGACY_CATALOG_MARKERS.catalog27) step.catalog27 = true;
+    else step.catalog = version;
+  }
+
   record(step: Step, mergeLive = false) {
     const j = this.journal;
     if (!j) return;
     const last = j.steps.at(-1);
-    step.catalog27 = true;
-    if (this.merge && last?.catalog27 && last.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000) {
+    this.markCatalog(step);
+    if (this.merge && last?.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000 &&
+      last.catalog === step.catalog && last.catalog26 === step.catalog26 && last.catalog27 === step.catalog27) {
       last.ms += step.ms;
       last.at = step.at;
     } else j.steps.push(step);
@@ -143,7 +153,7 @@ export class CloudSync {
 
   restored(preview: CloudPreview, steps: Step[], main: string) {
     const { account, profile, cursor, revision, profileId, pendingGold, deliveries } = preview;
-    for (const step of steps) step.catalog27 = true;
+    for (const step of steps) this.markCatalog(step);
     this.attach(account, { owner: owner(profile), login: login(account), receipt: { cursor, revision, profileId, pendingGold, deliveries },
       start: 0, end: steps.length, steps, checksum: JSON.parse(main).checksum, lastSync: Date.now() });
   }

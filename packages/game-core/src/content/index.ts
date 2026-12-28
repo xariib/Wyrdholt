@@ -33,6 +33,8 @@ import { SLOT_ORDER } from "@emberbound/shared-types";
  */
 export class ContentIndex {
   readonly snapshot: ContentSnapshot;
+  /** Current catalog first, then encounter-only revisions sharing the same player catalog. */
+  readonly encounterVersions: readonly string[];
   /** Adventure hash, retained in existing records. */
   readonly hash: string;
   /** Solo Boss replays pin both boss data and the shared combat content. */
@@ -104,8 +106,7 @@ export class ContentIndex {
   }
 
   forUniquePreparation(version: string): ContentIndex {
-    if (version === this.snapshot.contentVersion) return this;
-    if (version === this.snapshot.previousEnemyCatalog?.contentVersion) return this.forFightVersion(version);
+    if (this.encounterVersions.includes(version)) return this.forFightVersion(version);
     if (this.snapshot.previousChallengeCatalog) {
       this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
       return this.previousChallengeContent.forUniquePreparation(version);
@@ -123,12 +124,12 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
-    if (version === this.snapshot.previousEnemyCatalog?.contentVersion) {
+    if (this.encounterVersions.includes(version)) {
       if (!this.previousEnemyContent) {
         const { previousEnemyCatalog, ...shared } = this.snapshot;
         this.previousEnemyContent = new ContentIndex({ ...shared, ...previousEnemyCatalog });
       }
-      return this.previousEnemyContent;
+      return this.previousEnemyContent.forFightVersion(version);
     }
     if (this.snapshot.previousChallengeCatalog) {
       this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
@@ -263,6 +264,15 @@ export class ContentIndex {
 
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
+    const versions = [snapshot.contentVersion];
+    for (let archive = snapshot.previousEnemyCatalog; archive; archive = archive.previousEnemyCatalog) {
+      if (!archive.contentVersion || versions.includes(archive.contentVersion) ||
+        archive.contentVersion === snapshot.previousChallengeCatalog?.contentVersion) {
+        throw new Error("Invalid encounter catalog version");
+      }
+      versions.push(archive.contentVersion);
+    }
+    this.encounterVersions = versions;
     // canonicalJson also enforces "integers only" across all content.
     const { previousEnemyCatalog: _enemies, previousChallengeCatalog: _challenge, previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));

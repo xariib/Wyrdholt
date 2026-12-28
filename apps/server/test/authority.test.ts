@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CONTENT, FORGE_V1 } from "@emberbound/game-content";
 import { activeBossAttempt, advanceAdventure, ContentIndex, createBossFightRecord, createInstance, createProfile, deriveSeed, fieldMissionBoard, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, prepareFight, prepareUniqueEncounter, Prng, replayFight, replayPartyFight, startRun } from "@emberbound/game-core";
 import type { PartyFightRecord } from "@emberbound/shared-types";
+import { catalogChain } from "../../../packages/game-core/test/fixtures/catalog-chain";
 import { executeAuthorityCommand, parseCommandEnvelope, verifyAuthorityReplay } from "../src/authority/commands";
 import { ProfileAuthority } from "../src/authority/profiles";
 import { SqliteAuthorityStore } from "../src/authority/sqlite";
@@ -19,16 +20,21 @@ const command = (requestId: string, revision: number, value: unknown) => ({ form
 describe("authoritative profiles", () => {
   it("verifies archived 0.26 commands without rewriting a command that used the new catalog", () => {
     const { content } = loadLiveConfig();
-    const old = content.forFightVersion(CONTENT.previousEnemyCatalog!.contentVersion);
+    const { prior: old, elder, next } = catalogChain(content);
     const before = createProfile(old, { name: "Scout", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: 0 });
     const request = parseCommandEnvelope(command("old_push", 0, { type: "startPush", zoneId: "greenfields" }))!;
     const entry26 = executeAuthorityCommand(old, before, request, 0);
-    const entry27 = executeAuthorityCommand(content, before, request, 0);
+    const entry27 = executeAuthorityCommand(elder, before, request, 0);
     if (!entry26.ok || !entry27.ok) throw Error("Failed to start push");
-    expect(verifyAuthorityReplay(content, before, entry26.entry)).toEqual(entry26.profile);
-    expect(verifyAuthorityReplay(content, before, entry27.entry)).toEqual(entry27.profile);
-    for (const contentHash of [content.longTermHash, "unrecognized"]) {
-      expect(verifyAuthorityReplay(content, before, { ...entry26.entry, contentHash })).toBeNull();
+    for (const catalog of [elder, next]) {
+      expect(verifyAuthorityReplay(catalog, before, entry26.entry)).toEqual(entry26.profile);
+      expect(verifyAuthorityReplay(catalog, before, entry27.entry)).toEqual(entry27.profile);
+    }
+    const stale = executeAuthorityCommand(old, entry27.profile, parseCommandEnvelope(command("stale", 1, null))!, 0);
+    if (!stale.ok) throw Error(stale.error);
+    expect(verifyAuthorityReplay(next, entry27.profile, stale.entry)).toBeNull();
+    for (const contentHash of [elder.longTermHash, "unrecognized"]) {
+      expect(verifyAuthorityReplay(next, before, { ...entry26.entry, contentHash })).toBeNull();
     }
   });
 
@@ -418,6 +424,13 @@ describe("party and live authority over HTTP", () => {
     const profile = createProfile(archived, { name: "Returning player", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: 0 });
     const record = createBossFightRecord(profile, archived, { bossId: "season_red_moon", tier: 1, attemptIndex: 1 });
     expect(replayFight(update.content, record)).toEqual(replayFight(archived, record));
+    const { prior, elder, next } = catalogChain(update.content);
+    for (const version of [prior, elder]) {
+      const owner = createProfile(version, { name: "Returning player", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: 0 });
+      const rotated = createBossFightRecord(owner, version, { bossId: "season_red_moon", tier: 1, attemptIndex: 1 });
+      expect(replayFight(next, rotated)).toEqual(replayFight(version, rotated));
+      expect(next.forFightVersion(version.snapshot.contentVersion).longTermHash).toBe(version.longTermHash);
+    }
     expect(() => loadLiveConfig({ ...manifest, rotations: [{ ...manifest.rotations[0], startMs: last!.startMs }] })).toThrow("Invalid season");
   });
 });

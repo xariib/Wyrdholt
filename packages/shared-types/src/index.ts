@@ -355,6 +355,8 @@ export interface EnemyArchetypeDef {
   name: string;
   /** While this support and its boss are alive, telegraph each scheduled heal. */
   rootHeal?: { bossId: Id; telegraphMs: number; pulseTimesMs: number[]; healBp: number };
+  cocoon?: { hatchMs: number; tellMs: number; hpBp: number; thresholdBp: number };
+  drakeEruption?: { thresholdBp: number; telegraphMs: number; hitBp: number };
   /** Share of the stage HP budget relative to other members. */
   hpWeight: number;
   /** Share of the stage damage budget relative to other members. */
@@ -374,6 +376,7 @@ export interface SoloBossTierDef {
 }
 
 export interface SoloBossDef extends Omit<EnemyArchetypeDef, "hpWeight" | "damageWeight"> {
+  kingForms?: { intervalBp: number; damageBp: number; exposedBp: number };
   unlockZoneId: Id;
   endless?: { hpStep: number; dpsStep: number; goldStep: number };
   /** Tier 1 is the first entry. */
@@ -633,9 +636,23 @@ export interface ContentConfig {
   lootFullChanceMs: number;
 }
 
+/** Versions written as flags in released cloud journals. Later steps name their catalog directly. */
+export const LEGACY_CATALOG_MARKERS = {
+  catalog26: "emberbound-content/0.26.0-specializations",
+  catalog27: "emberbound-content/0.27.0-elder-root",
+} as const;
+
+/** Encounter-only revisions share equipment, progression and server-scheduled rotations. */
+export interface EnemyCatalog {
+  contentVersion: string;
+  enemies: EnemyArchetypeDef[];
+  /** Snapshot the prior definitions when a solo boss changes in this revision. */
+  soloBosses?: SoloBossDef[];
+  previousEnemyCatalog?: EnemyCatalog;
+}
+
 export interface ContentSnapshot {
-  /** Earlier enemy behavior for saved encounters and replays sharing the same player catalog. */
-  previousEnemyCatalog?: { contentVersion: string; enemies: EnemyArchetypeDef[] };
+  previousEnemyCatalog?: EnemyCatalog;
   gearSets?: GearSetDef[];
   /** Prior to set traits and daily challenge rotations, for pinned fights. */
   previousChallengeCatalog?: ContentSnapshot;

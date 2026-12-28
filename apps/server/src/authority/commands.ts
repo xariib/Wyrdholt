@@ -112,10 +112,13 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile, 
 export function verifyAuthorityReplay(content: ContentIndex, before: Profile, entry: CommandJournalEntry): Profile | null {
   const request = parseCommandEnvelope(entry.request);
   // Authority entries pin the server catalog by its full hash, including scheduled rotations.
-  // A 0.26 command could also have been the command that upgraded an older profile.
-  const prior = content.snapshot.previousEnemyCatalog;
-  if (prior && entry.contentHash !== content.longTermHash && before.contentVersion !== content.snapshot.contentVersion) {
-    content = content.forFightVersion(prior.contentVersion);
+  // The command can upgrade its input, but must never downgrade a settled profile.
+  if (entry.contentHash !== content.longTermHash) {
+    for (const version of content.encounterVersions) {
+      const candidate = content.forFightVersion(version);
+      if (candidate.longTermHash === entry.contentHash) { content = candidate; break; }
+      if (version === before.contentVersion) return null;
+    }
   }
   if (!request || entry.contentHash !== content.longTermHash || !Number.isSafeInteger(entry.atMs)
     || entry.atMs < before.clock.lastSettledWallMs || entry.beforeHash !== sha256Hex(canonicalJson(before))) return null;
