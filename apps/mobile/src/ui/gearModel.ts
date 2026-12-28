@@ -1,5 +1,5 @@
 import { SLOT_ORDER, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
-import { autoForgeReady, canUseItem, canonicalJson, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { autoForgeReady, canUseItem, canonicalJson, itemBonuses, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 
 import { SLOT_LABELS } from "./format";
@@ -78,9 +78,7 @@ export function isEquippedDuplicate(candidate: ItemInstance, equipped: ItemInsta
     && itemBonuses(candidate) === itemBonuses(equipped);
 }
 
-export function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstance): string {
-  return canonicalJson({ rolls, modifiers, upgrade, seasonal });
-}
+export { itemBonuses };
 
 /** Keep other classes' copies and NEW state in the save, outside the active view. */
 export function classInventory(profile: Profile, content: ContentIndex): ItemInstance[] {

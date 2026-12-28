@@ -60,6 +60,7 @@ export {
   currentBuild,
   equippedInstances,
   buildKey,
+  itemBonuses,
 } from "./items/inventory";
 export { rollLoot } from "./loot/loot";
 export {

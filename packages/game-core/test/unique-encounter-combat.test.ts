@@ -363,7 +363,7 @@ describe("zone enemy budgets, behaviors and replay", () => {
     const p = newProfile();
     // A unique replacement chooses its rules when the record is constructed.
     const record = adventureFightRecord(p, content, currentBuild(p), { zoneId, stageIndex: boss.index, uniqueId: hunt.id },
-      null, resolveActiveRuleIds(content, zone, boss, 0), uniqueEncounterSeed(p.masterSeed, 1, "combat"), true);
+      null, resolveActiveRuleIds(content, zone, boss, 0), uniqueEncounterSeed(p.masterSeed, 1, "combat"));
     const live = executeRecord(content, record, { recordEvents: true });
     const replay = replayFight(content, JSON.parse(JSON.stringify(record)));
     expect(replay.summary).toEqual(live.summary);

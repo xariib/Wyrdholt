@@ -1,5 +1,5 @@
 import { applyPendingBuild, canonicalJson, chosenTalentPath, cloneProfile, currentBuild, equippedInstances,
-  masteryRank, type ContentIndex, type Profile } from "@emberbound/game-core";
+  itemBonuses, masteryRank, type ContentIndex, type Profile } from "@emberbound/game-core";
 import type { BuildSnapshot, FightRecord, ItemInstance } from "@emberbound/shared-types";
 
 /**
@@ -122,8 +122,7 @@ function describeBuild(build: BuildSnapshot, instances: Map<number, ItemInstance
     if (!item) continue;
     gear[slot] = item.baseId;
     // Reviewing a drop or swapping identical copies has no combat effect.
-    const { rolls, modifiers, upgrade, seasonal } = item;
-    items[slot] = canonicalJson({ rolls, modifiers, upgrade, seasonal });
+    items[slot] = itemBonuses(item);
   }
   const details = {
     catalog: content.snapshot.contentVersion,

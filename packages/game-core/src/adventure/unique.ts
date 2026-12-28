@@ -69,7 +69,7 @@ function enterUniqueEncounter(profile: Profile, content: ContentIndex, reservati
   const record = adventureFightRecord(profile, content, currentBuild(profile),
     { zoneId, stageIndex: boss.index, uniqueId }, null,
     resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
-    uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"), true);
+    uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"));
   if (classReward && record.build.classId !== classReward.classId) {
     throw new Error("Unique encounter class changed before entry");
   }

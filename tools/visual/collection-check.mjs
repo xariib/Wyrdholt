@@ -32,7 +32,8 @@ try {
     const [past, target] = targetsFor(content, "wisp_fen", cls);
     p.discoveries = { [past.id]: { copies: 1, misses: 0 }, [target.id]: { copies: 0, misses: 6 } };
     const item = CONTENT.items.find(i => i.classId === cls && i.rarity === "uncommon" && !i.promotionBase);
-    createInstance(p, item.id, { isNew: false });
+    const first = createInstance(p, item.id, { isNew: false });
+    if (width === 390) p.equipment[item.slot] = first.id;
     createInstance(p, item.id, { isNew: false });
     await openFixtureSave(page, site.base, p, now);
     const button = name => page.getByRole("button", { name, exact:true });
@@ -64,6 +65,20 @@ try {
       await book.locator(".book-card").tap();
       await expect(dialog).toContainText("2 owned");
       await shot("ordinary");
+      const preview = page.getByRole("dialog",{ name:"Appearance preview" });
+      const look = preview.locator(".book-hero");
+      const previewBefore = await saved();
+      await button("Try on").tap();
+      await expect(look).toHaveAttribute("data-appearance",new RegExp(item.id));
+      await expect.poll(() => look.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
+      await shot("try-on");
+      await preview.getByRole("button",{name:width === 390 ? "Without item" : "Current"}).tap();
+      await expect(look).not.toHaveAttribute("data-appearance",new RegExp(item.id));
+      await preview.getByRole("button",{name:"With item"}).tap();
+      await expect(look).toHaveAttribute("data-appearance",new RegExp(item.id));
+      await preview.getByRole("button",{name:"Done"}).tap();
+      await expect(preview).toHaveCount(0);
+      assert.deepEqual(await saved(), previewBefore);
       await button("Open Forge").tap();
       await expect(page.getByText("Select equipment to merge", {exact:true})).toBeVisible();
       for (let i=0;i<2;i++) assert.equal(await page.evaluate(() => window.__ember.back()),true);
@@ -80,6 +95,11 @@ try {
       await dialog.getByRole("button",{name:"Track for "+content.classDef(cls).name}).tap();
       assert.deepEqual((await saved()).targets,p.targets);
       await shot("signature");
+      await button("Try on").tap();
+      await expect(look).toHaveAttribute("data-appearance",new RegExp(target.id));
+      await shot("weapon-preview");
+      assert.equal(await page.evaluate(() => window.__ember.back()),true);
+      await expect(preview).toHaveCount(0);
       await button("Select reward target").tap();
       await expect(page.getByRole("dialog",{name:target.name,exact:true})).toContainText("Selected target");
       await button("Back").tap();
@@ -87,6 +107,13 @@ try {
       await shot("tracked");
       await book.getByLabel("Gear class").selectOption(alternate);
       await expect(pin(book)).toHaveCount(0);
+      await book.locator(".book-card").first().tap();
+      await button("Try on").tap();
+      await expect(look).toHaveAttribute("data-appearance",new RegExp(alternate+"/"));
+      await preview.getByRole("button",{name:"Base outfit"}).tap();
+      await expect(look).not.toHaveAttribute("data-appearance",new RegExp(alternate+"/"));
+      await preview.getByRole("button",{name:"Done"}).tap();
+      assert.deepEqual((await saved()).equipment,p.equipment);
       await page.reload();
       await button("Menu").tap();
       const tracked = pin(page.locator(".menu-screen"));
@@ -107,7 +134,7 @@ try {
       await button("Stop tracking").tap();
       await expect(tracked).toHaveCount(0);
       assert.deepEqual((await saved()).targets,after.targets);
-      console.log("PASS",width,cls,"found, owned, missing, Forge, target, tracker, class switch, reload");
+      console.log("PASS",width,cls,"found, owned, missing, try-on, Forge, target, tracker, class switch, reload");
     } catch (e) {
       await page.screenshot({path:resolve(out,width+"-error.png")});
       console.error(errors);

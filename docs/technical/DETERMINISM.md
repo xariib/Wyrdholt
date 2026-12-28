@@ -92,6 +92,8 @@ Nothing else can influence the result: no wall-clock, frame rate, device, locale
 
 - Ids come from `profile.inventory.nextInstanceId`, a per-character monotonic counter. Loot rolled during a fight gets the same ids on every replay of the same command sequence.
 - Ids are never random and never derived from wall-clock time.
+- The hero and fight caches combine the build's slot IDs with the current catalog items, class bindings and canonical rolls, modifiers, upgrades and seasonal state. Gear, Training Grounds and attempt comparisons use the same bonus identity. Changing a review flag or provenance does not change combat.
+- Adventure copies all nested values into the recorded inputs, even when skipping event logging during catch-up. Resolve equipped changes at a fight boundary. The checkpoint reconstructs the active fight from the owned gear, so detaching a replay alone cannot authorize an in-place edit to a worn copy during combat. See the [gear identity probe](../reports/GEAR_IDENTITY.md).
 
 ## Parity gate (Gate A)
 

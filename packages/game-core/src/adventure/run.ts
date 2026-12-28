@@ -7,7 +7,7 @@ import { masteryRank } from "../character/progression";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
 import type { FightSummary } from "../combat/engine";
 import type { EncounterSetup } from "../encounter/budget";
-import { bindLegacyEncounterGear, buildKey, canUseItem, currentBuild, equippedInstances, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
+import { bindLegacyEncounterGear, buildKey, canUseItem, currentBuild, equippedInstances, equippedKey, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
 import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
@@ -105,10 +105,16 @@ export class FightCache {
 
 export function heroStatsFor(profile: Profile, content: ContentIndex, cache?: FightCache, build = currentBuild(profile)): HeroStats {
   content = content.forFightVersion(profile.contentVersion);
-  const make = (): HeroStats => resolveHeroStats(content, build, equippedInstances(profile, build));
+  const instances = equippedInstances(profile, build);
+  return resolveCachedHero(content, build, instances, cache, cache ? equippedKey(instances) : "");
+}
+
+function resolveCachedHero(content: ContentIndex, build: ReturnType<typeof currentBuild>,
+  instances: ReturnType<typeof equippedInstances>, cache: FightCache | undefined, gear: string): HeroStats {
+  const make = (): HeroStats => resolveHeroStats(content, build, instances);
   if (!cache) return make();
   const rank = masteryRank(content, build.classId, build.masteryXp);
-  return cache.hero(`${content.hash}|${buildKey(build, rank)}`, make);
+  return cache.hero(content.hash + "|" + buildKey(build, rank) + gear, make);
 }
 
 export function prepareFight(
@@ -117,20 +123,19 @@ export function prepareFight(
   run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs">,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
-  // A legacy copy's baseId can migrate in place when this fight settles.
-  // Keep the original gear for the runEnded record even without playback.
-  const keepSnapshot = options.recordEvents || profile.contentVersion !== content.snapshot.contentVersion;
   content = content.forFightVersion(profile.contentVersion);
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
   const build = currentBuild(profile);
+  const instances = equippedInstances(profile, build);
+  const gear = options.cache ? equippedKey(instances) : "";
   const seed = fightSeed(profile.masterSeed, run.runIndex, run.stageIndex);
   const ruleIds = resolveActiveRuleIds(content, zone, stage, options.contentTimeMs, options.extraRuleIds);
   // Offline catch-up passes `reuseFights: false`: every fight is new, so skip the fight-cache key.
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
-    ? `${content.hash}|${seed}|${buildKey(build)}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
+    ? `${content.hash}|${seed}|${buildKey(build)}${gear}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
       + (run.surgeAtMs === undefined ? "" : `|surge@${run.surgeAtMs}`)
     : "";
   if (useFightCache) {
@@ -138,9 +143,9 @@ export function prepareFight(
     if (cached) return cached;
   }
 
-  const hero = heroStatsFor(profile, content, options.cache, build);
+  const hero = resolveCachedHero(content, build, instances, options.cache, gear);
   const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index },
-    run.hp100, ruleIds, seed, keepSnapshot, run.surgeAtMs);
+    run.hp100, ruleIds, seed, run.surgeAtMs, instances);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
   const prepared: PreparedFight = {

@@ -36,3 +36,9 @@
   .immersive .book-card { gap:4px; padding-inline:4px; }
   .book-totals summary { padding-inline:4px; font-size:12px; }
 }
+.book-piece > div { flex:1; min-width:0; font-size:14px; }
+.book-piece > .btn { flex:none; min-height:44px; }
+.book-fitting { position:relative; isolation:isolate; display:grid; place-items:center; border:1px solid #a68e61; background:#24312c; }
+.book-fitting .book-hero { height:clamp(124px,34vh,248px); width:100%; object-fit:contain; filter:drop-shadow(0 3px 1px #0e1114); }
+.book-fitting .outfit-scenery { object-position:50% 70%; }
+.book-actions .btn[aria-pressed=true] { border-color:#e1c080; color:#ffe0a6; background:#393328; }

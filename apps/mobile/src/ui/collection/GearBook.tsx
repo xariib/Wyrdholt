@@ -7,6 +7,7 @@ import { ItemIcon } from "../components/icons";
 import { SLOT_LABELS } from "../format";
 import { statRows } from "../gearModel";
 import { inventoryPage } from "../inventoryModel";
+import { TryOn } from "./TryOn";
 import { FindSources } from "./FindSources";
 import { gearIndex, gearRecords, sources } from "./gearBookModel";
 import "../../styles/gear-book.css";
@@ -28,11 +29,12 @@ function Page({ entry, profile, region, onFarm }: Pick<Props, "profile" | "onFar
     <small className="book-mark" data-found={found}>{status}</small>
   </>}>
     <div className="book-piece">
-      <ItemIcon item={item} icon={item.icon} size={52} rarityColor={rarity.color} />
+      <ItemIcon item={item} icon={item.icon} size={42} rarityColor={rarity.color} />
       <div><b style={{color: rarity.color}}>{rarity.name} · {slot}</b>
         <small>{found ? "Found" : "No record"} · {owned} owned</small>
-        <small>Appearance tied to equipment</small>
+        <small>Look tied to gear</small>
       </div>
+      <TryOn item={item} profile={profile} />
     </div>
     <SourceActions profile={profile} item={item} onFarm={onFarm} region={region} />
     <details className="guide-note">

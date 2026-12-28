@@ -108,6 +108,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
         const fill = hud?.querySelector<HTMLElement>(".vitals-fill");
         const ward = hud?.querySelector<HTMLElement>(".vitals-ward");
         let lastText = "", lastWidth = "", lastWard = "";
+        let appearanceFight: CombatFrame["fight"] = null;
         let appearanceKey = "";
         let appearanceProfile = session.getSnapshot().profile;
         let lastCharge: SpellCharge | null | undefined;
@@ -121,10 +122,12 @@ export function CombatView({ active, heroSprite, background, practice, adventure
             const build = frame.fight?.record.build;
             const equipment = build?.equipment ?? profile.equipment;
             const classId = build?.classId ?? profile.character.activeClassId;
-            const key = `${classId}:${GEAR_SLOTS.map(s => equipment[s] ?? "-").join("|")}`;
-            // A restored profile can reuse instance IDs for different gear.
-            if (profile !== appearanceProfile || key !== appearanceKey) {
-              renderer.setHeroAppearance(equippedAppearance(profile, session.content, equipment, classId, practice?.record.itemInstances));
+            // A new fight can pin different items under the same slot IDs. Between
+            // fights show live equipment and recompute after a profile replacement.
+            const key = frame.fight ? "" : `${classId}:${GEAR_SLOTS.map(s => equipment[s] ?? "-").join("|")}`;
+            if (frame.fight !== appearanceFight || profile !== appearanceProfile || key !== appearanceKey) {
+              renderer.setHeroAppearance(equippedAppearance(profile, session.content, equipment, classId, frame.fight?.record.itemInstances));
+              appearanceFight = frame.fight;
               appearanceKey = key;
               appearanceProfile = profile;
             }

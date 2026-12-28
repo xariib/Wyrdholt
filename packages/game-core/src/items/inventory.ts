@@ -1,4 +1,5 @@
 import { milestoneGear, zoneMilestoneGold } from "../loot/targets";
+import { canonicalJson } from "../hash/canonical";
 import { fieldEventAt } from "../progression/fieldMissions";
 import { refundRetiredTalents } from "../character/talents";
 import { SLOT_ORDER, type BuildSnapshot, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
@@ -245,9 +246,25 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
   return map;
 }
 
+/** Match the item fields used by Gear and Training. Omit cosmetic flags and provenance. */
+export function itemBonuses({ rolls, modifiers, upgrade, seasonal }: ItemInstance): string {
+  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined
+    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal });
+}
+
+/** A slot ID alone cannot distinguish changes to an owned copy between fights. */
+export function equippedKey(instances: ReadonlyMap<number, ItemInstance>): string {
+  let key = "";
+  for (const item of instances.values()) {
+    // Length prefix the variable part, including any nested modifiers.
+    const bonuses = itemBonuses(item);
+    key += "|" + item.id + "/" + item.baseId + "/" + (item.boundClassId ?? "") + "/" + bonuses.length + ":" + bonuses;
+  }
+  return key;
+}
+
 /**
- * Stable string key of a build (for caching resolved stats and fights).
- * Instance ids are enough: an instance never changes its catalog item.
+ * Stable string key of a build's choices. Combine with equippedKey for live gear.
  * `masteryPart` lets callers key by rank (stats) or by exact XP (records).
  */
 export function buildKey(build: BuildSnapshot, masteryPart: number = build.masteryXp): string {
