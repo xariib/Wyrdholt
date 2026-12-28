@@ -36,6 +36,13 @@ The Elder Root and its sproutlings deal 90% extra base damage per character leve
 
 From content 0.27, the Greenfields stage 20 Sproutling channels for two seconds before restoring up to 1% of Elder Root’s maximum HP at 6, 12 and 18 seconds. A dead caster or target cancels the channel. The hero must defeat both. Area attacks can kill the Sproutling first. A focused attack can finish Elder Root before the next pulse. [Paired Push results](../reports/ELDER_ROOT.md) cover both strategies. Training Grounds rehearses the same encounter from full HP.
 
+Content 0.28 changes three encounters and the four paths of each class.
+
+- In Darkwood, the second brood hatches at 6s. With living brood and 40% HP or less after hatching, Hollow Matron can spend 2s weaving one shield worth 4% of her maximum HP. Clear both brood to cancel or strip it. Damage can also break the shield.
+- At half health in Ashen Mountains, Caldera Drake telegraphs one eruption for 2s. Finish the fight or guard against an additional hit at 25% of strike power.
+- Ashen King changes to 80% attack intervals and 80% strike power at two thirds HP. At one third he returns to normal speed and power and takes 10% more damage. The changes apply on every tier.
+- A completed path automatically releases its signature attack every sixth basic hit. Intermediate and Hunt choices retain their existing talent IDs, point costs and refund flow. Check the icon in Skills for exact conditions. Training Grounds reports casts across the entire sample and plays a selected fight. See [path effects](../../tools/sim/path-identity/effects.md) and [the final three adjustments](../../tools/sim/path-identity/revision.md).
+
 Starting at character level 25, Adventure stages and clear caches pay 54% of their base character XP, rounded to the nearest whole point. The level at the start of the fight sets the rate for both rewards. A saved fight uses the catalog it started with through settlement.
 
 Four fresh characters starting November 28, 2026, checked in at 08:00 and 19:00 UTC. On the build-progression catalog they cleared Ashen Mountains in 6.5–7.5 elapsed days, reached the final Crown rank in 47–87 days, and collected their last permanent goals in 89.5–94.5 days. The final finds were Legendary gear for their two learned classes. Seasonal completion also depends on the install date and the class used before a season closes.

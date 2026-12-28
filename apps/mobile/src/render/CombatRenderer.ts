@@ -17,6 +17,9 @@ import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
 import { CalderaDrakeArt } from "./calderaDrake";
 import { AshenKingArt, BellKeeperArt } from "./duelArt";
+import { isFinisher } from "../art/finisherGlyphs";
+import { FinisherArt } from "./finisherArt";
+import { placeLabels } from "./labelLayout";
 import { drawBackground, groundY } from "./background";
 import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
@@ -151,8 +154,6 @@ interface Floater {
   start: number;
   duration: number;
   rise: number;
-  x: number;
-  y: number;
 }
 
 interface Effect {
@@ -188,6 +189,7 @@ export class CombatRenderer {
   private readonly uiLayer = new Container();
   private actors = new Map<string, ActorView>();
   private floaters: Floater[] = [];
+  private labelTop = 27;
   private effects: Effect[] = [];
   private artEffects: { node: Sprite; tex: SpriteTextures; name: string; start: number; duration: number; from: [number, number]; to: [number, number]; hit?: string; owner?: string; target?: string }[] = [];
   private fightKey = "";
@@ -200,6 +202,7 @@ export class CombatRenderer {
   private lastPlayback = -1;
   private mageCharge: SpellCharge | null = null;
   private roots?: ElderRootArt;
+  private release?: FinisherArt;
   private matron?: HollowMatronArt;
   private drake?: CalderaDrakeArt;
   private duel?: BellKeeperArt | AshenKingArt;
@@ -310,6 +313,9 @@ export class CombatRenderer {
   resize(): void {
     if (this.destroyed) return;
     const rect = this.host.getBoundingClientRect();
+    // Reserve room for the HUD. A short frame crops the 340px plane, at
+    // least 44px of it at the bottom. Two CSS pixels per logical pixel.
+    this.labelTop = 27 + Math.ceil(Math.max(0, 340 - 44 - rect.height) / 2);
     const W = Math.max(160, Math.floor(rect.width / 2));
     const H = Math.max(170, Math.floor(rect.height / 2));
     if (W === this.W && H === this.H && this.background) return;
@@ -389,6 +395,8 @@ export class CombatRenderer {
 
   private clearScene(): void {
     this.mageCharge = null;
+    this.release?.ink.destroy();
+    this.release = undefined;
     this.bossArt?.ink.destroy();
     this.roots = undefined;
     this.matron = undefined;
@@ -455,6 +463,13 @@ export class CombatRenderer {
       this.duel = new AshenKingArt(this.actors.get(boss.id)!);
     }
     if (this.bossArt) this.fxLayer.addChild(this.bossArt.ink);
+    if (fight.hero.mechanics.some(m => m.kind === "path_finisher")) {
+      this.release = new FinisherArt(new Graphics(), id => {
+        const actor = this.actors.get(id);
+        return actor ? [actor.root.x, actor.root.y] : undefined;
+      });
+      this.fxLayer.addChild(this.release.ink);
+    }
     this.layoutEnemyHud();
   }
 
@@ -566,6 +581,7 @@ export class CombatRenderer {
     const settling = this.rebuilding || (this.lastPlayback >= 0 && t - this.lastPlayback > FAST_FORWARD_MS);
     if (settling) {
       this.bossArt?.settle();
+      this.release?.settle();
       for (const effect of this.effects) effect.node.destroy();
       this.effects = [];
       for (const effect of this.artEffects) effect.node.destroy();
@@ -639,6 +655,7 @@ export class CombatRenderer {
 
   private apply(e: CombatEvent, now: number, fastForward: boolean): void {
     this.bossArt?.event(e, now, fastForward);
+    this.release?.event(e, now, fastForward);
     switch (e.type) {
       case "spawn": {
         const a = this.actors.get(String(e.actor));
@@ -692,7 +709,8 @@ export class CombatRenderer {
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
         const usesContactArt = src?.motion && e.via === "basic" && this.events.includes(e)
           && this.contactArt(src, tgt, now, e.crit === 1);
-        if (src && !(src.attackName === "warrior" && usesContactArt) && !(this.drake && e.via === "drake_eruption"))
+        if (src && !(src.attackName === "warrior" && usesContactArt) && !(this.drake && e.via === "drake_eruption")
+          && !isFinisher(e.via))
           this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
         const crit = e.crit === 1;
         const via = String(e.via);
@@ -915,6 +933,10 @@ export class CombatRenderer {
       }
     }
     this.caster?.draw(this.lastPlayback, now, ground, quiet);
+    this.release?.draw(now, quiet);
+    if (this.release?.ink.visible && this.fxLayer.children.at(-1) !== this.release.ink) {
+      this.fxLayer.setChildIndex(this.release.ink, this.fxLayer.children.length - 1);
+    }
     this.actorLayer.sortableChildren = true;
     this.animateArtEffects(now);
     // screen shake
@@ -932,10 +954,11 @@ export class CombatRenderer {
       }
       const [x, y] = this.actorHead(f.actor);
       const lift = quiet ? 0 : f.rise * (1 - Math.pow(1 - Math.min(1, Math.max(0, p) * 1.35), 2));
-      f.node.position.set(Math.round(x + f.x), Math.round(y + f.y - lift));
+      f.node.position.set(Math.round(x), Math.round(y - lift));
       f.node.alpha = p > 0.75 ? (1 - p) / 0.25 : 1;
       return true;
     });
+    placeLabels(this.floaters, this.W, this.labelTop);
     this.effects = this.effects.filter((e) => {
       if (e.owner && (!this.actors.get(e.owner)?.alive || !this.actors.get(e.target!)?.alive)) {
         e.node.destroy();
@@ -1034,19 +1057,10 @@ export class CombatRenderer {
     const width = (text.length * 4 + 1) * size;
     const x = -Math.floor(width / 2);
     const y = -13 - (size - 1) * 4;
-    // Stack earlier hits above the newest hit on the same target. Include the
-    // pixel outline and critical-hit scale so simultaneous ward and HP text fit.
-    let ceiling = y;
-    for (let i = this.floaters.length - 1; i >= 0; i--) {
-      const earlier = this.floaters[i]!;
-      if (earlier.actor !== a) continue;
-      earlier.y = Math.min(earlier.y, ceiling - 7 * earlier.node.scale.y - 4);
-      ceiling = earlier.y;
-    }
     const [headX, headY] = this.actorHead(a);
     node.position.set(headX + x, headY + y);
     this.uiLayer.addChild(node);
-    this.floaters.push({ node, actor: a, start: now, duration: size > 1 ? 900 : 700, rise: 8, x, y });
+    this.floaters.push({ node, actor: a, start: now, duration: size > 1 ? 900 : 700, rise: 8 });
     if (this.floaters.length > 40) {
       const old = this.floaters.shift();
       old?.node.destroy({ children: true });
@@ -1456,7 +1470,7 @@ export class CombatRenderer {
   }
 
   presentationSnapshot(): unknown {
-    return { cssScale: 2, width: this.W, height: this.H, ground: this.ground(), background: this.backgroundId,
+    return { finisher: this.release?.snapshot(), cssScale: 2, width: this.W, height: this.H, ground: this.ground(), background: this.backgroundId,
       ...(this.matron && { matron: this.matron.snapshot() }),
       ...(this.drake && { drakeEruption: this.drake.phase }),
       ...this.duel?.snapshot(),

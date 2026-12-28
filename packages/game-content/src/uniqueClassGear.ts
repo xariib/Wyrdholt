@@ -1,5 +1,6 @@
 import type { ContentSnapshot, ItemDef, SlotId, StatBlock } from "@emberbound/shared-types";
 import { classUniqueRecipes, type UniqueRecipe } from "./uniqueClassRecipes";
+import { withMechanicId } from "./mechanicTemplate";
 
 type ClassId = "monk" | "mage" | "warrior" | "ranger";
 const silhouettes: Record<ClassId, readonly string[]> = {
@@ -28,8 +29,8 @@ function makeItem(zoneId: string, encounterId: string, classId: ClassId, rarity:
     icon: slot === "weapon" ? { monk: "gloves", mage: "staff", warrior: "blade", ranger: "bow" }[classId] : icons[slot],
     artworkBase: silhouettes[classId][index]!, uniqueEncounterId: encounterId, uniqueZoneId: zoneId, buildRole,
     effect: { name: effect, description: active.description,
-      mechanics: active.mechanics.map((mechanic, i) => ({ ...mechanic, id: `${id}_${i + 1}`,
-        ...(mechanic.kind === "nth_hit_haste" ? { statusId: `${id}_haste` } : {}) })) },
+      mechanics: active.mechanics.map((mechanic, i) => withMechanicId(
+        mechanic.kind === "nth_hit_haste" ? { ...mechanic, statusId: `${id}_haste` } : mechanic, `${id}_${i + 1}`)) },
   };
 }
 

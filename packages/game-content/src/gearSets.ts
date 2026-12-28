@@ -1,6 +1,5 @@
-import type { GearSetDef, ItemDef, ItemEffectDef, MechanicDef } from "@emberbound/shared-types";
-
-type Rule = { [K in MechanicDef["kind"]]: Omit<Extract<MechanicDef, { kind: K }>, "id"> }[MechanicDef["kind"]];
+import type { GearSetDef, ItemDef, ItemEffectDef } from "@emberbound/shared-types";
+import type { MechanicTemplate as Rule } from "./mechanicTemplate";
 
 function trait(id: string, name: string, description: string, rule: Rule): ItemEffectDef {
   return { name, description, mechanics: [{ ...rule, id: "set_" + id }] };

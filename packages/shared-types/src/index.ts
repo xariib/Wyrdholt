@@ -56,11 +56,20 @@ export interface StatBlock {
   critBp?: number;
 }
 
+export const FINISHER_IDS = [
+  "finisher_crimson_harvest", "finisher_living_fortress", "finisher_anvil_heart", "finisher_earthshatter",
+  "finisher_wildfire", "finisher_mirror_army", "finisher_tempest", "finisher_absolute_zero",
+  "finisher_briar_volley", "finisher_venom_nova", "finisher_execution", "finisher_wild_hunt",
+  "finisher_thousand_palms", "finisher_mountain_stance", "finisher_ascension", "finisher_final_resonance",
+] as const;
+export type FinisherId = typeof FINISHER_IDS[number];
+
 /**
  * Data-driven combat mechanics. The engine interprets these kinds.
  * Class techniques and item effects both use this vocabulary.
  */
 export type MechanicDef =
+  | { kind: "path_finisher"; id: FinisherId; potencyBp: Bp }
   | {
       kind: "nth_hit_heal";
       id: Id;
@@ -648,6 +657,8 @@ export interface EnemyCatalog {
   enemies: EnemyArchetypeDef[];
   /** Snapshot the prior definitions when a solo boss changes in this revision. */
   soloBosses?: SoloBossDef[];
+  /** Resolve saved talent IDs against their original combat effects during replay. */
+  talentTrees?: TalentTreeDef[];
   previousEnemyCatalog?: EnemyCatalog;
 }
 

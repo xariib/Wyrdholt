@@ -1,4 +1,4 @@
-import type { CombatEvent, ContentConfig, DamageType, FightOutcome, MechanicDef, UniqueEnemyBehavior } from "@emberbound/shared-types";
+import type { CombatEvent, ContentConfig, DamageType, FightOutcome, FinisherId, MechanicDef, UniqueEnemyBehavior } from "@emberbound/shared-types";
 import type { HeroStats } from "../character/stats";
 import type { EnemyInit } from "../encounter/budget";
 import { BP, HP_SCALE, mulDivFloor, mulDivRound } from "../math/fixed";
@@ -15,13 +15,14 @@ import type { RuleEffects } from "../rules/modifiers";
  *
  * ORDER AT THE SAME MOMENT (documented tie-break rules):
  *   1. DoT ticks        (actors: hero, e0, e1, e2; statuses in application order)
- *   2. Status expiries  (same actor/status order)
- *   3. Attacks          (hero first, then enemies by index)
- *   4. Sproutling channel (only if the caster, boss and hero survived)
+ *   2. Status expiries, then scheduled Brood hatch
+ *   3. Attacks (hero and companions with their finishers, then enemies by index)
+ *   4. Surviving boss phases (weave, Sproutling channel or eruption)
  *   5. Manual Channel Mana, when a living Adventure hero has submitted it
  * A DoT tick that lands exactly on its expiry time still happens.
  *
- * RNG DRAW ORDER per damage instance: variance, then crit.
+ * RNG DRAW ORDER per normal damage instance: variance, then crit.
+ * Finisher and eruption hits use fixed power without consuming either roll.
  * Chance rolls only consume randomness when 0 < chance < 100%.
  * Mechanics run in definition order: class techniques, then item effects by slot.
  *
@@ -150,6 +151,15 @@ interface ActorState {
 }
 
 interface HeroRuntime extends ActorState {
+  finisher?: {
+    id: FinisherId;
+    potencyBp: number;
+    primed: boolean;
+    transfer: boolean;
+    transferredTo?: string;
+    bank100: number;
+    fortress?: { until: number; remaining100: number; strikes: number };
+  };
   guard?: { rule: Extract<MechanicDef, { kind: "periodic_guard" }>; readyAt: number };
   lastStand?: Extract<MechanicDef, { kind: "survive_strike" }>;
   overhealWard?: Extract<MechanicDef, { kind: "overheal_ward" }>;
@@ -212,6 +222,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       readyAt: stats.mechanics.map(() => 0), hitCount: 0, attackCount: 0,
     };
     for (const m of stats.mechanics) {
+      if (m.kind === "path_finisher") {
+        if (actor.finisher) throw Error("Multiple path finishers");
+        actor.finisher = { id: m.id, potencyBp: m.potencyBp, primed: false, transfer: false, bank100: 0 };
+      }
       if (m.kind==="path_release" && m.alternate) {
         if (m.path==="Dawn Palm") {
           actor.hasWard=true;
@@ -260,6 +274,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     alive: true,
     statuses: [],
   }));
+  // The pending brood stays outside all attack, splash and tick selection lists.
+  const cocoon = input.enemies[0]?.cocoon;
+  const matron = cocoon ? {
+    boss: enemies[0]!, brood: enemies[1]!, egg: enemies.pop()!, rule: cocoon,
+    dormant: true, warning: false, ward100: 0, weaveSpent: false, weaveEndAt: NEVER,
+  } : undefined;
+  let nextHatch = cocoon ? cocoon.hatchMs - cocoon.tellMs : NEVER;
   const actors: ActorState[] = [...heroes, ...enemies];
   const asHero = (actor: ActorState): HeroRuntime | undefined => actor.isHero ? actor as HeroRuntime : undefined;
   let statusSeq = 0;
@@ -299,12 +320,49 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     for (const [i, e] of input.enemies.entries()) {
       emit({ t: 0, type: "spawn", actor: e.id, archetype: e.archetypeId, hp: e.maxHp100, max: e.maxHp100, slot: i });
     }
+    if (matron) emit({ t: 0, type: "status", tgt: matron.egg.id, status: "matron_egg", stacks: 1, until: matron.rule.hatchMs });
   }
 
   const firstAliveEnemy = (): ActorState | null => {
     for (const e of enemies) if (e.alive) return e;
     return null;
   };
+
+  const forms = input.enemies[0]?.kingForms;
+  const king = forms ? { actor: enemies[0]!, form: 1, rule: forms } : undefined;
+  function exposed(actor: ActorState, amount: number): number {
+    return king?.actor === actor && king.form === 3 ? mulDivRound(amount, king.rule.exposedBp, BP) : amount;
+  }
+  function kingInterval(actor: ActorState): number {
+    const interval = intervalOf(actor);
+    return king?.actor === actor && king.form === 2
+      ? Math.max(cfg.minAttackIntervalMs, mulDivRound(interval, king.rule.intervalBp, BP)) : interval;
+  }
+  function endForm(reason: "phase_change" | "boss_down" | "defeat" | "timeout"): void {
+    if (rec && king && king.form > 1) emit({ t, type: "status_end", tgt: king.actor.id,
+      status: king.form === 2 ? "king_haste" : "king_exposed", reason });
+  }
+  function checkKing(actor: ActorState): void {
+    if (!king || actor !== king.actor || king.form === 3) return;
+    const old = kingInterval(actor);
+    if (king.form === 1 && actor.hp100 * 3 <= actor.maxHp100 * 2) {
+      king.form = 2;
+      if (rec) emit({ t, type: "status", tgt: actor.id, status: "king_haste", stacks: 1, until: cfg.maxFightMs });
+      bump("king_haste");
+    }
+    if (king.form === 2 && actor.hp100 * 3 <= actor.maxHp100) {
+      endForm("phase_change");
+      king.form = 3;
+      if (rec) emit({ t, type: "status", tgt: actor.id, status: "king_exposed", stacks: 1, until: cfg.maxFightMs });
+      bump("king_exposed");
+    }
+    // Keep progress toward the next strike. Crossing both thresholds at
+    // once leaves the interval unchanged. A due attack stays due now.
+    const next = kingInterval(actor);
+    if (old !== next && actor.nextAttackAt > t) {
+      actor.nextAttackAt = t + Math.max(1, mulDivRound(actor.nextAttackAt - t, next, old));
+    }
+  }
   const aliveOr = (preferred: ActorState): ActorState | null => (preferred.alive ? preferred : firstAliveEnemy());
   const otherAlive = (target: ActorState): ActorState | null => {
     const start = enemies.indexOf(target);
@@ -328,21 +386,76 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     nextRootAt = NEVER;
   }
 
+  const endWindup = (ally: HeroRuntime, reason: FightOutcome | "release"): void => {
+    const f = ally.finisher;
+    if (!f?.primed) return;
+    f.primed = false;
+    if (rec) emit({ t, type: "status_end", src: ally.id, tgt: ally.id, status: f.id, reason });
+  };
+
+  function absorbCocoon(target: ActorState, amount: number): number {
+    if (!matron || target !== matron.boss || matron.ward100 <= 0) return amount;
+    const spent = Math.min(amount, matron.ward100);
+    matron.ward100 -= spent;
+    if (rec && matron.ward100 === 0) emit({ t, type: "status_end", tgt: target.id, status: "matron_cocoon", reason: "broken" });
+    return amount - spent;
+  }
+  function finishWeave(reason: "woven" | "boss_down" | "brood_down" | "defeat" | "timeout"): void {
+    if (!matron || matron.weaveSpent) return;
+    matron.weaveSpent = true;
+    matron.weaveEndAt = NEVER;
+    if (rec) emit({ t, type: "status_end", tgt: matron.boss.id, status: "matron_weave", reason });
+    if (reason === "brood_down") bump("matron_prevented");
+    if (reason !== "woven") return;
+    const { boss, rule } = matron;
+    matron.ward100 = mulDivFloor(boss.maxHp100, rule.hpBp, BP);
+    if (rec) {
+      emit({ t, type: "status", tgt: boss.id, status: "matron_cocoon", stacks: 1, until: cfg.maxFightMs });
+      emit({ t, type: "ward", tgt: boss.id, amt: matron.ward100, via: "matron_cocoon", ward: matron.ward100, cap: matron.ward100 });
+    }
+    bump("matron_cocoon");
+  }
+  const eruption = input.enemies[0]?.drakeEruption;
+  const drake = enemies[0]!;
+  let eruptionAt = NEVER;
+  let heatSpent = false;
+  function finishEruption(reason: "eruption" | "boss_down" | "defeat" | "timeout"): void {
+    if (eruptionAt === NEVER) return;
+    eruptionAt = NEVER;
+    if (rec) emit({ t, type: "status_end", status: "drake_eruption", src: drake.id, tgt: drake.id, reason });
+  }
+
   const kill = (actor: ActorState): void => {
     actor.alive = false;
     actor.statuses = [];
     actor.nextAttackAt = NEVER;
     if (rec) emit({ t, type: "death", actor: actor.id });
+    if (actor.isHero) endWindup(actor as HeroRuntime, "defeat");
     if (root && actor === root.caster) endChannel("caster_down");
     if (root && actor === root.boss) endChannel("boss_down");
+    if (matron && !matron.weaveSpent) {
+      if (actor === matron.boss && matron.weaveEndAt !== NEVER) finishWeave("boss_down");
+      else if (matron.boss.alive && !matron.brood.alive && !matron.egg.alive) finishWeave("brood_down");
+    }
+    if (matron && matron.ward100 && !matron.brood.alive && !matron.egg.alive) {
+      if (rec) {
+        emit({ t, type: "ward", tgt: matron.boss.id, via: "matron_cocoon", amt: -matron.ward100, ward: 0 });
+        emit({ t, type: "status_end", tgt: matron.boss.id, status: "matron_cocoon", reason: "brood_down" });
+      }
+      matron.ward100 = 0;
+    }
+    if (eruption && actor === drake) finishEruption("boss_down");
   };
 
   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
   const absorb = (ally: HeroRuntime, amount: number): number => {
-    if (ally.ward100 <= 0) return amount;
+    if (amount <= 0 || ally.ward100 <= 0) return amount;
     const taken = Math.min(ally.ward100, amount);
     ally.ward100 -= taken;
     ally.absorbedCharges = Math.min(3,(ally.absorbedCharges ?? 0)+1);
+    if (ally.finisher?.id === "finisher_anvil_heart") {
+      ally.finisher.bank100 = Math.min(mulDivFloor(ally.attack100, 3000, BP), ally.finisher.bank100 + taken);
+    }
     counters.absorbed100 = (counters.absorbed100 ?? 0) + taken;
     return amount - taken;
   };
@@ -370,14 +483,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     damageType: DamageType,
     via: string,
     kind: SourceKind,
+    fixedPower = false,
   ): number => {
     let dmg = base100;
-    if (cfg.damageVarianceBp > 0) {
+    if (!fixedPower && cfg.damageVarianceBp > 0) {
       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
       dmg = mulDivRound(dmg, BP - cfg.damageVarianceBp + roll, BP);
     }
     let crit = 0;
-    if (rng.rollBp(src.critBp)) {
+    if (!fixedPower && rng.rollBp(src.critBp)) {
       crit = 1;
       dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
       if (src.isHero) counters.crits += 1;
@@ -397,13 +511,15 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         armor-=mulDivFloor(armor,3500,BP);
         bump(attacker.breach);
       }
+      if (findStatus(tgt, "shattered_armor")) armor -= mulDivFloor(armor, 2500, BP);
     }
     const shell = tgt.behavior;
     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {
       dmg = mulDivRound(dmg, BP - shell.reductionBp, BP);
       bump("kiln_shell");
     }
-    dmg = Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor));
+    const raw = dmg;
+    dmg = exposed(tgt, Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor)));
     const defender = asHero(tgt);
     if (defender?.guard && t >= defender.guard.readyAt) {
       const { rule } = defender.guard;
@@ -411,7 +527,20 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       defender.guard.readyAt = t + rule.cooldownMs;
       bump(rule.id);
     }
-    const toHp = defender?.hasWard ? absorb(defender, dmg) : dmg;
+    const f = defender?.finisher;
+    const fortress = f?.fortress;
+    let blocked = 0;
+    if (fortress && fortress.until > t && fortress.strikes > 0) {
+      // Leave health damage available for Shieldwall's Riposte when unwarded.
+      blocked = Math.min(Math.floor(dmg / 2), fortress.remaining100);
+      fortress.remaining100 -= blocked;
+      fortress.strikes--;
+      counters.absorbed100 = (counters.absorbed100 ?? 0) + blocked;
+    }
+    const toHp = defender?.hasWard ? absorb(defender, dmg - blocked) : absorbCocoon(tgt, dmg - blocked);
+    if (defender && f?.id === "finisher_mountain_stance") {
+      f.bank100 = Math.min(mulDivFloor(defender.attack100, 1200, BP), f.bank100 + Math.max(0, raw - toHp));
+    }
     const before = tgt.hp100;
     tgt.hp100 = Math.max(0, before - toHp);
     if (defender?.lastStand && tgt.hp100 === 0 && before * BP > tgt.maxHp100 * defender.lastStand.thresholdBp) {
@@ -427,21 +556,26 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       counters.damageTaken100 += effective;
     }
     if (rec) {
-      if (defender?.hasWard) {
-        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender.ward100 });
+      if (defender?.hasWard || blocked || toHp < dmg) {
+        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender?.ward100 ?? matron!.ward100 });
       } else {
         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100 });
       }
     }
+    checkKing(tgt);
     if (tgt.hp100 === 0) kill(tgt);
+    if (defender?.alive && f && blocked >= 2 && src.alive) {
+      // A pure return can never trigger a second block, hit roll or retaliation.
+      dealPureDamage(defender, src, Math.floor(blocked / 2), f.id, "class");
+    }
     return crit;
   };
 
-  const gainWard = (hero: HeroRuntime, gain: number, id: string, cap = hero.wardCap100): void => {
+  const gainWard = (hero: HeroRuntime, gain: number, id: string, cap = hero.wardCap100, countProc = true): void => {
     const gained = Math.max(0, Math.min(gain, cap - hero.ward100));
     if (gained === 0) return;
     hero.ward100 += gained;
-    bump(id);
+    if (countProc) bump(id);
     if (rec) emit({ t, type: "ward", tgt: hero.id, amt: gained, via: id, ward: hero.ward100, cap: hero.wardCap100 });
   };
 
@@ -455,6 +589,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     if (rec) emit({ t, type: "heal", tgt: actor.id, amt: amount, eff: effective, via, hp: actor.hp100, ...cast });
     const ally = asHero(actor);
+    if (ally?.finisher?.id === "finisher_ascension") {
+      ally.finisher.bank100 = Math.min(mulDivFloor(ally.attack100, 3000, BP), ally.finisher.bank100 + amount - effective);
+    }
     if (ally && amount > effective) ally.healingBank = Math.min(mulDivFloor(ally.attack100,3500,BP), (ally.healingBank ?? 0) + Math.floor((amount-effective)/2));
     if (ally?.overhealWard && amount > effective) {
       const rule = ally.overhealWard;
@@ -467,12 +604,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
 
   /** Direct damage without variance, crit or armor (like a DoT tick), from the hero. */
   const dealPureDamage = (hero: HeroRuntime, tgt: ActorState, amount100: number, via: string, kind: SourceKind): void => {
+    amount100 = exposed(tgt, amount100);
     const before = tgt.hp100;
-    tgt.hp100 = Math.max(0, before - amount100);
+    const toHp = absorbCocoon(tgt, amount100);
+    tgt.hp100 = Math.max(0, before - toHp);
     const effective = before - tgt.hp100;
     counters.damageDealt100 += effective;
     sourceCounter(kind, effective);
-    if (rec) emit({ t, type: "hit", src: hero.id, tgt: tgt.id, amt: amount100, eff: effective, crit: 0, via, dmg: "pure", hp: tgt.hp100 });
+    if (rec) emit({ t, type: "hit", src: hero.id, tgt: tgt.id, amt: amount100, eff: effective, crit: 0, via, dmg: "pure", hp: tgt.hp100,
+      ...(toHp < amount100 ? { abs: amount100 - toHp, ward: matron!.ward100 } : {}) });
+    checkKing(tgt);
     if (tgt.hp100 === 0) kill(tgt);
   };
 
@@ -565,12 +706,130 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     return out;
   };
 
+  // Called exactly once per basic, after class and equipment effects. Direct
+  // damage here never enters the basic attack loop or grants combo progress.
+  const finishCombo = (hero: HeroRuntime, target: ActorState, spent: number): void => {
+    const f = hero.finisher;
+    if (!f?.primed || hero.hitCount % 6 !== 0) return;
+    const foe = aliveOr(target);
+    if (!foe) return;
+    endWindup(hero, "release");
+    const { id, potencyBp, transfer, bank100 } = f;
+    f.bank100 = 0;
+    f.transfer = false;
+    bump(id);
+    const power = (bp: number) => mulDivRound(hero.attack100, bp, BP);
+    const strike = (enemy: ActorState, bp: number, bonus100 = 0) => {
+      if (enemy.alive) dealDamage(hero, enemy, power(bp) + bonus100, hero.damageType, id, "class", true);
+    };
+    const marks = (enemy: ActorState, first: string, second: string) => {
+      const owner = input.companions ? hero.id : undefined;
+      return (findStatus(enemy, first, owner)?.stacks ?? 0) + (findStatus(enemy, second, owner)?.stacks ?? 0);
+    };
+    const streak = foe === target ? hero.consecutive ?? 0 : 0;
+    const chain = () => [foe, ...otherTargets(foe, 2)];
+    switch (id) {
+      case "finisher_crimson_harvest": {
+        const cuts = Math.min(5, marks(foe, "bleed", "talent_bleed") + spent);
+        strike(foe, potencyBp + cuts * 300);
+        if (!foe.alive) timedStatus(hero, "harvest_rush", 1200, "class", 800);
+        break;
+      }
+      case "finisher_living_fortress":
+        f.fortress = { until: t + 2000, remaining100: mulDivFloor(hero.attack100, 800, BP), strikes: 2 };
+        strike(foe, potencyBp);
+        break;
+      case "finisher_anvil_heart":
+        strike(foe, potencyBp, bank100 ? Math.min(power(3000), bank100 + hero.armor * HP_SCALE) : 0);
+        break;
+      case "finisher_earthshatter":
+        timedStatus(foe, "shattered_armor", 1600, "class");
+        strike(foe, potencyBp);
+        break;
+      case "finisher_wildfire": {
+        const count = Math.min(3, marks(foe, "burn", "talent_ember_burn") + spent);
+        strike(foe, potencyBp + count * 1500);
+        if (count) for (const other of otherTargets(foe, 2)) strike(other, 2500);
+        break;
+      }
+      case "finisher_mirror_army": {
+        gainWard(hero, power(2000), id, hero.wardCap100, false);
+        const cost = Math.min(mulDivFloor(hero.attack100, 800, BP), hero.ward100);
+        hero.ward100 -= cost;
+        if (rec && cost) emit({ t, type: "ward", tgt: hero.id, amt: -cost, via: id, ward: hero.ward100, cap: hero.wardCap100 });
+        const half = Math.floor(cost / 2);
+        strike(foe, potencyBp, half);
+        const second = aliveOr(foe);
+        if (second) strike(second, potencyBp, cost - half);
+        break;
+      }
+      case "finisher_tempest": {
+        const foes = chain();
+        for (const enemy of foes) strike(enemy, foes.length === 1 ? 6000 : foes.length === 2 ? 5000 : potencyBp);
+        break;
+      }
+      case "finisher_absolute_zero":
+        strike(foe, streak >= 5 ? 6000 : potencyBp);
+        if (streak >= 5) for (const other of otherTargets(foe, 2)) strike(other, 3000);
+        break;
+      case "finisher_briar_volley":
+        for (const enemy of chain()) {
+          const marked = marks(enemy, "poison", "briar_venom") > 0;
+          strike(enemy, potencyBp);
+          if (marked) strike(enemy, potencyBp);
+        }
+        break;
+      case "finisher_venom_nova": {
+        const count = Math.min(6, marks(foe, "poison", "adder_venom") + spent);
+        strike(foe, potencyBp + count * 1500);
+        if (count) for (const other of otherTargets(foe, 2)) strike(other, count * 500);
+        break;
+      }
+      case "finisher_execution":
+        strike(foe, streak < 5 ? potencyBp : foe.hp100 * 100 <= foe.maxHp100 * 35 ? 9500 : 3500);
+        break;
+      case "finisher_wild_hunt":
+        if (transfer || foe !== target) {
+          if (foe !== target) f.transferredTo = foe.id;
+          strike(foe, 7000);
+          const other = otherAlive(foe);
+          if (other) strike(other, 3500);
+          timedStatus(hero, "hunt_rush", 1500, "class", 1200);
+        } else strike(foe, potencyBp);
+        break;
+      case "finisher_thousand_palms":
+        if (streak >= 3 && findStatus(hero, "gale_step")) {
+          for (let i = 0; i < 3; i++) strike(foe, 1200);
+        } else strike(foe, potencyBp);
+        break;
+      case "finisher_mountain_stance":
+        strike(foe, potencyBp, bank100);
+        if (bank100) heal(hero, bank100, id);
+        break;
+      case "finisher_ascension":
+        strike(foe, potencyBp, bank100);
+        break;
+      case "finisher_final_resonance": {
+        const foes = chain();
+        for (const enemy of foes) strike(enemy, potencyBp + (foes.length - 1) * 900);
+        break;
+      }
+      default: throw Error("Unknown path finisher");
+    }
+  };
+
   const heroAttack = (hero: HeroRuntime): void => {
     const { mechanics, sources, readyAt } = hero;
     const target = firstAliveEnemy();
     if (!target) return;
     const freshTarget = hero.previousTarget !== target.id;
     const changedTarget = freshTarget && hero.previousTarget !== undefined;
+    const f = hero.finisher;
+    if (f && changedTarget) {
+      if (f.transferredTo !== target.id) f.transfer = true;
+      delete f.transferredTo;
+    }
+    let spent = 0;
     hero.consecutive = freshTarget ? 1 : (hero.consecutive ?? 0) + 1;
     hero.previousTarget = target.id;
     hero.attackCount += 1;
@@ -740,6 +999,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
             cfg.minDamage100,
             mulDivRound(mulDivRound(s.perStack100 * s.stacks, m.potencyBp, BP), effects.dotDamageBp, BP),
           );
+          // A preceding burst on this same basic contributes once, like a live stack.
+          if (f && ((f.id === "finisher_wildfire" && m.statusId === "talent_ember_burn") ||
+            (f.id === "finisher_crimson_harvest" && m.statusId === "talent_bleed") ||
+            (f.id === "finisher_venom_nova" && (m.statusId === "adder_venom" || m.statusId === "poison")))) {
+            spent += s.stacks;
+          }
           removeStatus(target, s);
           dealPureDamage(hero, target, amount, m.id, kind);
           bump(m.id);
@@ -827,20 +1092,25 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           break;
       }
     }
+    if (f) finishCombo(hero, target, target.alive ? spent : 0);
     hero.nextAttackAt = t + intervalOf(hero);
+    if (f && hero.hitCount % 6 === 5 && firstAliveEnemy()) {
+      f.primed = true;
+      if (rec) emit({ t, type: "status", src: hero.id, tgt: hero.id, status: f.id, stacks: 1, until: hero.nextAttackAt });
+    }
   };
 
   // These behaviors only occur in single-enemy fights. The same scheduler drives
   // their windups, damage, healing, and delayed hero attacks in every replay.
   let rekindled = false;
   const enemyAttack = (enemy: ActorState, hero: HeroRuntime): void => {
-    const { mechanics, sources, readyAt } = hero;
     counters.enemyAttacks += 1;
     if (rec) emit({ t, type: "attack", src: enemy.id, tgt: hero.id });
     // Scheduled before any retaliation, so an enemy killed by it stays unscheduled.
-    enemy.nextAttackAt = t + intervalOf(enemy);
+    enemy.nextAttackAt = t + kingInterval(enemy);
     const behavior = enemy.behavior;
-    let damage100 = enemy.attack100;
+    let damage100 = king?.actor === enemy && king.form === 2
+      ? mulDivRound(enemy.attack100, king.rule.damageBp, BP) : enemy.attack100;
     let via = "basic";
     if (behavior?.kind === "charge") {
       if ((counters.enemyAttacks + 1) % behavior.every === 0) {
@@ -863,11 +1133,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     const hpBefore = hero.hp100;
     dealDamage(enemy, hero, damage100, enemy.damageType, via, "enemy");
-    if (hero.alive && behavior?.kind === "knell" && counters.enemyAttacks % behavior.every === 0) {
+    if (hero.alive && enemy.alive && behavior?.kind === "knell" && counters.enemyAttacks % behavior.every === 0) {
       applyDot(enemy, hero, { statusId: "death_knell", tickMs: behavior.tickMs,
         durationMs: behavior.ticks * behavior.tickMs, maxStacks: 1 }, mulDivRound(enemy.attack100, behavior.tickBp, BP), "enemy");
       bump("death_knell");
     }
+    afterStrike(enemy, hero, hpBefore);
+  };
+
+  const afterStrike = (enemy: ActorState, hero: HeroRuntime, hpBefore: number): void => {
+    const { mechanics, sources, readyAt } = hero;
     if (hero.hp100 === hpBefore) return;
     for (let i = 0; i < mechanics.length; i += 1) {
       const m = mechanics[i];
@@ -903,15 +1178,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       outcome = "defeat";
       break;
     }
-    if (!firstAliveEnemy()) {
+    const waiting = !firstAliveEnemy();
+    if (waiting && !matron?.dormant) {
       outcome = "victory";
       break;
     }
 
-    let next = Math.min(pendingSurge, nextRootAt);
+    let next = Math.min(pendingSurge, nextRootAt, eruptionAt, nextHatch, matron?.weaveEndAt ?? NEVER);
     for (const actor of actors) {
       if (!actor.alive) continue;
-      if (actor.nextAttackAt < next) next = actor.nextAttackAt;
+      if (!waiting && actor.nextAttackAt < next) next = actor.nextAttackAt;
       for (const s of actor.statuses) {
         if (s.kind === "dot" && s.nextTickAt < next) next = s.nextTickAt;
         if (s.expiresAt < next) next = s.expiresAt;
@@ -931,12 +1207,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       for (const s of [...actor.statuses]) {
         if (!actor.alive) break;
         if (s.kind !== "dot" || s.nextTickAt !== t) continue;
-        const amount = Math.max(
+        const amount = exposed(actor, Math.max(
           cfg.minDamage100,
           mulDivRound(s.perStack100 * s.stacks, effects.dotDamageBp, BP),
-        );
+        ));
         const defender = asHero(actor);
-        const toHp = defender?.hasWard ? absorb(defender, amount) : amount;
+        const toHp = defender?.hasWard ? absorb(defender, amount) : absorbCocoon(actor, amount);
         const before = actor.hp100;
         actor.hp100 = Math.max(0, before - toHp);
         const effective = before - actor.hp100;
@@ -949,16 +1225,17 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         }
         s.nextTickAt = t + s.tickMs;
         if (rec) {
-          if (defender?.hasWard) {
-            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender.ward100 });
+          if (defender?.hasWard || toHp < amount) {
+            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender?.ward100 ?? matron!.ward100 });
           } else {
             emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, ...(s.ownerId ? { src: s.ownerId } : {}) });
           }
         }
+        checkKing(actor);
         if (actor.hp100 === 0) kill(actor);
       }
     }
-    if (!heroes.some(ally => ally.alive) || !firstAliveEnemy()) continue;
+    if (!heroes.some(ally => ally.alive) || (!firstAliveEnemy() && !matron?.dormant)) continue;
 
     // 2. Status expiries
     for (const actor of actors) {
@@ -977,6 +1254,29 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       if (beforeSurgeEnd) rescaleHeroWindup(beforeSurgeEnd);
     }
 
+    // The hatch follows already-due DoTs and precedes attacks at the same instant.
+    if (matron && t === nextHatch) {
+      const { egg, rule } = matron;
+      if (!matron.warning) {
+        matron.warning = true;
+        nextHatch = rule.hatchMs;
+        if (rec) emit({ t, type: "status", tgt: egg.id, status: "matron_hatch", stacks: 1, until: nextHatch });
+      } else {
+        matron.dormant = false;
+        matron.warning = false;
+        nextHatch = NEVER;
+        enemies.push(egg);
+        actors.push(egg);
+        egg.nextAttackAt = t + intervalOf(egg);
+        for (const ally of heroes) if (ally.alive && ally.nextAttackAt < t) ally.nextAttackAt = t;
+        if (rec) {
+          emit({ t, type: "status_end", tgt: egg.id, status: "matron_hatch", reason: "hatched" });
+          emit({ t, type: "status_end", tgt: egg.id, status: "matron_egg", reason: "hatched" });
+        }
+        bump("matron_hatch");
+      }
+    }
+
     // 3. Attacks
     for (const ally of heroes) {
       if (ally.alive && ally.nextAttackAt === t) heroAttack(ally);
@@ -987,6 +1287,16 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       const living = target?.alive ? target : heroes.find(ally => ally.alive);
       if (!living) break;
       enemyAttack(enemy, living);
+    }
+    // Same-ms hits can interrupt the weave before it resolves.
+    if (matron && !matron.dormant && !matron.weaveSpent && matron.boss.alive && heroes.some(ally => ally.alive)) {
+      if (matron.weaveEndAt === t) {
+        finishWeave("woven");
+      } else if (matron.weaveEndAt === NEVER && matron.boss.hp100 * BP <= matron.boss.maxHp100 * matron.rule.thresholdBp) {
+        matron.weaveEndAt = t + matron.rule.tellMs;
+        if (rec) emit({ t, type: "status", tgt: matron.boss.id, status: "matron_weave", stacks: 1, until: matron.weaveEndAt });
+        bump("matron_weave");
+      }
     }
     // 4. Same-ms damage (including retaliation) can interrupt the pulse.
     if (root && t === nextRootAt && heroes.some(ally => ally.alive)) {
@@ -1005,6 +1315,26 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         if (nextPulse !== undefined) nextRootAt = nextPulse - rule.telegraphMs;
       }
     }
+    // At the end of the damage pass, only survivors can warn or erupt.
+    // Direct, pure, periodic and retaliatory hits all use this same threshold.
+    // As with enemy basics, a surviving companion takes over when the lead
+    // falls. Never leave a due eruption in the queue without a living target.
+    const eruptionTarget = eruption && drake.alive && heroes.find(ally => ally.alive);
+    if (eruption && eruptionTarget) {
+      if (!heatSpent && drake.hp100 * BP <= drake.maxHp100 * eruption.thresholdBp) {
+        heatSpent = true;
+        eruptionAt = t + eruption.telegraphMs;
+        if (rec) emit({ t, type: "status", status: "drake_eruption", src: drake.id, tgt: drake.id,
+          stacks: 1, until: eruptionAt });
+      } else if (t === eruptionAt) {
+        finishEruption("eruption");
+        bump("drake_eruption");
+        const hpBefore = eruptionTarget.hp100;
+        const power = mulDivFloor(drake.attack100, eruption.hitBp, BP);
+        dealDamage(drake, eruptionTarget, power, drake.damageType, "drake_eruption", "enemy", true);
+        afterStrike(drake, eruptionTarget, hpBefore);
+      }
+    }
     // 5. Channel Mana
     if (t === pendingSurge) {
       pendingSurge = NEVER;
@@ -1017,6 +1347,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   }
 
   if (root?.casting && outcome !== "victory") endChannel(outcome);
+  for (const ally of heroes) endWindup(ally, outcome);
+  if (matron && matron.weaveEndAt !== NEVER && outcome !== "victory") finishWeave(outcome);
+  if (matron?.dormant) {
+    enemies.push(matron.egg);
+    if (rec && matron.warning) emit({ t, type: "status_end", tgt: matron.egg.id, status: "matron_hatch", reason: outcome });
+  }
+  if (king) endForm(outcome === "victory" ? "boss_down" : outcome);
+  if (outcome !== "victory") finishEruption(outcome);
   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
 
   const finalOf = (a: ActorState): ActorFinal => ({

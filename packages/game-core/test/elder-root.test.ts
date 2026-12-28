@@ -242,6 +242,14 @@ describe("Elder Root encounter integration", () => {
           expect(current.enemies[1]!.rootHeal).toBeDefined();
           delete current.enemies[1]!.rootHeal;
         }
+        if (stage.role === "boss" && zone.id === "darkwood") {
+          expect(current.enemies[0]!.cocoon).toEqual({ hatchMs: 6000, tellMs: 2000, hpBp: 400, thresholdBp: 4000 });
+          delete current.enemies[0]!.cocoon;
+        }
+        if (stage.role === "boss" && zone.id === "ashen_mountains") {
+          expect(current.enemies[0]!.drakeEruption).toEqual({ thresholdBp: 5000, telegraphMs: 2000, hitBp: 2500 });
+          delete current.enemies[0]!.drakeEruption;
+        }
         expect(current.enemies).toEqual(same.enemies);
         if (stage.role === "boss" && zone.uniqueEncounter) {
           const unique = (catalog: typeof content) =>

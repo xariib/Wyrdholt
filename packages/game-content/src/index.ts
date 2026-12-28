@@ -40,7 +40,9 @@ export { DEV_SAMPLE_ITEMS } from "./items";
 import { buildChoices, tunedSet } from "./buildChoices";
 import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
-export const CONTENT_VERSION = "emberbound-content/0.27.0-elder-root";
+import { withBossPhases } from "./bossPhases";
+import { withPathIdentity } from "./pathIdentity";
+export const CONTENT_VERSION = "emberbound-content/0.28.0-class-identity";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -161,8 +163,8 @@ const previousSeason: ContentSnapshot = withDailyChallenges({
   items: withWeaponForms(withGearSets(priorChallenges.items)),
 });
 
-export const CONTENT: ContentSnapshot = {
-  ...previousSeason, contentVersion: CONTENT_VERSION, previousChallengeCatalog: previousSeason,
+const elderRoot: ContentSnapshot = {
+  ...previousSeason, contentVersion: "emberbound-content/0.27.0-elder-root", previousChallengeCatalog: previousSeason,
   previousEnemyCatalog: { contentVersion: "emberbound-content/0.26.0-specializations", enemies: previousSeason.enemies },
   enemies: previousSeason.enemies.map(enemy => enemy.id === "sproutling" ? {
     ...enemy, rootHeal: { bossId: "elder_root", telegraphMs: 2000, pulseTimesMs: [6000, 12000, 18000], healBp: 100 },
@@ -170,4 +172,18 @@ export const CONTENT: ContentSnapshot = {
   talentTrees: previousSeason.talentTrees!.map(specialize),
   gearSets: GEAR_SETS.map(tunedSet),
   items: [...previousSeason.items.map(buildChoices), ...vaultEquipment(previousSeason.items)],
+};
+
+// Talent IDs are persistent. Historical fights need the definition that was
+// active at lock-in, including both Hunt options and the level 40 mechanic.
+export const CONTENT: ContentSnapshot = {
+  ...withPathIdentity(withBossPhases(elderRoot)),
+  contentVersion: CONTENT_VERSION,
+  previousEnemyCatalog: {
+    contentVersion: elderRoot.contentVersion,
+    enemies: elderRoot.enemies,
+    soloBosses: elderRoot.soloBosses,
+    talentTrees: elderRoot.talentTrees,
+    previousEnemyCatalog: elderRoot.previousEnemyCatalog,
+  },
 };

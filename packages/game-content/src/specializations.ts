@@ -1,7 +1,7 @@
-import type { MechanicDef, TalentDef, TalentTreeDef } from "@emberbound/shared-types";
+import type { TalentDef, TalentTreeDef } from "@emberbound/shared-types";
+import type { MechanicTemplate as Rule } from "./mechanicTemplate";
 
 type Branch = TalentTreeDef["branches"][number];
-type Rule = { [K in MechanicDef["kind"]]: Omit<Extract<MechanicDef,{kind:K}>,"id"> }[MechanicDef["kind"]];
 const paths: Record<string,[string,string,Rule][]> = {
   warrior:[
     ["Ironbound","Convert absorbed blows into hammer strikes.",{kind:"ward",startBp:400,every:4,potencyBp:1500,capBp:600}],

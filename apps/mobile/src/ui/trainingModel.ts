@@ -5,6 +5,7 @@ import {
 } from "@emberbound/game-core";
 import { SLOT_ORDER, type CombatRecord, type ItemDef } from "@emberbound/shared-types";
 import { SLOT_LABELS } from "./format";
+import { talentEffectName } from "./activeEffects";
 import { groupsForSlot, itemBonuses, pickInstance } from "./gearModel";
 
 export interface TrainingChoice {
@@ -79,12 +80,15 @@ export function effectNames(content: ContentIndex, record: CombatRecord) {
   const { build } = record;
   const names = new Map<string, string>();
   const cls = content.classDef(build.classId);
-  for (const technique of content.tracks.get(cls.masteryTrackId)?.techniques ?? []) {
+  const techniques = content.tracks.get(cls.masteryTrackId)?.techniques ?? [];
+  for (const technique of techniques) {
     for (const m of technique.add ?? []) names.set(m.id, technique.name);
   }
   for (const branch of content.talentTrees.get(cls.id)?.branches ?? []) {
     for (const node of [...branch.nodes, ...branch.hunt ?? []]) {
-      for (const talent of [node, node.alternative]) if (talent?.mechanic) names.set(talent.mechanic.id, talent.name);
+      for (const talent of [node, node.alternative]) {
+        if (talent?.mechanic) names.set(talent.mechanic.id, talentEffectName(talent, techniques));
+      }
     }
   }
   const art = build.riftArt && content.riftArts.get(build.riftArt.id);

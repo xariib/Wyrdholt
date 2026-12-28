@@ -6,6 +6,7 @@ import { registerBackAction } from "../../platform/backNavigation";
 import { zoneScenery } from "../../art/scenery";
 import { Bar } from "../components/Common";
 import { CombatView } from "../components/CombatView";
+import { ReleaseCount } from "../components/ReleaseCount";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { ItemIcon, SpriteImage } from "../components/icons";
@@ -62,6 +63,7 @@ function ResultCard({ side, choice, index, trials, onWatch, onApply, disabled }:
       <button className="btn" onClick={onWatch}>Watch {id}</button>
       {choice.build.kind !== "current" && <button className="btn primary" disabled={disabled} onClick={onApply}>Apply {id}</button>}
     </div>
+    <ReleaseCount effects={triggers} trials={trials} />
     {triggers.length ? <details className="small"><summary>Effects · {triggers.length}</summary>
       {triggers.map(t => <div key={t.id}>{t.label} × {number(t.count)}</div>)}
     </details> : <span className="small muted">No triggers</span>}

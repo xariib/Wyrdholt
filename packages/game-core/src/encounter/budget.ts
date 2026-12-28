@@ -3,6 +3,7 @@ import type { ContentIndex } from "../content";
 import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { deriveSeed, Prng } from "../math/prng";
 import type { RuleEffects } from "../rules/modifiers";
+import { ASHEN_KING_ID } from "../boss/progress";
 
 export interface EnemyInit {
   cocoon?: EnemyArchetypeDef["cocoon"];
@@ -33,6 +34,27 @@ export interface BossEncounterSetup {
   boss: SoloBossDef;
   tier: number;
   enemies: [EnemyInit, ...EnemyInit[]];
+}
+
+// Keep the encounter and replay rule selectors together. Other zones and
+// unique substitutions reuse the same archetypes without the boss phases.
+export function adventureBossPhase(content: ContentIndex, zoneId: string, stageIndex: number) {
+  if (zoneId !== "darkwood" && zoneId !== "ashen_mountains") return;
+  const stage = content.zones.get(zoneId)?.stages[stageIndex];
+  if (stage?.role !== "boss") return;
+  if (zoneId === "darkwood" && stage.enemies.join("/") === "hollow_matron/matron_brood/matron_brood") {
+    const cocoon = content.enemy("hollow_matron").cocoon;
+    if (cocoon) return { cocoon };
+  }
+  if (zoneId === "ashen_mountains" && stage.enemies[0] === "caldera_drake") {
+    const drakeEruption = content.enemy("caldera_drake").drakeEruption;
+    if (drakeEruption) return { drakeEruption };
+  }
+}
+
+export function kingForms(content: ContentIndex, bossId: string, tier: number): SoloBossDef["kingForms"] {
+  if (bossId === ASHEN_KING_ID && tier >= 1 && tier <= 5) return content.soloBosses.get(bossId)?.kingForms;
+  return undefined;
 }
 
 function enemyInit(
@@ -86,6 +108,8 @@ export function buildEncounter(
     // the stage budget but has its own single opponent and behavior.
     const heal = content.rootHeal(zone.id, stage.index);
     if (heal && normal[1]) normal[1].rootHeal = heal;
+    const phase = adventureBossPhase(content, zone.id, stage.index);
+    if (phase && normal[0]) Object.assign(normal[0], phase);
     return { zone, stage, enemies: normal };
   }
   const hunt = zone.uniqueEncounter;
@@ -162,5 +186,8 @@ export function buildBossEncounter(
     if (form === 2) return { boss, tier, enemies: [enemyInit(boss, 0, Math.ceil(hp100 * .7), Math.ceil(dps100 * .6)),
       enemyInit(content.enemy("cinder_imp"), 1, Math.ceil(hp100 * .3), Math.ceil(dps100 * .4))] };
   }
-  return { boss, tier, enemies: [enemyInit(boss, 0, hp100, dps100)] };
+  const enemy = enemyInit(boss, 0, hp100, dps100);
+  const forms = kingForms(content, bossId, tier);
+  if (forms) enemy.kingForms = forms;
+  return { boss, tier, enemies: [enemy] };
 }

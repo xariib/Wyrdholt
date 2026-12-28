@@ -24,7 +24,7 @@ import { checkMechanic, validateKits } from "./kits";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { geometricCurveTotals, stepTotals } from "../math/fixed";
-import { SLOT_ORDER } from "@emberbound/shared-types";
+import { FINISHER_IDS, SLOT_ORDER } from "@emberbound/shared-types";
 
 /**
  * Indexed, validated view of a content snapshot. Built once per content version.
@@ -372,7 +372,17 @@ export class ContentIndex {
   }
 
   private validate(): void {
+    for (const boss of this.soloBosses.values()) {
+      const forms = boss.kingForms;
+      if (forms && (boss.id !== "ashen_king" || forms.intervalBp !== 8000 || forms.damageBp !== 8000 ||
+        forms.exposedBp !== 11000)) throw new Error("Invalid King forms for " + boss.id);
+    }
     for (const enemy of this.enemies.values()) {
+      const cocoon = enemy.cocoon, heat = enemy.drakeEruption;
+      if (cocoon && (enemy.id !== "hollow_matron" || cocoon.hatchMs !== 6000 || cocoon.tellMs !== 2000 ||
+        cocoon.hpBp !== 400 || cocoon.thresholdBp !== 4000)) throw new Error("Invalid cocoon for " + enemy.id);
+      if (heat && (enemy.id !== "caldera_drake" || heat.thresholdBp !== 5000 || heat.telegraphMs !== 2000 ||
+        heat.hitBp !== 2500)) throw new Error("Invalid eruption for " + enemy.id);
       const heal = enemy.rootHeal;
       if (!heal) continue;
       if (enemy.id !== "sproutling" || heal.bossId !== "elder_root" || !this.enemies.has(heal.bossId) ||
@@ -394,6 +404,7 @@ export class ContentIndex {
       || !Number.isSafeInteger(lateXp.rateBp) || lateXp.rateBp <= 0 || lateXp.rateBp > 10_000)) throw new Error("Invalid late Adventure XP rate");
     const playable = [...this.classes.values()].filter(cls => cls.implemented && cls.tier === 1);
     const talentIds = new Set<string>();
+    const finishers = new Set<string>();
     for (const tree of this.talentTrees.values()) {
       if (!playable.some(cls => cls.id === tree.classId) || tree.branches.length !== (tree.branches[0]?.hunt ? 4 : 2)
         || tree.branches.some(branch => branch.nodes.length !== (branch.hunt ? 14 : this.usesMasteryTalents ? 3 : tree.statTracks?.some(t => t.ranks.length > 3) ? 7 : 4))
@@ -403,9 +414,18 @@ export class ContentIndex {
         if (!node.id.startsWith(`${tree.classId}_`) || talentIds.has(node.id)
           || Object.values(node.stats ?? {}).some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error(`Invalid talent ${node.id}`);
         talentIds.add(node.id);
+        if (node.mechanic?.kind === "path_finisher") {
+          const { id, potencyBp } = node.mechanic;
+          if (!FINISHER_IDS.includes(id) || finishers.has(id) || !tree.branches.some(b => b.nodes[13] === node) ||
+            !Number.isSafeInteger(potencyBp) || potencyBp < 1 || potencyBp > 10000) {
+            throw new Error("Invalid path finisher " + node.id);
+          }
+          finishers.add(id);
+        }
         if (node.mechanic) checkMechanic(node.mechanic, `talent ${node.id}`);
       }
     }
+    if (finishers.size && finishers.size !== FINISHER_IDS.length) throw new Error("Incomplete path finishers");
     for (const art of this.riftArts.values()) {
       if (!playable.some(cls => cls.id === art.classId) || !art.id.startsWith(art.classId + "_rift_") || art.ranks.length !== 3) throw new Error("Invalid Rift Art " + art.id);
       for (const { cost, mechanic } of art.ranks) {

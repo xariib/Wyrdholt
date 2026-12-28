@@ -1,4 +1,7 @@
+import { CONTENT } from "@emberbound/game-content";
+import type { MechanicDef, MechanicKind } from "@emberbound/shared-types";
 import { spriteCanvas } from "../render/pixelArt";
+import { finisherIcon } from "./finisherGlyphs";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
@@ -88,7 +91,43 @@ const skillGlyphs: Readonly<Record<string, string>> = {
 const fallback = ".......... ....II.... ...Ii.i... ..Ii...i.. ..I...ii.. ..ii.ii... ...iii.... ....i..... .......... ..........";
 const cache = new Map<string, string>();
 
+// The level 11 fork, level 26 and Hunt choices keep their historic node
+// IDs. Match the art to the actual mechanic, including its conditions.
+const triggerIcons: Partial<Record<MechanicKind, string>> = {
+  execute: "warrior_execute", opening_strike: "warrior_notch", armor_pierce: "ranger_piercing_shot",
+  ward: "mage_arcane_ward", health_threshold: "warrior_brace", basic_finish: "warrior_relentless_finish",
+  critical_heal: "monk_restoring_rhythm", nth_hit_heal: "monk_mending_palm",
+  nth_hit_extra_damage: "warrior_sword_grip", nth_attack_split: "ranger_split_arrow",
+  nth_attack_splash: "monk_wheel_kick", on_hit_chain: "ranger_ricochet",
+  on_damaged_retaliate: "warrior_retaliation", new_target_haste: "monk_gale_step",
+  wounded_haste: "monk_flow_state", nth_hit_haste: "ranger_swift_draw",
+};
+
+function triggerIcon(m: MechanicDef): string | undefined {
+  if (m.kind === "path_finisher") return m.id;
+  if (m.kind === "nth_hit_extra_damage") {
+    if (m.spendWardBp) return "mage_mirror_bolt";
+    if (m.requiresOwnDotStacks) return "warrior_deep_wounds";
+    if (m.consecutive) return "ranger_piercing_shot";
+  }
+  if (m.kind === "new_target_haste" && m.healMaxHpBp) return "monk_mending_palm";
+  if (m.kind === "health_threshold" && m.wardBp) return "mage_mirror_veil";
+  return triggerIcons[m.kind];
+}
+
+const pathIcons = new Map<string, string>();
+for (const tree of CONTENT.talentTrees ?? []) for (const { nodes, hunt } of tree.branches) {
+  for (const node of [nodes[3], nodes[3]?.alternative, nodes[8], nodes.at(-1), ...hunt ?? []]) {
+    if (!node?.mechanic) continue;
+    const icon = triggerIcon(node.mechanic);
+    if (icon) pathIcons.set(node.id, icon);
+  }
+}
+
 export function skillArt(id: string): string {
+  id = pathIcons.get(id) ?? id;
+  const finisher = finisherIcon(id);
+  if (finisher) return finisher;
   const skill = id.startsWith("promotion-") ? "crown" : id.includes("_rift_") ? "rift" : id.split("_focus_")[0]!;
   const motif = /_path(\d)_(.+)/.exec(skill);
   const glyph = motif && ["warrior_notch","mage_mirror_veil","monk_gale_step","ranger_deep_fangs","mage_cinder_spark","ranger_swift_draw","ranger_ricochet","monk_mending_palm"];

@@ -1,6 +1,7 @@
-import type { FightRecord } from "@emberbound/shared-types";
+import type { BossFightRecord, BuildSnapshot, FightRecord } from "@emberbound/shared-types";
 import { MANA_SURGE } from "../combat/manaSurge";
 import type { ContentIndex } from "../content";
+import { adventureBossPhase, kingForms } from "../encounter/budget";
 
 /**
  * Rules version: bump whenever authoritative game-core behavior changes
@@ -11,15 +12,38 @@ import type { ContentIndex } from "../content";
 export const RULES_VERSION = "emberbound-rules/0.3.0";
 export const LONG_TERM_RULES_VERSION = "emberbound-rules/0.4.0-c5";
 export const ELDER_ROOT_RULES_VERSION = "emberbound-rules/0.4.2-elder-root";
+export const CLASS_IDENTITY_RULES_VERSION = "emberbound-rules/0.4.3-class-identity";
+
+// The pinned tree owns intermediate and Hunt mechanics too. A character
+// need not have bought the last point for those earlier nodes to apply.
+function usesClassIdentity(content: ContentIndex, build: BuildSnapshot): boolean {
+  const ids = build.talentIds;
+  if (!ids?.length) return false;
+  return content.talentTrees.get(build.classId)?.branches.some(path =>
+    path.nodes.at(-1)?.mechanic?.kind === "path_finisher" && ids.includes(path.nodes[0]!.id)) ?? false;
+}
+
+export function bossRulesVersion(
+  content: ContentIndex, encounter: BossFightRecord["encounter"], build: BuildSnapshot, longTerm: boolean,
+): string {
+  if (kingForms(content, encounter.bossId, encounter.tier) || usesClassIdentity(content, build)) {
+    return CLASS_IDENTITY_RULES_VERSION;
+  }
+  return longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION;
+}
 
 /** Encounter rules cover the whole fight, including promoted builds and optional Surge inputs. */
 export function adventureRulesVersion(
-  content: ContentIndex, encounter: FightRecord["encounter"], hasSurge: boolean, promoted: boolean,
+  content: ContentIndex, encounter: FightRecord["encounter"], hasSurge: boolean, build: BuildSnapshot,
 ): string {
+  if (usesClassIdentity(content, build)
+    || (encounter.uniqueId === undefined && adventureBossPhase(content, encounter.zoneId, encounter.stageIndex))) {
+    return CLASS_IDENTITY_RULES_VERSION;
+  }
   if (encounter.uniqueId === undefined && content.rootHeal(encounter.zoneId, encounter.stageIndex)) {
     return ELDER_ROOT_RULES_VERSION;
   }
-  return hasSurge ? MANA_SURGE.rulesVersion : promoted ? LONG_TERM_RULES_VERSION : RULES_VERSION;
+  return hasSurge ? MANA_SURGE.rulesVersion : build.promoted ? LONG_TERM_RULES_VERSION : RULES_VERSION;
 }
 
 /** Save schema version for the fresh TypeScript save format (no Godot import). */

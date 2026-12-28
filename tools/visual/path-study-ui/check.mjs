@@ -3,16 +3,19 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
-import { candidate as core, study as catalog } from "./edition.mjs";
+const liveDir = process.env.EMBERBOUND_QA_DIST;
+const core = liveDir ? await import("@emberbound/game-core") : (await import("./edition.mjs")).candidate;
+const catalog = liveDir ? new core.ContentIndex((await import("@emberbound/game-content")).CONTENT)
+  : (await import("./edition.mjs")).study;
 import { builds, classes, stages, targets } from "../../sim/path-baseline/fixtures.mjs";
 import { start as now } from "../../fixtures/veteran.mjs";
 import { adventureTestSite, openFixtureSave } from "../../fixtures/browser-save.mjs";
-import { buildStudy } from "./site.mjs";
+
 import { playFinisher } from "./finisherSounds.ts";
 
-const out = resolve("tools/smoke/out", process.argv.includes("--revision") ? "path-revision" : process.argv.includes("--identity") ? "path-identity" : "path-study");
+const out = resolve("tools/smoke/out", liveDir ? "path-live" : process.argv.includes("--revision") ? "path-revision" : process.argv.includes("--identity") ? "path-identity" : "path-study");
 mkdirSync(out, { recursive: true });
-const outDir = await buildStudy();
+const outDir = liveDir ? resolve(liveDir) : await (await import("./site.mjs")).buildStudy();
 assert(!process.env.WYRDHOLT_ADVENTURE_TEST_SITE, "This overlay must run on loopback");
 const site = await adventureTestSite(outDir);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });

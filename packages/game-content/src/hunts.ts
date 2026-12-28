@@ -1,4 +1,5 @@
 import type { HuntDef, ItemDef, ItemEffectDef, SlotId } from "@emberbound/shared-types";
+import { withMechanicId } from "./mechanicTemplate";
 
 const classes = ["warrior", "monk", "mage", "ranger"];
 export const HUNT_ITEMS: ItemDef[] = [];
@@ -11,7 +12,7 @@ function hunt(boss: HuntDef["boss"], reward: Pick<HuntDef, "xp" | "mastery" | "g
     rewards[classId] = id;
     HUNT_ITEMS.push({
       ...gear, id, classId, huntId: boss.id, minEncounterLevel: 1, tags: ["HUNT EXCLUSIVE"],
-      effect: { ...gear.effect, mechanics: gear.effect.mechanics.map(mechanic => ({ ...mechanic, id: `${id}_${mechanic.id}` })) },
+      effect: { ...gear.effect, mechanics: gear.effect.mechanics.map(mechanic => withMechanicId(mechanic, `${id}_${mechanic.id}`)) },
     });
   }
   return { boss, ...reward, rewards };

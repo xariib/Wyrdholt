@@ -1,4 +1,5 @@
 import type { ContentSnapshot, ItemDef, UniqueZoneEncounterDef } from "@emberbound/shared-types";
+import { withMechanicId } from "./mechanicTemplate";
 
 type Gear = Omit<ItemDef, "uniqueEncounterId" | "rarity" | "minEncounterLevel"> & { effect: NonNullable<ItemDef["effect"]> };
 type ZoneHunt = {
@@ -242,7 +243,7 @@ export function withUniqueEncounters(prior: ContentSnapshot, contentVersion: str
       const id = piece.id + "_encounter_" + rarity.id;
       items.push({ ...piece, id, rarity: rarity.id,
         stats: Object.fromEntries(Object.entries(piece.stats).map(([stat, value]) => [stat, Math.ceil(value * 120 / 100)])),
-        effect: { ...piece.effect, mechanics: piece.effect.mechanics.map(m => ({ ...m, id: m.id + "_" + rarity.id })) },
+        effect: { ...piece.effect, mechanics: piece.effect.mechanics.map(m => withMechanicId(m, m.id + "_" + rarity.id)) },
       });
       return id;
     });

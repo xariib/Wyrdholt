@@ -246,8 +246,10 @@ function CombatPaths({tree, ids, level, progress, saving, stage}: {
     {inspect!==undefined && <Modal label="Skill details" onClose={()=>read(undefined)}>
       <h2>{preview.name} · {node ? "Lv "+TALENT_TIER_LEVELS[inspect] : "Hunt"}</h2>
       {!ready && <p>{blocked ? "Preview only. Reset to switch paths." : node && learned(node) || !node && utility ? "Learned" : node ? "Requires level "+TALENT_TIER_LEVELS[inspect]+(inspect>0 ? " and tier "+inspect : "") : "Choose this path and win a Hunt."}</p>}
-      {options.map(n=><section key={n.id}><h3>{ids.includes(n.id) && "✓ "}{n.name}</h3><p>{n.description}</p>
-        <button className="btn gold" disabled={!ready || saving} onClick={()=>{stage([...ids,n.id]); read(undefined);}}>
+      {options.map(n=><section key={n.id} className="trial-skill">
+        <h3><img width="24" height="24" className="pixelated" alt="" src={skillArt(n.id)}/>{ids.includes(n.id) && "✓ "}{n.name}</h3>
+        <p>{n.description}</p>
+        <button className="btn gold" hidden={!ready} disabled={!ready || saving} onClick={()=>{stage([...ids,n.id]); read(undefined);}}>
           {path || inspect!==0 ? "Learn "+n.name : "Choose "+preview.name} · 1 {node ? "skill" : "Hunt"} point
         </button></section>)}
       {options.map(n=>ids.includes(n.id) && (!node || !preview.nodes.slice(inspect+1).some(learned)) && (inspect!==0 || !utility) &&

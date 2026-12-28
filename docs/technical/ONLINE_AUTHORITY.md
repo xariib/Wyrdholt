@@ -50,7 +50,7 @@ The leader can use `POST /v1/guilds/remove` with the current guild ID and anothe
 
 ## Hosted Android world
 
-Deploy the 0.27 authority before distributing the Elder Root client. Existing journals keep the exact payload and checksum of any pending request. Steps marked `catalog26` replay with archived content, and new steps carry `catalog27`. A mixed upload can finish a pinned 0.26 fight after upgrading. A stale 0.26 client cannot move an upgraded profile back. The update needs no new database migration.
+Deploy content 0.28 to Realms before distributing the Class Identity client. Keep pending journals byte-for-byte, including the checksum. The server recognizes `catalog26` and `catalog27` and takes new steps with `catalog: "emberbound-content/0.28.0-class-identity"`. A single batch can cross both upgrades in ascending order. Settle the pinned fight against its old talent tree and enemy definitions before advancing the profile. A stale client cannot revert the new version. The database, account keys and save schema are unchanged.
 
 The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. Directory and standings reads require no game credential.
 

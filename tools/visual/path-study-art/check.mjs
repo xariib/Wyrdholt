@@ -1,6 +1,7 @@
 // node --import tsx tools/visual/path-study-art/check.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mobileRevision } from "../path-study-ui/site.mjs";
 import { PALETTE } from "../../../apps/mobile/src/render/pixelArt.ts";
 import { playerFor } from "../../fixtures/veteran.mjs";
 import { candidate, study } from "../../sim/path-study/catalogs.mjs";
@@ -107,8 +108,9 @@ console.log("PASS", visited.size, "paths, two real sparring encounters, normal a
 
 // Host geometry in logical pixels, with and without the short viewport's vertical crop.
 const plugin = floaterStudy();
-const renderer = new URL("../../../apps/mobile/src/render/CombatRenderer.ts", import.meta.url);
-assert.match(plugin.transform(readFileSync(renderer, "utf8"), renderer.pathname).code, /placeLabels\(this\.floaters/);
+const renderer = "apps/mobile/src/render/CombatRenderer.ts";
+const source = execFileSync("git", ["show", mobileRevision + ":" + renderer], { encoding: "utf8" });
+assert.match(plugin.transform(source, "/" + renderer).code, /placeLabels\(this\.floaters/);
 assert.equal(plugin.transform("untouched", "/apps/mobile/src/render/productionMotion.ts"), undefined);
 
 function label(x, y, digits, size) {

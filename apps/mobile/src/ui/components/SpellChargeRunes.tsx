@@ -25,7 +25,7 @@ export function SpellChargeRunes({ charge }: { charge: SpellCharge | null }) {
     {detail && <Modal label="Spell Charge" onClose={() => setDetail(null)}>
       <h2>Spell Charge</h2>
       {detail.path && <b>{detail.path}</b>}
-      <p>Each basic attack lights one rune.{detail.wildfireEvery > 0 && " An amber notch marks a Wildfire attack."}</p>
+      <p>Each basic attack lights one rune.{detail.wildfireEvery > 0 && " An amber notch marks a Mastery Wildfire attack."}</p>
       {detail.cadences.map(spell => <div key={spell.name} className="row spread small">
         <span>{spell.name}</span><b>Every {spell.every} attacks</b>
       </div>)}

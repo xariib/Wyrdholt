@@ -126,18 +126,20 @@ describe("class skill trees", () => {
   });
 
   it.each(["warrior", "monk", "mage", "ranger"])("fires the original %s paths in automatic combat", classId => {
+    const archive = content.forFightVersion("emberbound-content/0.27.0-elder-root");
     const p = newProfile(137, classId, classId === "mage" ? "monk" : "mage");
+    p.contentVersion = archive.snapshot.contentVersion;
     setLevel(p, 30);
-    const effects = combineRuleEffects(content, []);
+    const effects = combineRuleEffects(archive, []);
     // Durable targets keep both pack skills and stack consumers observable.
-    const enemies = buildEncounter(content, "greenfields", 4, effects).enemies;
+    const enemies = buildEncounter(archive, "greenfields", 4, effects).enemies;
     const pack = [0, 1, 2].map(i => ({ ...enemies[0]!, id: `target_${i}`, maxHp100: 1_000_000, hitDamage100: 150 }));
-    for (const { nodes, legacy } of content.talentTrees.get(classId)!.branches.slice(0,2)) {
-      expect(run(p, { type: "setTalents", classId, talentIds: [] }).ok).toBe(true);
-      expect(run(p, { type: "setTalents", classId, talentIds: nodes.slice(0, 10).map(node => node.id) }).ok).toBe(true);
-      const hero = resolveHeroStats(content, currentBuild(p), new Map());
+    for (const { nodes, legacy } of archive.talentTrees.get(classId)!.branches.slice(0,2)) {
+      expect(applyCommand(p, archive, { type: "setTalents", classId, talentIds: [] }, { contentTimeMs: 0 }).ok).toBe(true);
+      expect(applyCommand(p, archive, { type: "setTalents", classId, talentIds: nodes.slice(0, 10).map(node => node.id) }, { contentTimeMs: 0 }).ok).toBe(true);
+      const hero = resolveHeroStats(archive, currentBuild(p), new Map());
       const { counters } = simulateFight({ seed: 137, startHp100: Math.floor(hero.maxHp100 / 2), hero, effects,
-        enemies: pack, config: content.snapshot.config }, NULL_SINK);
+        enemies: pack, config: archive.snapshot.config }, NULL_SINK);
       for (const { mechanic } of nodes.filter(n=>legacy!.includes(n.id))) {
         if (!mechanic) continue;
         if (mechanic.kind === "ward" && mechanic.startBp) expect(counters.absorbed100).toBeGreaterThan(0);

@@ -1,5 +1,9 @@
 # Art progress
 
+## 2026-12-28 — Class identity
+
+The 16 skill glyphs and their matching charge, strike and contact drawings are original Wyrdholt pixel work from the in-repository studies. Production uses `art/finisherGlyphs.ts`, `render/finisherArt.ts` and `render/finisherMotifs.ts` under `apps/mobile/src`. A scene owns its graphics and clears them on seek or teardown. `render/labelLayout.ts` packs combat numbers away from the screen edges. `ui/components/finisherSounds.ts` synthesizes each cue locally with Web Audio. No third-party art, recordings, paid generation or replacements to approved sheets. See [the portrait review](../../tools/visual/path-study-ui/README.md) and the project log for integrated checks.
+
 ## 2026-12-28 — Regional scores
 
 Five original scores and soundscapes for Wyrdholt are authored in `apps/mobile/src/ui/components/regionAudio.ts`. All parts use the project's Web Audio workflow. These are new in-project compositions and synthesized effects with no samples, borrowed recordings, paid services or external licensing dependencies. Source, arrangements and playback are tracked with the game. The existing equipped Camp Music takes priority.

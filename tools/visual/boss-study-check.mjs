@@ -1,4 +1,4 @@
-// node --import tsx tools/visual/boss-study-check.mjs matron|drake|king [strikeBp]
+// node --import tsx tools/visual/boss-study-check.mjs matron|drake|king [strikeBp] or set EMBERBOUND_QA_DIST to test shipped rules
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,10 +8,17 @@ import { playerFor, start as now } from "../fixtures/veteran.mjs";
 import { bossStudySite } from "./boss-study-site.mjs";
 
 const name = process.argv[2];
-const { core, content, outDir } = await bossStudySite(name, Number(process.argv[3] ?? 2500));
+const liveDir = process.env.EMBERBOUND_QA_DIST;
+assert(["matron","drake","king"].includes(name));
+async function current(outDir) {
+  const core = await import("@emberbound/game-core");
+  const { CONTENT } = await import("@emberbound/game-content");
+  return { core, content: new core.ContentIndex(CONTENT), outDir: resolve(outDir) };
+}
+const { core, content, outDir } = liveDir ? await current(liveDir) : await bossStudySite(name, Number(process.argv[3] ?? 2500));
 const king = name === "king", drake = name === "drake";
 const zone = drake ? "ashen_mountains" : "darkwood";
-const out = resolve("tools/smoke/out/" + name + "-study");
+const out = resolve("tools/smoke/out/" + name + (liveDir ? "-live" : "-study"));
 mkdirSync(out, { recursive: true });
 
 function encounter(cls) {

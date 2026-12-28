@@ -3,6 +3,7 @@ import { session, type AdventureReward, type CombatFrame } from "../../game/sess
 import { watchLifecycle } from "../../platform/lifecycle";
 import { bellSignals } from "../../game/bellSignals";
 import { startRegionAudio } from "./regionAudio";
+import { finisherCue, playFinisher, type FinisherCue } from "./finisherSounds";
 
 const preference = "ember.sound";
 const regionPreference = "ember.region-audio";
@@ -53,7 +54,11 @@ const cooldownMs = {
   rush: 1000, crack: 1000, kingFall: 1500,
   bronze: 900, knell: 1000, hush: 700, bellFall: 1500,
 };
-type Cue = keyof typeof cooldownMs;
+type Cue = keyof typeof cooldownMs | FinisherCue;
+
+function isFinisherCue(cue: Cue): cue is FinisherCue {
+  return cue.includes(":");
+}
 
 function play(audio: AudioContext, cue: Cue) {
   const now = audio.currentTime;
@@ -70,6 +75,7 @@ function play(audio: AudioContext, cue: Cue) {
     oscillator.start(start);
     oscillator.stop(start + duration);
   }
+  if (isFinisherCue(cue)) return playFinisher(cue, pulse);
   switch (cue) {
     case "bronze":
       pulse(675, 632, 0.3, 0.025);
@@ -171,7 +177,7 @@ export function combatSounds(emit: (cue: Cue) => void) {
   let bell: ReturnType<typeof bellSignals>;
   function cue(kind: Cue, now: number) {
     if (now < (next.get(kind) ?? 0)) return;
-    next.set(kind, now + cooldownMs[kind]);
+    next.set(kind, now + (isFinisherCue(kind) ? 450 : cooldownMs[kind]));
     emit(kind);
   }
   function draw(frame: CombatFrame) {
@@ -189,6 +195,8 @@ export function combatSounds(emit: (cue: Cue) => void) {
       const event = events[cursor++]!;
       const signal = bell?.(event);
       if (!continuous || fight !== current || event.t <= elapsed) continue;
+      const effect = finisherCue(event);
+      if (effect) cue(effect, now);
       if (signal?.kind === "warning") cue("bronze", now);
       if (signal?.kind === "knell") cue("knell", now);
       if (signal?.kind === "cleanse") cue("hush", now);

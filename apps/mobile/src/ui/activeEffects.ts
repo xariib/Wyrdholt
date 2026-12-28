@@ -1,4 +1,4 @@
-import { SLOT_ORDER, type MechanicDef, type SlotId } from "@emberbound/shared-types";
+import { SLOT_ORDER, type MechanicDef, type SlotId, type TalentDef } from "@emberbound/shared-types";
 import { currentBuild, equippedInstances, equippedSetCounts, findInstance, type ContentIndex, type HeroStats, type Profile } from "@emberbound/game-core";
 import { pct, SLOT_LABELS } from "./format";
 
@@ -6,6 +6,12 @@ export interface ClassEffect {
   id: string;
   name: string;
   description: string;
+}
+
+/** A Mage can have both Mastery Wildfire and the Cinderweaving finisher. */
+export function talentEffectName(talent: TalentDef, techniques: readonly { name: string }[]) {
+  return talent.mechanic?.kind === "path_finisher" && techniques.some(t => t.name === talent.name)
+    ? talent.name + " · Finisher" : talent.name;
 }
 
 /** Show the combat values after Mastery and stat training. */
@@ -61,7 +67,7 @@ export function classEffectDetails(content: ContentIndex, stats: HeroStats): Cla
     if (!current) continue;
     const upgraded = "potencyBp" in base && "potencyBp" in current && base.potencyBp !== current.potencyBp;
     const description = (upgraded ? upgradedMechanicDescription(current) : null) ?? talent.description;
-    effects.push({ id: talent.id, name: talent.name, description });
+    effects.push({ id: talent.id, name: talentEffectName(talent, techniques), description });
   }
   const promotion = content.promotions.get(cls.id);
   for (const art of content.riftArts.values()) {

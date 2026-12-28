@@ -39,8 +39,8 @@ describe("active effect build descriptions", () => {
   });
 
   it.each([
-    ["monk", "Gale Fist", "Cross Palm", "45% attack", "75% attack"],
-    ["mage", "Mirrorcraft", "Refraction", "30% attack", "60% attack"],
+    ["monk", "Gale Fist", "Cross Palm", "45% attack", "65% attack"],
+    ["mage", "Mirrorcraft", "Refraction", "30% attack", "50% attack"],
   ])("shows the purchased potency of %s path skills", (classId, path, skill, base, upgraded) => {
     const profile = fixture(classId, 1);
     profile.character.level = 40;
@@ -53,7 +53,13 @@ describe("active effect build descriptions", () => {
       expect(buildSummary(profile, content).classEffects.find(effect => effect.name === skill)?.description).toContain(potency);
     };
     check(10, base);
+    check(13, upgraded);
+    const last = branch.nodes[13]!;
+    expect(buildSummary(profile, content).classEffects.some(effect => effect.id === last.id)).toBe(false);
     check(14, upgraded);
+    expect(buildSummary(profile, content).classEffects).toContainEqual({
+      id: last.id, name: last.name, description: last.description,
+    });
   });
 
   it.each([

@@ -1,13 +1,42 @@
 // Bind the isolated trial catalog and the worker to the same scratch engine.
 // All substitutions below are limited to Vite's local, disposable QA build.
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve, sep } from "node:path";
 import { build } from "vite";
 import { floaterStudy } from "../path-study-art/floaters.mjs";
-import { folder, study } from "./edition.mjs";
+
+// The raw UI, including save loading and both workers, must still use the
+// pre-integration contracts. Never apply the study twice to the shipped UI.
+export const mobileRevision = "8aec14b1319a85e1f81be977f211957d07813a32";
+
+function studyMobile(folder) {
+  const entries = execFileSync("git", ["ls-tree", "-r", "--name-only", mobileRevision, "--",
+    "apps/mobile/index.html", "apps/mobile/src", "apps/mobile/public/art/darkwood/animation_meta.json",
+    "packages/shared-types/src"],
+    { encoding: "utf8" }).trim().split("\n");
+  const blobs = execFileSync("git", ["cat-file", "--batch"], {
+    input: entries.map(path => mobileRevision + ":" + path + "\n").join(""), maxBuffer: 8 * 1024 * 1024,
+  });
+  const root = resolve(folder, "apps/mobile");
+  let cursor = 0;
+  for (const path of entries) {
+    const newline = blobs.indexOf(10, cursor);
+    const [, type, size] = blobs.toString("utf8", cursor, newline).split(" ");
+    assert.equal(type, "blob");
+    const file = resolve(folder, path);
+    assert(file.startsWith(root + sep) || file.startsWith(resolve(folder, "packages/shared-types/src") + sep));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, blobs.subarray(newline + 1, newline + 1 + Number(size)));
+    cursor = newline + 2 + Number(size);
+  }
+  assert.equal(cursor, blobs.length);
+  return root;
+}
 
 export async function buildStudy() {
+  const { folder, study } = await import("./edition.mjs");
   const { contentVersion, talentTrees } = study.snapshot;
   const stub = resolve(folder, "content.mjs");
   const glyphs = Object.fromEntries(talentTrees.flatMap(tree => tree.branches.map(b => {
@@ -53,6 +82,8 @@ export async function buildStudy() {
   const alias = [
     { find: "@emberbound/game-core", replacement: resolve(folder, "candidate/src/index.ts") },
     { find: "@emberbound/game-content", replacement: stub },
+    // The isolated core already imports its own pinned constants via relative URLs.
+    { find: "@emberbound/shared-types", replacement: resolve(folder, "packages/shared-types/src/index.ts") },
     { find: "@path-study", replacement: resolve("tools/visual/path-study-ui") },
     { find: "@path-art", replacement: resolve("tools/visual/path-study-art") },
   ];
@@ -115,7 +146,8 @@ export async function buildStudy() {
       return {code: source, map: null};
     },
   };
-  await build({ root: resolve("apps/mobile"), mode: "qa", resolve: { alias }, plugins: [plugin, floaterStudy()],
+  await build({ root: studyMobile(folder), configFile: resolve("apps/mobile/vite.config.ts"),
+    publicDir: resolve("apps/mobile/public"), mode: "qa", resolve: { alias }, plugins: [plugin, floaterStudy()],
     logLevel: "error", build: { outDir, emptyOutDir: false } });
   assert.equal(changed.size,6);
   return outDir;

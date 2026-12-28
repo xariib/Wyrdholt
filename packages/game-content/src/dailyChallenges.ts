@@ -1,6 +1,7 @@
 import type { ContentSnapshot, HuntDef, ItemDef, SlotId } from "@emberbound/shared-types";
 
 import { promotedGear } from "./overhaul";
+import { withMechanicId } from "./mechanicTemplate";
 
 interface Challenger {
   id: string;
@@ -44,7 +45,7 @@ export function withDailyChallenges(previous: ContentSnapshot): ContentSnapshot 
       rewards[classId] = id;
       const item: ItemDef = { ...prior, id, name: foe.rewardName, huntId: foe.id, slot: foe.slot, icon: model.icon,
         artworkBase: model.id, stats: { ...model.stats, armor: (model.stats.armor ?? 0) + 2 },
-        effect: { ...prior.effect!, mechanics: prior.effect!.mechanics.map((m, i) => ({ ...m, id: id + "_" + i })) } };
+        effect: { ...prior.effect!, mechanics: prior.effect!.mechanics.map((m, i) => withMechanicId(m, id + "_" + i)) } };
       items.push(item, ...promotedGear(item));
     }
     hunts.push({ ...source, dailySlot: foe.rotation, rewards,

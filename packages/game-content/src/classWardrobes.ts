@@ -1,6 +1,6 @@
-import type { ContentSnapshot, ItemDef, MechanicDef, StatBlock } from "@emberbound/shared-types";
+import type { ContentSnapshot, ItemDef, StatBlock } from "@emberbound/shared-types";
+import type { MechanicTemplate as Rule } from "./mechanicTemplate";
 
-type Rule = { [K in MechanicDef["kind"]]: Omit<Extract<MechanicDef, { kind: K }>, "id"> }[MechanicDef["kind"]];
 type ClassId = "monk" | "warrior" | "mage" | "ranger";
 
 export function withClassWardrobes(prior: ContentSnapshot, contentVersion: string): ContentSnapshot {

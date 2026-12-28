@@ -13,7 +13,7 @@ export function adventureFightRecord(
   const instances = [...equippedInstances(profile, build).values()];
   return {
     format: build.promoted ? "emberbound-fight-record/3" : build.artifactAttackBp === undefined ? "emberbound-fight-record/1" : "emberbound-fight-record/2",
-    rulesVersion: adventureRulesVersion(content, encounter, surgeAtMs !== undefined, !!build.promoted),
+    rulesVersion: adventureRulesVersion(content, encounter, surgeAtMs !== undefined, build),
     ...(surgeAtMs === undefined ? {} : { surgeAtMs }),
     contentVersion: content.snapshot.contentVersion,
     contentHash: build.promoted ? content.promotionHash : content.hash,

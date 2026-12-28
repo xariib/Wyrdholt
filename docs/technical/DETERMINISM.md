@@ -20,6 +20,8 @@ A fight is fully described by a `FightRecord` (`packages/shared-types`):
 
 The regular Greenfields boss on content 0.27 pins `emberbound-rules/0.4.2-elder-root`, including promoted builds and Channel Mana. The hidden test arena, unique encounters, party waves and archived 0.26 fights keep their original rules. The parity suite compares the new replay and an offline continuation from the first warning on all engines alongside the historical fixtures.
 
+Content 0.28 selects `emberbound-rules/0.4.3-class-identity` for normal Hollow Matron, Caldera Drake, Ashen King and builds using the revised paths, including pre-finisher ranks. This version covers Channel Mana, promotions and Elder Root when a revised path is present. The catalog archive now includes talent trees. Quest and Hunt IDs are unchanged. The parity corpus adds 64 cases with all 16 paths, full events, silent simulation, replay and the combined final states. See [the generator](../../tools/parity/class-identity.ts).
+
 Nothing else can influence the result: no wall-clock, frame rate, device, locale or UI state.
 
 `executeRecord()` in `replay/replay.ts` is the **only** code path that turns a record into a result. The live game (`prepareFight`), offline catch-up, the Node replay tool and the in-app self-test all use it, so live results are replayable by construction.

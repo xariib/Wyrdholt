@@ -10,6 +10,27 @@ import { content, newProfile, setLevel, setMastery, withLegendaryLadderGear } fr
 
 const { prior, elder, next } = catalogChain(content);
 
+it("rejects duplicated, missing or misplaced releases and unsafe phase definitions", () => {
+  const tree = next.snapshot.talentTrees![0]!;
+  const release = tree.branches[0]!.nodes[13]!.mechanic!;
+  for (const [path, rank, replacement] of [[1, 13, release], [0, 13, undefined], [0, 0, release]] as const) {
+    const snapshot = structuredClone(next.snapshot);
+    const node = snapshot.talentTrees![0]!.branches[path]!.nodes[rank]!;
+    if (replacement) node.mechanic = replacement;
+    else delete node.mechanic;
+    expect(() => new ContentIndex(snapshot)).toThrow(/path finisher/);
+  }
+  const invalid = structuredClone(next.snapshot);
+  invalid.enemies.find(enemy => enemy.cocoon)!.cocoon!.tellMs = 0;
+  expect(() => new ContentIndex(invalid)).toThrow("Invalid cocoon");
+  const wrongBoss = structuredClone(next.snapshot);
+  wrongBoss.enemies.find(enemy => enemy.cocoon)!.drakeEruption = next.enemy("caldera_drake").drakeEruption!;
+  expect(() => new ContentIndex(wrongBoss)).toThrow("Invalid eruption");
+  const wrongForms = structuredClone(next.snapshot);
+  wrongForms.soloBosses!.find(boss => boss.kingForms)!.kingForms!.intervalBp = 0;
+  expect(() => new ContentIndex(wrongForms)).toThrow("Invalid King forms");
+});
+
 it("preserves the published Elder Root hashes when a new archive link is added", () => {
   const archived = next.forFightVersion(elder.snapshot.contentVersion);
   expect(archived.hash).toBe("ee31b0b68c11d6b67f462d627c3a693629d14a5955fc1e9676966fa7559730e3");

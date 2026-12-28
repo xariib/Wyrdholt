@@ -9,6 +9,8 @@ import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
 import { AdventureSurge } from "./AdventureSurge";
 import { BossTell, bossPlayback, type BossMoment } from "./BossTell";
+import { readReleases, type Release } from "../../game/releaseSignals";
+import { ReleaseBadge } from "./ReleaseCount";
 import { useCombatAudio } from "./AdventureAudio";
 
 /**
@@ -55,6 +57,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
   const planeRef = useRef<HTMLDivElement>(null);
   const [spellCharge, setSpellCharge] = useState<SpellCharge | null>(null);
   const [moment, setMoment] = useState<BossMoment | null>(null);
+  const [release, setRelease] = useState<Release | null>(null);
   const bossHud = useRef<ReturnType<typeof bossPlayback> | null>(null);
   const localAudio = useCombatAudio(active && !adventure, true);
   const tail = useRef(false);
@@ -108,6 +111,8 @@ export function CombatView({ active, heroSprite, background, practice, adventure
         let appearanceProfile = session.getSnapshot().profile;
         let lastCharge: SpellCharge | null | undefined;
         bossHud.current = bossPlayback(setMoment);
+        const read = readReleases(setRelease);
+        setRelease(null);
         const draw = (frame: CombatFrame, victoryAt?: number) => {
           const profile = session.getSnapshot().profile;
           if (profile) {
@@ -126,6 +131,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           renderer.onFrame(frame, victoryAt);
           if (!activeRef.current) return;
           bossHud.current?.draw(frame);
+          read(frame);
           localAudio.current?.(frame);
           if (renderer.spellCharge !== lastCharge) {
             lastCharge = renderer.spellCharge;
@@ -217,8 +223,9 @@ export function CombatView({ active, heroSprite, background, practice, adventure
   }, []);
 
   return (
-    <><div className={moment && active && !finishing ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
+    <><div className={(moment || release) && active && !finishing ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
       {moment && active && !finishing && <BossTell moment={moment} skip={() => bossHud.current?.skip()} />}
+      {release && active && !finishing && <ReleaseBadge release={release} compact={!!moment} />}
       {adventure && active && <AdventureLoot renderer={rendererRef} />}
       <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
         {active && <SpellChargeRunes charge={spellCharge} />}
