@@ -5,8 +5,8 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | ID | Depends on | Status | Exit check |
 |---|---|---|---|
 | 18.1 | 41918c6 | Integrated dc122df, candidate 80 | Lose, keep rewards, train, retry and see the difference, including queued choices, legacy history, reload and offline. No balance change. |
-| 18.2 | 18.1 | Code verified, signing next | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
-| 18.3 | 18.2 | Open | Training Grounds from Gear and losses, pinned single and 100 paired trials, inspect, cancel and apply with no trial side effects. |
+| 18.2 | 18.1 | Integrated 66c5b85, candidate 81 | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
+| 18.3 | 18.2 | Code verified, signing next | Training Grounds from Gear and losses, pinned single and 100 paired trials, inspect, cancel and apply with no trial side effects. |
 | 18.4 | 18.3 | Open | Measure all classes to 40 across schedules, compare choices, waiting, damage and economy before tuning. |
 | 19.1 | 18.4 | Open | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
 | 19.2 | 19.1 | Open | Distinct branches and finishers, viable solo tradeoffs for all 16 through the full path. |
@@ -38,4 +38,14 @@ Keep character saves and replay identities compatible. Present progression, bala
 - Independent Active and Alternate selectors. Class creation, swapping and reload passed on 320/360/390/412 px with insets. Local test authority cloud restore and class checks passed.
 - [First-session observations](../playtests/FIRST_SESSION_DA.md) now include milestone times. All 128 baseline summary fields matched after introducing caching and parallel simulation. No balance or economy change.
 - Tested first level, gear, Rift, boss and simultaneous Rare reward, no repeated notices during Farm, and direct actions after 72 seconds to 26 hours away. The cap remained 24 hours. Web Audio event tests and mute persistence passed. Human onboarding and physical listening have not been tested.
-- Passed 1,986 tests, typecheck, purity, art, QA and production builds, save and first-steps checks, production DevTools (Canvas2D readback warning) and the updater bridge. Next action is to check the signed release and start 18.3. Keep stable promotion on hold for a physical test of the exact signed APK.
+- Passed 1,986 tests, typecheck, purity, art, QA and production builds, save and first-steps checks, production DevTools (Canvas2D readback warning) and the updater bridge.
+- [Hosted upgrade](https://github.com/xariib/Wyrdholt/actions/runs/52244968646) passed from stable 76 to [0.17.42 (81)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.42-81). The downloaded APK matched SHA-256 `46566d66811ed878fd1a80979c11a8eed4e12cb245f0fd2a5d63dc1d01e90325` and the stable signer. The physical gate remains open.
+
+## 18.3 · feature/18-3-training-grounds
+
+- Gear and eligible defeats open Training Grounds. A full-HP snapshot previews queued changes, a single replacement or a saved build. Selections stay fixed until refresh. Regular Adventure continues separately.
+- Trials use the existing sparring encounter and replay machinery. The first seed matches sparring. Later pairs share one derived combat seed. The worker keeps measurements and at most one replay per side. The representative pair favors majority outcomes and then proximity to the medians. Effect counts total all activations.
+- Unit tests cover denied targets, identical seeds under reversed selection, medians, unchanged future offline and daily outcomes, cancellation and ownership changes. Combined enemy HP allows comparisons between losses.
+- Six disposable Chromium 159 contexts passed `node --import tsx tools/visual/training-grounds-check.mjs` on a QA build, including exact metrics, 320/360/390/412 with insets, snapshots, cancel after a single trial, both replay weapons, Back, a real loss, Farm and a queued build across reload. A lingering Farm message initially overlapped the actions. The frozen-clock regression now passes. Save integration, C3, first steps, sets/loadouts, builds and the 90-capture mobile review passed.
+- Isolated stress probe on Chrome 159, 360 × 640, 6× CPU slowdown, 5,000 gear copies and 100 paired Mage trials. Worker and sliced fallback results matched. Maximum observed frame gap was 26 ms with a worker, 88 ms without. This is a desktop diagnostic. No physical frame timing or human testing yet.
+- 2,006 tests passed. Typecheck, purity, art checks, QA and production builds, WebView 97 compatibility, DevTools (Canvas2D readback warning), the updater bridge and all 39 golden replays on four engines passed. Next action is to verify the signed candidate and start the 18.4 pacing study. No simulation balance or save changes.

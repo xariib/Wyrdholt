@@ -7,6 +7,7 @@ import { ItemIcon, FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../component
 import { MenuBackdrop } from "../components/MenuArt";
 import { UniqueResult } from "../components/UniqueEncounter";
 import { zoneScenery } from "../../art/scenery";
+import { TrainingLink } from "../components/TrainingLink";
 import { bossResultLabel, duration, hp, number, rarityColor } from "../format";
 import { safeFarmZone } from "../adventureModel";
 import { classInventory, isEquippedDuplicate, slotViews } from "../gearModel";
@@ -192,6 +193,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
             <button className="btn" aria-label={farmLabel} onClick={() => farming ? session.dismissRunResult() : void session.changeActivity("startFarm", farmZone.id)}>
               <FarmIcon />{farming ? "Keep farming" : "Farm"}
             </button>
+            <TrainingLink compact target={{ zoneId: zone.id, stageIndex: result.stage - 1 }} />
             <button className={retryPrimary ? "btn primary" : "btn"} aria-label={"Retry " + zone.name} onClick={onRetry}><PushIcon />Retry</button>
           </div>
         </div>

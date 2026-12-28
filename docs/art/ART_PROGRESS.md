@@ -1,5 +1,9 @@
 # Art progress
 
+## 2026-12-28 — Training Grounds
+
+Practice has its own target symbol, distinct from the crossed swords used to retry. The encounter banner reuses the actual opponent portrait and zone plate. The replay uses CombatView with the sampled combat record and its own item instances. Adventure releases its canvas on entry so the two renderers do not compete. No new texture source. The short-screen layout keeps Watch, Apply and the replay return on screen at 320 × 568 including insets. See ignored captures under `artifacts/18-3-baseline` and `tools/smoke/out/training-grounds`. Review on a physical phone remains open.
+
 ## 2026-12-28 — Class selection and return
 
 CreateCharacter reuses the class scenes and animated portraits. Adventure pairs short, reduced-motion-aware cues with existing gear and ability art. The return panel uses the actual item copy. No new texture source or third-party audio. AdventureAudio synthesizes four original short cues in Web Audio, governed by the same sound preference as camp music. Disposable browser captures cover 320/360/390/412 px under ignored `tools/smoke/out/class-selection`, `return-find` and `adventure-milestones`. An early 320 px capture exposed an oversized symbol. The icon now stays within the banner. Physical listening and owner review remain open.

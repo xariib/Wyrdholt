@@ -14,6 +14,7 @@ import { EmptySlotIcon, ItemIcon, NavIcon, SpriteImage } from "../components/ico
 import { AbilityIcon } from "../components/AbilityIcon";
 import { EquipmentComparison } from "../components/EquipmentComparison";
 import { BuildLoadouts } from "../components/BuildLoadouts";
+import { TrainingLink } from "../components/TrainingLink";
 import { outfitSetCounts, SetComparison, SetTrack } from "../components/EquipmentSets";
 import { ItemCard, ItemPreviewButton } from "../components/ItemInspection";
 import { buildSummary, classInventory, filterGearGroups, groupsForSlot, pickInstance, slotViews, type GearFilters, type ItemGroup } from "../gearModel";
@@ -79,6 +80,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
           </button>
           <button className="btn" onClick={() => setForgeOpen(true)}><NavIcon name="forge" />Forge</button>
           <button className="btn" aria-label="Build summary" onClick={() => { setSummaryPage("Stats"); setSummaryOpen(true); }}><NavIcon name="stats" />Build</button>
+          <TrainingLink compact />
         </div>
         {alerts.length > 0 && <div className="gear-alerts" aria-label="Unseen higher rarity">
           {alerts.map(({slot, candidates}) => {

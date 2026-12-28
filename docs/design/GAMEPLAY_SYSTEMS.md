@@ -8,6 +8,14 @@ One persistent character has shared Character Level and two learned classes, Act
 
 Warrior, Monk, Mage and Ranger must all be solo viable. No mandatory Tank/Healer/DPS trinity. Chromium verified class selection, Mastery display and switching on `51b82b7`. Calibration is provisional until human class-feel testing. [Current four-class balance checks](C3_ITEM_EFFECTS.md#validation-boundaries)
 
+## IMPLEMENTED — Training Grounds
+
+Open Practice from Gear, a Push defeat, or a supported failed challenge. Choose a reached Adventure stage or unlocked sparring boss. A single practice fight is available before the first gear drop. Build A and B can use the current build, a single replacement or an existing loadout. Practice includes queued changes. Use Refresh builds to bring in later progress.
+
+Each fight starts at full HP. Push carries remaining HP between stages. Paired trials use the same encounter, rules and combat seed. Run 100 reports wins out of 100 and medians for elapsed time, hero HP, total enemy HP and effective DPS across all outcomes. Effect counts are totals across trials. Watch replays one actual trial, favoring majority outcomes on both sides and measurements close to the medians.
+
+Practice grants no progress, consumes no attempts and leaves live RNG streams intact. Adventure keeps running normally. Only Apply submits a real equipment or loadout change, subject to ownership checks and the usual fight boundary.
+
 ## IMPLEMENTED — Mastery
 
 Immediately viable, gradually specialized. M1/M5/M10/M15/M20/M25 add or improve class mechanics; other ranks provide a secondary 2.5% class-base-attack foundation per rank above M1, calculated in hundredths. Class XP curves are explicit data. Current parameters and full milestone table: [ITEMS_CLASSES_CONTENT](../technical/ITEMS_CLASSES_CONTENT.md). Techniques remain the majority of measured M1→M20 gain. Keep the tuning fixed during the Android pacing playtest.

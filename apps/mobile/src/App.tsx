@@ -1,4 +1,6 @@
-import { activeBossAttempt } from "@emberbound/game-core";
+import { activeBossAttempt, type SparringTarget } from "@emberbound/game-core";
+import { TrainingDestination } from "./ui/components/TrainingLink";
+import { TrainingGrounds } from "./ui/screens/TrainingGrounds";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
@@ -29,7 +31,7 @@ import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
 type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
-type Tab = NavTab | "encyclopedia" | "encounter";
+type Tab = NavTab | "encyclopedia" | "encounter" | "training";
 
 const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const TABS: { id: NavTab; label: string }[] = [
@@ -51,6 +53,7 @@ function readOverlayPref(): boolean {
 export function App() {
   const ui = useUi();
   const [tab, showTab] = useState<Tab>("adventure");
+  const [sparring, setSparring] = useState<SparringTarget>();
   const routes = useRef<Tab[]>(["adventure"]);
   const shell = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef(new Map<Tab, number>());
@@ -204,6 +207,15 @@ export function App() {
   }
 
   return (
+    <TrainingDestination.Provider value={target => {
+      if (runResult) {
+        session.dismissRunResult();
+        if (ui.toast?.tone === "info") session.clearToast(ui.toast.id);
+      }
+      setSparring(target);
+      scrollPositions.current.delete("training");
+      setTab("training");
+    }}>
     <GearDestination.Provider value={item=>{
       const source=item.signature?.source;
       if (item.dungeonId && ONLINE_PLAY_ENABLED) {
@@ -224,7 +236,7 @@ export function App() {
       <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult} />
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
-      <main className="screen adventure-screen" hidden={tab !== "adventure"}>
+      {tab !== "training" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
           setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
@@ -235,7 +247,9 @@ export function App() {
           milestone={ui.toast?.milestone ? ui.toast : null}
           onGear={openGear} onTrain={() => setTab("character")}
           retryZoneId={retry?.zoneId} />
-      </main>
+      </main>}
+      {tab === "training" && <TrainingGrounds key={owner} profile={profile} initial={sparring} onClose={goBack}
+        active={!ui.offline && !runResult && !debugOpen} />}
       {tab === "character" && (
         <main className="screen character-screen">
           <CharacterScreen profile={profile} />
@@ -286,7 +300,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && tab === "encyclopedia");
+          const current = tab === id || (id === "menu" && tab === "encyclopedia") || (id === "gear" && tab === "training");
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
@@ -328,5 +342,6 @@ export function App() {
       <ToastView toast={ui.toast} inAdventure={tab === "adventure" && !activeBossAttempt(profile)} />
     </div>
     </GearDestination.Provider>
+    </TrainingDestination.Provider>
   );
 }
