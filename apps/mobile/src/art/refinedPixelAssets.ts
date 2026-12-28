@@ -198,9 +198,13 @@ async function load(key: string, source: {
                 if (image.naturalWidth !== source.width || image.naturalHeight !== source.height)
                     throw new Error(`Invalid refined pixel atlas: ${key}`);
                 sourceBytes.set(key, source.width * source.height * 4);
-                const c = raster(source.width, source.height);
-                c.canvas.getContext("2d")!.drawImage(image, 0, 0);
-                publish(c.canvas);
+                // This source is read once per atlas cell. The first context
+                // creation owns the hint. Only the trimmed cells need RGBA copies.
+                const canvas = document.createElement("canvas");
+                canvas.width = source.width;
+                canvas.height = source.height;
+                canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0);
+                publish(canvas);
                 finish();
             }
             catch (error) {
