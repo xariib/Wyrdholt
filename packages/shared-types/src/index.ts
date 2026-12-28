@@ -353,6 +353,8 @@ export interface ItemDef {
 export interface EnemyArchetypeDef {
   id: Id;
   name: string;
+  /** While this support and its boss are alive, telegraph each scheduled heal. */
+  rootHeal?: { bossId: Id; telegraphMs: number; pulseTimesMs: number[]; healBp: number };
   /** Share of the stage HP budget relative to other members. */
   hpWeight: number;
   /** Share of the stage damage budget relative to other members. */
@@ -632,6 +634,8 @@ export interface ContentConfig {
 }
 
 export interface ContentSnapshot {
+  /** Earlier enemy behavior for saved encounters and replays sharing the same player catalog. */
+  previousEnemyCatalog?: { contentVersion: string; enemies: EnemyArchetypeDef[] };
   gearSets?: GearSetDef[];
   /** Prior to set traits and daily challenge rotations, for pinned fights. */
   previousChallengeCatalog?: ContentSnapshot;

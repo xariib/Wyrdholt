@@ -1,5 +1,13 @@
 # Art progress
 
+## 2026-12-28 — Elder Root
+
+The Sproutling reaches toward Elder Root during the two-second warning. A leafy cross marks the caster and sap travels toward the boss along a root. A second cross appears on the boss only when the log confirms HP restored. The warning stops immediately on interruption. Both creatures finish on the ground among fallen leaves. Reduced motion keeps the warning and heal marks still and omits the falling pieces.
+
+The original pixel shapes in `apps/mobile/src/render/elderRoot.ts` share one Pixi Graphics object per encounter. `CombatRenderer.ts` reuses the existing `root_boss-v1.png` and `sprout-v1.png` keys, including the Sproutling’s extended attack pose between strikes. The 128 × 128 native cells keep their (64, 120) ground anchor and two texels per logical unit. The original 12 × 12 `root_pulse` icon is drawn by hand in `apps/mobile/src/art/skillArt.ts`. `apps/mobile/src/ui/components/AdventureAudio.tsx` synthesizes the original warning, heal and fall cues with Web Audio. No new image files, audio samples or external generation.
+
+The isolated Chrome review used the Greenfields stage 20 log from `tools/fixtures/elder-root.mjs` at 320, 360, 390 and 412 CSS px with safe insets. Before and after captures, grayscale, silhouettes and keyed motion checks are under ignored `artifacts/19-1-root-art`. The Monk scene used 7,142,064 decoded art bytes on both builds against the 32 MiB limit. Reopening mid-warning restored the cue. Reopening after a pulse skipped the old burst. At level 28 the boss fell at 17,586 ms, cancelling the last warning. The old catalog showed no pulse. Physical phone, listening and owner review remain open.
+
 ## 2026-12-28 — Training Grounds
 
 Practice has its own target symbol, distinct from the crossed swords used to retry. The encounter banner reuses the actual opponent portrait and zone plate. The replay uses CombatView with the sampled combat record and its own item instances. Adventure releases its canvas on entry so the two renderers do not compete. No new texture source. The short-screen layout keeps Watch, Apply and the replay return on screen at 320 × 568 including insets. See ignored captures under `artifacts/18-3-baseline` and `tools/smoke/out/training-grounds`. Review on a physical phone remains open.

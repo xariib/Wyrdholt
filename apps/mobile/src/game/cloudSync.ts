@@ -2,7 +2,7 @@ import { parseSave, sha256Hex, type Command, type ForgeSelection, type Profile }
 import { authorityRequest as request, loginKey, savedConnection, saveConnection, type OnlineAccount } from "../platform/onlineAccount";
 import type { GameSession } from "./session";
 
-export type Step = { at: number; catalog26?:true } & (
+export type Step = { at: number; catalog26?: true; catalog27?: true } & (
   | { kind: "live"; ms: number }
   | { kind: "prepare" | "offline" | "resume" }
   | { kind: "command"; command: Command }
@@ -90,8 +90,8 @@ export class CloudSync {
     const j = this.journal;
     if (!j) return;
     const last = j.steps.at(-1);
-    step.catalog26=true;
-    if (this.merge && last?.catalog26 && last?.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000) {
+    step.catalog27 = true;
+    if (this.merge && last?.catalog27 && last.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000) {
       last.ms += step.ms;
       last.at = step.at;
     } else j.steps.push(step);
@@ -143,7 +143,7 @@ export class CloudSync {
 
   restored(preview: CloudPreview, steps: Step[], main: string) {
     const { account, profile, cursor, revision, profileId, pendingGold, deliveries } = preview;
-    for (const step of steps) step.catalog26=true;
+    for (const step of steps) step.catalog27 = true;
     this.attach(account, { owner: owner(profile), login: login(account), receipt: { cursor, revision, profileId, pendingGold, deliveries },
       start: 0, end: steps.length, steps, checksum: JSON.parse(main).checksum, lastSync: Date.now() });
   }

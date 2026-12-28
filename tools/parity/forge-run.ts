@@ -1,1 +1,2 @@
-import { forgeVector } from "./forge-vector"; console.log(JSON.stringify(forgeVector()));
+import { forgeParityVectors } from "./forge-vector";
+console.log(JSON.stringify(forgeParityVectors()));

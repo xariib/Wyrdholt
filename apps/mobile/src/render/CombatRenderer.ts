@@ -13,6 +13,7 @@ import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
 import { refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
 import { EnvironmentArt } from "./environmentArt";
+import { ElderRootArt } from "./elderRoot";
 import { drawBackground, groundY } from "./background";
 import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
@@ -55,6 +56,7 @@ const PIP_COLORS: Record<string, number> = {
   flow: 0x7fd4ff,
   wraps_flow: 0xb0f0ff,
   haste: 0x8edaff,
+  root_pulse: 0xc3eb89,
 };
 const FAST_FORWARD_MS = 450;
 /** Brief recoil, then clear defeated enemies before the next formation arrives. */
@@ -188,6 +190,7 @@ export class CombatRenderer {
   private rebuilding = false;
   private lastPlayback = -1;
   private mageCharge: SpellCharge | null = null;
+  private roots?: ElderRootArt;
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
   private enemyCount = 1;
@@ -362,6 +365,8 @@ export class CombatRenderer {
 
   private clearScene(): void {
     this.mageCharge = null;
+    this.roots?.ink.destroy();
+    this.roots = undefined;
     for (const a of this.actors.values()) { a.root.destroy({ children: true }); a.hud.destroy({ children: true }); }
     this.actors.clear();
     for (const f of this.floaters) f.node.destroy({ children: true });
@@ -400,6 +405,11 @@ export class CombatRenderer {
       view.spawnAt = live ? now + i * 60 : now - 10_000;
       view.phase = i * 1.7;
     });
+    const [boss, support] = fight.setup.enemies;
+    if (boss && support?.rootHeal && boss.sprite === "root_boss" && support.sprite === "sprout") {
+      this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
+      this.fxLayer.addChild(this.roots.ink);
+    }
     this.layoutEnemyHud();
     void frame;
   }
@@ -511,6 +521,7 @@ export class CombatRenderer {
     // A suspended/reconstructed renderer settles historical state without replaying old VFX.
     const settling = this.rebuilding || (this.lastPlayback >= 0 && t - this.lastPlayback > FAST_FORWARD_MS);
     if (settling) {
+      this.roots?.settle();
       for (const effect of this.effects) effect.node.destroy();
       this.effects = [];
       for (const effect of this.artEffects) effect.node.destroy();
@@ -583,6 +594,7 @@ export class CombatRenderer {
   }
 
   private apply(e: CombatEvent, now: number, fastForward: boolean): void {
+    this.roots?.event(e, now, fastForward);
     switch (e.type) {
       case "spawn": {
         const a = this.actors.get(String(e.actor));
@@ -763,6 +775,7 @@ export class CombatRenderer {
     const ground = this.ground();
     const quiet = this.reducedMotion.matches;
     this.environment?.animate(now, quiet);
+    this.roots?.draw(this.lastPlayback, now, ground, quiet);
     let vfxCount = 0;
     for (const a of this.actors.values()) {
       a.hud.visible = a.isHero || a.alive;
@@ -1130,8 +1143,10 @@ export class CombatRenderer {
     let [step, lift] = characterOffset(a.spriteName, sample.pose, sample.index, now - motion.start, a.phase, a.attackName);
     if (enemyDeath) {
       const elapsed = Math.max(0, now - motion.start);
-      step = -Math.round(2 * Math.min(1, elapsed / 120));
-      const fade = Math.max(0, Math.min(1, (elapsed - 60) / (ENEMY_DEATH_MS - 60)));
+      // The tree stays planted while its crown sheds leaves. Hold the fallen
+      // key long enough for the pieces to land, without delaying settlement.
+      if (!this.roots) step = -Math.round(2 * Math.min(1, elapsed / 120));
+      const fade = Math.max(0, Math.min(1, this.roots ? (elapsed - 220) / 320 : (elapsed - 60) / (ENEMY_DEATH_MS - 60)));
       a.root.alpha = 1 - fade * fade * (3 - 2 * fade);
     }
     const target = this.actors.get(a.targetId);
@@ -1149,11 +1164,14 @@ export class CombatRenderer {
     );
     a.shadow.y = -lift;
     const id = productionActorId(a.spriteName);
-    const pose = sample.pose;
+    // Keep the reaching hand extended during the tell. Logged attacks, hits
+    // and deaths always own their original keys and contact timings.
+    const holding = sample.pose === "idle" && this.roots?.sprout === a && this.roots.phase === "charging";
+    const pose = holding ? "attack" : sample.pose;
     const tex = pose === "idle" ? this.sprites.get(a.spriteName) : this.sprites.optional(`${id}/${pose}`);
     if (tex?.asset) {
       a.tex = tex;
-      let frame = sample.index;
+      let frame = holding ? 2 : sample.index;
       if (this.reducedMotion.matches && pose === "idle") frame = 0;
       else if (enemyDeath) frame = Math.min(tex.frames.length - 1, Math.floor(Math.max(0, now - motion.start) * tex.frames.length / ENEMY_DEATH_MS));
       else if (a.isHero && pose === "attack" && tex.frames.length === 8) frame = heroAttackFrame(sample.index, now - motion.start, motion.attackTiming);
@@ -1381,8 +1399,10 @@ export class CombatRenderer {
   }
 
   presentationSnapshot(): unknown {
-    return { cssScale: 2, width: this.W, height: this.H, ground: this.ground(), background: this.backgroundId, actors: [...this.actors.values()].map(a => ({
+    return { cssScale: 2, width: this.W, height: this.H, ground: this.ground(), background: this.backgroundId,
+      rootPulse: this.roots?.phase ?? null, actors: [...this.actors.values()].map(a => ({
       id: a.id, name: a.spriteName, attack: a.attackName, production: !!a.tex.asset && !!actorPack[a.spriteName], pose: a.motion?.pose,
+      channeling: this.roots?.sprout === a && this.roots.phase === "charging" && a.motion?.pose === "idle",
       anchor: [a.body.anchor.x * a.body.texture.width, a.body.anchor.y * a.body.texture.height],
       frame: [a.body.texture.width, a.body.texture.height], scale: [a.body.scale.x, a.body.scale.y],
       world: [a.root.x, a.root.y], left: a.root.x - a.body.anchor.x * a.body.texture.width,

@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTENT } from "@emberbound/game-content";
 import { classUniqueDigest } from "./class-unique";
+import { elderRootDigest } from "./elder-root";
 import { ContentIndex, GOLDEN, RULES_VERSION, goldenMatches, runSelfTest, type GoldenFile } from "@emberbound/game-core";
 
 const arg = process.argv.find((a) => a.startsWith("--engine="));
@@ -27,6 +28,7 @@ const report = {
   version,
   contentHash: content.forFightVersion(golden.contentVersion).hash,
   classUniqueHash: classUniqueDigest(content),
+  elderRootHash: elderRootDigest(content),
   goldenProblem: mismatch,
   pass: mismatch === null && results.every((r) => r.pass),
   results,

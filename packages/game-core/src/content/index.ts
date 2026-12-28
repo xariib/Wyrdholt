@@ -64,6 +64,7 @@ export class ContentIndex {
   private readonly masteryTotalsCache = new Map<string, number[]>();
 
   private previousLootContent?: ContentIndex;
+  private previousEnemyContent?: ContentIndex;
   private previousChallengeContent?: ContentIndex;
   private previousCatalog?: ContentIndex;
   private previousSharedUniques?: ContentIndex;
@@ -104,6 +105,7 @@ export class ContentIndex {
 
   forUniquePreparation(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (version === this.snapshot.previousEnemyCatalog?.contentVersion) return this.forFightVersion(version);
     if (this.snapshot.previousChallengeCatalog) {
       this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
       return this.previousChallengeContent.forUniquePreparation(version);
@@ -121,6 +123,13 @@ export class ContentIndex {
 
   forFightVersion(version: string): ContentIndex {
     if (version === this.snapshot.contentVersion) return this;
+    if (version === this.snapshot.previousEnemyCatalog?.contentVersion) {
+      if (!this.previousEnemyContent) {
+        const { previousEnemyCatalog, ...shared } = this.snapshot;
+        this.previousEnemyContent = new ContentIndex({ ...shared, ...previousEnemyCatalog });
+      }
+      return this.previousEnemyContent;
+    }
     if (this.snapshot.previousChallengeCatalog) {
       this.previousChallengeContent ??= new ContentIndex(this.snapshot.previousChallengeCatalog);
       const prior = this.previousChallengeContent.forFightVersion(version);
@@ -255,7 +264,7 @@ export class ContentIndex {
   constructor(snapshot: ContentSnapshot) {
     this.snapshot = snapshot;
     // canonicalJson also enforces "integers only" across all content.
-    const { previousChallengeCatalog: _challenge, previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
+    const { previousEnemyCatalog: _enemies, previousChallengeCatalog: _challenge, previousLootCatalog: _loot, previousPreparedClassUniques: _preparedClass, previousSharedUniqueCatalog: _sharedUniques, previousEquipmentCatalog: _equipment, previousCatalog: _archive, previousEncounterVersion: _encounters, previousUniquePools: _pools, previousPreparedUniquePools: _prepared, previousOfflineUniquePools: _offline, soloBosses = [], longTerm, social, previousSkillCatalog: _skills, previousRiftCatalog: _rift, previousAdventureCatalog: _previous, previousBuildCatalog: _build, ...adventure } = snapshot;
     this.hash = sha256Hex(canonicalJson(adventure));
     this.bossHash = sha256Hex(canonicalJson({ adventureHash: this.hash, soloBosses }));
     this.promotionHash = sha256Hex(canonicalJson({ bossHash: this.bossHash, promotions: longTerm?.promotions ?? [] }));
@@ -312,6 +321,14 @@ export class ContentIndex {
   enemy(id: string): EnemyArchetypeDef {
     return must(this.enemies.get(id), `enemy ${id}`);
   }
+  /** Shared by the encounter builder and record versioning. The test arena also uses these sprites. */
+  rootHeal(zoneId: string, stageIndex: number): EnemyArchetypeDef["rootHeal"] {
+    if (zoneId !== "greenfields") return;
+    const stage = this.zones.get(zoneId)?.stages[stageIndex];
+    if (stage?.role !== "boss" || !stage.enemies[1]) return;
+    const heal = this.enemy(stage.enemies[1]).rootHeal;
+    return heal && heal.bossId === stage.enemies[0] ? heal : undefined;
+  }
   zone(id: string): ZoneDef {
     return must(this.zones.get(id), `zone ${id}`);
   }
@@ -345,6 +362,14 @@ export class ContentIndex {
   }
 
   private validate(): void {
+    for (const enemy of this.enemies.values()) {
+      const heal = enemy.rootHeal;
+      if (!heal) continue;
+      if (enemy.id !== "sproutling" || heal.bossId !== "elder_root" || !this.enemies.has(heal.bossId) ||
+        !Number.isSafeInteger(heal.healBp) || heal.healBp < 1 || heal.healBp > 200 ||
+        heal.telegraphMs !== 2000 || !Array.isArray(heal.pulseTimesMs) || heal.pulseTimesMs.length !== 3 ||
+        [6000, 12000, 18000].some((t, i) => heal.pulseTimesMs[i] !== t)) throw new Error("Invalid root heal for " + enemy.id);
+    }
     const tuning = this.snapshot.config.uniqueEncounters;
     const strength = tuning?.strengthBp;
     if (strength && (!Number.isSafeInteger(strength.min) || !Number.isSafeInteger(strength.max)

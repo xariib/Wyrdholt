@@ -122,14 +122,18 @@ export class CloudSaves {
       // Accumulate clock drift across uploads. Splitting a request cannot repeatedly
       // spend the tolerance for animation frame jitter.
       let elapsed = 0;
+      const { previousChallengeCatalog: prior, previousEnemyCatalog: beforeRoot } = this.content.snapshot;
+      let updated = profile.contentVersion === this.content.snapshot.contentVersion;
       for (const step of input.steps) {
         if (!step || !count(step.at) || step.at > now + 60_000 || step.at < profile.clock.lastSettledWallMs) return invalid("Check the device clock.");
         const at = step.at;
-        // A saved journal may straddle installation. Never reinterpret already recorded
-        // live frames or moves with the new tree or change a pending request's hash.
-        const prior=this.content.snapshot.previousChallengeCatalog;
-        const legacy=!step.catalog26 && prior && profile.contentVersion===prior.contentVersion;
-        const rules=legacy ? this.content.forFightVersion(prior.contentVersion) : this.content;
+        // A journal can cross both installations. Replay queued 0.26 frames until the
+        // first new step, keeping an active fight on its pinned catalog until settlement.
+        if (step.catalog27) updated = true;
+        if (step.catalog26 && updated && beforeRoot) return invalid("Update the game first.");
+        const legacy = !updated && !step.catalog26 && prior && profile.contentVersion === prior.contentVersion;
+        const archived = legacy ? prior : step.catalog26 ? beforeRoot : undefined;
+        const rules = archived ? this.content.forFightVersion(archived.contentVersion) : this.content;
         const hooks = at>=joined && huntWeekAt(at)===huntWeekAt(now) ? observe : {};
         if (step.kind === "live" && count(step.ms) && step.ms <= 86_400_000) {
           elapsed += step.ms;

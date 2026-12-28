@@ -63,6 +63,7 @@ export interface Toast {
   pastStage?: number;
   milestone?: "level" | "find" | "rift" | "clear";
   milestoneTitle?: string;
+  firstCache?: { xp: number; gold: number };
   findId?: number;
 }
 
@@ -790,6 +791,7 @@ export class GameSession {
               lootToast.milestoneTitle = toast.text;
               delete lootToast.findId;
             } else toast.milestone = "clear";
+            if (e.firstCache) (lootToast ?? toast).firstCache = e.firstCache;
           }
           break;
         }

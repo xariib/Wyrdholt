@@ -50,6 +50,8 @@ The leader can use `POST /v1/guilds/remove` with the current guild ID and anothe
 
 ## Hosted Android world
 
+Deploy the 0.27 authority before distributing the Elder Root client. Existing journals keep the exact payload and checksum of any pending request. Steps marked `catalog26` replay with archived content, and new steps carry `catalog27`. A mixed upload can finish a pinned 0.26 fight after upgrading. A stale 0.26 client cannot move an upgraded profile back. The update needs no new database migration.
+
 The installed Android app defaults to `https://wyrdholt-realms.xarib.chatgpt.site`. Browser tests and custom builds can set `VITE_WYRDHOLT_AUTHORITY_URL`. The Wyrdholt Realms Worker and the local HTTP server use the same game commands and authority routes. The hosted database is D1. Directory and standings reads require no game credential.
 
 For a server release, open the registered Wyrdholt Realms Site source checkout, run `node tools/deploy/build-realms.mjs <checkout>` from this repository, then package the checkout and publish its verified commit through Sites. The bundle includes the current simulation and the ordered database migrations in `apps/server/realms/drizzle`. Verify public reads from the Android origin `https://localhost` and use a disposable test instance for gameplay checks.

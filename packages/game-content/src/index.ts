@@ -40,7 +40,7 @@ export { DEV_SAMPLE_ITEMS } from "./items";
 import { buildChoices, tunedSet } from "./buildChoices";
 import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
-export const CONTENT_VERSION = "emberbound-content/0.26.0-specializations";
+export const CONTENT_VERSION = "emberbound-content/0.27.0-elder-root";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -163,6 +163,10 @@ const previousSeason: ContentSnapshot = withDailyChallenges({
 
 export const CONTENT: ContentSnapshot = {
   ...previousSeason, contentVersion: CONTENT_VERSION, previousChallengeCatalog: previousSeason,
+  previousEnemyCatalog: { contentVersion: "emberbound-content/0.26.0-specializations", enemies: previousSeason.enemies },
+  enemies: previousSeason.enemies.map(enemy => enemy.id === "sproutling" ? {
+    ...enemy, rootHeal: { bossId: "elder_root", telegraphMs: 2000, pulseTimesMs: [6000, 12000, 18000], healBp: 100 },
+  } : enemy),
   talentTrees: previousSeason.talentTrees!.map(specialize),
   gearSets: GEAR_SETS.map(tunedSet),
   items: [...previousSeason.items.map(buildChoices), ...vaultEquipment(previousSeason.items)],

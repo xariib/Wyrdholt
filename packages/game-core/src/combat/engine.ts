@@ -17,7 +17,8 @@ import type { RuleEffects } from "../rules/modifiers";
  *   1. DoT ticks        (actors: hero, e0, e1, e2; statuses in application order)
  *   2. Status expiries  (same actor/status order)
  *   3. Attacks          (hero first, then enemies by index)
- *   4. Manual Channel Mana, when a living Adventure hero has submitted it
+ *   4. Sproutling channel (only if the caster, boss and hero survived)
+ *   5. Manual Channel Mana, when a living Adventure hero has submitted it
  * A DoT tick that lands exactly on its expiry time still happens.
  *
  * RNG DRAW ORDER per damage instance: variance, then crit.
@@ -314,11 +315,26 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     return null;
   };
 
+  // The Sproutling channel uses fixed times on the fight clock. Haste, delayed
+  // attacks and the status expiry pass cannot move its tell or resolve it early.
+  const rootHeal = input.enemies[1]?.rootHeal;
+  const root = rootHeal ? { boss: enemies[0]!, caster: enemies[1]!, rule: rootHeal, index: 0, casting: false } : undefined;
+  let nextRootAt = root ? root.rule.pulseTimesMs[0]! - root.rule.telegraphMs : NEVER;
+  function endChannel(reason: "pulse" | "caster_down" | "boss_down" | "defeat" | "timeout"): void {
+    if (!root) return;
+    if (root.casting && rec) emit({ t, type: "status_end", status: "root_pulse", src: root.caster.id,
+      tgt: root.caster.id, pulse: root.index + 1, reason });
+    root.casting = false;
+    nextRootAt = NEVER;
+  }
+
   const kill = (actor: ActorState): void => {
     actor.alive = false;
     actor.statuses = [];
     actor.nextAttackAt = NEVER;
     if (rec) emit({ t, type: "death", actor: actor.id });
+    if (root && actor === root.caster) endChannel("caster_down");
+    if (root && actor === root.boss) endChannel("boss_down");
   };
 
   /** Damage to the hero after the ward has taken its share (the ward is drained first). */
@@ -429,7 +445,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (rec) emit({ t, type: "ward", tgt: hero.id, amt: gained, via: id, ward: hero.ward100, cap: hero.wardCap100 });
   };
 
-  const heal = (actor: ActorState, amount: number, via: string): void => {
+  const heal = (actor: ActorState, amount: number, via: string, cast?: { src: string; pulse: number }): void => {
     const before = actor.hp100;
     actor.hp100 = Math.min(actor.maxHp100, before + amount);
     const effective = actor.hp100 - before;
@@ -437,7 +453,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       counters.healing100 += effective;
       counters.overheal100 += amount - effective;
     }
-    if (rec) emit({ t, type: "heal", tgt: actor.id, amt: amount, eff: effective, via, hp: actor.hp100 });
+    if (rec) emit({ t, type: "heal", tgt: actor.id, amt: amount, eff: effective, via, hp: actor.hp100, ...cast });
     const ally = asHero(actor);
     if (ally && amount > effective) ally.healingBank = Math.min(mulDivFloor(ally.attack100,3500,BP), (ally.healingBank ?? 0) + Math.floor((amount-effective)/2));
     if (ally?.overhealWard && amount > effective) {
@@ -892,7 +908,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       break;
     }
 
-    let next = pendingSurge;
+    let next = Math.min(pendingSurge, nextRootAt);
     for (const actor of actors) {
       if (!actor.alive) continue;
       if (actor.nextAttackAt < next) next = actor.nextAttackAt;
@@ -972,6 +988,24 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       if (!living) break;
       enemyAttack(enemy, living);
     }
+    // 4. Same-ms damage (including retaliation) can interrupt the pulse.
+    if (root && t === nextRootAt && heroes.some(ally => ally.alive)) {
+      const { boss, caster, rule, index } = root;
+      if (!root.casting) {
+        root.casting = true;
+        nextRootAt = rule.pulseTimesMs[index]!;
+        if (rec) emit({ t, type: "status", status: "root_pulse", src: caster.id, tgt: caster.id,
+          stacks: 1, pulse: index + 1, until: nextRootAt });
+      } else {
+        endChannel("pulse");
+        // Floor each pulse separately so even fractional hundredths never exceed the limit.
+        heal(boss, mulDivFloor(boss.maxHp100, rule.healBp, BP), "root_pulse", { src: caster.id, pulse: index + 1 });
+        bump("root_pulse");
+        const nextPulse = rule.pulseTimesMs[++root.index];
+        if (nextPulse !== undefined) nextRootAt = nextPulse - rule.telegraphMs;
+      }
+    }
+    // 5. Channel Mana
     if (t === pendingSurge) {
       pendingSurge = NEVER;
       if (hero.alive && firstAliveEnemy()) {
@@ -982,6 +1016,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
   }
 
+  if (root?.casting && outcome !== "victory") endChannel(outcome);
   if (rec) emit({ t, type: "end", outcome, hp: hero.hp100 });
 
   const finalOf = (a: ActorState): ActorFinal => ({

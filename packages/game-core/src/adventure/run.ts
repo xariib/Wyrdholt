@@ -322,7 +322,9 @@ export type AdventureEvent =
       buildChanged: boolean;
     }
   | { type: "runStarted"; zoneId: string; mode: RunMode; runIndex: number; stageIndex: number }
-  | { type: "zoneCleared"; zoneId: string; firstClear: boolean; unlockedZoneIds: string[]; mode: RunMode; cacheXp?: number }
+  | { type: "zoneCleared"; zoneId: string; firstClear: boolean; unlockedZoneIds: string[]; mode: RunMode; cacheXp?: number;
+      /** Actual first-clear cache credit, after account caps, excluding the boss drop. */
+      firstCache?: { xp: number; gold: number } }
   | { type: "runEnded"; result: RunResult; record: FightRecord }
   | { type: "fallback"; fromMode: RunMode; toMode: RunMode; zoneId: string }
   | { type: "stopped"; reason: string };
@@ -532,6 +534,7 @@ function settleFight(
     if (isFinal && !isTrail) {
       const cache = zone.cache;
       const cacheXp = applyBp(cache.xp, xpRate);
+      const beforeGold = profile.gold, beforeXp = profile.character.xp;
       cacheLevels = grantRewards(
         profile,
         content,
@@ -539,6 +542,8 @@ function settleFight(
         fightClassId,
         run.totals,
       );
+      const credit = !zp.cleared && fight.setup.enemies[1]?.rootHeal
+        ? { xp: profile.character.xp - beforeXp, gold: profile.gold - beforeGold } : undefined;
       // First clears always roll; repeat clears roll with repeatRollChanceBp (own seed stream).
       const cacheRolls =
         !zp.cleared ||
@@ -599,6 +604,7 @@ function settleFight(
       };
       profile.adventure.lastResult = result;
       clearedEvents.push({ type: "zoneCleared", zoneId: zone.id, firstClear, unlockedZoneIds: unlocked, mode: run.mode,
+        ...(credit && { firstCache: credit }),
         ...(cacheXp === cache.xp ? {} : { cacheXp }) });
       clearedEvents.push({ type: "runEnded", result, record: fight.record });
     }

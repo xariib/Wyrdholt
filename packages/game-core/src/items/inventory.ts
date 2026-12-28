@@ -52,7 +52,8 @@ export function canUseItem(item: ItemDef, classId: string, instance?: Pick<ItemI
 
 /** Bind shared ownership once, keeping the archived item and recorded fights intact. */
 export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex): void {
-  if (!content.snapshot.previousSharedUniqueCatalog || profile.contentVersion === content.snapshot.contentVersion) return;
+  if (!content.snapshot.previousSharedUniqueCatalog || profile.contentVersion === content.snapshot.contentVersion ||
+    profile.contentVersion === content.snapshot.previousEnemyCatalog?.contentVersion) return;
   const classId = profile.character.activeClassId;
   for (const copy of profile.inventory.instances) {
     const item = content.items.get(copy.baseId);
@@ -130,6 +131,11 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
 /** Apply the catalog upgrade once at a safe fight boundary. */
 export function upgradeClassGear(profile: Profile, content: ContentIndex): boolean {
   if (!content.snapshot.starterWeapons || profile.contentVersion === content.snapshot.contentVersion) return false;
+  // The encounter-only update has no equipment, currency or milestone migration.
+  if (profile.contentVersion === content.snapshot.previousEnemyCatalog?.contentVersion) {
+    profile.contentVersion = content.snapshot.contentVersion;
+    return false;
+  }
   bindLegacyEncounterGear(profile, content);
   // Only the live rollout balance is grandfathered. Never sum old event journals.
   if (content.talentTrees.get(profile.character.activeClassId)?.branches[0]?.hunt && profile.fieldMissions && !profile.fieldMissions.carry) {

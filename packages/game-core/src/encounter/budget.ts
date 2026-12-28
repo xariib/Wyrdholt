@@ -6,6 +6,7 @@ import type { RuleEffects } from "../rules/modifiers";
 
 export interface EnemyInit {
   behavior?: UniqueEnemyBehavior;
+  rootHeal?: EnemyArchetypeDef["rootHeal"];
   id: string;
   index: number;
   archetypeId: string;
@@ -77,7 +78,13 @@ export function buildEncounter(
     effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
   }
   const normal = buildWaveEnemies(content, stage, effects);
-  if (uniqueId === undefined) return { zone, stage, enemies: normal };
+  if (uniqueId === undefined) {
+    // Only the authored Adventure pair channels. A unique encounter borrows
+    // the stage budget but has its own single opponent and behavior.
+    const heal = content.rootHeal(zone.id, stage.index);
+    if (heal && normal[1]) normal[1].rootHeal = heal;
+    return { zone, stage, enemies: normal };
+  }
   const hunt = zone.uniqueEncounter;
   if (!hunt || hunt.id !== uniqueId || stage.role !== "boss") throw new Error("Unique encounter does not match the zone boss");
 

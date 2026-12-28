@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ArraySink, Prng, advanceAdventure, buildEncounter, canUseItem, combineRuleEffects, createInstance, createProfile, currentBuild, deriveSeed, equippedInstances,
-  executeRecord, parseSave, partySnapshot, prepareFight, replayFight, replayPartyFight, resolveHeroStats, runPartyDungeon, runSelfTest,
+  executeRecord, parseSave, partySnapshot, prepareFight, replayFight, replayPartyFight, resolveActiveRuleIds, resolveHeroStats, runPartyDungeon, runSelfTest,
   selectedUniqueGear, serializeSave, simulateFight, startRun, uniqueEncounterContentValid, uniqueEncounterSeed, type FightInput,
 } from "@emberbound/game-core";
+import { adventureFightRecord } from "../src/adventure/record";
 import { canDiscoverItem } from "../src/items/inventory";
 import { content, newProfile, setLevel } from "./helpers";
 
@@ -360,8 +361,9 @@ describe("zone enemy budgets, behaviors and replay", () => {
     }
     expect(hpRolls.size).toBe(3);
     const p = newProfile();
-    const { record } = prepareFight(p, content, { zoneId, stageIndex: boss.index, runIndex: 1, hp100: null }, { contentTimeMs: 0, recordEvents: false });
-    record.encounter.uniqueId = hunt.id;
+    // A unique replacement chooses its rules when the record is constructed.
+    const record = adventureFightRecord(p, content, currentBuild(p), { zoneId, stageIndex: boss.index, uniqueId: hunt.id },
+      null, resolveActiveRuleIds(content, zone, boss, 0), uniqueEncounterSeed(p.masterSeed, 1, "combat"), true);
     const live = executeRecord(content, record, { recordEvents: true });
     const replay = replayFight(content, JSON.parse(JSON.stringify(record)));
     expect(replay.summary).toEqual(live.summary);

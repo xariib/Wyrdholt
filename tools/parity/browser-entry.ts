@@ -4,6 +4,7 @@
  */
 import { CONTENT } from "@emberbound/game-content";
 import { classUniqueDigest } from "./class-unique";
+import { elderRootDigest } from "./elder-root";
 import { ContentIndex, GOLDEN, RULES_VERSION, goldenMatches, runSelfTest, type GoldenFile } from "@emberbound/game-core";
 
 declare global {
@@ -21,6 +22,7 @@ try {
     userAgent: navigator.userAgent,
     contentHash: content.forFightVersion(golden.contentVersion).hash,
     classUniqueHash: classUniqueDigest(content),
+    elderRootHash: elderRootDigest(content),
     goldenProblem: problem,
     pass: problem === null && results.every((r) => r.pass),
     results,

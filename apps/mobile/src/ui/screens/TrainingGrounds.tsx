@@ -6,6 +6,7 @@ import { registerBackAction } from "../../platform/backNavigation";
 import { zoneScenery } from "../../art/scenery";
 import { Bar } from "../components/Common";
 import { CombatView } from "../components/CombatView";
+import { RootTactics } from "../components/RootPulse";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { ItemIcon, SpriteImage } from "../components/icons";
 import { number, rarityColor } from "../format";
@@ -154,6 +155,7 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
   }
 
   const scenery = opponent && zoneScenery(opponent.zone);
+  const roots = opponent && "zoneId" in opponent.target && content.rootHeal(opponent.zone.id, opponent.target.stageIndex);
   const hero = content.classDef(snapshot.character.activeClassId);
   const paired = selected.length === 2;
   const heading = replay ? "Practice replay" : results ? trials === 1 ? "Practice result" : paired ? "100 pairs" : "100 trials" : "Training Grounds";
@@ -216,6 +218,7 @@ export function TrainingGrounds({ profile, initial, active, onClose }: {
           <button className="btn gold" disabled={first === second} onClick={() => void start(100)}>Run 100</button>
         </div>
         <p className="small muted">Full HP each trial. Push carries HP between stages.</p>
+        {roots && <RootTactics rule={roots} />}
         <details className="guide-note small"><summary>{hero.name} · Practice rules</summary>
           <p>Practice gives no loot or XP and costs no attempts. Adventure continues. Each pair faces the same enemies with the same seed.</p>
           <p>Builds include queued changes at entry. Save more in Gear → Build → Loadouts. Refresh to include recent finds.</p>

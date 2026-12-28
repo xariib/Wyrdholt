@@ -182,6 +182,35 @@
 .adventure-goals small{font-size:11px;color:#d4c6a9}
 .goal-arrow{margin-left:auto;color:#d6ac65}
 .adventure-goals .goal-shortcut{width:45px;padding:1px;flex-direction:column;justify-content:center;gap:0;line-height:1}
+.combat-host.with-tell ~ .adventure-goals{visibility:hidden}
+.root-pulse{
+  position:absolute;z-index:2;top:6px;left:8px;right:8px;max-width:342px;margin:auto;
+  display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;
+  color:#fff1cf;background:linear-gradient(100deg,#152526f7,#1a2924f5);
+  border:1px solid #a68d5c;border-top-color:#e4c384;box-shadow:0 2px 0 #14181996;pointer-events:none}
+.root-pulse .ability-icon{flex:none}
+.root-title{display:grid;flex:1;gap:2px;line-height:1.13;font-size:13px}
+.root-title span{font-size:12px;color:#dcf4ce}
+.root-pulse button{
+  pointer-events:auto;align-self:stretch;min-width:44px;margin:-4px -8px -4px 0;
+  border:0;border-left:1px solid #a68d5c;background:#28352e;color:#ffe4a3;cursor:pointer}
+.root-pulse b{font-variant-numeric:tabular-nums;color:#c7f09c;font-size:16px}
+.root-pulse progress{width:100%;height:7px;appearance:none;background:#0f151c;border:1px solid #86795f}
+.root-pulse progress::-webkit-progress-bar{background:#0f151c}
+.root-pulse progress::-webkit-progress-value{background:linear-gradient(90deg,#78b389,#e0f29c)}
+.root-tactics .ability-icon{display:inline-flex;vertical-align:middle;margin-right:5px}
+.upcoming-boss .root-tactics{background:#171c24f5;flex:1;padding:0 10px;border:1px solid #82755d;color:#fff1cf}
+.upcoming-boss .root-tactics summary{display:block;min-height:44px;padding:6px 0;line-height:1.15;cursor:pointer}
+.upcoming-boss .root-tactics summary::after{content:"+";float:right;margin-top:-22px;color:#ffe4a3;font-size:18px}
+.upcoming-boss .root-tactics[open] summary::after{content:"−"}
+.upcoming-boss .root-tactics .ability-icon{float:left}
+.upcoming-boss .root-tactics small{display:block}
+.upcoming-boss .root-tactics p{font-size:13px;line-height:1.3;margin:0 0 8px}
+@media(prefers-reduced-motion:no-preference){
+  .root-pulse[data-phase=intro],.root-pulse[data-phase=heal]{animation:reward-arrives .34s ease-out}
+  .root-pulse[data-phase=casting] .ability-icon{animation:root-glow .75s ease-out alternate infinite}
+  @keyframes root-glow{to{filter:brightness(1.35) drop-shadow(0 0 3px #aee29291)}}
+}
 .goal-shortcut .goal-portrait{width:26px;height:25px}
 .goal-error{position:absolute;top:100%;padding:4px 6px;color:#ffefd4;background:#35262b}
 .gear-forge.nav-badge{background:#e2af62}

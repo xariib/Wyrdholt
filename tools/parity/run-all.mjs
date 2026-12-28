@@ -54,7 +54,9 @@ const rows = ids.map((id) => {
 });
 const classUniqueHash = reports[0]?.classUniqueHash;
 const classUniqueParity = Boolean(classUniqueHash) && reports.every(report => report.classUniqueHash === classUniqueHash);
-const allPass = reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical) && classUniqueParity;
+const elderRootHash = reports[0]?.elderRootHash;
+const elderRootParity = Boolean(elderRootHash) && reports.every(report => report.elderRootHash === elderRootHash);
+const allPass = reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical) && classUniqueParity && elderRootParity;
 
 const lines = [
   `# Determinism parity report`,
@@ -64,6 +66,7 @@ const lines = [
   ``,
   `**Gate A result: ${allPass ? "PASS — identical complete results in every engine" : "FAIL"}**`,
   `Current class-unique replay and offline digest: ${classUniqueParity ? classUniqueHash : "MISMATCH"}`,
+  `Elder Root replay and offline digest: ${elderRootParity ? elderRootHash : "MISMATCH"}`,
   ``,
   `## Engines`,
   ``,
@@ -79,6 +82,6 @@ const lines = [
   ``,
 ];
 writeFileSync(`${outDir}parity-report.md`, lines.join("\n"));
-writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, classUniqueParity, reports, rows }, null, 2));
+writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, classUniqueParity, elderRootParity, reports, rows }, null, 2));
 console.log(`\n${lines.slice(0, 20).join("\n")}`);
 process.exit(allPass ? 0 : 1);

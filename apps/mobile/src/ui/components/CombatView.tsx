@@ -8,6 +8,8 @@ import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
 import { AdventureSurge } from "./AdventureSurge";
+import { RootPulse, rootPlayback, type RootMoment } from "./RootPulse";
+import { useCombatAudio } from "./AdventureAudio";
 
 /**
  * PixiJS (about 230 KB) is loaded on demand, after the first screen is interactive,
@@ -36,6 +38,9 @@ export function CombatView({ active, heroSprite, background, practice, adventure
   const hostRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const [spellCharge, setSpellCharge] = useState<SpellCharge | null>(null);
+  const [moment, setMoment] = useState<RootMoment | null>(null);
+  const roots = useRef<ReturnType<typeof rootPlayback> | null>(null);
+  const practiceAudio = useCombatAudio(active && !!practice, true);
   const vitalsRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<CombatRenderer | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -84,6 +89,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
         let appearanceKey = "";
         let appearanceProfile = session.getSnapshot().profile;
         let lastCharge: SpellCharge | null | undefined;
+        roots.current = rootPlayback(setMoment);
         const draw = (frame: CombatFrame) => {
           const profile = session.getSnapshot().profile;
           if (profile) {
@@ -101,6 +107,8 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           }
           renderer.onFrame(frame);
           if (!activeRef.current) return;
+          roots.current?.draw(frame);
+          practiceAudio.current?.(frame);
           if (renderer.spellCharge !== lastCharge) {
             lastCharge = renderer.spellCharge;
             setSpellCharge(lastCharge);
@@ -119,15 +127,17 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           }
         };
         if (practice) {
-          let elapsedMs = 0, previous = performance.now(), request = 0, frameId = 0;
+          let presentationMs = 0, previous = performance.now(), request = 0, frameId = 0;
           const play = (now: number) => {
             if (activeRef.current && !document.hidden) {
-              elapsedMs = Math.min(practice.summary.durationMs, elapsedMs + Math.min(100, now - previous));
+              // Let the final contact and fall settle without advancing combat.
+              presentationMs += Math.max(0, Math.min(100, now - previous));
+              const elapsedMs = Math.min(practice.summary.durationMs, presentationMs);
               draw({ activity: "idle", run: null, fight: practice, lastFight: null, elapsedMs,
                 heroMaxHp100: practice.hero.maxHp100, carriedHp100: null, frameId: ++frameId });
             }
             previous = now;
-            if (elapsedMs < practice.summary.durationMs) request = requestAnimationFrame(play);
+            if (presentationMs < practice.summary.durationMs + 650) request = requestAnimationFrame(play);
           };
           request = requestAnimationFrame(play);
           unsubscribe = () => cancelAnimationFrame(request);
@@ -172,7 +182,8 @@ export function CombatView({ active, heroSprite, background, practice, adventure
   }, []);
 
   return (
-    <><div className="combat-host" ref={hostRef}>
+    <><div className={moment && active ? "combat-host with-tell" : "combat-host"} ref={hostRef}>
+      {moment && active && <RootPulse moment={moment} skip={() => roots.current?.skip()} />}
       {adventure && active && <AdventureLoot renderer={rendererRef} />}
       <div className={`combat-plane${spellCharge && active ? " with-spell-charge" : ""}`} ref={planeRef}>
         {active && <SpellChargeRunes charge={spellCharge} />}

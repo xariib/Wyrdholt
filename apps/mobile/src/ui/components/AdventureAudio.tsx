@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { session, type CombatFrame } from "../../game/session";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { session, type AdventureReward, type CombatFrame } from "../../game/session";
 import { watchLifecycle } from "../../platform/lifecycle";
 
 const preference = "ember.sound";
@@ -29,8 +29,8 @@ export function SoundToggle() {
 }
 
 // Original Wyrdholt effects synthesized here with Web Audio. No sampled assets.
-type Cue = "crit" | "gear" | "rare" | "level";
-const cooldownMs: Record<Cue, number> = { crit: 750, gear: 1500, rare: 3000, level: 1500 };
+type Cue = "crit" | "gear" | "rare" | "level" | "roots" | "bloom" | "timber";
+const cooldownMs: Record<Cue, number> = { crit: 750, gear: 1500, rare: 3000, level: 1500, roots: 1000, bloom: 1000, timber: 1500 };
 
 function play(audio: AudioContext, cue: Cue) {
   const now = audio.currentTime;
@@ -48,6 +48,18 @@ function play(audio: AudioContext, cue: Cue) {
     oscillator.stop(start + duration);
   }
   switch (cue) {
+    case "roots":
+      pulse(104, 194, 0.39, 0.06, 0, "triangle");
+      pulse(122, 275, 0.44, 0.057, 0.18, "triangle");
+      break;
+    case "bloom":
+      pulse(390, 750, 0.3, 0.037);
+      pulse(773, 1480, 0.32, 0.019, 0.06);
+      break;
+    case "timber":
+      pulse(168, 45, 0.55, 0.08, 0, "triangle");
+      pulse(625, 92, 0.13, 0.03, 0.07, "triangle");
+      break;
     case "crit":
       pulse(295, 64, 0.13, 0.075, 0, "triangle");
       pulse(1800, 340, 0.052, 0.022);
@@ -71,7 +83,7 @@ function play(audio: AudioContext, cue: Cue) {
 // Match the renderer's fast-forward threshold. Never replay a hit when switching
 // screens, resuming a suspended fight or replacing its log after Channel Mana.
 const fastForwardMs = 450;
-export function listenForAdventureSounds(emit: (cue: Cue) => void) {
+export function combatSounds(emit: (cue: Cue) => void) {
   const next = new Map<Cue, number>();
   let fight: CombatFrame["fight"] = null, cursor = 0, elapsed = 0, lastFrame = -Infinity;
   function cue(kind: Cue, now: number) {
@@ -79,7 +91,7 @@ export function listenForAdventureSounds(emit: (cue: Cue) => void) {
     next.set(kind, now + cooldownMs[kind]);
     emit(kind);
   }
-  const frames = session.onFrame(frame => {
+  function draw(frame: CombatFrame) {
     const now = performance.now();
     const current = frame.fight ?? frame.lastFight;
     const time = frame.fight ? frame.elapsedMs : current?.summary.durationMs ?? 0;
@@ -88,24 +100,35 @@ export function listenForAdventureSounds(emit: (cue: Cue) => void) {
     const events = current?.events;
     while (events && cursor < events.length && events[cursor]!.t <= time) {
       const event = events[cursor++]!;
-      if (continuous && fight === current && event.t > elapsed &&
-        event.type === "hit" && event.src === "hero" && event.crit === 1) cue("crit", now);
+      if (!continuous || fight !== current || event.t <= elapsed) continue;
+      if (event.type === "hit" && event.src === "hero" && event.crit === 1) cue("crit", now);
+      if (event.type === "status" && event.status === "root_pulse") cue("roots", now);
+      if (event.type === "heal" && event.via === "root_pulse" && Number(event.eff) > 0) cue("bloom", now);
+      if (event.type === "death" && event.actor === "e0" && current?.setup.enemies[1]?.rootHeal) cue("timber", now);
     }
     fight = current;
     elapsed = time;
     lastFrame = now;
-  });
-  const rewards = session.onAdventureReward(reward => {
+  }
+  function rewardSound(reward: AdventureReward) {
     const now = performance.now();
     if (fight !== reward.fight || now - lastFrame > fastForwardMs || fight.summary.durationMs - elapsed > fastForwardMs) return;
     if (reward.firstGear && reward.items.length) cue("gear", now);
     if (reward.items.some(item => session.content.rarity(item.rarity).notable)) cue("rare", now);
     if (reward.levelsGained > 0) cue("level", now);
-  });
+  }
+  return { draw, rewardSound };
+}
+
+export function listenForAdventureSounds(emit: (cue: Cue) => void) {
+  const sounds = combatSounds(emit);
+  const frames = session.onFrame(sounds.draw);
+  const rewards = session.onAdventureReward(sounds.rewardSound);
   return () => { frames(); rewards(); };
 }
 
-export function AdventureAudio({ active }: { active: boolean }) {
+export function useCombatAudio(active: boolean, practice: boolean) {
+  const playback = useRef<((frame: CombatFrame) => void) | null>(null);
   const on = useSoundEnabled();
   useEffect(() => {
     if (!active || !on || typeof AudioContext === "undefined") return;
@@ -126,10 +149,14 @@ export function AdventureAudio({ active }: { active: boolean }) {
     }
     function start() {
       if (document.hidden || stop) return;
-      stop = listenForAdventureSounds(cue => {
+      function emit(cue: Cue) {
         if (document.hidden || audio?.state !== "running") return;
         try { play(audio, cue); } catch { close(); }
-      });
+      }
+      if (practice) {
+        playback.current = combatSounds(emit).draw;
+        stop = () => { playback.current = null; };
+      } else stop = listenForAdventureSounds(emit);
       if (navigator.userActivation?.hasBeenActive) unlock();
     }
     start();
@@ -142,6 +169,11 @@ export function AdventureAudio({ active }: { active: boolean }) {
       unwatch();
       close();
     };
-  }, [active, on]);
+  }, [active, on, practice]);
+  return playback;
+}
+
+export function AdventureAudio({ active }: { active: boolean }) {
+  useCombatAudio(active, false);
   return null;
 }

@@ -16,7 +16,9 @@ A fight is fully described by a `FightRecord` (`packages/shared-types`):
 | `encounter` | Zone and stage. |
 | `startHp100` | HP carried into the stage (x100), or `null` for full HP. |
 | `activeRuleIds` | Rules resolved when the fight started (time windows already applied). |
-| `surgeAtMs` | Optional millisecond when Channel Mana was used. These Adventure replays use `emberbound-rules/0.4.1-mana-surge`. |
+| `surgeAtMs` | Optional millisecond when Channel Mana was used. These Adventure replays use `emberbound-rules/0.4.1-mana-surge` unless encounter rules cover both inputs. |
+
+The regular Greenfields boss on content 0.27 pins `emberbound-rules/0.4.2-elder-root`, including promoted builds and Channel Mana. The hidden test arena, unique encounters, party waves and archived 0.26 fights keep their original rules. The parity suite compares the new replay and an offline continuation from the first warning on all engines alongside the historical fixtures.
 
 Nothing else can influence the result: no wall-clock, frame rate, device, locale or UI state.
 
@@ -36,7 +38,8 @@ Nothing else can influence the result: no wall-clock, frame rate, device, locale
 1. DoT ticks (actors in order hero, e0, e1, e2; statuses in application order)
 2. Status expiries (same order)
 3. Attacks (hero first, then enemies by index)
-4. A recorded Channel Mana input applies to the surviving hero.
+4. The Sproutling can begin or resolve a heal if the caster, target and hero still live. The warning starts exactly 2,000 ms before each pulse. Damage and retaliation can interrupt it on that millisecond. Pulses use no random draws.
+5. A recorded Channel Mana input applies to the surviving hero.
 
 ## Number representation
 
@@ -50,7 +53,7 @@ Nothing else can influence the result: no wall-clock, frame rate, device, locale
 
 - All authoritative values are **safe integers**. `canonicalJson()` throws on any non-integer number, so a float that slips into content, a save or an event log fails loudly.
 - Products passed to `mulDivRound` / `mulDivFloor` must stay ≤ 2^52. The helpers compute an exact remainder, so the result is exact regardless of floating-point quotient rounding.
-- **One rounding rule: round half up** (all authoritative values are non-negative).
+- Round half up unless an explicit cap requires flooring. The Sproutling floors each pulse to hundredths before clipping to the boss’s missing HP. The three pulses together never exceed 3% of maximum HP.
 - Curves (character XP, mastery XP) are computed iteratively in milli-units, with no `Math.pow`.
 - Forbidden in game-core (enforced by `tools/check-core-purity.mjs`):
   - `Math.random`, `Date`, `performance.now`

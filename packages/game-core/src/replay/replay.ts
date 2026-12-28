@@ -8,7 +8,7 @@ import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { combineRuleEffects } from "../rules/modifiers";
 import { ASHEN_KING_ID } from "../boss/progress";
-import { LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
+import { adventureRulesVersion, LONG_TERM_RULES_VERSION, RULES_VERSION } from "../rules/version";
 import { MANA_SURGE } from "../combat/manaSurge";
 
 export class ReplayMismatchError extends Error {}
@@ -130,7 +130,8 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     || record.surgeAtMs! < MANA_SURGE.chargeMs || record.surgeAtMs! >= content.snapshot.config.maxFightMs)) {
     throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
   }
-  const rulesVersion = hasSurge ? MANA_SURGE.rulesVersion : longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION;
+  const rulesVersion = boss ? (longTerm ? LONG_TERM_RULES_VERSION : RULES_VERSION)
+    : adventureRulesVersion(content, record.encounter, hasSurge, longTerm);
   if (record.rulesVersion !== rulesVersion) {
     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);
   }

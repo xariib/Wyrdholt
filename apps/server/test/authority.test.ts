@@ -17,6 +17,21 @@ const DAY = 86_400_000;
 const command = (requestId: string, revision: number, value: unknown) => ({ format: "wyrdholt-command/1", requestId, revision, command: value });
 
 describe("authoritative profiles", () => {
+  it("verifies archived 0.26 commands without rewriting a command that used the new catalog", () => {
+    const { content } = loadLiveConfig();
+    const old = content.forFightVersion(CONTENT.previousEnemyCatalog!.contentVersion);
+    const before = createProfile(old, { name: "Scout", activeClassId: "monk", alternateClassId: "mage", masterSeed: 93, nowWallMs: 0 });
+    const request = parseCommandEnvelope(command("old_push", 0, { type: "startPush", zoneId: "greenfields" }))!;
+    const entry26 = executeAuthorityCommand(old, before, request, 0);
+    const entry27 = executeAuthorityCommand(content, before, request, 0);
+    if (!entry26.ok || !entry27.ok) throw Error("Failed to start push");
+    expect(verifyAuthorityReplay(content, before, entry26.entry)).toEqual(entry26.profile);
+    expect(verifyAuthorityReplay(content, before, entry27.entry)).toEqual(entry27.profile);
+    for (const contentHash of [content.longTermHash, "unrecognized"]) {
+      expect(verifyAuthorityReplay(content, before, { ...entry26.entry, contentHash })).toBeNull();
+    }
+  });
+
   it("replays both the original single-payout mission journal and new tiered claims", () => {
     const { content } = loadLiveConfig();
     const at = FIRST_FIELD_EVENT;

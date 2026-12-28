@@ -8,7 +8,7 @@ Resume at the first open row after fetching main and inspecting local changes, c
 | 18.2 | 18.1 | Integrated 66c5b85, candidate 81 | Clear class roles, early milestones, actionable return, four-class first-session study and human observations where available. |
 | 18.3 | 18.2 | Integrated daab413, candidate 82 | Training Grounds from Gear and losses, pinned single and 100 paired trials, inspect, cancel and apply with no trial side effects. |
 | 18.4 | 18.3 | Study complete | Measure all classes to 40 across schedules, compare choices, waiting, damage and economy before tuning. |
-| 19.1 | 18.4 | Elder Root next | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
+| 19.1 | 18.4 | Elder Root in verification | Elder Root first, then four bosses with tells, counters, rewards, boundary and offline tests. |
 | 19.2 | 19.1 | Open | Distinct branches and finishers, viable solo tradeoffs for all 16 through the full path. |
 | 20.1 | 19.2 | Open | Growing village, eight functional destinations, companions, chapters I–V and retroactive unlocks. |
 | 20.2 | 20.1 | Open | Collection book, sources, ownership and appearances, targeted hunting and duplicate model study. |
@@ -66,3 +66,13 @@ Keep character saves and replay identities compatible. Present progression, bala
 ## 19.1 · Owner decision, 2026-12-28
 
 The owner approved an Elder Root experiment and integration conditional on a viable solo path for all four classes. The existing Sproutling telegraphs for two seconds before healing the living boss at 6, 12 and 18 seconds. At most 2% of maximum boss HP per pulse, at most 6% total. Area damage can eliminate the support, focused damage can end the fight early. Keep rewards, XP and the player save format unchanged. This decision covers Elder Root only. Start implementation after 18.4.
+
+### 19.1a · feature/19-1-elder-root
+
+- Selected 1% per pulse, 3% maximum, after testing 1%, 1.5% and 2%. At level 7, Mastery 4 the Ironbound clear counts were 64 without healing, then 57, 38 and 18 respectively. Each class at level 8, Mastery 5 cleared all 64 seeds with three earned milestone items. [Scenario data](../reports/ELDER_ROOT.md).
+- Content 0.27, encounter rules 0.4.2. Previous 0.26 hashes and active fights are pinned. The catalog migration only advances the marker. Server-first rollout, no new save schema or database migration.
+- Final first-session cohort passed with 128/128 next-visit clears after training and 122/128 with only gear. Reviewed a disposable 0.26 client against the current Worker and an in-memory database for old sync, mixed pending steps, in-flight upgrade, stale downgrade refusal and both season hash families.
+- [Realms](https://wyrdholt-realms.xarib.chatgpt.site) Site version 13 deployed at source `7fc83fc`. Only the Worker changed. Public events, guilds and leaderboard returned HTTP 200 with Android CORS, with the expected events hash `b398a70bfec7b14f333e2c60008bdec89d8a27111531621de1a270239159c004`. No gameplay on production.
+- Stage 19 preparation, skippable intro, Pixi channel and fall, original sounds, timed warning, cache credit, loss tips and practice playback. Disposable Chromium at 320/360/390/412 with safe insets passed `tools/visual/elder-root-check.mjs`, including reduced motion and a saved legacy fight. Verified milestones, no repeat celebration on Farm, the two-device cloud check and the simulated updater bridge.
+- Typecheck, purity, art, 2,049 tests, four-engine parity including 39 golden replays, class-unique and Elder Root digests, and 216 historical plus 216 current Forge vectors passed. Forge’s old golden includes the full 0.23 save, now checked against its own archived catalog. No golden regeneration. The last replay frame clears stale enemy advice, with 31 focused tests rerun. See ignored `artifacts/19-root-*`. Earlier `19-1-*` logs use the 2% experiment.
+- Complete signed update checks. Then continue 19.1b Hollow Matron, followed by Caldera Drake, Ashen King and Bell Keeper. Balance decision requested for the remaining bosses. Until confirmed, restrict those balance changes to isolated tests.

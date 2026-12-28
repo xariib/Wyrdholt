@@ -5,6 +5,7 @@ import { zoneScenery } from "../../art/scenery";
 import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
+import { RootTactics } from "../components/RootPulse";
 import type { ChallengeSection } from "./Challenges";
 import { FarmIcon, ItemIcon, MasteryIcon, NavIcon, PushIcon } from "../components/icons";
 import { AbilityIcon } from "../components/AbilityIcon";
@@ -48,6 +49,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const cleared = zp?.cleared === true;
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
+  const nextRoots = run?.mode === "push" && content.rootHeal(zone.id, stageIndex + 1);
   const heroSprite = content.classDef(profile.character.activeClassId).sprite;
   const enemyNames = stage.enemies.map((id) => content.enemy(id).name);
   const modeLabel =
@@ -106,16 +108,20 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
               if (milestone.milestone === "find") onGear(compare ?? "new");
             }}>
               {item ? <ItemIcon item={item} icon={item.icon} size={34} rarityColor={rarityColor(content, item.rarity)} />
+                : milestone.firstCache ? <AbilityIcon id="root_pulse" />
                 : milestone.milestone === "level" ? <NavIcon name="stats" />
                 : <AbilityIcon id={milestone.milestone === "rift" ? "rift" : "crown"} />}
               <span className="goal-copy"><strong>{milestone.milestoneTitle ?? milestone.text}</strong>
+                {milestone.firstCache && <small>Elder Root cache · {number(milestone.firstCache.xp)} XP · {number(milestone.firstCache.gold)} gold</small>}
                 <small>{milestone.milestoneTitle ? milestone.text : milestone.milestone === "level" ? "Train in Character" : milestone.milestone === "rift" ? "View first Rift" :
                   milestone.milestone === "find" ? compare ? "Compare gear" : "View gear" : "Farming here · Tap to dismiss"}</small>
               </span><span className="goal-arrow" aria-hidden="true">›</span>
             </button>
+          </div> : nextRoots ? <div className="adventure-goals upcoming-boss">
+            <RootTactics rule={nextRoots} upcoming />
           </div> : <AdventureGoals profile={profile} active={active} onOpen={onChallenges} />}
           {adv.activity !== "idle" && (
-            <div className="combat-names"><span title={enemyNames.join(" · ")}>{enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
+            <div className="combat-names"><span title={enemyNames.join(" · ")}>{stage.role === "boss" || enemyNames.length === 1 ? enemyNames[0] : `${enemyNames.length} enemies`}</span></div>
           )}
         </div>
       </section>

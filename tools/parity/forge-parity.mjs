@@ -15,7 +15,11 @@ run(bun,['build','tools/parity/forge-browser.ts','--target=browser','--format=ii
 const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/v.js'?'text/javascript':'text/html');res.end(req.url==='/v.js'?readFileSync(`${out}/forge-parity.js`):'<script src="/v.js"></script>');});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{for(const engine of [chromium,webkit].filter(e=>selected.includes(e.name()))){const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});try{const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.__forgeParity);reports.push({engine:engine.name(),version:browser.version(),...await page.evaluate(()=>window.__forgeParity)});}finally{await browser.close();}}}finally{server.close();}
-for(const r of reports)assert.deepEqual({count:r.count,hash:r.hash},{count:reports[0].count,hash:reports[0].hash});
-const golden=JSON.parse(readFileSync('tools/parity/forge-golden.json','utf8'));assert.equal(reports[0].hash,golden.hash);assert.equal(reports[0].count,golden.count);
+const golden = JSON.parse(readFileSync('tools/parity/forge-golden.json','utf8'));
+for (const report of reports) {
+  assert.deepEqual(report.historical, golden, report.engine + ' archived Forge vector');
+  assert.equal(report.count, golden.count);
+  assert.equal(report.hash, reports[0].hash, report.engine + ' current Forge vector');
+}
 const result={pass:true,selected,notRun:['node','bun','chromium','webkit'].filter(e=>!selected.includes(e)),reports};
 writeFileSync(`${out}/forge-parity.json`,JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));

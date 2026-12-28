@@ -111,6 +111,12 @@ export function executeAuthorityCommand(content: ContentIndex, before: Profile, 
 /** Recompute the result and state from a trusted prior profile and the journal. */
 export function verifyAuthorityReplay(content: ContentIndex, before: Profile, entry: CommandJournalEntry): Profile | null {
   const request = parseCommandEnvelope(entry.request);
+  // Authority entries pin the server catalog by its full hash, including scheduled rotations.
+  // A 0.26 command could also have been the command that upgraded an older profile.
+  const prior = content.snapshot.previousEnemyCatalog;
+  if (prior && entry.contentHash !== content.longTermHash && before.contentVersion !== content.snapshot.contentVersion) {
+    content = content.forFightVersion(prior.contentVersion);
+  }
   if (!request || entry.contentHash !== content.longTermHash || !Number.isSafeInteger(entry.atMs)
     || entry.atMs < before.clock.lastSettledWallMs || entry.beforeHash !== sha256Hex(canonicalJson(before))) return null;
   const { forgeSeed } = entry;

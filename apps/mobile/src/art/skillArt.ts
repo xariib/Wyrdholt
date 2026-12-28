@@ -2,6 +2,7 @@ import { spriteCanvas } from "../render/pixelArt";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
+  root_pulse: "........XXXX .hhh...XhhXF .XhhX.XhhXF. ..FXhXhhXF.. ...FFJhFF... ....JWWJ.... ...JWWWWJ... ....JWWJ.... ....YQYT.... ..YYQTYQY... .YT.Y..TQY.. T..T.....YT.",
   // Mastery uses a 12 × 12 grid. Look up by technique, since ranks may be shared.
   mage_ignition: ".......q.... ......qq.... .....qQe.... ....qQQq..e. ..q.qQQqe.e. ..qqQQQqqqe. .eqQQWQQQqe. .eqQWWQQQqe. .eqQWWQqqe.. ..eqQQqqe... ...eqqee.... ....ee......",
   mage_arcane_ward: ".....oO..... ...ooOJOO... .ooOJJJJOJJ. .jJJnJJnnOJ. .OnnJOJnnJO. .OJJOoOJJOJ. ..OJOoOJJO.. ..JOnJJnOJ.. ...JOnnOJ... ....JOoJ.... .....OJ..... .....J......",

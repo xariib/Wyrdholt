@@ -1,1 +1,2 @@
-import { forgeVector } from "./forge-vector"; (window as unknown as { __forgeParity: unknown }).__forgeParity = forgeVector();
+import { forgeParityVectors } from "./forge-vector";
+(window as unknown as { __forgeParity: unknown }).__forgeParity = forgeParityVectors();
