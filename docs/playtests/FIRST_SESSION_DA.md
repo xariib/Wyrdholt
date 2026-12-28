@@ -1,5 +1,21 @@
 # Første spilgang i Wyrdholt
 
+## 28. december 2026 · Kontrol af indhold 0.27 i kandidat 95
+
+Med de samme 32 startværdier pr. klasse kom 9 af 128 længere ved straks at prøve igen og 128 af 128 med ét point i Attack. Revanchen før første boss gav altså samme resultat som på 0.26.
+
+Alle 512 simulerede forløb nåede frem til Elder Root i første besøg. Ingen gennemførte Greenfields inden for de første 30 minutter eller de næste 12½ timer offline. Ved næste besøg gav udstyr alene to færre sejre end før. Begge forskelle var hos Monk. Én levende Sproutling kan nu hele Elder Root med højst 3 % i alt. [Forsøg med forskellige mængder heling](../reports/ELDER_ROOT.md) viser, hvorfor vi valgte den laveste.
+
+| Klasse | Uændret | Udstyr | Point | Begge | Median til sejr med begge efter genåbning |
+|---|---:|---:|---:|---:|---:|
+| Monk | 0/32 | 26/32 | 32/32 | 32/32 | 111,2 s |
+| Mage | 0/32 | 32/32 | 32/32 | 32/32 | 114,3 s |
+| Warrior | 0/32 | 32/32 | 32/32 | 32/32 | 112,3 s |
+| Ranger | 0/32 | 32/32 | 32/32 | 32/32 | 102,8 s |
+| I alt | 0/128 | 122/128 | 128/128 | 128/128 | |
+
+Gentag med `node --import tsx tools/sim/first-rematch.mjs 32` og `node --import tsx tools/sim/first-session.mjs 32`. Testene måler spillets regler. Vi mangler stadig at se, hvilke valg en ny spiller selv finder.
+
 ## 28. december 2026 · Revanche på indhold 0.26
 
 Kør `node --import tsx tools/sim/first-rematch.mjs 32`. Testen kloner hver figur efter første nederlag og starten på sikker Farm. Ingen tid går i Farm, og intet udstyr tages på. Begge forsøg bruger samme nye run-indeks. Den eneste forskel er ét point i Attack.

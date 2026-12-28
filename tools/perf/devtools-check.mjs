@@ -78,12 +78,17 @@ try {
   await call("emulate", { pageId, viewport: "360x640x2,mobile,touch" });
   await call("wait_for", { pageId, text: ["Begin in Greenfields"], visible: true, timeout: 15000 });
   console.log(await evaluate(enterAdventure));
+  // Keep the normal smoke test short. Opt in to two flanking controls on the
+  // same browser and device settings when investigating the trace overhead.
+  const controls = process.argv.includes("--compare-trace");
+  if (controls) console.log("Before tracing", await evaluate(sampleFrames));
   const filePath = resolve("tools/perf/out", "adventure-" + Date.now() + ".json.gz");
   await call("performance_start_trace", { pageId, reload: false, autoStop: false });
   const sample = await evaluate(sampleFrames);
   await call("performance_stop_trace", { pageId, filePath });
   assert(statSync(filePath).size > 0);
   console.log(filePath, sample);
+  if (controls) console.log("After tracing", await evaluate(sampleFrames));
   const messages = await call("list_console_messages", { pageId, types: ["error", "warn"] });
   console.log(messages);
   const firstWarning = messages.match(/msgid=(\d+) \[warn\]/);

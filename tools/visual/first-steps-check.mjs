@@ -6,7 +6,9 @@ import { preview } from "vite";
 
 const out = resolve("tools/smoke/out/first-steps");
 await mkdir(out, { recursive: true });
-const site = await preview({ root: resolve("apps/mobile"), configFile: false, preview: { host: "127.0.0.1", port: 0 } });
+const outDir = resolve(process.argv[2] ?? "apps/mobile/dist");
+const site = await preview({ root: resolve("apps/mobile"), configFile: false, build: { outDir },
+  preview: { host: "127.0.0.1", port: 0 } });
 const base = "http://127.0.0.1:" + site.httpServer.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
 const errors = [];
