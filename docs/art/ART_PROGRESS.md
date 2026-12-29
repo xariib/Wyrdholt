@@ -1,5 +1,11 @@
 # Art progress
 
+## 2026-12-29 — Stone and glass
+
+The [original Diablo control panel](https://www.mobygames.com/game/339/diablo/screenshots/windows/7741/) and [inventory](https://www.squakenet.com/game/diablo/) were visual references for light on stone, glass and metal. All five Wyrdholt drawings and the veined slate are original SVG work in `apps/mobile/src/ui/components/TabIcon.tsx` and `apps/mobile/src/styles/slate.svg`. No source pixels, game files, external artwork or fonts were imported.
+
+The 48-unit view box renders at 24 CSS px. A shared glass treatment lights the Watcher and the grimoire. Each gradient has a local ID. The recessed frames, selection pointer and badge clearance live in `styles/pixel-finish.css`. The wider game retains its regional lighting. The inventory still uses the same tab component and the packaged sprite list is unchanged.
+
 ## 2026-12-29 — The millpond and the nine trails
 
 Original pixel drawings extend the existing blue-green field guide, brass controls and individual regional light. Keep the iron and crimson on the five illustrated tabs. The game uses the same item IDs, anchors, encounter clips, simulation and save format.

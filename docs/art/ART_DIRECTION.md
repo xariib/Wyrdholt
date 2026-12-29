@@ -53,6 +53,6 @@ Give physical impact a small origin, short-lived directional chips and one stron
 
 ## Bottom navigation · December 2026
 
-Keep the 1990s dark fantasy treatment in the bottom navigation. Use hammered iron, small brass studs and a crimson field with a pointed gold edge for the selected tab. Draw the helm, chest, crossed swords, horned skull and journal as 24 px vector emblems. Keep the labels visible and the skill and equipment badges clear of the art.
+Keep the 1990s dark fantasy treatment in the bottom navigation. Set small objects in black recesses cut into weathered stone. Light the raised edges from above left. Red and blue glass frame the row. The glass belongs to the hooded figure and the open book and carries no resource value. Give the middle three tabs distinct silhouettes in steel, fire and bone. Keep the names visible, the badges clear of the art and a gold pointer under the selected tab.
 
 Use the earlier blue-green panels, linen text, brass controls and individual regional light throughout the game. Preserve the village day and night cycle. Leave small labels in the phone system font and reserve Cinzel for headings. Keep the compact inline symbols separate from the illustrated tabs.

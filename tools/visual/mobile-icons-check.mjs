@@ -63,6 +63,13 @@ try {
         await expect(nav.getByRole("button")).toHaveCount(5);
         const icons = nav.locator(".nav-icon svg.game-symbol");
         await expect(icons).toHaveCount(5);
+        await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+        // Every material must resolve in its own icon, even after switching tabs.
+        expect(await icons.evaluateAll(list => list.every(svg => {
+          const paint = svg.querySelector("defs [id]");
+          return paint && document.getElementById(paint.id) === paint &&
+            svg.querySelector(`[fill="url(#${paint.id})"]`);
+        }))).toBe(true);
         const boxes = await icons.evaluateAll((list) => list.map((el) => el.getBoundingClientRect()));
         expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
         expect(new Set(boxes.map((box) => box.width)).size).toBe(1);

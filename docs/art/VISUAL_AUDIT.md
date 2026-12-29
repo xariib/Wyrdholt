@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2026-12-29 — Control panel study
+
+Compared the 139 navigation against the stone and glass treatment at phone size. The hood and book use the two glass colors as backdrops. Their shape and text distinguish them in grayscale. The breastplate, diagonal sword and skull retain separate silhouettes. The notification markers sit outside the drawings. Reduced the intensity of the stone texture below the icons to keep the labels clear. Keyboard activation, visible focus and a single current tab passed in a disposable browser session.
+
+The slate tile is static. Its grain filter applies only to the texture. Each tab uses a distinct gradient ID, so the two glass colors stay independent. The phone check verifies the individual gradient references and selection state. No change to combat textures or to the game above the navigation.
+
 ## 2026-12-29 — Class, creature and field guide study
 
 The baseline is the blue-green guide with illustrated tabs on main, after Worldtree. Compare the same disposable character and clock at 320, 360, 390 and 412 CSS px. Check the starting screen, all five tabs, the village, Darkwood idle and the dressed armory view. The framing study exposed a cropped miniature in the short Character view. Its portrait now centers in a bounded grid track. The header uses a second, closer crop to make the face readable.

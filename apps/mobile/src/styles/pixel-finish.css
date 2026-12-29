@@ -1,10 +1,10 @@
-/* Keep the hammered iron and crimson lacquer local to the five tabs. */
+/* Veined stone in the bottom bar only. */
 .immersive .nav {
-  --iron: url("./iron.svg");
-  background: var(--iron), linear-gradient(#302a30, #17151d 48%, #0e0d13);
-  border-color: #876443;
+  background: linear-gradient(transparent 35%, #0c090a70 82%), url("./slate.svg"),
+    linear-gradient(#484644, #302f30 42%, #171619 90%);
+  border-color: #9e8e6e #564a37 #17120e;
   border-radius: 0;
-  box-shadow: inset 0 2px #0e0b10, 0 -2px #0d0a11;
+  box-shadow: inset 0 1px #211d17, inset 0 2px #ad9f8061, 0 -2px #080708;
   padding-top: 0;
   padding-inline: 0;
 }
@@ -82,46 +82,56 @@
 }
 
 .immersive .nav-btn {
-  color: #d6c9b5;
+  color: #e7deca;
+  text-shadow: 0 1px 1px #000, 1px 0 #0b0908;
   border-radius: 0;
-  text-shadow: 0 1px #08070a;
-  box-shadow: inset -1px 0 #07060a, inset 1px 0 #66504a70, inset 0 3px #a388661f;
+  box-shadow: inset 1px 0 #b6aa8844, inset -1px 0 #090807b8;
   min-width: 0;
-  gap: 4px;
+  gap: 7px;
+}
+/* The socket extends around the existing 24 px icon box without consuming
+   space in the label row. Keep its corners clear of notifications. */
+.immersive .nav-icon {
+  position: relative;
+  isolation: isolate;
+}
+.immersive .nav-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3px;
+  background: radial-gradient(ellipse at 50% 80%, #302820, #0d0b0c 72%);
+  border: 1px solid;
+  border-color: #100e0b #a89978 #a89978 #100e0b;
+  box-shadow: 0 0 0 1px #161412, inset 0 0 0 1px #625843, inset 0 2px 3px #010102;
 }
 .immersive .nav-icon svg {
   width: 24px;
   height: 24px;
-  filter: drop-shadow(0 2px #08070b);
-}
-.immersive .nav-btn + .nav-btn::before {
-  content: "";
-  position: absolute;
-  left: -3px;
-  top: 5px;
-  width: 5px;
-  height: 5px;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #ecc081, #805435 52%, #49312a 53%);
-  box-shadow: 0 0 0 1px #110c10;
+  filter: drop-shadow(0 1px #000);
 }
 .immersive .nav-btn.active {
-  color: #ffe4a0;
-  background: var(--iron), radial-gradient(ellipse at 50% 20%, #8d3431, #4c1925 55%, #1c1019);
-  box-shadow: inset 1px 0 #90603e, inset -1px 0 #90603e, inset 0 -2px #31151c;
+  color: #ffdf97;
+  background: linear-gradient(90deg, #1a0807bd, #80241b94 50%, #1a0807bd);
+  box-shadow: inset 1px 0 #9c8057, inset -1px 0 #6b5231, inset 0 -3px #160c09;
+}
+.immersive .nav-btn.active .nav-icon::before {
+  background: radial-gradient(ellipse at 50% 80%, #923917, #380b08 71%);
+  border-color: #fff0ae #885223 #ba8246 #e7ba6b;
+  box-shadow: 0 0 0 1px #170e08, inset 0 0 0 1px #542306, 0 0 6px #d94f17a3;
 }
 .immersive .nav-btn.active::after {
-  inset: 0 0 auto;
-  height: 6px;
-  background: linear-gradient(#ffebae, #d9994e 50%, #9a5c35);
-  clip-path: polygon(0 0, 100% 0, 100% 2px, calc(50% + 5px) 2px, 50% 100%, calc(50% - 5px) 2px, 0 2px);
+  inset: auto 15% 1px;
+  height: 5px;
+  background: linear-gradient(#fff2c2, #c98732);
+  clip-path: polygon(0 75%, 40% 50%, 50% 0, 60% 50%, 100% 75%, 50% 100%);
 }
 .immersive .nav-btn:focus-visible {
   outline-offset: -3px;
 }
 .immersive .nav-badge {
   top: 13px;
-  left: calc(50% + 12px);
+  left: calc(50% + 13px);
   height: 16px;
   min-width: 16px;
   padding-inline: 2px;
@@ -130,7 +140,7 @@
 }
 @media (max-height: 700px) {
   .immersive .nav-btn {
-    gap: 3px;
+    gap: 5px;
   }
 }
 .immersive .world-zone {
