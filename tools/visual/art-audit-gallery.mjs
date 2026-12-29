@@ -29,7 +29,20 @@ try {
     style.textContent = 'body{margin:16px;background:#172328;color:#ecdcc3;font:12px system-ui} img,canvas{display:block;image-rendering:pixelated;background:#24363c} figure{margin:0;min-width:0} figcaption{padding:4px 0 7px;overflow-wrap:anywhere} section{display:grid;align-items:end;gap:7px} h1{font-size:18px}';
     document.head.append(style);
     const { loadRefinedHero } = await import('/src/art/refinedPixelArt.ts');
-    await Promise.all(['monk', 'warrior', 'mage', 'ranger'].map(loadRefinedHero));
+    const { REFINED_LINEUP, REFINED_CLASSES, refinedGearSource, wardrobeSource } = await import('/src/art/refinedPixelSources.ts');
+    const { DARKWOOD_WARRIOR_ATLAS } = await import('/src/art/darkwoodBenchmark.ts');
+    // This gallery opens every class at once. Decode the local sheets first
+    // so four concurrent extractions cannot starve the game's loading timer.
+    const sheets = [REFINED_LINEUP, DARKWOOD_WARRIOR_ATLAS,
+      ...REFINED_CLASSES.flatMap(cls => [refinedGearSource(cls), wardrobeSource(cls)])];
+    const sources = sheets.map(({ file }) => {
+      const image = new Image();
+      image.src = '/' + file;
+      return image;
+    });
+    await Promise.all(sources.map(image => image.decode()));
+    for (const cls of REFINED_CLASSES) await loadRefinedHero(cls);
+    for (const image of sources) image.removeAttribute('src');
     window.drawArtAudit = async ({ title, columns, entries }) => {
       const { gearIcon, gearAtlas } = await import('/src/art/gearArt.ts');
       const { gearSkin, bareAppearance } = await import('/src/art/gearSkins.ts');

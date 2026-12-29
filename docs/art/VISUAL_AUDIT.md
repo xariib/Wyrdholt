@@ -14,6 +14,13 @@ The 51 enemy variants were checked against their original alpha masks on all 765
 
 Use the art gallery for the 25 technique contours, the class selection and mobile icon checks for the live cards, and the enemy art check for texture and attachment coverage. Test images and generated comparisons belong under ignored output. Device rendering, human playtesting and owner sign-off remain separate.
 
+### Results for the signed 144 candidate
+
+- The [clean installation](https://github.com/xariib/Wyrdholt/actions/runs/52421530565/job/162158469181) on GitHub's virtual Android device created Adventurer on 144 and found the character and all five tab labels after reopening the app.
+- The gallery resolved 25 distinct mastery contours, 65 skill glyphs across 304 skill nodes and 128 hero pose strips. Chromium checked class selection, switches, queued equips, reload and all five tabs. The 320 and 390 px village checks covered trophy portraits and the saved inventory on return.
+- All 612 contact sockets passed in the enemy sweep. Edge rendered 1,620 combat compositions. The nine-region Chromium check peaked at 18,514,684 decoded art bytes in Wisp Fen, below 32 MiB. This measures the scene textures only.
+- [Build and signature](https://github.com/xariib/Wyrdholt/actions/runs/52419683899/job/162152152676) passed with 2,333 tests and the disposable browser updater check. The first hosted Android run stopped during character creation on 137. The [existing-character upgrade](https://github.com/xariib/Wyrdholt/actions/runs/52420717514/job/162155683056) created a disposable character on 126, confirmed it on 137, then downloaded and installed 144 through the updater with candidate metadata. The same character loaded after relaunch. Keep the [signed test release](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.105-144) out of the mandatory feed pending a physical phone test with Play Protect.
+
 ## 2026-12-29 — Bottom bar and regional lighting
 
 Compared the same veteran on all five tabs at 320, 360, 390 and 412 CSS px in Chromium. The Adventure frame and village regain their earlier lighting. Matched Darkwood captures preserve the hit position, damage and health bars. The active button has a gold point, a crimson field and an accessible current-page state. Each button measures at least 44 px on both axes. Short screens keep the same icon size and reduce the gap to the label.

@@ -8,7 +8,7 @@ The 48-unit view box renders at 24 CSS px. A shared glass treatment lights the W
 
 ## 2026-12-29 — The millpond and the nine trails
 
-Original pixel drawings extend the existing blue-green field guide, brass controls and individual regional light. Keep the iron and crimson on the five illustrated tabs. The game uses the same item IDs, anchors, encounter clips, simulation and save format.
+Original pixel drawings extend the existing blue-green field guide, brass controls and individual regional light. The tabs have their own finish, updated in the stone and glass study above. The game uses the same item IDs, anchors, encounter clips, simulation and save format.
 
 - Draw the four class outfits, straps and faces on the ready and strike rigs in `heroDetails.ts`. Worn and inventory materials share `refinedPixelArt.ts` and `classMantles.ts`. Rebuild the eight starting portraits with `node --import tsx tools/art/build-hero-portraits.mjs`. The top bar uses a crop of the equipped figure so a hood or crown follows the active loadout.
 - Keep the 51 original enemy strips as the source. `enemyFinish.ts` uses each illustrated palette, plus facets and creature-specific details on the four later chapters. The combat atlas and field guide idle frame share the same drawing pass. All 15 cells retain the original mask, including the untouched flash.
