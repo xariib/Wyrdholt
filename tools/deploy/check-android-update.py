@@ -23,8 +23,13 @@ def find(pattern, timeout=90, installer=False):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
-        dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
-                              capture_output=True, text=True, timeout=40)
+        try:
+            dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
+                                  capture_output=True, text=True, timeout=12)
+        except subprocess.TimeoutExpired:
+            print("Waiting on UI hierarchy for", pattern, flush=True)
+            subprocess.run(["adb", "get-state"], timeout=8, check=True)
+            continue
         if "dumped to:" in dump.stdout:
             nodes = ET.fromstring(adb("shell", "cat", "/sdcard/window.xml")).iter("node")
             labels = []
@@ -88,7 +93,7 @@ def main():
     assert code > int(os.environ["INSTALLED_TAG"].rsplit("-", 1)[1])
     digest, filename = Path("target/Wyrdholt-Idle.apk.sha256").read_text().split()
     assert re.fullmatch(r"[a-f0-9]{64}", digest) and filename == "Wyrdholt-Idle.apk"
-    adb("install", "Wyrdholt-Idle.apk")
+    adb("install", "old/Wyrdholt-Idle.apk")
     network(False)
     launch()
     tap("Adventurer")
@@ -103,7 +108,16 @@ def main():
     tap("Begin in Greenfields")
     find("Gear")
     find(CHARACTER)
-    print("Created a disposable character in the previous signed APK.", flush=True)
+    print("Created a disposable character on 126, upgrading to stable 137.", flush=True)
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("install", "-r", "Wyrdholt-Idle.apk")
+    assert re.search(r"\bversionCode=137\b", adb("shell", "dumpsys", "package", PACKAGE))
+    launch()
+    find(CHARACTER)
+    find("Gear")
+    print("Confirmed the inherited character in stable 137 before starting its in-game updater.", flush=True)
     if release["prerelease"]:
         adb("shell", "input", "keyevent", "KEYCODE_HOME")
         time.sleep(2)
