@@ -128,10 +128,13 @@ def main():
         print("Using cached candidate metadata. APK download and verification are live.", flush=True)
         network(True)
     else:
+        # Exercise the real startup check. The automatic Greenfields defeat
+        # report can cover the menu while the network is being restored.
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        time.sleep(2)
+        adb("shell", "am", "force-stop", PACKAGE)
         network(True)
-        tap("Menu")
-        tap(r"App updates.*")
-        tap("Check for updates")
+        launch()
         find("Install version " + re.escape(version) + " to continue playing.")
         print("Discovered the update through the live in-game feed.", flush=True)
     tap("Download update")
