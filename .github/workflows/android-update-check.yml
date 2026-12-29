@@ -44,8 +44,12 @@ jobs:
           done
           gh release download "$INSTALLED_TAG" --pattern 'Wyrdholt-Idle.apk*'
           sha256sum --check Wyrdholt-Idle.apk.sha256
+          [[ "$INSTALLED_TAG" == "android-v0.17.98-137" ]]
+          gh release download android-v0.17.87-126 --pattern 'Wyrdholt-Idle.apk*' --dir old
+          (cd old && sha256sum --check Wyrdholt-Idle.apk.sha256)
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$UPDATE_TAG" > update.json
           gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk.sha256' --dir target
+          grep -Fx "92bb78ed2783ca8938c6ce1a52ffc1db86e9f392dde9f177e871cb096ae40ae7  Wyrdholt-Idle.apk" target/Wyrdholt-Idle.apk.sha256
       - name: Enable hardware acceleration on the GitHub runner
         run: sudo chmod 666 /dev/kvm
       - name: Download, confirm in Android and reopen the saved character
@@ -64,4 +68,5 @@ jobs:
             adb shell wm dismiss-keyguard
             adb shell wm size 720x1600
             adb shell wm density 220
+            adb shell df -h /data
             python3 tools/deploy/check-android-update.py
