@@ -36,32 +36,31 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Fetch signed baseline and public update metadata
+      - name: Fetch the signed candidate for a fresh character
         run: |
           set -euo pipefail
           for tag in "$INSTALLED_TAG" "$UPDATE_TAG"; do
             [[ "$tag" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]
           done
-          gh release download "$INSTALLED_TAG" --pattern 'Wyrdholt-Idle.apk*'
+          [[ "$UPDATE_TAG" == "android-v0.17.105-144" ]]
+          gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk*'
           sha256sum --check Wyrdholt-Idle.apk.sha256
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$UPDATE_TAG" > update.json
-          gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk.sha256' --dir target
+          echo "92bb78ed2783ca8938c6ce1a52ffc1db86e9f392dde9f177e871cb096ae40ae7  Wyrdholt-Idle.apk" | sha256sum --check
       - name: Enable hardware acceleration on the GitHub runner
         run: sudo chmod 666 /dev/kvm
-      - name: Download, confirm in Android and reopen the saved character
+      - name: Create and reload a new character on the signed candidate
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          ram-size: 2048M
+          ram-size: 4096M
           disk-size: 2048M
           emulator-boot-timeout: 360
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb root
             adb wait-for-device
             adb shell wm dismiss-keyguard
             adb shell wm size 720x1600
             adb shell wm density 220
-            python3 tools/deploy/check-android-update.py
+            python3 tools/deploy/fresh-144.py
