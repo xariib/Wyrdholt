@@ -105,9 +105,39 @@ for (const tree of CONTENT.talentTrees ?? []) for (const { nodes, hunt } of tree
   }
 }
 
+// Repeated tier names still represent different techniques in each path. Give
+// those previews a path-specific motif instead of reusing the generic icon for
+// their shared combat mechanic (for example every "Cover" becoming one ward).
+const namedPathIcons: Readonly<Record<string, string>> = {
+  warrior_path0_6: "warrior_brace", warrior_path1_6: "warrior_shield_sweep",
+  warrior_path2_6: "warrior_blood_price", warrior_path3_6: "warrior_brace",
+  warrior_path0_7: "warrior_sever", warrior_path1_7: "warrior_riposte",
+  warrior_path2_7: "warrior_notch", warrior_path3_7: "warrior_open_wound",
+  warrior_path0_8: "warrior_shield_sweep", warrior_path1_8: "warrior_blood_price",
+  warrior_path2_8: "warrior_riposte", warrior_path3_8: "warrior_sever",
+  monk_path0_6: "monk_rooted_feet", monk_path1_6: "monk_stone_breaker",
+  monk_path2_6: "monk_mending_palm", monk_path3_6: "monk_turning_palm",
+  monk_path0_7: "monk_wheel_kick", monk_path1_7: "monk_cross_palm",
+  monk_path2_7: "monk_light_hands", monk_path3_7: "monk_gale_step",
+  monk_path0_8: "monk_cross_palm", monk_path1_8: "monk_turning_palm",
+  monk_path2_8: "monk_wheel_kick", monk_path3_8: "monk_light_hands",
+  mage_path0_6: "mage_fire_ring", mage_path1_6: "mage_mirror_veil",
+  mage_path2_6: "mage_refraction", mage_path3_6: "mage_silver_glass",
+  mage_path0_7: "mage_flashover", mage_path1_7: "mage_mirror_bolt",
+  mage_path2_7: "mage_cinder_spark", mage_path3_7: "mage_refraction",
+  mage_path0_8: "mage_mirror_bolt", mage_path1_8: "mage_fire_ring",
+  mage_path2_8: "mage_flashover", mage_path3_8: "mage_mirror_veil",
+  ranger_path0_6: "ranger_barbed_heads", ranger_path1_6: "ranger_deep_fangs",
+  ranger_path2_6: "ranger_forked_shot", ranger_path3_6: "ranger_swift_draw",
+  ranger_path0_7: "ranger_adder_spasm", ranger_path1_7: "ranger_briar_arrow",
+  ranger_path2_7: "ranger_ricochet", ranger_path3_7: "ranger_adder_bite",
+  ranger_path0_8: "ranger_ricochet", ranger_path1_8: "ranger_forked_shot",
+  ranger_path2_8: "ranger_deep_fangs", ranger_path3_8: "ranger_briar_arrow",
+};
+
 // Several nodes deliberately share the same mechanic or branch crest.
 export function skillGlyphId(id: string): string {
-  id = pathIcons.get(id) ?? id;
+  id = namedPathIcons[id] ?? pathIcons.get(id) ?? id;
   if (isFinisher(id)) return id;
   const skill = id.startsWith("promotion-") ? "crown" : id.includes("_rift_") ? "rift" : id.split("_focus_")[0]!;
   const motif = /_path(\d)_(.+)/.exec(skill);
@@ -131,3 +161,4 @@ export function skillArt(id: string): string {
   }
   return url;
 }
+
