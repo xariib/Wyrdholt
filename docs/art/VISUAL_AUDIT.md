@@ -1,5 +1,13 @@
 # Visual audit
 
+## 2026-12-29 — Class, creature and field guide study
+
+The baseline is the blue-green guide with illustrated tabs on main, after Worldtree. Compare the same disposable character and clock at 320, 360, 390 and 412 CSS px. Check the starting screen, all five tabs, the village, Darkwood idle and the dressed armory view. The framing study exposed a cropped miniature in the short Character view. Its portrait now centers in a bounded grid track. The header uses a second, closer crop to make the face readable.
+
+The 51 enemy variants were checked against their original alpha masks on all 765 frames. The small idle drawing should match the first combat cell. Check the white flash separately. Compare the four bare silhouettes to the dressed versions, including a mixed set and the extension key. The browser attack sweep covers 412 weapons and 3,768 hand grips. On the trails, check the clear area beneath the health bars and the sides of each 320 px crop. Hold the actors constant to judge the props separately from encounter composition.
+
+Use the art gallery for the 25 technique contours, the class selection and mobile icon checks for the live cards, and the enemy art check for texture and attachment coverage. Test images and generated comparisons belong under ignored output. Device rendering, human playtesting and owner sign-off remain separate.
+
 ## 2026-12-29 — Bottom bar and regional lighting
 
 Compared the same veteran on all five tabs at 320, 360, 390 and 412 CSS px in Chromium. The Adventure frame and village regain their earlier lighting. Matched Darkwood captures preserve the hit position, damage and health bars. The active button has a gold point, a crimson field and an accessible current-page state. Each button measures at least 44 px on both axes. Short screens keep the same icon size and reduce the gap to the label.

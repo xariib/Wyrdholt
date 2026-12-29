@@ -4,16 +4,17 @@ import { ART_BUDGET, type ArtAsset } from "./types";
 export class ArtScope {
   private disposed = false;
   private bytes = 0;
-  private images = new Map<string, Promise<HTMLImageElement>>();
+  private images = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>();
   private pending = new Set<() => void>();
+  constructor(private readonly prepare?: (asset: ArtAsset, image: HTMLImageElement) => HTMLImageElement | HTMLCanvasElement) {}
   get decodedBytes(): number { return this.bytes; }
-  load(a: ArtAsset): Promise<HTMLImageElement> {
+  load(a: ArtAsset): Promise<HTMLImageElement | HTMLCanvasElement> {
     const cached = this.images.get(a.file);
     if (cached) return cached;
     const size = a.atlasWidth * a.atlasHeight * 4;
     if (this.disposed || this.bytes + size > ART_BUDGET.maxDecodedBytes) return Promise.reject(new Error("Art scope closed or memory budget exceeded"));
     this.bytes += size;
-    const promise = new Promise<HTMLImageElement>((resolve, reject) => {
+    const promise = new Promise<HTMLImageElement | HTMLCanvasElement>((resolve, reject) => {
       const image = new Image();
       const finish = (error?: string) => {
         clearTimeout(timer);
@@ -24,7 +25,12 @@ export class ArtScope {
           image.src = "";
           reject(new Error(error));
         }
-        else resolve(image);
+        else {
+          // Only the same-size finished atlas stays in the scope. A failed
+          // canvas readback can fall back to the original packaged image.
+          try { resolve(this.prepare?.(a, image) ?? image); }
+          catch { resolve(image); }
+        }
       };
       const cancel = () => finish("Art scope disposed");
       const timer = setTimeout(() => finish("Art load timeout"), 10000);

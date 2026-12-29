@@ -440,8 +440,8 @@
 .equipped-figure .menu-backdrop { object-position:center 83%; }
 .equipped-figure::before {
   content:""; position:absolute; z-index:-1; inset:88% 0 0;
-  background:repeating-linear-gradient(110deg,transparent 0 61px,#444a43 61px 63px,transparent 63px 98px) 0 0 / 100% 62% no-repeat,
-    linear-gradient(#767764 0 6%,#595e52 6% 62%,#8a8770 62% 69%,#454b44 69% 86%,#343c39 86%);
+  background:#354039 url("/art/field-guide/plinth.png") center top / 100% 100% no-repeat;
+  image-rendering:pixelated;
 }
 .equipped-figure .production-portrait {
   position:absolute; bottom:8%; transform:translateY(calc(100% - var(--foot-y))); pointer-events:none;

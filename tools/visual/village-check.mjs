@@ -70,8 +70,11 @@ try {
     await back();
     await enter("trophy");
     await expect(page.locator('.trophy-mount[data-earned="true"]')).toHaveCount(level);
-    await expect.poll(() => page.locator(".trophy-art .enemy-portrait img").first()
-      .evaluate(img => img.clientWidth > img.parentElement.clientWidth)).toBe(true);
+    // Wait for the finished idle frames to replace the temporary full-sheet crops.
+    await expect.poll(() => page.locator(".trophy-art .enemy-portrait img").evaluateAll(images =>
+      images.length > 0 && images.every(img => img.complete && img.naturalWidth > 0 && img.src.startsWith("data:image/png")
+        && img.clientWidth > 0 && img.clientWidth === img.parentElement.clientWidth
+        && img.clientHeight > 0 && img.clientHeight === img.parentElement.clientHeight))).toBe(true);
     await shot("bosses");
     await button("Records").tap();
     await expect(page.getByText("Rift records", {exact:true})).toBeVisible();

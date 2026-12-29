@@ -137,11 +137,22 @@ function waterway(p: Brush, scene: VillageScene) {
   oval(x, foot + 3, 16, 8, "#254853");
   oval(x, foot + 3, 15, 6, "#397687");
   oval(x, foot + 3, 12, 4, "#63a6a4");
-  for (let i = -6; i <= 6; i++) {
-    const ramp = ["#80c6c7", "#53a3ae", "#325e77", "#b3dfcf"];
-    box(x + i, y, 1, foot - y + 1, ramp[rand(4)]!);
-    box(x + i, y, 1, 2, "#b8eee1");
-    oval(x + i, foot + 1 + rand(2), 3, 1, "#bfe5cd");
+  // Two streams over a broken lip. Cool recessed stone shows through the
+  // split. Pale rims spread into the pool where the water hits the rocks.
+  box(x - 7, y, 15, foot - y, "#234559");
+  for (const [dx, width] of [[-6, 8], [3, 4]] as const) {
+    const u = x + dx;
+    box(u, y, width, foot - y + 1, "#4b8fa2");
+    box(u, y, width - 2, foot - y + 1, "#74bebd");
+    box(u + 1, y + 2, 1, Math.floor((foot - y) * .64), "#a5ded1");
+    box(u - 1, y, width + 1, 1, "#d4f1d7");
+    box(u, y + 1, width - 1, 1, "#a4dbcf");
+    for (let i = 0; i < width; i += 2) {
+      const spray = rand(5);
+      box(u + i, foot - spray, 1, spray + 1, "#abded0");
+      oval(u + i, foot + rand(2), 3, 1, "#c8ebdb");
+      box(u + i - 1, foot + 3 + rand(3), 3, 1, "#9cd9c8");
+    }
   }
   for (const [dx, dy] of [[-12, 2], [-9, 4], [11, 6], [14, 4], [16, 3]] as const) {
     oval(x + dx, foot + dy, 2, 1, "#303949");
@@ -289,25 +300,39 @@ export function paintForest(p: Brush, scene: VillageScene) {
   hillside(p, w, h);
   lanes(p, scene);
   waterway(p, scene);
-  const x = Math.round(w * .425), y = Math.round(h * .369);
-  for (const offset of [-6, 6]) box(x + offset, y - 8, 2, 19, ink);
-  for (let k = -4; k <= 4; k++) {
-    const u = x - 6 + rand(2), v = y + k * 2;
-    box(u, v, 14, 2, timber);
-    box(u, v, 14, 1, rand(2) ? brass : "#d9a763");
-  }
-  for (const dx of [-7, 6]) {
-    box(x + dx, y - 10, 2, 18, brick);
-    for (const dy of [-10, -1, 8]) {
-      box(x + dx, y + dy - 3, 3, 6, timber);
-      box(x + dx, y + dy - 3, 3, 1, gilt);
-    }
-  }
+  bridge(p, Math.round(w * .425), Math.round(h * .369));
   for (const s of [0, 1]) {
     for (let y = Math.floor(h * .15); y < h + 18; y += 10 + rand(8)) {
       const x = s * w + (1 - 2 * s) * rand(10);
       fir(p, x, y, 24 + rand(22));
       if (rand(2)) crown(p, x + 5 - s * 10, y, 7 + rand(5), !rand(5));
+    }
+  }
+}
+
+function bridge({ box, line, oval }: Brush, x: number, y: number) {
+  const rand = scatter(289);
+  oval(x + 2, y + 3, 10, 9, "#162a3873");
+  box(x - 7, y - 8, 15, 19, ink);
+  for (let k = -4; k <= 4; k++) {
+    const u = x - 6 + rand(2), v = y + k * 2;
+    box(u, v, 13, 2, timber);
+    box(u, v, 13, 1, Math.abs(k) < 3 ? "#d9a763" : brass);
+    box(u + 2 + rand(6), v, 3, 1, "#9c6542");
+    box(u + 1, v, 1, 1, "#634036");
+  }
+  for (const s of [-1, 1]) {
+    const u = x + 7*s;
+    for (const dy of [-9, 0, 9]) {
+      box(u - 1, y + dy - 4, 3, 6, ink);
+      box(u - 1, y + dy - 3, 2, 5, brick);
+      box(u - 1, y + dy - 4, 3, 1, gilt);
+      box(u - 1, y + dy - 2, 2, 1, brass);
+      if (dy < 9) {
+        line(u, y + dy - 2, u + s, y + dy + 3, ink, 2);
+        line(u, y + dy - 2, u + s, y + dy + 3, "#be9159");
+        line(u + s, y + dy + 3, u, y + dy + 6, "#e1b172");
+      }
     }
   }
 }

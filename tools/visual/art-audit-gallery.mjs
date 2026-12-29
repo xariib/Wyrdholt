@@ -151,6 +151,9 @@ try {
   await capture('portrait-and-menu-art', 'Packaged portraits, interiors and brand', 2, [
     ...HERO_CLASSES.map(cls => ({ url: 'art/refined-pixel/portraits/' + cls + '-idle.png', label: cls })),
     ...['armory', 'archive'].map(name => ({ url: 'art/interiors/' + name + '.png', label: name, size: 384 })),
+    { url: 'art/field-guide/millpond.png', label: 'Greenfields millpond', size: 432 },
+    { url: 'art/field-guide/plinth.png', label: 'Armory plinth', size: 384 },
+    { url: 'art/field-guide/fittings.png', label: 'Frame corners', size: 60 },
     { url: 'brand/wordmark-brass@2x.png', label: 'Wordmark', size: 206 },
     { url: 'brand/app-icon-32.png', label: 'App icon', size: 32 },
   ]);
@@ -168,7 +171,7 @@ try {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     for (const id of ids) {
       const key = skillGlyphId(id);
-      const size = mastery.includes(key) || isFinisher(key) ? 12 : 10;
+      const size = mastery.includes(key) ? 24 : isFinisher(key) ? 12 : 10;
       canvas.width = canvas.height = size;
       if (skillArt(id) === skillArt('unknown')) throw Error('Missing artwork for ' + id);
       const image = new Image();
@@ -180,6 +183,7 @@ try {
       const data = ctx.getImageData(0, 0, size, size).data;
       let mask = '';
       for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] !== 0 && data[i + 3] !== 255) throw Error('Soft glyph edge: ' + id);
         if (data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 255) throw Error('Unknown glyph pigment: ' + id);
         mask += data[i + 3] ? '1' : '0';
       }

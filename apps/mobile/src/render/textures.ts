@@ -3,6 +3,7 @@ import { SPRITES, spriteCanvas } from "./pixelArt";
 import { asset, actorId } from "../art/manifest";
 import { regionalEnemyId } from "../art/regionalArt";
 import { ArtScope, frameCanvas } from "../art/load";
+import { finishEnemy } from "../art/enemyFinish";
 import { ART_BUDGET, type ArtAsset, type ArtId } from "../art/types";
 import { gearAtlas } from "../art/gearArt";
 import { heroAnimationAsset } from "../art/heroAnimation";
@@ -19,7 +20,7 @@ export interface SpriteTextures {
 
 /** Only the current composition is resident. Late loads cannot replace a disposed scene. */
 export class TextureBank {
-  private scope = new ArtScope();
+  private scope = new ArtScope(finishEnemy);
   private textures = new Map<string, SpriteTextures>();
   private pending = new Set<string>();
   private owned = new Set<Texture>();
@@ -85,7 +86,7 @@ export class TextureBank {
     const separateFlash = !a.id.startsWith("vfx/") && !a.file.startsWith("art/darkwood/") && !nativeEnemy;
     const bytes = separateFlash ? a.frames.length * a.width * a.height * 8 : 0;
     if (this.decodedBytes + bytes + a.atlasWidth * a.atlasHeight * 4 > ART_BUDGET.maxDecodedBytes) return;
-    const publishAtlas = (source: ArtAsset, image: HTMLImageElement) => {
+    const publishAtlas = (source: ArtAsset, image: HTMLImageElement | HTMLCanvasElement) => {
       if (this.disposed) return;
       if (this.decodedBytes + bytes > ART_BUDGET.maxDecodedBytes) return;
       let frames: SpriteTextures["frames"];

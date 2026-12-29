@@ -1,5 +1,16 @@
 # Art progress
 
+## 2026-12-29 — The millpond and the nine trails
+
+Original pixel drawings extend the existing blue-green field guide, brass controls and individual regional light. Keep the iron and crimson on the five illustrated tabs. The game uses the same item IDs, anchors, encounter clips, simulation and save format.
+
+- Draw the four class outfits, straps and faces on the ready and strike rigs in `heroDetails.ts`. Worn and inventory materials share `refinedPixelArt.ts` and `classMantles.ts`. Rebuild the eight starting portraits with `node --import tsx tools/art/build-hero-portraits.mjs`. The top bar uses a crop of the equipped figure so a hood or crown follows the active loadout.
+- Keep the 51 original enemy strips as the source. `enemyFinish.ts` uses each illustrated palette, plus facets and creature-specific details on the four later chapters. The combat atlas and field guide idle frame share the same drawing pass. All 15 cells retain the original mask, including the untouched flash.
+- `trailLight.ts` draws a different pair of trail edges for each of the nine regions on the existing environment canvas. `art/village/forest.ts` splits the fall around a broken lip and draws the bridge ropes and planks at its existing crossing. The village still follows its original clock, weather and chapter state.
+- `art/masteryArt.ts` draws 25 individual techniques at 24 × 24. Rank and finisher art retain their own grids. `node tools/art/draw-field-guide.mjs --ship` reproduces the millpond, brass fittings and armory plinth. The landscape fills spare space below the controls. Update the inventory with `node --import tsx tools/art/build-asset-inventory.mjs`.
+
+The art follows the native drawing and matched proof workflow from the combat effects study. All new marks and drawing sources are local. No imported sprites, paid jobs, new dependencies or external runtime requests.
+
 ## 2026-12-29 — Five illustrated tabs
 
 The game uses the colors and regional light from `29467e7` with the later combat effects and Worldtree intact. The dark iron texture now belongs to the bottom bar alone. The five original vector drawings in `apps/mobile/src/ui/components/TabIcon.tsx` use a 24 × 24 view box, centered at 24 CSS px within each button. The two swords share one reflected drawing. The gold pointer, crimson selection and brass studs live in `styles/pixel-finish.css`. No external assets or new texture sheets.

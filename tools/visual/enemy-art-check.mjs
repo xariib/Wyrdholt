@@ -17,6 +17,8 @@ try {
     const { ENEMY_DESIGNS } = await import('/src/art/refinedEnemies.ts');
     const { REGIONAL_ENEMY_CUTS } = await import('/src/art/regionalArt.ts');
     const { productionAssets } = await import('/src/art/manifest.ts');
+    const { finishEnemy } = await import('/src/art/enemyFinish.ts');
+    const { frameCanvas } = await import('/src/art/load.ts');
     const { TextureBank } = await import('/src/render/textures.ts');
     const { ART_BUDGET } = await import('/src/art/types.ts');
     const seen = new Set(), cases = [], masks = new Map();
@@ -80,6 +82,25 @@ try {
       }
       const loaded = assets.map(a => bank.optional(a.id));
       if (new Set(loaded.flatMap(t => t.frames.map(f => f.normal.source))).size !== 1) throw Error('Pose atlases not shared');
+      const sheet = loaded[0].normal.source.resource;
+      assertPose(sheet instanceof HTMLCanvasElement, 'Missing enemy finish');
+      const painted = sheet.getContext('2d', { willReadFrequently: true });
+      for (const a of assets) for (const f of a.frames) {
+        const source = ctx.getImageData(f.x, f.y, a.width, a.height).data;
+        const target = painted.getImageData(f.x, f.y, a.width, a.height).data;
+        let changed = false;
+        for (let i = 0; i < source.length; i += 4) {
+          if (source[i+3] !== target[i+3]) throw Error('Changed silhouette: ' + a.id);
+          changed ||= source[i] !== target[i] || source[i+1] !== target[i+1] || source[i+2] !== target[i+2];
+        }
+        assertPose(changed === !a.id.endsWith('/flash'), 'Missing finish or altered flash on ' + a.id);
+      }
+      const idleFrame = assets[0];
+      const icon = frameCanvas(idleFrame, image, idleFrame.clips.idle.frames[0]);
+      finishEnemy(idleFrame, icon);
+      const portrait = icon.getContext('2d').getImageData(0, 0, icon.width, icon.height).data;
+      const combat = painted.getImageData(0, 0, icon.width, icon.height).data;
+      assertPose(portrait.every((value, i) => value === combat[i]), 'Portrait differs from combat');
       if (loaded[0].normal.source.resolution !== 2 || loaded[0].width !== assets[0].width / 2) throw Error('Enemy grid differs from heroes');
       if (bank.decodedBytes > ART_BUDGET.maxDecodedBytes) throw Error('Texture budget exceeded');
       bank.dispose(); if (bank.decodedBytes !== 0) throw Error('Disposed bank retains bytes');

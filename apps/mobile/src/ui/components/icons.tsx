@@ -5,6 +5,7 @@ import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
 
 import { actorPack } from "../../art/darkwood";
 import { isRefinedEnemy } from "../../art/refinedEnemies";
+import { finishEnemy } from "../../art/enemyFinish";
 import type { ItemDef, SlotId, ZoneDef } from "@emberbound/shared-types";
 import type { Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -58,7 +59,10 @@ function useArt(id: ArtId, fallback: string): string {
     const scope = new ArtScope();
     let active = true;
     void scope.load(a).then(image => {
-      if (active) setLoaded({ id, url: frameCanvas(a, image, a.clips.idle.frames[0]!).toDataURL() });
+      if (!active) return;
+      const frame = frameCanvas(a, image, a.clips.idle.frames[0]!);
+      if (id.startsWith("enemies/")) finishEnemy(a, frame);
+      setLoaded({ id, url: frame.toDataURL() });
     }).catch(() => { /* Safe placeholder; art never blocks interaction. */ });
     return () => { active = false; scope.dispose(); };
   }, [id]);
@@ -172,10 +176,11 @@ function useAtlasMotion(image: RefObject<HTMLImageElement | null>, steps: AtlasS
 
 function EnemyPortrait({ art }: { art: ArtAsset }) {
   const frame = art.frames[art.clips.idle.frames[0]!]!;
+  const finished = useArt(art.id, "");
   return <span className="enemy-portrait" style={{ aspectRatio: art.width + "/" + art.height,
     "--foot-x": `${100 * art.anchor.x / art.width}%`, "--foot-y": `${100 * art.anchor.y / art.height}%` } as CSSProperties}>
-    <img alt="" draggable={false} src={import.meta.env.BASE_URL + art.file}
-      style={{ width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%",
+    <img alt="" draggable={false} src={finished || import.meta.env.BASE_URL + art.file}
+      style={finished ? { width: "100%", height: "100%" } : { width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%",
         transform: `translate(${-100 * frame.x / art.atlasWidth}%,${-100 * frame.y / art.atlasHeight}%)` }} />
   </span>;
 }

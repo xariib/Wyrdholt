@@ -356,3 +356,129 @@
 .compact-loadout .slot-heading .badge-dot {
   margin-left: auto;
 }
+
+/* The guide opens above the millpond. This last flex item is allowed to
+   collapse completely on short phones and never sits behind a label. */
+@media (orientation: portrait) {
+  .app:is([data-screen="character"], [data-screen="challenges"], [data-screen="menu"]) > .screen:not([hidden])::after {
+    content: "";
+    pointer-events: none;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 -12px -12px;
+    image-rendering: pixelated;
+    background: url("/art/field-guide/millpond.png") center bottom / 100% auto no-repeat;
+    -webkit-mask-image: linear-gradient(to top, black, black min(60%, 98px), transparent min(100%, 182px));
+    mask-image: linear-gradient(to top, black, black min(60%, 98px), transparent min(100%, 182px));
+  }
+}
+
+/* Keep the actual hood, crown, face and upper chest at native detail. The
+   header already clips to its slot, including on the narrow landscape bar. */
+.immersive .header .portrait {
+  border: 1px solid #9c8050;
+  border-radius: 2px;
+  background: radial-gradient(ellipse at 42% 65%, #557473, #263d43 64%, #15242e);
+  box-shadow: 0 1px #0e161c, inset 0 0 0 2px #122029;
+}
+.immersive .header .portrait > img {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  max-width: none;
+  left: calc(50% - 64px);
+  top: -10px;
+}
+@media (max-width: 359px), (max-height: 700px) {
+  .immersive .header .portrait > img {
+    width: 104px;
+    height: 104px;
+    left: calc(50% - 52px);
+    top: -8px;
+  }
+}
+.immersive .header {
+  background: linear-gradient(110deg, #253638, #19282c 55%, #132026);
+  border-color: #896f47;
+  box-shadow: inset 0 -2px #0c171c, inset 0 -3px #344038;
+}
+.header-name,
+.immersive :is(h2,h3) {
+  text-shadow: 0 2px #0d161c;
+}
+.immersive .bar {
+  border-radius: 1px;
+  box-shadow: 0 1px #45504a, 0 0 0 1px #0b151a;
+}
+.immersive .bar > span {
+  border-radius: 1px;
+  box-shadow: inset 0 1px #fff3c848, inset 0 -1px #28162759;
+}
+
+/* The corners are one open slice, keeping material away from the face,
+   button text and controls. No extra boxes in the touch layout. */
+:is(.header .portrait, .camp-heading, .compact-class-art, .class-option .class-art,
+    .equipped-figure, .encounter-heading, .menu-encyclopedia, .encyclopedia-title,
+    .journal-heading, .forge-heading)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-image: url("/art/field-guide/fittings.png") 14 / 14px;
+  image-rendering: pixelated;
+}
+.header .portrait::after {
+  border-image-width: 9px;
+}
+.immersive .screen > .panel {
+  background-image: linear-gradient(132deg, #637d701c, transparent 53%, #101a2145);
+  box-shadow: inset 0 1px #b3b18429, inset 0 -2px #101c20, 0 2px #0d171bcc;
+}
+.immersive .character-screen .compact-class-art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+@media (max-height: 620px) {
+  .immersive .character-screen .compact-class-art {
+    --portrait-unit: .9px;
+  }
+}
+.immersive :is(.panel, .class-option, .slot-card, .technique, .ability-icon) {
+  border-radius: 2px;
+}
+.immersive .create .create-classes .class-option {
+  background: linear-gradient(#283938, #1a2a2e);
+  box-shadow: inset 0 1px #b6cba21f, inset 0 -2px #101a20;
+}
+.immersive .create .create-classes .class-option[aria-pressed=true] {
+  background: linear-gradient(#493f33, #34312a);
+}
+.immersive .create .create-classes .class-option[aria-pressed=true] b {
+  color: #ffda92;
+}
+.immersive .character-screen .technique-list .technique.unlocked {
+  background: linear-gradient(105deg, #2d4140 0%, #1b2b30 82%);
+  border-color: #5e6e60;
+  box-shadow: inset 0 1px #aac7b21f, inset 0 -2px #101a20;
+}
+.immersive :is(.technique.unlocked, .ability-heading) .ability-icon {
+  border-color: #ad9161;
+  background: radial-gradient(ellipse at 50% 70%, #334951, #0d1721 82%);
+  box-shadow: inset 0 0 0 2px #101922, 0 1px #080f15;
+}
+.immersive .btn:where(:not(.ghost,.menu-encyclopedia,.skill-path,.skill-step)),
+.immersive .activity-btn:where(:not(.active)) {
+  border-radius: 2px;
+  box-shadow: inset 0 1px #fff4bf25, inset 0 -3px #0d191e85, 0 1px #0e151a;
+  text-shadow: 0 1px #0f191e;
+}
+.immersive .btn.primary {
+  background: linear-gradient(#456449, #304a3b);
+  border-color: #98ae7a;
+}
+.immersive .btn.gold {
+  background: linear-gradient(#ffe0a2, #edc27a 48%, #dfb46c 49%, #cb9559);
+  border-color: #efcb8b;
+  box-shadow: inset 0 1px #ffefbf, inset 0 -3px #9a6a43, 0 1px #100f17;
+  text-shadow: 0 1px #ffefad8a;
+}

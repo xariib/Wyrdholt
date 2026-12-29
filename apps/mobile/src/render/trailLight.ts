@@ -64,148 +64,7 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     const y = g - 8 - next(31);
     rect(next(w), y, 6 + next(45), 1 + next(3), fire ? "#ea73300c" : rim + "0d");
   }
-  // Waylights are on the far bank. They remain visible even on short screens.
-  const lights: [number, number][] = [];
-  for (const sign of [-1, 1]) {
-    const x = sign === 1 ? w - 10 : 11,
-      y = g - (sign === 1 ? 52 : 63);
-    if (sea) {
-      for (let i=0; i<5; i++) {
-        const height = 14 + next(30);
-        for (let j=0; j<height; j++) {
-          const u = x + i*3 - 6 + Math.round(2*Math.sin((j+i*3)/5));
-          rect(u,g-6-j,3,1,shade);
-          rect(u+1,g-6-j,1,1,j===height-1 ? rim : base);
-        }
-      }
-      halo(x,y,12,glow);
-      lights.push([x,y]);
-      continue;
-    }
-    const stone = fire || snow || glass;
-    if (sign === 1 && !stone) {
-      // A broken timber with wildflowers, bracket fungi or ghost lights.
-      const top = g - (marsh ? 32 : 40);
-      rect(x - 4, top, 9, g - top - 8, ink);
-      rect(x - 3, top, 3, g - top - 12, shade);
-      rect(x + 1, top - 5, 3, 7, ink);
-      rect(x - 3, top + 2, 1, 7, base);
-      for (let j = 0; j < 3; j++) {
-        const u = x + (j % 2 ? 4 : -5),
-          v = top + j * 8;
-        if (zone === "darkwood") {
-          rect(u - 3, v, 7, 2, shade);
-          rect(u - 2, v - 1, 5, 1, base);
-          rect(u - 2, v + 2, 4, 1, rim);
-        } else {
-          rect(u, v - 7, 1, 8, base);
-          rect(u - 1, v - 8, 3, 2, rim);
-          rect(u, v - 9, 1, 2, "#fff9ce");
-        }
-      }
-      if (marsh) {
-        halo(x, top - 15, 16, glow);
-        lights.push([x, top - 15]);
-      }
-      continue;
-    }
-    for (let i = 0; i < (stone ? 5 : 3); i++) {
-      const b = g - 14 - i * 7;
-      rect(x - 5 + i * 0.5, b, 11 - i, 7, ink);
-      rect(x - 4 + i * 0.5, b, 5, 6, shade);
-      rect(x - 4 + i * 0.5, b, 1, 6, base);
-      rect(x - 4 + i * 0.5, b, 6 - i, 1, stone ? base : shade);
-    }
-    const foot = g - 17;
-    if (stone) {
-      rect(x - 3, y + 1, 7, foot - y, ink);
-      rect(x - 2, y + 2, 3, foot - y - 2, base);
-      for (let k = 0; k < 3; k++) rect(x - 3, y + 12 + k * 7, 6, 1, shade);
-      rect(x - 5, y + 4, 11, 3, ink);
-      rect(x - 5, y + 4, 10, 1, rim);
-      for (let k = 0; k < 7; k++) rect(x - 3 + Math.abs(k - 3), y - 6 + k, 7 - 2 * Math.abs(k - 3), 1, rim);
-      rect(x - 1, y - 4, 2, 4, "#fff8df");
-    } else {
-      const px = x + sign * 7;
-      rect(px - 1, y - 17, 3, foot - y + 18, ink);
-      rect(px, y - 14, 1, foot - y + 13, "#634536");
-      rect(Math.min(px, x) - 2, y - 14, 12, 2, ink);
-      rect(x, y - 13, 1, 10, "#48372f");
-      for (let i = 0; i < 5; i++) rect(px - sign * i, y - 9 - i, 2, 2, ink);
-      rect(x - 3, y - 4, 7, 9, ink);
-      rect(x - 4, y - 4, 9, 2, ink);
-      rect(x - 2, y - 5, 5, 1, "#b58449");
-      rect(x - 2, y - 2, 5, 6, "#d36436");
-      rect(x - 1, y - 2, 3, 5, glow);
-      rect(x, y - 1, 1, 3, "#fff9ce");
-      rect(x - 1, y + 5, 3, 1, "#bb7747");
-      rect(px - 2, foot - 9, 6, 9, ink);
-      rect(px - 1, foot - 8, 2, 5, shade);
-    }
-    halo(x, y - 1, 21, glow);
-    lights.push([x, y - 1]);
-    for (let i = 0; i < 10; i++) {
-      const u = x + next(18) - 9,
-        v = foot - next(7);
-      rect(u - 2, v, 6, 4, ink);
-      rect(u - 1, v - 1, 4, 2, base);
-      rect(u, v - 1, 3, 1, snow ? rim : shade);
-    }
-  }
-  // Foreground clusters stay below battle information, including on the shortest crop.
-  const floor = Math.min(h - 1, g + 25);
-  for (let y = floor; y < h; y++)
-    rect(
-      0,
-      y,
-      w,
-      1,
-      ink +
-        Math.min(186, (y - floor) * 6)
-          .toString(16)
-          .padStart(2, "0")
-    );
-  for (let i = 0; i < w / 3; i++) {
-    const x = next(w),
-      edge = Math.abs((2 * x) / w - 1);
-    const y = Math.max(floor, h - 4 - next(6) - Math.round(edge ** 5 * 10));
-    const a = 3 + next(9),
-      b = 2 + next(4);
-    rect(x - a, y, a * 2, h - y, ink);
-    rect(x - a + 2, y - b, a + 3, b + 1, shade);
-    rect(x - a + 2, y - b, a + 1, 1, base);
-    if (sea) {
-      if (i%6) continue;
-      for (let j=0; j<9; j++) {
-        const u = x + Math.round(2*Math.sin(j/2));
-        rect(u,y-j,2,1,"#a34c5e");
-        if (j>3) rect(u+j-4,y-j,1,1,"#ff8b76");
-      }
-      rect(x-2,y-9,2,1,"#ffb87c");
-    } else if (fire || snow || glass) {
-      const size = 2 + next(9);
-      for (let j = 0; j < size; j++) {
-        const d = Math.floor(j / 3),
-          u = x - Math.floor(j / 4);
-        rect(u - d, y - size + j, d * 2 + 1, 1, shade);
-        rect(u - d, y - size + j, d + 1, 1, base);
-        rect(u - d, y - size + j, 1, 1, snow ? rim : glow);
-      }
-    } else {
-      const n = 4 + next(9);
-      rect(x, y - n, 1, n, base);
-      for (let j = 1; j < n - 1; j += 3) {
-        const d = j % 2 ? 1 : -1;
-        rect(x + (d > 0 ? 0 : -3), y - j, 4, 1, base);
-        rect(x + d * 3 - 1, y - j - 1, 3, 1, shade);
-      }
-      if (i % 4 === 0) {
-        rect(x - 2, y - n, 5, 2, rim);
-        rect(x - 1, y - n - 1, 3, 1, glow);
-        rect(x, y - n + 1, 1, 1, "#fff5b9");
-      }
-    }
-  }
+  const lights = paintBanks(zone, w, h, g, rect, halo, next);
   const texture = Texture.from({ resource: canvas, scaleMode: "nearest" });
   const plate = new Sprite(texture);
   const sparks = new Graphics();
@@ -217,11 +76,11 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     sparks.clear();
     for (const [x, y] of lights) {
       if (sea) {
-        for (let j=0; j<4; j++) {
-          const f = (t + j*13 + x) % 52;
-          const u = x + Math.round(3*Math.sin(f/5+j)), v = y + 22 - f*2;
-          sparks.rect(u,v,2,1).rect(u-1,v+1,1,2).rect(u+2,v+1,1,2).rect(u,v+3,2,1)
-            .fill({color:glow,alpha:.6*Math.sin(f*Math.PI/52)});
+        for (let j = 0; j < 4; j++) {
+          const f = (t + j * 13 + x) % 52;
+          const u = x + Math.round(3 * Math.sin(f / 5 + j)), v = y + 22 - f * 2;
+          sparks.rect(u, v, 2, 1).rect(u - 1, v + 1, 1, 2).rect(u + 2, v + 1, 1, 2).rect(u, v + 3, 2, 1)
+            .fill({ color: glow, alpha: .6 * Math.sin(f * Math.PI / 52) });
         }
         continue;
       }
@@ -236,4 +95,309 @@ export function trailLight(zone: Trail, w: number, h: number, g: number) {
     }
   }
   return { texture, plate, sparks, paint };
+}
+
+// Draw once per layout. Return the native positions of lamps and vents so
+// the moving pixels still originate in the artwork on every crop.
+function paintBanks(
+  zone: Trail, w: number, h: number, g: number,
+  rect: (x: number, y: number, w: number, h: number, color: string) => void,
+  halo: (x: number, y: number, r: number, tone: string) => void,
+  next: (n: number) => number,
+) {
+  const [ink, shade, base, rim, glow] = places[zone];
+  const sea = zone === "sunken_kingdom", snow = zone === "frostveil_peaks", marsh = zone === "wisp_fen";
+  const stroke = (x: number, y: number, u: number, v: number, color: string, width = 1) => {
+    const length = Math.max(1, Math.abs(u - x), Math.abs(v - y));
+    for (let i = 0; i <= length; i++)
+      rect(x + (u - x) * i / length, y + (v - y) * i / length, width, 1, color);
+  };
+  const stone = (x: number, y: number, w: number, h: number, face: string = base) => {
+    const cut = Math.floor(w / 3);
+    for (let i = 0; i < h; i++) {
+      const left = Math.max(0, cut - 2 * i);
+      const right = Math.max(0, cut - i);
+      rect(x + left, y + i, w - left - right, 1, ink);
+      rect(x + left, y + i, w - cut - left - Math.floor(i / 2), 1, i < 2 ? face : shade);
+      if (i > 1 && i < h - 1) rect(x + left, y + i, 1, 1, face);
+    }
+    rect(x + w - cut, y + 1, cut - 1, 1, shade);
+  };
+  const grass = (x: number, y: number, size: number, color: string) => {
+    for (const dx of [-5, 1, 6]) {
+      const h = size - Math.floor(Math.abs(dx) / 2);
+      stroke(x, y, x + Math.round(dx / 2), y - Math.floor(h * .64), shade, 2);
+      stroke(x + Math.round(dx / 2), y - Math.floor(h * .64), x + dx, y - h, color);
+      stroke(x, y, x + Math.round(dx / 2), y - Math.floor(h * .64), color);
+    }
+  };
+  const grain = (x: number, y: number, size: number, d: number) => {
+    stroke(x, y, x + d * 2, y - size, "#8e7c44");
+    for (let i = 0; i < 4; i++) {
+      const a = x + d * (2 + Math.floor(i / 2));
+      rect(a, y - size - i * 2, 2, 2, "#b18a49");
+      rect(a + (i % 2 ? 1 : -1), y - size - i * 2, 1, 1, "#f2cd76");
+    }
+    rect(x + d * 4, y - size - 8, 1, 2, "#d0a652");
+  };
+  const shelf = (x: number, y: number, w: number) => {
+    rect(x + 2, y - 2, w - 4, 4, "#713632");
+    rect(x, y - 1, w, 2, "#ac4e31");
+    rect(x + 1, y + 1, w - 2, 1, "#fab560");
+    rect(x + 2, y - 2, w - 5, 1, "#e07f36");
+    rect(x + 3, y + 2, w - 5, 1, "#61332d");
+  };
+  const coral = (x: number, y: number, size: number) => {
+    const branch = (x: number, y: number, d: number, n: number) => {
+      const bend = y - Math.floor(n / 2);
+      stroke(x, y, x + d, bend, "#753c59", 3);
+      stroke(x + d, bend, x + d, y - n, "#bf5061", 2);
+      stroke(x, y - 1, x + d, bend - 1, "#ec7064");
+      rect(x + d, y - n, 2, 2, "#ffa277");
+    };
+    branch(x, y, -2, size);
+    branch(x, y - 3, 5, size - 4);
+    branch(x - 1, y - 6, -6, size - 7);
+    branch(x - 2, y - size + 5, 3, 5);
+  };
+  const crystal = (x: number, y: number, h: number, d: number) => {
+    for (let j = 0; j < h; j++) {
+      const u = x + Math.floor(j * d / h);
+      const span = Math.min(3, h - j - 1, 1 + Math.floor(j / 2));
+      rect(u - span, y - j, 2 * span + 1, 1, shade);
+      rect(u - span, y - j, span + 1, 1, base);
+      if (j > h / 3) rect(u - span, y - j, 1, 1, rim);
+      if (j >= h - 3) rect(u, y - j, 1, 1, "#fff3e1");
+    }
+  };
+  const root = (x: number, y: number, d: number, length: number) => {
+    for (let j = 0; j < length; j++) {
+      const u = x + d * j, v = y + Math.floor(4 * Math.sin(j * .31));
+      rect(u, v, 1, 6, ink);
+      rect(u, v, 1, 2, shade);
+      if (j % 17 < 9) rect(u, v, 1, 1, base);
+    }
+  };
+  const lights: [number, number][] = [];
+  const light = (x: number, y: number, r: number) => {
+    halo(x, y, r, glow);
+    lights.push([x, y]);
+  };
+  const lamp = (x: number, y: number) => {
+    const iron = "#653a2b";
+    rect(x - 2, y - 8, 5, 6, ink);
+    rect(x - 1, y - 7, 3, 3, iron);
+    rect(x - 4, y - 4, 9, 10, ink);
+    rect(x - 3, y - 3, 7, 8, iron);
+    rect(x - 3, y - 3, 6, 6, marsh ? base : "#cf6234");
+    rect(x - 2, y - 2, 4, 5, glow);
+    rect(x - 1, y - 1, 2, 3, "#fff9ce");
+    rect(x + 1, y - 3, 1, 7, iron);
+    rect(x - 5, y - 5, 11, 2, ink);
+    rect(x - 3, y - 6, 6, 1, "#b88b54");
+    rect(x - 3, y + 4, 5, 1, "#b88b54");
+    rect(x - 1, y + 6, 3, 2, ink);
+    light(x, y, 17);
+  };
+  const flame = (x: number, y: number) => {
+    stroke(x - 2, y + 2, x, y - 6, "#bc4c2b", 3);
+    stroke(x - 2, y + 2, x - 3, y - 2, rim, 2);
+    rect(x - 1, y - 3, 3, 6, glow);
+    rect(x - 1, y, 2, 3, "#fff3bd");
+    light(x, y, 16);
+  };
+
+  // Keep the silhouettes off the mill sails and the sunken doorway.
+  if (zone === "greenfields") {
+    const x = Math.round(w * .68);
+    for (const [u, v, size] of [[x, g - 108, 5], [x + 12, g - 115, 3], [x + 22, g - 113, 2]] as const) {
+      stroke(u - size, v - 1, u - 2, v - 1, "#45404c");
+      stroke(u - 2, v - 1, u, v + 1, "#45404c");
+      stroke(u + 1, v, u + size, v - 2, "#45404c");
+    }
+  } else if (sea) {
+    for (const [x, y, d] of [[24, g - 84, 1], [10, g - 91, 1], [w - 19, g - 97, -1]] as const) {
+      rect(x - 4, y - 1, 8, 3, "#102e43");
+      rect(x - 2, y - 2, 4, 5, "#102e43");
+      rect(x - 2, y - 2, 4, 1, "#3b7c87");
+      stroke(x - d * 4, y, x - d * 7, y + 2, "#102e43");
+      stroke(x - d * 4, y, x - d * 7, y - 2, "#102e43");
+    }
+  }
+  // Landmarks are visible between the side dressing even in a 160-unit crop.
+  // The left bank carries the taller silhouette, the right edge a low echo.
+  for (const left of [true, false]) {
+    const x = left ? 10 : w - 8, y = g - 4;
+    rect(x - 9, y - 1, 19, 2, ink + "96");
+    rect(x - 7, y + 1, 14, 1, ink + "58");
+    if (sea) {
+      // A branching fan and an oyster on the ruins of the lower stair.
+      for (let i = 0; i < 4; i++) {
+        const height = 13 + next(17);
+        for (let j = 0; j < height; j++) {
+          const u = x + i * 4 - 7 + Math.round(2 * Math.sin((j + i * 3) / 5));
+          rect(u, y - j - 3, j < height - 4 ? 3 : 1, 1, shade);
+          rect(u, y - j - 3, 1, 1, j > height - 6 ? "#49b8a5" : base);
+        }
+      }
+      coral(x + 1, y - 5, left ? 24 : 15);
+      if (left) {
+        stroke(x - 4, y - 32, x + 1, y - 27, base, 5);
+        rect(x + 4, y - 27, 4, 4, "#ddffee");
+        stroke(x - 1, y - 22, x + 9, y - 22, rim);
+        rect(x + 1, y - 21, 6, 2, base);
+      }
+      light(x + (left ? 5 : 0), y - (left ? 25 : 16), 12);
+    } else if (zone === "greenfields" || marsh) {
+      const top = y - (left ? 63 : 28);
+      const post = left ? x - 4 : x + 2;
+      // Split oak fence stiles, with two iron bands and a hanging light.
+      rect(post - 3, top, 7, y - top, ink);
+      rect(post - 2, top, 4, y - top - 4, "#55372e");
+      rect(post - 2, top + 2, 1, 14, "#a17b49");
+      rect(post - 1, top + 19, 1, 9, "#93663d");
+      for (const v of [top + 8, y - 16]) {
+        rect(post - 4, v, 9, 3, ink);
+        rect(post - 3, v, 4, 1, "#877360");
+      }
+      if (left) {
+        rect(post - 4, top + 3, 18, 3, ink);
+        rect(post - 3, top + 3, 15, 1, "#a37b52");
+        stroke(post + 2, top + 14, post + 9, top + 6, ink, 2);
+        rect(post + 11, top + 6, 1, 8, ink);
+        lamp(post + 11, top + 20);
+      } else {
+        stroke(post - 8, top + 15, post + 6, top + 10, ink, 5);
+        if (marsh) {
+          light(x - 4, top - 11, 13);
+          rect(x - 5, top - 12, 2, 3, "#d6ffde");
+        } else {
+          // A robin on the stile with a long, tilted tail.
+          stroke(post + 1, top - 4, post + 6, top - 8, ink, 2);
+          rect(post - 4, top - 6, 7, 5, ink);
+          rect(post - 5, top - 9, 5, 5, ink);
+          rect(post - 5, top - 5, 3, 3, "#d27641");
+          rect(post - 7, top - 7, 2, 1, "#f5be66");
+          rect(post - 4, top - 8, 1, 1, "#ffda8b");
+          rect(post - 2, top - 1, 1, 1, ink);
+        }
+      }
+      if (marsh) {
+        for (let i = 0; i < 3; i++) {
+          const u = x - 6 + i * 5, v = y - 14 - next(13);
+          stroke(x, y, u, v, "#619077");
+          rect(u - 1, v - 5, 3, 7, "#824635");
+          rect(u - 1, v - 5, 1, 5, "#c5844f");
+        }
+      } else {
+        grain(x, y, 9, -1);
+        grain(x + 3, y, 15, 1);
+      }
+    } else if (zone === "darkwood") {
+      const top = y - (left ? 57 : 31);
+      for (let j = top; j < y; j++) {
+        const u = x - 7 + Math.round(3 * Math.sin(j / 8));
+        rect(u, j, 12, 1, ink);
+        rect(u + 2, j, 4, 1, "#392c30");
+        if (j % 12 < 8) rect(u + 5, j, 1, 1, "#73503b");
+      }
+      if (left) {
+        stroke(x - 3, top + 15, x + 5, top + 4, ink, 6);
+        stroke(x + 5, top + 5, x + 13, top + 4, ink, 4);
+        stroke(x + 8, top + 5, x + 12, top + 5, ink, 2);
+        stroke(x + 5, top + 3, x + 13, top + 2, base, 2);
+        rect(x + 10, top + 6, 1, 10, "#9d926b");
+        lamp(x + 10, top + 22);
+      }
+      shelf(x - 8, top + 5, 10);
+      shelf(x + 1, y - 20, 11);
+      shelf(x + 3, y - 14, 7);
+      shelf(x - 7, y - 10, 9);
+    } else if (snow) {
+      if (left) {
+        for (let j = 0; j < 5; j++) {
+          const u = x + 1, v = y - 28 - 8 * j;
+          for (let i = 0; i < 14; i++) {
+            const span = Math.round(i * (9 - j) / 11);
+            rect(u - span, v + i, 2 * span + 1, 1, shade);
+            if (i < 11) rect(u - span, v + i, span + 1, 1, base);
+            if (i < 9) rect(u - span, v + i, Math.max(1, span + 1 - i % 3), 1, rim);
+            if (i > 6 && i < 12) rect(u + span - 1, v + i, 2, 1, base);
+          }
+        }
+        rect(x, y - 15, 3, 12, ink);
+      }
+      crystal(x + 1, y - 6, left ? 13 : 25, -5);
+      crystal(x + 3, y - 5, 16, 5);
+      light(x + 1, y - 15, 14);
+    } else if (zone === "worldtree") {
+      const top = y - (left ? 29 : 19);
+      root(x - 8, y - 8, 1, 19);
+      for (const j of [-5, 0, 4]) {
+        const v = top + Math.abs(j) * 2;
+        rect(x + j - 1, v, 4, y - v - 4, "#743e34");
+        rect(x + j, v, 2, y - v - 6, "#d29453");
+        rect(x + j, v - 3, 1, 3, "#fff3ad");
+      }
+      flame(x, top - 3);
+    } else if (zone === "hollow_realm") {
+      crystal(x, y - 6, left ? 43 : 24, left ? -4 : 4);
+      crystal(x + 2, y - 8, 20, 6);
+      crystal(x - 2, y - 5, 16, -6);
+      light(x, y - 16, 10);
+    } else {
+      const top = y - (left ? 51 : 26);
+      // Soot-streaked ore, or a forked iron brazier on the Spire.
+      if (zone === "ashen") {
+        for (let j = 0; j < (left ? 6 : 3); j++) stone(x - 9 + j, y - 8 * (j + 1), 19 - j * 2, 8);
+        for (let j = 0; j < 4; j++) {
+          rect(x + j, top + 7 + j * 3, 2, 4, "#cf573b");
+          rect(x + j, top + 7 + j * 3, 1, 2, rim);
+        }
+      } else {
+        rect(x - 3, top + 5, 7, y - top - 7, ink);
+        rect(x - 2, top + 6, 2, y - top - 10, base);
+        for (const d of [-1, 1]) {
+          stroke(x, top + 12, x + 6 * d, top + 3, ink, 3);
+          rect(x + 6 * d, top - 3, 2, 8, ink);
+          rect(x + 6 * d, top - 3, 1, 5, base);
+        }
+        rect(x - 6, top + 3, 14, 3, ink);
+        rect(x - 4, top + 3, 9, 1, rim);
+        for (const v of [top + 13, y - 8]) {
+          rect(x - 4, v, 9, 3, ink);
+          rect(x - 4, v, 6, 1, "#bb7057");
+        }
+      }
+      flame(x, top);
+    }
+    stone(x - 9, y - 6, 12, 6, snow ? rim : base);
+    stone(x + 2, y - 4, 9, 5, snow ? rim : base);
+    if (marsh || zone === "greenfields" || zone === "darkwood") grass(x + (left ? 7 : -6), y, 13, base);
+  }
+
+  // Group silhouettes in the corners. The open centre shows the painted trail
+  // through to its near edge. Vital bars end well above the near bank.
+  const floor = g + 16;
+  for (let y = floor; y < h; y++)
+    rect(0, y, w, 1, ink + Math.min(164, (y - floor) * 6).toString(16).padStart(2, "0"));
+  for (const side of [-1, 1]) {
+    const length = Math.floor(w * (side === -1 ? .33 : .24));
+    for (let i = length; i >= 0; i -= 7 + next(5)) {
+      const x = side === -1 ? i : w - i;
+      const y = h - 2 - Math.floor(11 * (1 - i / length) ** 2) - next(3);
+      if (y < floor) continue;
+      if (sea && i < 11) coral(x, y + 1, 14);
+      else if (marsh || zone === "greenfields" || zone === "darkwood") {
+        grass(x, y + 2, 7 + next(7), shade);
+        if (i < 22 && zone === "greenfields") grain(x, y + 3, 7 + next(4), side);
+        if (i < 18 && zone === "darkwood") shelf(x - 1, y - 1, 9);
+      } else if (zone === "hollow_realm" && i < 24) crystal(x, y + 4, 13, side * 4);
+      else if (zone === "worldtree") root(x, y - 2, side, 22);
+      const span = 6 + next(6);
+      rect(x - span, y + 3, span * 2, h - y, ink);
+      stone(x - span, y, span * 2, 6, snow ? (i < 20 ? rim : base) : (i < 16 ? base : shade));
+    }
+  }
+  return lights;
 }

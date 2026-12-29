@@ -102,8 +102,18 @@ function nativeSkin(s: GearSkin): GearSkin {
         ? { ...s, illustration: s.nativeOverride } : s;
 }
 
+// The light catches a broken run along the upper-left bevel. The other side
+// keeps its dark edge so a bright item still reads on snow or in the forge.
+const finishes = [
+    { bevel: 0xb58a52, lip: 0xe0d5bd }, // work leather
+    { bevel: 0x9a9e69, lip: 0xc1bd84 }, // horn
+    { bevel: 0x7787a7, lip: 0xdce3de }, // silver
+    { bevel: 0x957fb3, lip: 0xe3c6f4 }, // enamel
+    { bevel: 0xd6ac65, lip: 0xffefd4 }, // gilded
+    { bevel: 0xf1bd69, lip: 0x94fce7 }, // sunmetal
+];
+
 function item(s: GearSkin): PixelRaster {
-    if (s.tier < 2) return illustration(s);
     // Apply the inlay before fitting. It follows both hands, a moving shaft and
     // every pose without changing the source illustration or its alpha mask.
     const key = "finish/" + s.id;
@@ -114,21 +124,49 @@ function item(s: GearSkin): PixelRaster {
     const target = raster(width, height), ctx = ctxOf(target);
     const image = ctx.createImageData(width, height);
     image.data.set(rgba);
-    // Cold cut silver, violet enamel, blue-gold filigree and sunmetal.
-    // These run along existing seams. Cloth and boots receive a broken stitch.
-    const soft = s.slot === "boots" || (s.slot === "chest" && s.classId !== "warrior");
-    const metal = s.tier === 2 ? [154,199,223] : s.tier === 3 ? [203,156,244] : [246,165,74];
-    const glint = s.tier > 3 ? [255,247,185] : [221,240,246];
+    const soft = s.slot === "boots" || (s.slot === "chest" && s.classId !== "warrior")
+        || (s.classId === "monk" && s.slot === "weapon" && !s.weaponForm);
+    const { bevel, lip } = finishes[s.tier]!;
+    const stride = width * 4;
+    const paint = (index: number, color: number) => {
+        image.data[index] = color >> 16;
+        image.data[index + 1] = (color >> 8) & 255;
+        image.data[index + 2] = color & 255;
+    };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const index = 4 * (y * width + x);
-        if (!rgba[index + 3] || rgba[index]! + rgba[index + 1]! + rgba[index + 2]! < 115) continue;
-        const edge = y < 2 || x < 2 || !rgba[index - width * 8 + 3] || !rgba[index - 8 + 3];
-        const ridge = (x + 2 * y) % 23;
-        if (s.tier === 5) {
-            if (edge) image.data.set(ridge < 6 ? glint : metal, index);
-            else if (ridge <= 2 && rgba[index + 1]! > 95) image.data.set([165,250,235],index);
-        } else if (edge && (x+y)%5 < (soft ? 2 : 4) && ridge < s.tier * 4) {
-            image.data.set(ridge < 3 ? glint : metal,index);
+        if (!rgba[index + 3]) continue;
+        const top = !y || !rgba[index - stride + 3], left = !x || !rgba[index - 1];
+        const bottom = y + 1 === height || !rgba[index + stride + 3];
+        const right = x + 1 === width || !rgba[index + 7];
+        // Keep fine shapes such as bowstrings and filigree intact.
+        if ((top && bottom) || (left && right)) continue;
+        if (right || bottom) {
+            paint(index, 0x171820);
+            continue;
+        }
+        const ridge = (x + y * 2) % 37;
+        if ((left || top) && ridge < 7 + s.tier * 3) {
+            paint(index, ridge < (soft ? 3 : 6) ? lip : bevel);
+            continue;
+        }
+        // Put a second, narrower step inside metal. Soft hems keep a single
+        // edge. Two-pixel seams survive the smaller equipment icon.
+        if (!left && !top && (x < 2 || y < 2 || !rgba[index - 5] || !rgba[index - 2 * stride + 3])) {
+            if (!soft && ridge < 12 + s.tier * 3) paint(index, ridge < 7 ? lip : bevel);
+            continue;
+        }
+        // A turned cuff and welt stay visible on the small worn boots.
+        // Slope the seam back towards the heel and leave the toe cap bare.
+        if (s.slot === "boots" && s.tier >= 2 && !top && !left && x < width * .7) {
+            const seam = y - Math.round(height * .24 + x * .26);
+            if (seam >= 0 && seam < 4) {
+                paint(index, seam === 3 ? 0x27232f : seam > 0 ? bevel : lip);
+                continue;
+            }
+        }
+        if (s.tier === 5 && ridge >= 14 && ridge < 19 && rgba[index + 1]! > 69) {
+            paint(index, ridge < 17 ? 0x53797a : 0xa5eedf);
         }
     }
     ctx.putImageData(image, 0, 0);

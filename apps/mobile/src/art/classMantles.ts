@@ -10,10 +10,14 @@ export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boole
     fallen && u < 49 ? 49 - Math.round((49 - u) * 0.32) : u + x,
     v + (strike ? 1 : 0),
   ]);
-  const { shade, base, light, trim, tier } =
-    s.nativeOverride === "darkwood_broodveil_coat"
-      ? { ...s, shade: "#183140", base: "#305969", light: "#6e9fa8", trim: "#d2a760" }
-      : s;
+  const { tier } = s;
+  const trim = s.nativeOverride === "darkwood_broodveil_coat" ? "#d2a760" : s.trim;
+  // The lining contrasts with the shell. Keep named dyes and regional cuts.
+  const { shade, base, light } = s.nativeOverride === "darkwood_broodveil_coat"
+    ? { shade: "#183140", base: "#305969", light: "#6e9fa8" }
+    : s.dyed || tier < 4 ? s
+    : tier === 5 ? { shade: "#172d3a", base: "#26525f", light: "#78a4a0" }
+    : { shade: "#3d2734", base: "#803c49", light: "#bd5354" };
   const dark = "#191925",
     seam = tier >= 3 ? "#efb85f" : tier >= 2 ? trim : base;
   const cord = tier === 5 ? "#85fae3" : tier === 4 ? "#ffe491" : light;
@@ -76,6 +80,11 @@ export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boole
       arm(48, 48, tip + 6, hem - 8, light);
       arm(tip + 6, hem - 7, 35, hem - 8, light);
       arm(tip + 4, hem - 5, 38, hem - 6, seam, 2);
+      if (tier >= 4) {
+        pen.poly(shade, [[42, 59], [38, 77], [28, 89]]);
+        arm(37, 69, 31, 83, light);
+        arm(27, hem - 6, 32, hem - 6, cord);
+      }
       if (tier >= 3) {
         arm(36, hem - 20, 32, hem - 13, seam);
         arm(32, hem - 13, 35, hem - 9, seam);
@@ -151,6 +160,8 @@ export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boole
         ]);
         arm(u, v - 2, u + 4, v + 4, base, 3);
         arm(u, v - 3, u + 5, v + 2, cord);
+        arm(u + 1, v + 1, u + 1, v + 3, light);
+        arm(u + 3, v + 3, u + 4, v + 6, light);
       }
       pen.poly(shade, [
         [33, 44],
@@ -247,23 +258,34 @@ export function clasp(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boolea
     p.line(s.trim, [1, 8], [7, 4]);
   }
   if (s.tier < 2) return;
-  p.poly(dark, [
-    [-5, 0],
-    [0, -5],
-    [5, 0],
-    [0, 6],
-  ]);
-  p.poly(s.tier >= 4 ? "#efad58" : s.trim, [
-    [-4, 0],
-    [0, -4],
-    [4, 0],
-    [0, 5],
-  ]);
-  p.poly(s.tier === 5 ? "#62f9ed" : s.shade, [
-    [-2, 0],
-    [0, -3],
-    [2, 0],
-    [0, 3],
-  ]);
+  // Distinct silhouettes on the outer face of the clasp. No color cue needed
+  // to tell the shield, wheel, drop and leaf apart in a mixed set.
+  const rim = s.tier >= 4 ? "#efad58" : s.trim;
+  const inset = s.tier === 5 ? "#62f9ed" : s.shade;
+  switch (s.classId) {
+    case "warrior":
+      p.poly(dark, [[-6,-4],[5,-4],[4,2],[0,7],[-5,3]]);
+      p.poly(rim, [[-5,-3],[4,-3],[3,2],[0,5],[-4,2]]);
+      p.poly(inset, [[-3,-2],[2,-2],[2,1],[0,3],[-3,1]]);
+      p.rect(rim, -1, 0, 1, 4);
+      break;
+    case "monk":
+      p.rect(dark, -5, -3, 10, 6);
+      p.rect(dark, -3, -5, 6, 10);
+      p.rect(rim, -4, -2, 8, 4);
+      p.rect(rim, -2, -4, 4, 8);
+      p.rect(inset, -2, -2, 4, 4);
+      break;
+    case "mage":
+      p.poly(dark, [[-5,0],[0,-6],[5,0],[0,8]]);
+      p.poly(rim, [[-4,0],[0,-4],[4,0],[0,6]]);
+      p.poly(inset, [[-2,0],[0,-3],[2,0],[0,4]]);
+      break;
+    case "ranger":
+      p.poly(dark, [[-5,5],[-4,-2],[6,-6],[4,2]]);
+      p.poly(rim, [[-4,4],[-3,-1],[4,-4],[3,1]]);
+      p.line(inset, [-3,3], [3,-3], 2);
+      break;
+  }
   p.rect("#fff4d2", -1, -2, 2, 2);
 }
