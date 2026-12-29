@@ -67,7 +67,27 @@ it("plays one cue per phase across multiple targets and skips history on resume"
   expect(heard).toHaveLength(2);
 });
 
-it("gives all 16 paths distinct 12px silhouettes, bounded attack sounds and identifiable choices", () => {
+it("gives all 16 paths distinct 12px silhouettes, bounded attack sounds and identifiable choices", ({ onTestFinished }) => {
+  // Some choices now resolve to painted Mastery art. Compare their actual
+  // pixels in Node, just as the spriteCanvas stub above compares glyph rows.
+  vi.stubGlobal("document", {
+    createElement(tag: string) {
+      expect(tag).toBe("canvas");
+      const pixels = Array<string>(24 * 24).fill(".");
+      const ctx = {
+        fillStyle: "",
+        fillRect(x: number, y: number, w: number, h: number) {
+          for (let row = Math.max(y, 0); row < Math.min(y + h, 24); row++) {
+            for (let col = Math.max(x, 0); col < Math.min(x + w, 24); col++) {
+              pixels[row * 24 + col] = this.fillStyle;
+            }
+          }
+        },
+      };
+      return { getContext: () => ctx, toDataURL: () => pixels.join(" ") };
+    },
+  });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
   const silhouettes = new Set(), buildUp = new Set(), contact = new Set(), choices = new Set();
   for (const tree of CONTENT.talentTrees!) for (const { nodes, hunt } of tree.branches) {
     const final = nodes.at(-1)!;
