@@ -9,6 +9,7 @@ import { retryTarget } from "./game/attempts";
 import { DEV_TOOLS } from "./platform/device";
 import { Busy, Header, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
+import { TabIcon, type NavTab } from "./ui/components/TabIcon";
 import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
 import { equippedStyle, paint } from "./ui/components/Collection";
@@ -31,7 +32,6 @@ import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
-type NavTab = "adventure" | "character" | "gear" | "challenges" | "menu";
 type Tab = NavTab | "encyclopedia" | "encounter" | "training" | "village";
 
 const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
@@ -335,7 +335,7 @@ export function App() {
                 if (id==="gear" && gearBadge?.kind==="upgrade") scrollPositions.current.delete("gear");
                 if (id==="menu" && tab==="encyclopedia") goBack(); else setTab(id);
               }}>
-              <span className="nav-icon" aria-hidden="true"><NavIcon name={id} /></span>
+              <span className="nav-icon" aria-hidden="true"><TabIcon name={id} /></span>
               <span className="nav-label">{label}</span>
               {id === "gear" && gearBadge && <>
                 <span className={`nav-badge gear-${gearBadge.kind}`} aria-hidden="true">{gearBadge.kind === "upgrade" ? <span title={gearBadge.mark}>↑</span> : <NavIcon name="forge" />}</span>

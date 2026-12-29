@@ -1,5 +1,4 @@
 import { brass, brick, brush, gilt, ink, light, places, scatter, timber, type Brush, type VillageScene } from "./ink";
-import { twilight } from "../twilight";
 import { foreground, paintForest } from "./forest";
 import { residents } from "./residents";
 import { paintPlace } from "./houses";
@@ -58,9 +57,8 @@ export function villagePlate(scene: VillageScene) {
   for (const site of locations) paintPlace(p, site.id, site.x, site.y, level, h > 235 && w > 172);
   cookpit(p, x, y);
   foreground(p, scene);
-  twilight(canvas, "village", h);
   if (weather === "rain") p.box(0, 0, w, h, "#34365540");
-  if (night) p.box(0, 0, w, h, "#110e2a56");
+  if (night) p.box(0, 0, w, h, "#101c4868");
   for (const site of locations) {
     if (site.id === "clan" && !clan) continue;
     if (site.id === "clan" || site.id === "tavern") {

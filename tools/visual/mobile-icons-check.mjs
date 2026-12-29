@@ -87,7 +87,30 @@ try {
       await page.locator(".menu-screen").getByRole("button", { name: "Village", exact: true }).tap();
       await expect(page.locator(".village-map button")).toHaveCount(8);
       await page.locator(".village-map canvas").first().waitFor();
+      await expect(nav.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-current", "page");
       await page.screenshot({path:out+"/"+width+"-Village.png",animations:"disabled",scale:"css"});
+    }
+    if (!baseline) {
+      // Check the two notification badges together on the narrowest screens.
+      const catalog = new core.ContentIndex(CONTENT);
+      const novice = core.createProfile(catalog, {
+        name: "Scout", activeClassId: "warrior", alternateClassId: "mage", masterSeed: 4002, nowWallMs: start,
+      });
+      novice.character.level = 2;
+      novice.character.xp = catalog.levelTotals[1];
+      core.createInstance(novice, "iron_vow", { isNew: true });
+      await openFixtureSave(page, site.base, novice, start);
+      await expect(nav.locator(".nav-badge")).toHaveCount(2);
+      for (const name of ["Character", "Gear"]) {
+        const tab = nav.getByRole("button", { name, exact: true });
+        await expect(tab).toHaveAccessibleDescription(/.+/);
+        const button = await tab.boundingBox();
+        const icon = await tab.locator(".nav-icon").boundingBox();
+        const badge = await tab.locator(".nav-badge").boundingBox();
+        expect(badge.x).toBeGreaterThanOrEqual(icon.x + icon.width);
+        expect(badge.x + badge.width).toBeLessThanOrEqual(button.x + button.width);
+      }
+      await nav.screenshot({ path: out + "/" + width + "-badges.png", animations: "disabled" });
     }
     await page.close();
   }

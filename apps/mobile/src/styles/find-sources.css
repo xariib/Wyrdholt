@@ -19,7 +19,7 @@
   padding: 0;
   border: 1px solid #485752;
   border-radius: 4px;
-  background: var(--panel);
+  background: #19272c;
 }
 .find-sources summary {
   display: flex;

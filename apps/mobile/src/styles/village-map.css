@@ -5,7 +5,7 @@
   flex: 1 0 320px;
   min-height: 320px;
   overflow: hidden;
-  background: var(--panel-2);
+  background: #203439;
 }
 .village-map > canvas {
   position: absolute;

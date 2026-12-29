@@ -197,7 +197,7 @@ function AnimatedPortrait({ name, fallback, source, appearanceKey }: { name: str
   </span>;
 }
 
-export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "challenges" | "menu" | "book" | "update" | "lock" | "clan" | "party" | "leaderboard" | "skills" | "stats" | "cloud" | "forge" | "reset" }) {
+export function NavIcon({ name }: { name: "gear" | "challenges" | "book" | "update" | "lock" | "clan" | "party" | "leaderboard" | "skills" | "stats" | "cloud" | "forge" | "reset" }) {
   switch (name) {
     case "skills":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -223,11 +223,8 @@ export function NavIcon({ name }: { name: "adventure" | "character" | "gear" | "
     case "party":
     case "clan":
     case "leaderboard":
-    case "adventure":
-    case "character":
     case "gear":
     case "challenges":
-    case "menu":
       return <GameSymbol name={name} />;
     case "book":
       return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

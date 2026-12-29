@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2026-12-29 — Bottom bar and regional lighting
+
+Compared the same veteran on all five tabs at 320, 360, 390 and 412 CSS px in Chromium. The Adventure frame and village regain their earlier lighting. Matched Darkwood captures preserve the hit position, damage and health bars. The active button has a gold point, a crimson field and an accessible current-page state. Each button measures at least 44 px on both axes. Short screens keep the same icon size and reduce the gap to the label.
+
+The two badges on the 320 px screen initially crowded the brass studs. They now sit lower, beside the art. `tools/visual/mobile-icons-check.mjs` checks their descriptions, the space between the icons and badges, and the button bounds. Evidence stays in ignored `tools/smoke/out/mobile-icons`. Physical display and player review remain separate.
+
 ## 2026-12-29 — Worldtree
 
 - Reviewed the generated pose sheet in color, silhouette and gray. Lowered the hare's body less on defeat to keep the feet planted. Shared checks passed for 51 enemies, 765 frames, 612 impact contacts and 1,620 combat compositions. Art validation counted 308 approved assets and 1,216 named designs.

@@ -16,20 +16,12 @@ const symbols = {
       <path fill="currentColor" opacity=".22" stroke="none" d="M5 9V7l2-2h10l2 2v2q-7 5-14 0" />
     </>
   ),
-  adventure: (
-    <>
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M17 7l-3 7-7 3 3-7zM10 10l4 4" />
-      <path d="M17 7l-3 7-4-4z" fill="currentColor" stroke="none" />
-    </>
-  ),
   challenges: (
     <>
       <path d="M6 3h12v5c0 5-3 7-6 7s-6-2-6-7zM6 5H2c0 5 1 7 5 7m11-7h4c0 5-1 7-5 7M12 15v4m-5 2h10M9 19h6" />
       <path d="M12 6l2 3-2 3-2-3z" fill="currentColor" stroke="none" />
     </>
   ),
-  menu: <path strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />,
   clan: <path d="M5 21V3m-2 0h18l-3 5 3 5H5m7-7 2 2-2 2-2-2z" />,
   party: (
     <>

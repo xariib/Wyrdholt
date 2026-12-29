@@ -1,5 +1,11 @@
 # Art progress
 
+## 2026-12-29 — Five illustrated tabs
+
+The game uses the colors and regional light from `29467e7` with the later combat effects and Worldtree intact. The dark iron texture now belongs to the bottom bar alone. The five original vector drawings in `apps/mobile/src/ui/components/TabIcon.tsx` use a 24 × 24 view box, centered at 24 CSS px within each button. The two swords share one reflected drawing. The gold pointer, crimson selection and brass studs live in `styles/pixel-finish.css`. No external assets or new texture sheets.
+
+Use the [phone comparison](../../README.md#visual-regression-checks) to inspect each active tab and the separate disposable character with both notifications. Check the original inline symbols at their smaller sizes in the reward strip and equipment screens.
+
 ## 2026-12-29 — The last root
 
 Chapter IX follows Edda's thread down to a split trunk in a ruined chapel. A hot amber seam, votive lights and the dark opening behind Aldren keep the player and guard legible. The blade, star and branching root tell the phases apart without color. The village tree flowers on the ninth victory. Ylva wears a mourning hood, a braid and a gold seed.

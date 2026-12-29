@@ -51,8 +51,8 @@ On attack, spend the broadest travel between anticipation and contact. Keep a re
 
 Give physical impact a small origin, short-lived directional chips and one strong edge. Criticals may add an extra split glint or shard with the same origin. Arcane, poison, ward and fire each need a shape cue and a distinct contained ramp. Raw PNG alpha is 0 or 255. Use a uniform runtime fade when needed. Preserve the base/over layers for the ward, respect reduced motion, and keep particles away from the face and HUD. The physical result remains legible at high attack speed even when gestures overlap logged hits.
 
-## 1990s dark fantasy · December 2026
+## Bottom navigation · December 2026
 
-Carry the owner's darker direction across the whole game, including character creation, loading, menus, adventure, daily activities, the village and offline rewards. Use the existing Wyrdholt silhouettes and material families. The 90s influence comes from hard stepped outlines, small gilded bindings, candlelight against ink shadows and worn iron controls. Crimson marks selection and major actions. Keep a second signal such as a check, underline, or pointed edge. Preserve bone text, separate rarity hues and readable combat warnings. Leave small labels in the phone system font and reserve Cinzel for headings.
+Keep the 1990s dark fantasy treatment in the bottom navigation. Use hammered iron, small brass studs and a crimson field with a pointed gold edge for the selected tab. Draw the helm, chest, crossed swords, horned skull and journal as 24 px vector emblems. Keep the labels visible and the skill and equipment badges clear of the art.
 
-Keep portraits, characters, enemies, health, loot and hit effects independent from environmental light. The moon at the mill needs clear sky below the quest strip. Use the raven beside the lamp in shorter crops. Leave the abbey on the menu skyline out of the reward strip during combat. Keep vector navigation at 20–22 CSS px with full-size touch targets. Avoid global dimming, scanlines or upscaled bitmap interface icons.
+Use the earlier blue-green panels, linen text, brass controls and individual regional light throughout the game. Preserve the village day and night cycle. Leave small labels in the phone system font and reserve Cinzel for headings. Keep the compact inline symbols separate from the illustrated tabs.

@@ -71,7 +71,7 @@
   margin: 0 -10px;
   height: 110px;
   isolation: isolate;
-  background: radial-gradient(ellipse at 50% 70%,#6b8f79,#35565e 39%,var(--panel) 74%);
+  background: radial-gradient(ellipse at 50% 70%,#6b8f79,#35565e 39%,#1d2735 74%);
   border-bottom: 2px solid #957351;
   box-shadow: 0 1px #171820;
   overflow: hidden;
