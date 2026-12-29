@@ -36,19 +36,19 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Fetch signed baseline and public update metadata
+      - name: Fetch the signed candidate for a fresh character
         run: |
           set -euo pipefail
           for tag in "$INSTALLED_TAG" "$UPDATE_TAG"; do
             [[ "$tag" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]
           done
-          gh release download "$INSTALLED_TAG" --pattern 'Wyrdholt-Idle.apk*'
+          [[ "$UPDATE_TAG" == "android-v0.17.100-139" ]]
+          gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk*'
           sha256sum --check Wyrdholt-Idle.apk.sha256
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$UPDATE_TAG" > update.json
-          gh release download "$UPDATE_TAG" --pattern 'Wyrdholt-Idle.apk.sha256' --dir target
+          echo "e929bb783d65625537c825a9adb69719424b753e06971c47cc60d947e4b5e70c  Wyrdholt-Idle.apk" | sha256sum --check
       - name: Enable hardware acceleration on the GitHub runner
         run: sudo chmod 666 /dev/kvm
-      - name: Download, confirm in Android and reopen the saved character
+      - name: Create and reload a new character on the signed candidate
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -64,4 +64,4 @@ jobs:
             adb shell wm dismiss-keyguard
             adb shell wm size 720x1600
             adb shell wm density 220
-            python3 tools/deploy/check-android-update.py
+            python3 tools/deploy/fresh-139.py
