@@ -18,6 +18,7 @@ import "./styles/field-guide.css";
 import "./styles/return.css";
 import "./styles/beacons.css";
 import "./styles/pixel-finish.css";
+import "./styles/slate-panels.css";
 
 // P2 investigation: all static imports are loaded, parsed and evaluated at this point.
 perfMonitor.mark("js");

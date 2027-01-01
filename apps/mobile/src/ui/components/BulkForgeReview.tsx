@@ -32,7 +32,7 @@ export function BulkForgeReview({ batch, classId, onSelect, disabled }: BulkForg
   }, [steps]);
 
   return <section className="bulk-review stack" aria-label="Review bulk Forge">
-    <label className="bulk-forge-target">Recipe
+    <label className="bulk-forge-target">Recipe · All slots
       <select aria-label="Auto forge recipe" disabled={disabled} value={`${batch.selection.mode}/${batch.selection.tier}`}
         onChange={e => {
           const [mode, tier] = e.target.value.split("/");

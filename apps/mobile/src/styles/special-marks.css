@@ -1,0 +1,18 @@
+.item-icon > .special-mark {
+  position:absolute;
+  right:-5px;
+  bottom:-5px;
+  z-index:1;
+  width:clamp(15px,62%,22px);
+  height:auto;
+  aspect-ratio:10/11;
+  pointer-events:none;
+}
+.item-icon[data-marked] { position:relative; }
+.inspect-heading .special-name {
+  display:block;
+  margin-top:2px;
+  font:650 12px/1.2 var(--font-body);
+  overflow-wrap:anywhere;
+}
+.special-name .inspect-effect-name { display:inline; font-weight:500; }

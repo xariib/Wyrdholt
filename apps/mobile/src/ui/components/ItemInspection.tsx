@@ -9,6 +9,7 @@ import { rarityColor, SLOT_LABELS } from "../format";
 import { ItemIcon } from "./icons";
 import { uniqueGearSource } from "./UniqueEncounter";
 import { outfitSetCounts, SetTrack } from "./EquipmentSets";
+import { SpecialName, specialLabel, specialMark } from "./SpecialMark";
 
 function itemColor(item: ItemDef): CSSProperties {
   return { "--item-rarity": rarityColor(session.content, item.rarity), "--item-ink": `var(--w-${item.rarity}, #f4bada)` } as CSSProperties;
@@ -17,12 +18,14 @@ function itemColor(item: ItemDef): CSSProperties {
 export function ItemHeading({ item, showEffect = false, featured = false, outfit, showType = true }: { item: ItemDef; showEffect?: boolean; featured?: boolean; outfit?: ReactNode; showType?: boolean }) {
   const content = session.content;
   const icon = <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={featured ? 64 : 40} />;
+  const mark = showType && specialMark(item);
   return <span className="inspect-heading" style={itemColor(item)}>
     {outfit ? <span className="comparison-art">{icon}{outfit}</span> : icon}
     <span>
       <strong className="inspect-name">{item.name}</strong>
       {showType && <span className="inspect-type">{content.rarity(item.rarity).name} · {SLOT_LABELS[item.slot]}{item.classId && ` · ${content.classDef(item.classId).name}`}</span>}
-      {showEffect && item.effect && <span className="inspect-effect-name">{item.gearSetId ? "2-piece trait · " : ""}{item.effect.name}</span>}
+      {mark ? (mark.kind !== "Power" || showEffect) && <SpecialName item={item} detailed showEffect={showEffect} />
+        : showEffect && item.effect && <span className="inspect-effect-name">{item.gearSetId ? "2-piece trait · " : ""}{item.effect.name}</span>}
     </span>
   </span>;
 }
@@ -184,7 +187,7 @@ export function InspectableItem({ item, children }: { item: ItemDef; children?: 
   return <div ref={card} className={expanded ? "inspect-entry inspect-card" : "inspect-entry"} style={itemColor(item)}>
     <ItemPreviewButton className="inspect-trigger" item={expanded ? null : item}
       aria-label={`Inspect ${item.name}`} aria-expanded={expanded} aria-controls={id}
-      aria-description={set ? set.name + " set piece" : undefined}
+      aria-description={set ? set.name + " set piece" : specialLabel(item)}
       onClick={() => setExpanded(!expanded)}>
       <ItemHeading item={item} showEffect={!expanded} />
       <span className="inspect-chevron" aria-hidden="true">⌄</span>

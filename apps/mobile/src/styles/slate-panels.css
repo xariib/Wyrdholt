@@ -1,0 +1,84 @@
+/* Reuse the navigation tile at decreasing contrast from the frame to the
+   reading surface. No filter or opacity layer over text, sprites or combat. */
+.app.immersive {
+  --slate-edge: #86704e #403b33 #292528 #776248;
+  --slate-rim: inset 0 1px #ffecad26, inset 0 -2px #0f0d1199, 0 1px #09090c;
+  --cut-slate: linear-gradient(172deg, #30333a9c, #222329c4 48%, #12171ee6),
+    url("./slate.svg"), linear-gradient(#484644, #282425);
+  --dark-slate: linear-gradient(125deg,#222830df,#141b21f5 75%), url("./slate.svg"), #292831;
+  --red-glass: radial-gradient(ellipse at 50% 108%, #ad4b2d8c, transparent 70%),
+    linear-gradient(#562720cc, #341519dc), url("./slate.svg"), #56211f;
+  background:radial-gradient(ellipse at 0 0,#47403250,transparent 58%),linear-gradient(165deg,#21252b,#10191f 58%,#171a20);
+}
+.immersive .header {
+  background:linear-gradient(100deg,#19161b70,#1a2127d9 47%,#17161d96),
+    url("./slate.svg"),linear-gradient(#45413e,#272529);
+  border-color:#99744a;
+  box-shadow:inset 0 1px #dbc19142,inset 0 -2px #100f12,inset 0 -3px #a986585c,0 1px #000a;
+}
+.immersive .header .portrait {
+  border-color:#e6c483 #916334 #b5854d #cda96e;
+  box-shadow:0 0 0 1px #0a0a0d, inset 0 0 0 2px #122029,0 1px 5px #09090ca6;
+}
+.immersive .header-main > .bar {
+  box-shadow:0 1px #b1a28266,0 -1px #100f14,0 0 0 1px #100e12;
+}
+.immersive .screen > .panel,
+.immersive .sheet, .immersive .modal:not(.return-report) {
+  background:var(--dark-slate);
+  border-color:#877454 #574d41 #443b34 #675a49;
+  box-shadow:inset 0 0 0 1px #0d1117, inset 0 2px #ead19e2e, inset 0 -3px #0e1016, 0 2px #08080abb;
+}
+.immersive .sheet-drag, .immersive .sheet > .sheet-drag + .row.spread {
+  background:var(--dark-slate);
+}
+.immersive .sheet > .sheet-drag + .row.spread { border-color:#836842; }
+.immersive .sheet h2, .immersive .panel h2, .immersive .panel h3 {
+  color:#fbeac9; text-shadow:0 2px #100d0e,1px 0 #1b1012;
+}
+.immersive .screen .world-links, .immersive .world-links,
+.immersive .menu-sections, .immersive .world-zone {
+  background:var(--cut-slate);
+  border-color:#7c694d;
+  box-shadow:var(--slate-rim);
+}
+.immersive .world-links button + button { border-color:#17151a; box-shadow:inset 1px 0 #e1c59730; }
+.immersive .world-links svg, .immersive .armory-links svg { filter:drop-shadow(0 1px #110c0a); }
+.immersive .screen :is(.training-links,.armory-links,.audio-settings) .btn:not(.gold),
+.immersive .screen .btn:is(.switch-class,.menu-link),
+.immersive .activity-btn:not(.active),
+.immersive .sheet .btn:not(.primary,.gold,.ghost,.danger,.selected,[aria-pressed],:disabled) {
+  background:var(--cut-slate);
+  color:#f2e7d0;
+  border-color:var(--slate-edge);
+  box-shadow:var(--slate-rim);
+}
+.immersive .character-screen .technique-list .technique.unlocked,
+.immersive .compact-loadout .slot-card:not(.fresh-rarity), .immersive .outfit-links > button {
+  background:linear-gradient(105deg,#302e30a3,#192029ed 75%),var(--cut-slate);
+  border-color:#7e6a4e #544b41 #423931 #74634a;
+  box-shadow:var(--slate-rim);
+}
+.immersive .menu-sections .btn[aria-pressed=true],
+.immersive .activity-btn.active,
+.immersive .create .create-classes .class-option[aria-pressed=true] {
+  background:var(--red-glass);
+  color:#ffe4a3;
+  box-shadow:inset 0 0 0 1px #b68748, inset 0 -3px #deac66, inset 0 3px #3a1510;
+}
+.immersive .armory-links .btn.gold,
+.immersive .btn.gold:not(.ghost):not(:disabled) {
+  background:linear-gradient(#fff0ba,#f0cb83 45%,#daac66 49%,#b77d41);
+  border-color:#fff1b1 #bc8545 #8d5d35 #ecc47f;
+  box-shadow:inset 0 0 0 1px #e6b269, inset 0 2px #fff6cf, inset 0 -3px #8f5933,0 1px #0d0a11;
+  color:#271919;
+}
+.immersive .btn.primary:not(:disabled) {
+  background:linear-gradient(#324838ac,#1b332fcb),url("./slate.svg"),#517048;
+  border-color:#b7c589 #7c875d #516441 #9daa72;
+}
+.immersive .screen .btn:focus-visible, .immersive .sheet .btn:focus-visible {
+  outline:2px solid #ffdc94; outline-offset:1px;
+}
+
+.immersive .screen > .class-card[data-role="Active"] { border-left-color:#a7b989; }

@@ -1,5 +1,9 @@
 # Art progress
 
+## 2027-01-01 — Armory and slate
+
+The header, panels and controls reuse slate.svg from the tab bar with progressively darker washes. Silver shields distinguish named gear from brass set badges. All 62 original motifs were drawn locally on a 12-unit grid in specialGear.ts and framed in SpecialMark.tsx. They identify encounter, dungeon, signature, hunt or power across 890 definitions. No new packaged textures or third-party assets.
+
 ## 2027-01-01 — Gear set badges
 
 Seven original SVG cuts in `apps/mobile/src/ui/components/SetCrest.tsx` carry

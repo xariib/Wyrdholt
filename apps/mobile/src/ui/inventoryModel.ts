@@ -4,9 +4,10 @@ import { filterGearGroups, isEquippedDuplicate, type GearFilters, type ItemGroup
 
 export interface InventoryFilters extends GearFilters {
   slot: SlotId | "";
+  setId: string;
   salvage: "" | "eligible" | "protected";
 }
-export const EMPTY_INVENTORY_FILTERS: InventoryFilters = { search: "", slot: "", rarityId: "", newOnly: false, salvage: "" };
+export const EMPTY_INVENTORY_FILTERS: InventoryFilters = { search: "", slot: "", setId: "", rarityId: "", newOnly: false, salvage: "" };
 export const INVENTORY_PAGE_SIZE = 20;
 
 export interface InventoryGroup extends ItemGroup {
@@ -49,11 +50,35 @@ export function inventoryGroups(profile: Profile, content: ContentIndex): Invent
     || a.baseId.localeCompare(b.baseId));
 }
 
+/** Include empty sets for this class. Keep all tiers for the missing-piece source picker. */
+export function inventorySets(content: ContentIndex, classId: string) {
+  const catalog = new Map<string, ItemDef[]>();
+  for (const item of content.snapshot.items) {
+    if (!item.gearSetId || !canUseItem(item, classId)) continue;
+    const pieces = catalog.get(item.gearSetId) ?? [];
+    pieces.push(item);
+    catalog.set(item.gearSetId, pieces);
+  }
+  return [...content.gearSets.values()].filter(set => catalog.has(set.id)).map(set => ({
+    ...set, pieces: catalog.get(set.id)!.sort((a,b) => content.rarity(a.rarity).order - content.rarity(b.rarity).order),
+  }));
+}
+
+/** Count slots in the whole bag, independent of filters, duplicate copies and tier. */
+export function setCoverage(groups: InventoryGroup[], setId: string) {
+  const pieces = groups.filter(group => group.item.gearSetId === setId);
+  return SLOT_ORDER.map(slot => {
+    const owned = pieces.filter(group => group.item.slot === slot);
+    return { slot, owned: !!owned.length, worn: owned.some(group => group.equippedHere), queued: owned.some(group => group.queuedHere) };
+  });
+}
+
 /** NEW/eligibility intersect on the SAME copy; no ownership or selection mutation. */
 export function filterInventoryGroups(groups: InventoryGroup[], filters: InventoryFilters): InventoryGroup[] {
   const matchingTypes = new Set(filterGearGroups(groups, filters).map(g => g.baseId));
   return groups.flatMap(group => {
-    if (!matchingTypes.has(group.baseId) || (filters.slot && group.item.slot !== filters.slot)) return [];
+    if (!matchingTypes.has(group.baseId) || (filters.slot && group.item.slot !== filters.slot)
+      || (filters.setId && group.item.gearSetId !== filters.setId)) return [];
     const copies = group.copies.filter(copy => (!filters.newOnly || copy.isNew)
       && (!filters.salvage || (filters.salvage === "eligible" ? copy.salvageEligible : !copy.salvageEligible)));
     if (!copies.length) return [];

@@ -5,7 +5,7 @@ import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
 import { DEV_TOOLS } from "../../platform/device";
 import { compactNumber, rarityColor, SLOT_LABELS } from "../format";
-import { classInventory } from "../gearModel";
+import { classInventory, itemBonuses } from "../gearModel";
 import { inventoryPage } from "../inventoryModel";
 import { BulkForgeReview } from "../components/BulkForgeReview";
 import { BrambleRecipe } from "../components/BrambleRecipe";
@@ -14,6 +14,7 @@ import { ForgeRecipe } from "../components/ForgeRecipe";
 import { ItemCard, ItemHeading, ItemProperties } from "../components/ItemInspection";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { ItemIcon } from "../components/icons";
+import "../../styles/forge-bench.css";
 
 function ForgeItem({ item }: { item: ItemDef }) {
   return <div className="forge-item-summary">
@@ -58,13 +59,21 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
     groups.set(copy.baseId, group);
   }
 
-  const ready = (base: string) => {
-    const item = content.item(base), cost = FORGE_V1.recipes[item.rarity]!;
-    return (totals.get(item.slot + "/" + item.rarity) ?? 0) >= cost.count
-      && FORGE_V1.rarities.indexOf(item.rarity) < cap && profile.gold >= cost.gold;
-  };
-  const rows = [...groups].sort(([a], [b]) => Number(ready(b)) - Number(ready(a)) || content.item(a).name.localeCompare(content.item(b).name));
-  const suggested = material ?? (rows[0] && content.item(rows[0][0]));
+  // Only offer the shortcut for a single stack of plain copies. Never pick
+  // a modified piece or the final copy of a trait for the player.
+  const stacks = [...groups].map(([base, copies]) => {
+    const item = content.item(base);
+    const cost = FORGE_V1.recipes[item.rarity]!;
+    const tier = FORGE_V1.rarities.indexOf(item.rarity);
+    const shortage = cost.count - totals.get(item.slot + "/" + item.rarity)!;
+    const available = shortage <= 0 && tier < cap && profile.gold >= cost.gold;
+    const quick = !material && available && copies.length >= cost.count + (item.effect ? 1 : 0)
+      && copies.slice(0, cost.count).every(id => itemBonuses(findInstance(profile, id)!) === "{}");
+    return { item, copies, available, quick, cost, tier, shortage };
+  });
+  const rows = stacks.sort((a, b) => Number(b.quick) - Number(a.quick) || Number(b.available) - Number(a.available)
+    || a.item.name.localeCompare(b.item.name));
+  const suggested = material ?? rows[0]?.item;
   const slot = slotFilter || suggested?.slot || "weapon", rarity = rarityFilter || suggested?.rarity || "common";
   const recipe = FORGE_V1.recipes[rarity], index = FORGE_V1.rarities.indexOf(rarity);
   const nextRarity = FORGE_V1.rarities[index + 1];
@@ -84,10 +93,12 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const spareIds = (base: string) => (groups.get(base) ?? []).filter(id => !selected.includes(id));
   const fillCopies = material && recipe ? spareIds(material.id).slice(0, recipe.count - selected.length) : [];
   const missing = recipe ? recipe.count - (totals.get(slot + "/" + rarity) ?? 0) : 0;
-  const assembled: ForgeInput | null = unlocked && selected.length === recipe?.count && profile.gold >= recipe.gold ? {
-    transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: FORGE_V1.version, slot, rarity,
-    instanceIds: selected, mode, consumeLastEffects: true
-  } : null;
+  const buildInput = (item: ItemDef, instanceIds: number[]): ForgeInput => ({
+    transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: FORGE_V1.version, slot: item.slot, rarity: item.rarity,
+    instanceIds, mode, consumeLastEffects: true
+  });
+  const assembled = material && unlocked && selected.length === recipe?.count && profile.gold >= recipe.gold
+    ? buildInput(material, selected) : null;
   const input = confirmation ?? assembled;
   const preview = input && fuse(cloneProfile(profile), content, FORGE_V1, input, DEV_TOOLS);
 
@@ -140,7 +151,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const scrollKey = workbench ? (material ? "recipe" : "equipment") : title;
   const emptyText = !recipe ? "Mythic is the highest Forge rarity."
     : !rows.length ? (!unlocked ? gateText : slotFilter || rarityFilter ? "No spare gear matches these filters." : "Spare gear from Adventure appears here.")
-    : "Select equipment to merge";
+    : !unlocked ? gateText : "Combine spares of the same slot and rarity.";
   let recipeHint = "";
   if (material && recipe) {
     if (!unlocked) recipeHint = gateText;
@@ -154,7 +165,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <header className="forge-title">
         {(!workbench || material) && <SheetBack label="Back to Forge" onBack={back} />}
         <h2>{title}</h2>
-        {(material || confirmation || batch) && <span className="forge-balance" aria-label={`${profile.gold.toLocaleString()} Gold available`}><i className="coin" aria-hidden="true" />{compactNumber(profile.gold)}</span>}
+        {(workbench || confirmation || batch) && <span className="forge-balance" aria-label={`${profile.gold.toLocaleString()} Gold available`}><i className="coin" aria-hidden="true" />{compactNumber(profile.gold)}</span>}
         <button className="forge-close" aria-label="Close Forge" onClick={close}>×</button>
       </header>
       {workbench && (material && recipe && nextRarity
@@ -193,7 +204,9 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
 
     {confirmation && <div className="forge-page" data-testid="forge-confirmation">
       {preview && (preview.ok ? <ForgeItem item={content.item(preview.forge.outputBaseId)} /> : <p role="alert">{preview.error}</p>)}
-      <details className="forge-consumed"><summary>Permanently consumes {confirmation.instanceIds.length} {rarityName(confirmation.rarity)} copies</summary>
+      <details className="forge-consumed"><summary>Permanently consumes {confirmation.instanceIds.length} {rarityName(confirmation.rarity)} copies
+        {material && materials.every(piece => piece.item.id === material.id) && <strong>{material.name}</strong>}
+      </summary>
         <ul className="forge-materials">{confirmation.instanceIds.map(id => {
           const copy = findInstance(profile, id);
           return <li key={id}>{copy ? content.item(copy.baseId).name : "Unavailable"} <span className="faint">#{id}</span>
@@ -218,20 +231,33 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
           <button aria-label="Next materials" disabled={pagination.page + 1 === pagination.pages} onClick={() => changePage(pagination.page + 1)}>›</button>
       </nav>}
 
-      <div className="forge-items" role="group" aria-label="Spare equipment">{pagination.rows.map(([base, copies]) => {
-        const item = content.item(base), spare = spareIds(base);
+      <div className="forge-items" role="group" aria-label="Spare equipment">{pagination.rows.map(({ item, copies, available, quick, cost, tier, shortage }) => {
+        const base = item.id, spare = spareIds(base);
         const used = copies.length - spare.length;
-        const available = !material && ready(base);
-        const description = `${rarityName(item.rarity)} ${SLOT_LABELS[item.slot]} · ${spare.length.toLocaleString()} spare${used ? ` · ${used} selected` : available ? " · Fusion available" : ""}`;
-        return <button type="button" className="forge-pick" key={base} data-selected={used > 0}
-          style={{ "--metal": rarityColor(content, item.rarity) } as CSSProperties}
-          aria-label={`Add ${item.name}`} aria-describedby={`forge-copy-${base}`} title={`${item.name} · ${description}`}
-          disabled={!spare.length || selected.length >= FORGE_V1.recipes[item.rarity]!.count} onClick={() => add([spare[0]!])}>
-          <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={56} />
-          {spare.length > 1 && <small className="forge-quantity">×{compactNumber(spare.length)}</small>}
-          {used > 0 ? <b className="forge-mark" aria-hidden="true">✓</b> : available && <b className="forge-mark" aria-hidden="true">↑</b>}
-          <span className="sr-only" id={`forge-copy-${base}`}>{description}</span>
-        </button>;
+        const action = material ? used ? `${used} chosen` : selected.length === cost.count ? "Full" : "+ Add"
+          : tier >= cap ? "Locked" : shortage > 0 ? `Need ${shortage} more`
+          : !available ? "Low gold" : spare.length < cost.count ? "Mix" : "Select";
+        const price = cost.gold.toLocaleString();
+        const description = `${rarityName(item.rarity)} ${SLOT_LABELS[item.slot]} · ${spare.length.toLocaleString()} spare · ${available && !material ? "Fusion available" : action} · ${price} Gold`;
+        return <div key={base} className="forge-stack" style={{ "--metal": rarityColor(content, item.rarity) } as CSSProperties}>
+          <button type="button" className="forge-pick" data-selected={used > 0}
+            aria-label={`Add ${item.name}`} aria-describedby={`forge-copy-${base}`} title={`${item.name} · ${description}`}
+            disabled={!spare.length || selected.length >= cost.count} onClick={() => add([spare[0]!])}>
+            <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
+            <span className="forge-stack-name">{item.name}
+              <small><b>×{compactNumber(spare.length)}</b> {rarityName(item.rarity)} → {rarityName(FORGE_V1.rarities[tier + 1]!)}</small>
+            </span>
+            {!quick && <span className="forge-stack-status" data-ready={available}>{action}{!material && tier < cap && <small>{price} Gold</small>}</span>}
+            <span className="sr-only" id={`forge-copy-${base}`}>{description}</span>
+          </button>
+          {quick && <button className="forge-quick" aria-label={`Review ${cost.count} × ${item.name} for ${price} Gold`}
+            onClick={() => {
+              const inputs = copies.slice(0, cost.count);
+              add(inputs);
+              setError("");
+              setConfirmation(buildInput(item, inputs));
+            }}>Review ×{cost.count}<small>{price} Gold</small></button>}
+        </div>;
       })}</div>
       {!!profile.forgeScrap && <button className="forge-text-action" onClick={async () => {
         const result = await session.exchangeScrap(profile.forgeScrap!);

@@ -3,7 +3,7 @@ import { SLOT_ORDER } from "@emberbound/shared-types";
 import { CONTENT } from "@emberbound/game-content";
 import { ContentIndex, canUseItem, createInstance, createProfile, previewSalvage, setItemLock } from "@emberbound/game-core";
 import { classInventory, gearDifferences, groupsForSlot, slotViews, totalNew } from "../src/ui/gearModel";
-import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts } from "../src/ui/inventoryModel";
+import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts, inventorySets, setCoverage } from "../src/ui/inventoryModel";
 
 const content = new ContentIndex(CONTENT);
 function fixture() {
@@ -53,6 +53,43 @@ describe("new gear differences", () => {
 });
 
 describe("combined inventory view", () => {
+  it("offers unowned class sets and counts each slot once across copies and rarities", () => {
+    const p = createProfile(content, { name: "Oak", activeClassId: "monk", alternateClassId: "mage", masterSeed: 52, nowWallMs: 0 });
+    const sets = inventorySets(content, "monk");
+    expect(sets.map(set => set.id).sort()).toEqual(["bulwark", "precision", "stillbell", "tempo"]);
+    expect(setCoverage([], "stillbell").every(slot => !slot.owned)).toBe(true);
+    const pieces = sets.find(set => set.id === "tempo").pieces;
+    const weapons = pieces.filter(item => item.slot === "weapon");
+    expect(weapons.map(item => item.rarity)).toEqual(["rare", "epic", "legendary", "mythic"]);
+    p.equipment.weapon = createInstance(p, weapons[0].id, { isNew: false }).id;
+    const queued = createInstance(p, weapons[1].id, { isNew: false }).id;
+    const extra = createInstance(p, weapons[1].id, { isNew: true }).id;
+    const chest = createInstance(p, pieces.find(item => item.slot === "chest").id, { isNew: true }).id;
+    const mage = inventorySets(content, "mage").find(set => set.id === "tempo");
+    createInstance(p, mage.pieces.find(item => item.slot === "ring").id, { isNew: true });
+    p.pending = { equipment: { weapon: queued } };
+    const same = structuredClone(p);
+    const groups = inventoryGroups(p, content);
+    const rows = setCoverage(groups, "tempo");
+    expect(rows.filter(row => row.owned)).toEqual([
+      { slot: "weapon", owned: true, worn: true, queued: true },
+      { slot: "chest", owned: true, worn: false, queued: false },
+    ]);
+    const visible = filterInventoryGroups(groups, { ...EMPTY_INVENTORY_FILTERS,
+      setId: "tempo", slot: "weapon", rarityId: "epic", newOnly: true, salvage: "eligible" });
+    expect(visible.flatMap(g => g.ids)).toEqual([extra]);
+    expect(inventorySelectionCounts(new Set([extra, chest]), visible)).toEqual({ total: 2, matching: 1, hidden: 1 });
+    expect(setCoverage(groups, "tempo")).toEqual(rows);
+    expect(p).toEqual(same);
+  });
+  it("accepts every matching tier and excludes other sets and standalone items", () => {
+    const groups = inventoryGroups(fixture().p, content);
+    for (const { id, pieces } of inventorySets(content, "monk")) {
+      const visible = filterInventoryGroups(groups, { ...EMPTY_INVENTORY_FILTERS, setId: id });
+      expect(visible.map(group => group.baseId).sort()).toEqual(pieces.map(piece => piece.id).sort());
+      expect(setCoverage(groups, id).filter(row => row.owned)).toHaveLength(6);
+    }
+  });
   it("finds build traits across every slot without merging distinct specialized copies", () => {
     const { p } = fixture(), groups = inventoryGroups(p, content);
     const matching = filterInventoryGroups(groups, { ...EMPTY_INVENTORY_FILTERS, search: "tempo fast attacks" });

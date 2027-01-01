@@ -4,6 +4,8 @@ Wyrdholt is a portrait idle-fantasy RPG. Choose a class, push into Adventure, fa
 
 For development with Claude, start on `main` with [CLAUDE.md](CLAUDE.md) and [the project guide](AGENTS.md).
 
+In **Gear → Inventory**, choose a set to see worn, owned and missing pieces for your class. Tap a slot for details. Brass badges identify sets. Pointed silver shields identify special gear by source or power. In **Forge**, tap a ready stack to review its ingredients, result and price before confirming.
+
 ## Play on Android
 
 [**Download Wyrdholt for Android**](https://github.com/xariib/Wyrdholt/releases/latest/download/Wyrdholt-Idle.apk) · [Latest release notes](https://github.com/xariib/Wyrdholt/releases/latest)

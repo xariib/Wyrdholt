@@ -1,4 +1,4 @@
-/* Veined stone in the bottom bar only. */
+/* Full-strength veined stone on the bottom bar. */
 .immersive .nav {
   background: linear-gradient(transparent 35%, #0c090a70 82%), url("./slate.svg"),
     linear-gradient(#484644, #302f30 42%, #171619 90%);

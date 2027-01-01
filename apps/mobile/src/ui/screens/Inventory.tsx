@@ -1,19 +1,24 @@
 import { LootRules } from "./LootRules";
 import { SheetBack } from "../components/MenuArt";
 import { itemBonuses } from "../gearModel";
-import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { SLOT_ORDER } from "@emberbound/shared-types";
+import { useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { SLOT_ORDER, type SlotId } from "@emberbound/shared-types";
 import { previewBulkSalvage, previewSalvage, type BulkSalvageReceipt, type Profile, type SalvageReceipt } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { sceneryFile, zoneScenery } from "../../art/scenery";
-import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
-import { InspectableItem, ItemChanges } from "../components/ItemInspection";
+import { MenuPages, Modal, Sheet, type SheetPosition } from "../components/Common";
+import { InspectableItem, ItemChanges, ItemHeading } from "../components/ItemInspection";
+import { SetCrest } from "../components/SetCrest";
+import { GameSymbol } from "../components/GameSymbol";
+import { SourceActions } from "../components/GearSources";
+import { FindSources } from "../collection/FindSources";
 import { SpriteImage } from "../components/icons";
 import { number, SLOT_LABELS } from "../format";
-import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts, type InventoryFilters, type InventoryGroup } from "../inventoryModel";
+import { EMPTY_INVENTORY_FILTERS, filterInventoryGroups, inventoryGroups, inventoryPage, inventorySelectionCounts, inventorySets, setCoverage, type InventoryFilters, type InventoryGroup } from "../inventoryModel";
 import type { GearFocus } from "./Gear";
 import { CopyControls } from "./GearCopies";
 import { BulkSalvageConfirmation, SalvageConfirmation } from "./Salvage";
+import "../../styles/inventory-sets.css";
 
 export interface InventorySelection {
   ids: Set<number>;
@@ -28,7 +33,12 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
   renderComparison: (focus: GearFocus, selection: InventorySelection, back: () => void, equipped: () => void) => ReactNode;
 }) {
   const content = session.content;
-  const [filters, setFilters] = useState<InventoryFilters>({ ...EMPTY_INVENTORY_FILTERS, newOnly: initiallyNewOnly });
+  const classId = profile.character.activeClassId;
+  const sets = useMemo(() => inventorySets(content, classId), [content, classId]);
+  const [stored, setFilters] = useState<InventoryFilters>({ ...EMPTY_INVENTORY_FILTERS, newOnly: initiallyNewOnly });
+  const selectedSet = sets.find(set => set.id === stored.setId);
+  // A queued class switch can settle while the inventory is open.
+  const filters = selectedSet || !stored.setId ? stored : { ...stored, setId: "" };
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(0);
   const listPosition = useRef<SheetPosition | null>(null);
@@ -65,7 +75,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
   const copyCount = visible.reduce((sum, group) => sum + group.ids.length, 0);
   const managed = visible.find(group => group.baseId === manage?.baseId);
   const hero = content.classDef(profile.character.activeClassId);
-  const hasFilters = filters.search.trim() !== "" || !!filters.slot || !!filters.rarityId || filters.newOnly || !!filters.salvage;
+  const hasFilters = filters.search.trim() !== "" || !!filters.slot || !!filters.rarityId || filters.newOnly || !!filters.salvage || !!selectedSet;
   const changeFilters = (next: InventoryFilters) => { setFilters(next); setPage(0); };
   const toggle = (id: number) => {
     setIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -132,12 +142,19 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
       {retryAction}
       {filterControls}
       <div className="inventory-options">
+        <select className="inventory-set-picker" aria-label="Gear set" value={filters.setId}
+          onChange={event => changeFilters({ ...filters, setId: event.target.value })}>
+          <option value="">All sets</option>
+          {sets.map(set => <option key={set.id} value={set.id}>{set.name}</option>)}
+        </select>
         <details className="inventory-filters-disclosure menu-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>
-          <summary>More filters{hasFilters ? " · Active" : ""}</summary>
+          <summary>More filters{hasFilters && <span className="inventory-filter-mark"><span className="sr-only"> · Active</span></span>}</summary>
           {advancedFilters}
         </details>
         {!managed && <LootRules profile={profile} />}
       </div>
+      {selectedSet && !managed && <SetOverview key={classId + selectedSet.id} set={selectedSet} groups={groups}
+        profile={profile} filters={filters} onSlot={slot => changeFilters({ ...filters, slot })} />}
       {ids.size > 0 && <section className="stack inventory-selection" aria-label="Inventory salvage selection">
         <p className="small" role="status">{number(counts.total)} copies selected for salvage · {number(counts.hidden)} outside current filters.</p>
         <div className="gear-copy-actions">
@@ -184,8 +201,9 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
             </section>;
           })}
         </div>
-        {groups.length === 0 && <p className="small muted gear-empty">Find your first gear in Adventure.</p>}
-        {groups.length > 0 && visible.length === 0 && <p className="small muted gear-empty">No gear matches these filters. Selection kept.</p>}
+        {!visible.length && <p className="small muted gear-empty">{selectedSet && !groups.some(g => g.item.gearSetId === selectedSet.id)
+          ? "Tap a missing slot to see where to find it."
+          : groups.length ? "No gear matches these filters. Selection kept." : "Find your first gear in Adventure."}</p>}
       </>}
       <div className="stack inventory-bulk-actions">
         <label><input type="checkbox" checked={duplicates} onChange={e => setDuplicates(e.target.checked)} /> Duplicates only</label>
@@ -198,6 +216,52 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
       </div>
     </>}
   </Sheet>;
+}
+
+function SetOverview({ set, groups, profile, filters, onSlot }: {
+  set: ReturnType<typeof inventorySets>[number]; groups: InventoryGroup[]; profile: Profile;
+  filters: InventoryFilters; onSlot: (slot: SlotId | "") => void;
+}) {
+  const [sourceId, showSource] = useState("");
+  const source = set.pieces.find(item => item.id === sourceId);
+  const slots = setCoverage(groups, set.id);
+  const owned = slots.filter(row => row.owned).length;
+  const worn = slots.filter(row => row.worn).length;
+  return <section className="inventory-set" aria-label={set.name + " set progress"}>
+    <div className="row spread">
+      <strong className="symbol-row"><SetCrest id={set.id} />{set.name}</strong>
+      <span role="status">{owned}/6 owned · {worn} worn</span>
+    </div>
+    <div className="inventory-set-slots">
+      {slots.map(row => {
+        const { slot } = row;
+        const status = row.worn ? (row.queued ? "Worn + queued" : "Worn") : row.queued ? "Queued" : row.owned ? "Owned" : "Missing";
+        const variants = set.pieces.filter(piece => piece.slot === slot);
+        const target = variants.find(piece => piece.rarity === filters.rarityId) ?? variants[0];
+        return <button key={slot} type="button" data-owned={row.owned} disabled={!row.owned && !target}
+          aria-pressed={row.owned ? filters.slot === slot : undefined} aria-haspopup={!row.owned ? "dialog" : undefined}
+          aria-label={SLOT_LABELS[slot] + " · " + status + (row.owned ? " · Filter slot" : " · Where to find")}
+          onClick={() => row.owned ? onSlot(filters.slot === slot ? "" : slot) : showSource(target!.id)}>
+          <GameSymbol name={slot} />
+          <span>{SLOT_LABELS[slot]}<small>{status}</small></span>
+        </button>;
+      })}
+    </div>
+    {source && <Modal label="Where to find" onClose={() => showSource("")}>
+      <div className="row spread">
+        <h2>{set.name} · {SLOT_LABELS[source.slot]}</h2>
+        <button className="btn" onClick={() => showSource("")}>Done</button>
+      </div>
+      <ItemHeading item={source} />
+      {set.pieces.some(item => item.slot === source.slot && item.id !== source.id) &&
+        <select className="inventory-set-picker" aria-label="Piece rarity" value={source.id} onChange={event => showSource(event.target.value)}>
+          {set.pieces.filter(item => item.slot === source.slot).map(item =>
+            <option key={item.id} value={item.id}>{session.content.rarity(item.rarity).name}</option>)}
+        </select>}
+      <SourceActions profile={profile} item={source} onLeave={() => showSource("")} />
+      <FindSources key={source.id} item={source} profile={profile} />
+    </Modal>}
+  </section>;
 }
 
 function InventoryItem({ group }: { group: InventoryGroup }) {

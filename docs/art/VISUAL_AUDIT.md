@@ -1,5 +1,9 @@
 # Visual audit
 
+## 2027-01-01 — Inventory, marks and Forge
+
+Run tools/visual/{inventory-set,special-marks,forge-bench}-check.mjs using the QA bundle and disposable characters. Inspect 320, 360, 390, 412 and short landscape. The six-slot grid counts distinct slots for the active class even with a search applied. Missing pieces use a dashed rim and text. Check the pointed shields against the square set badges on mixed equipment. Confirm Forge shows the total price before review and preserves the confirmation step. Browser captures only. Phone legibility and touch comfort still need physical review.
+
 ## 2027-01-01 — Recognising set pieces
 
 Compared mixed sets on the same disposable heroes before and after the

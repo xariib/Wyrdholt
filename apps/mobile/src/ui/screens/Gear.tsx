@@ -1,3 +1,4 @@
+import { specialLabel } from "../components/SpecialMark";
 import { Outfit, ResolvedSwap } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
@@ -135,6 +136,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
               <ItemPreviewButton item={item}
                 key={v.slot}
                 data-slot={v.slot}
+                aria-description={item ? specialLabel(item) : undefined}
                 className={`slot-card${v.candidates.length ? " fresh-rarity" : ""}`}
                 aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}${locked ? " · Locked" : ""}${set ? ` · ${set.name} set · ${setCounts.get(set.id) ?? 0}/6` : ""}`}
                 onClick={() => {

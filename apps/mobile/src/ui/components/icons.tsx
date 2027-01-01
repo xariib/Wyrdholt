@@ -1,4 +1,5 @@
 import { SetCrest } from "./SetCrest";
+import { SpecialMark, specialMark } from "./SpecialMark";
 import { GameSymbol } from "./GameSymbol";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
@@ -73,7 +74,7 @@ function useArt(id: ArtId, fallback: string): string {
 export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string; item?: ItemDef | null; rarityColor: string; size?: number }) {
   const classId = item?.classId ?? (item?.uniqueEncounterId ? session.profile?.character.activeClassId ?? "monk" : "");
   if (item && isHeroClass(classId)) return <EquippedItemIcon item={item} classId={classId} rarityColor={rarityColor} size={size} />;
-  return <LegacyItemIcon icon={icon} rarityColor={rarityColor} size={size} />;
+  return <LegacyItemIcon item={item} icon={icon} rarityColor={rarityColor} size={size} />;
 }
 
 export function EmptySlotIcon({ slot, classId }: { slot: SlotId; classId: string }) {
@@ -95,16 +96,17 @@ function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef;
   const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
   return <span className="item-icon" data-gear-skin={item.id} data-craft={item.rarity} style={{ borderColor: rarityColor, width: size, height: size, "--metal": rarityColor } as CSSProperties}>
     <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
-    {set && size >= 26 && <SetCrest id={set.id} label={set.name + " set piece"} />}
+    {size >= 26 && (set ? <SetCrest id={set.id} label={set.name + " set piece"} /> : <SpecialMark item={item} />)}
   </span>;
 }
 
-function LegacyItemIcon({ icon, rarityColor, size }: { icon: string; rarityColor: string; size: number }) {
+function LegacyItemIcon({ item, icon, rarityColor, size }: { item?: ItemDef | null; icon: string; rarityColor: string; size: number }) {
   const fallback = useMemo(() => iconUrl(icon), [icon]);
   const src = useArt(`icons/${icon}`, fallback);
   return (
-    <span className="item-icon" style={{ borderColor: rarityColor, width: size, height: size }}>
+    <span className="item-icon" data-marked={size >= 26 && specialMark(item) ? "" : undefined} style={{ borderColor: rarityColor, width: size, height: size }}>
       <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.68, height: size * 0.68 }} />
+      {size >= 26 && item && <SpecialMark item={item} />}
     </span>
   );
 }
