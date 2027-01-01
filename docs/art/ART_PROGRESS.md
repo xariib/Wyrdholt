@@ -1,5 +1,16 @@
 # Art progress
 
+## 2027-01-01 — Gear set badges
+
+Seven original SVG cuts in `apps/mobile/src/ui/components/SetCrest.tsx` carry
+the existing set symbols into the item frame. A stepped brass edge and a
+dark enamel inset surround each 12-unit motif on a 20-unit grid. Item
+thumbnails at least 26 CSS pixels across use the bottom right corner,
+leaving the upper rarity marks free. Worn sets, item details and swap
+summaries repeat the same shapes. The smallest combat loot thumbnails
+keep their existing art. All drawing is local and inline. No packaged
+sprites, external artwork or combat textures were added.
+
 ## 2027-01-01 — Gear and Village portraits
 
 The Wayfarer outfit used to rotate the entire Ranger palette by 78 degrees.

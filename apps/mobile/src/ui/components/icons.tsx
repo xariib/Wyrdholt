@@ -1,3 +1,4 @@
+import { SetCrest } from "./SetCrest";
 import { GameSymbol } from "./GameSymbol";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { spriteDataUrl, spriteCanvas } from "../../render/pixelArt";
@@ -90,9 +91,11 @@ export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
 
 function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef; classId: HeroClass; rarityColor: string; size: number }) {
   const ready = useRefinedHero(classId);
+  const set = item.gearSetId && session.content.gearSets.get(item.gearSetId);
   const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
   return <span className="item-icon" data-gear-skin={item.id} data-craft={item.rarity} style={{ borderColor: rarityColor, width: size, height: size, "--metal": rarityColor } as CSSProperties}>
     <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
+    {set && size >= 26 && <SetCrest id={set.id} label={set.name + " set piece"} />}
   </span>;
 }
 

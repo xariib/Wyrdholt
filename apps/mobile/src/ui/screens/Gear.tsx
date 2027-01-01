@@ -1,4 +1,4 @@
-import { Outfit, ResolvedSwap, SetCrest } from "../components/Outfit";
+import { Outfit, ResolvedSwap } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
@@ -136,7 +136,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
                 key={v.slot}
                 data-slot={v.slot}
                 className={`slot-card${v.candidates.length ? " fresh-rarity" : ""}`}
-                aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}${locked ? " · Locked" : ""}${set ? ` · ${set.name} ${setCounts.get(set.id) ?? 0}/6` : ""}`}
+                aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}${locked ? " · Locked" : ""}${set ? ` · ${set.name} set · ${setCounts.get(set.id) ?? 0}/6` : ""}`}
                 onClick={() => {
                   setInitialBase(undefined);
                   setInitialInstance(undefined);
@@ -154,7 +154,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
                   </span>
                   {item?.effect && <span className="slot-effect">{set
                     ? <span className="worn-mark" title={set.name} aria-hidden="true">
-                        <SetCrest id={set.id} />
+                        Set
                         {[2,4,6].map(tier => <i key={tier} data-active={(setCounts.get(set.id) ?? 0) >= tier} />)}
                       </span>
                     : item.effect.name}</span>}

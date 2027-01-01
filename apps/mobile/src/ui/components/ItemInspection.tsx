@@ -169,6 +169,7 @@ export function ItemPreviewButton({ item, children, onClick, ...props }: ButtonH
 
 /** A tap pins the same information in the list, keeping the copy and its NEW state intact. */
 export function InspectableItem({ item, children }: { item: ItemDef; children?: ReactNode }) {
+  const set = item.gearSetId && session.content.gearSets.get(item.gearSetId);
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const card = useRef<HTMLDivElement>(null);
@@ -183,6 +184,7 @@ export function InspectableItem({ item, children }: { item: ItemDef; children?: 
   return <div ref={card} className={expanded ? "inspect-entry inspect-card" : "inspect-entry"} style={itemColor(item)}>
     <ItemPreviewButton className="inspect-trigger" item={expanded ? null : item}
       aria-label={`Inspect ${item.name}`} aria-expanded={expanded} aria-controls={id}
+      aria-description={set ? set.name + " set piece" : undefined}
       onClick={() => setExpanded(!expanded)}>
       <ItemHeading item={item} showEffect={!expanded} />
       <span className="inspect-chevron" aria-hidden="true">⌄</span>

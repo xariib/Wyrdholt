@@ -1,5 +1,18 @@
 # Visual audit
 
+## 2027-01-01 — Recognising set pieces
+
+Compared mixed sets on the same disposable heroes before and after the
+change. Gear, the bag, the slot list and the comparison panel now show
+the same badge per set. Ordinary items and the empty ring slot stay
+unmarked. The three diamonds beside Set still show the active two,
+four and six piece bonuses. The badge remains visible at one piece.
+
+Run `node --import tsx tools/visual/set-icons-check.mjs` with
+`EMBERBOUND_QA_DIST` pointing to the local build. Use `--before` with
+the previous client for the reference captures. The browser cases cover
+320, 360, 390 and 412 CSS pixels and a short landscape layout.
+
 ## 2027-01-01 — Storm Tempo Ranger
 
 Compared the 0.17.110 Gear view with a local QA build at 390 × 844,

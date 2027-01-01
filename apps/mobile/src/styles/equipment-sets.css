@@ -7,7 +7,8 @@
 .gear-set-track summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 5px;
   min-height: 32px;
   cursor: pointer;
 }
@@ -38,7 +39,12 @@
 .outfit-links i[data-lit=true] { color:#c1e39e }
 .outfit-links small { font-size:11px; color:#fff1d2 }
 
-.worn-mark { display:inline-flex; align-items:center; gap:4px; color:var(--text-dim); }
-.set-crest { width:16px; height:16px; flex:none; }
+.set-crest, .outfit-links .set-crest { width:20px; height:20px; flex:none; pointer-events:none; }
+.item-icon[data-craft] > .set-crest {
+  position:absolute; z-index:1; right:-5px; bottom:-5px;
+  width:clamp(15px,62%,22px); height:auto; aspect-ratio:1;
+}
+.worn-mark { display:inline-flex; align-items:center; gap:4px; font:700 11px/1.2 var(--font-body); color:#f0d195; }
+.set-comparison .set-crest { vertical-align:middle; margin-right:4px; }
 .worn-mark i { width:5px; height:5px; transform:rotate(45deg); border:1px solid #879696; }
 .worn-mark i[data-active=true] { border-color:#c1e39e; background:#c1e39e; }
