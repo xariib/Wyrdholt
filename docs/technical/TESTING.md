@@ -1,0 +1,84 @@
+# Browser and device checks
+
+Run commands from the repository root with Node 24 after [installing dependencies](../../README.md#build-and-test). Use an isolated local site, disposable saves and test accounts. Keep credentials, traces and screenshots out of commits.
+
+## Browser save tests
+
+```sh
+npx playwright install chromium
+npm run build:web:qa
+npm run test:save:web
+```
+
+The QA build enables inspection hooks in `apps/mobile/dist`. The save suite covers recovery, offline progress, inventory, Forge, salvage and boss fights across reloads. Set `CHROMIUM_EXECUTABLE_PATH` to use an installed browser where supported. Most reports go to `tools/smoke/out`.
+
+## Online play
+
+Run the relevant checks against a QA build. These scripts start disposable test services.
+
+| Scenario | Command |
+| --- | --- |
+| Restore on a second device and handle stale saves | `node --import tsx tools/smoke/cloud-save-check.mjs` |
+| Social features | `node --import tsx tools/smoke/online-check.mjs apps/mobile/dist` |
+| Six-player raid | `node --import tsx tools/smoke/raid-party-check.mjs` |
+| Clan expedition | `node --import tsx tools/smoke/expedition-check.mjs` |
+| Local phone update and reload | `node --import tsx tools/smoke/phone-update-check.mjs` |
+
+For interactive testing, start a [local authority](ONLINE_AUTHORITY.md) in PowerShell.
+
+```powershell
+$env:WYRDHOLT_AUTHORITY_REGISTRATION = 'true'
+npm run authority
+```
+
+In a second terminal, run `npm run dev` and choose the test server under **World settings** on the login screen. For a physical phone, see the [Wi-Fi test world](PHONE_WORLD.md) or [paired Android build](LOCAL_ANDROID.md).
+
+## Visual regression checks
+
+Build with `npm run build:web:qa`. In PowerShell, point the checks at the absolute build path and leave `WYRDHOLT_ADVENTURE_TEST_SITE` unset for local testing.
+
+```powershell
+$env:EMBERBOUND_QA_DIST = (Resolve-Path apps/mobile/dist).Path
+node --import tsx tools/visual/mobile-icons-check.mjs
+```
+
+For a comparison, point the variable at the previous QA build and add `--baseline`. Compare the two sets under `tools/smoke/out/mobile-icons`. Restore the current build path before continuing.
+
+Run the checks that cover your changes. Each row gives the arguments to append to `node --import tsx` from the repository root.
+
+| Area | Script and options |
+| --- | --- |
+| Phone and tablet layouts, safe areas and large balances | `tools/visual/mobile-review.mjs` |
+| Navigation, inventory pages and Back behavior | `tools/visual/menu-navigation-check.mjs` |
+| Skill paths, stat purchases and resets | `tools/visual/menu-navigation-check.mjs --skills` |
+| Regional beacons and finds | `tools/visual/beacons-check.mjs` |
+| Portrait alignment at phone sizes | `tools/visual/gear-portrait-check.mjs` |
+| Worn, owned and missing set pieces | `tools/visual/inventory-set-check.mjs` |
+| Set badges | `tools/visual/set-icons-check.mjs` |
+| Special gear marks | `tools/visual/special-marks-check.mjs` |
+| Forge preview and confirmation | `tools/visual/forge-bench-check.mjs` |
+| Gear across class changes | `tools/visual/class-gear-check.mjs` |
+| Equipment artwork and queued equips | `tools/visual/gear-skins-check.mjs` |
+| Trait search, comparison and equip | `tools/visual/build-gear-check.mjs` |
+| Class and gear effects | `tools/visual/active-effects-check.mjs` |
+| Enemy poses, textures and disposal | `tools/visual/enemy-art-check.mjs` |
+| Hero animation and reduced motion | `tools/visual/character-animation-check.mjs` |
+| Combat clipping | `tools/visual/combat-layout-check.mjs` |
+| Weapon grips and attack poses | `tools/visual/attack-readability-check.mjs` |
+| Attack timing and effects | `tools/visual/attack-fx-check.mjs --frames` |
+| Unarmed movement and weapon changes | `tools/visual/unarmed-combat-check.mjs` |
+| Hit effects during movement | `tools/visual/damage-attachment-check.mjs` |
+| Rest after defeat and backup restores | `tools/visual/hunt-regressions.mjs` |
+
+For the [attack effects comparison](../art/VISUAL_AUDIT.md), run `node --import tsx tools/visual/attack-fx-check.mjs --frames` and repeat with the previous build directory and `--baseline`. Review `fx-before` and `fx-after` under `artifacts/pixel-impact`.
+
+After changing [hero art](../design/REFINED_PIXEL_CHARACTERS.md) or idle poses, rebuild the packaged portraits with `node --import tsx tools/art/build-hero-portraits.mjs`. See also the [enemy art contract](../design/REFINED_PIXEL_ENEMIES.md).
+
+## Performance and review
+
+- **Player build** — Run `npm run build:web`, then `npm run check:devtools` with Chrome 149 or newer. The check records five seconds of Adventure at 360 × 640 in a fresh profile. Open the trace from `tools/perf/out` in DevTools. Compare callback intervals across repeated runs on the same machine.
+- **QA build** — After `npm run build:web:qa`, run `node tools/perf/combat-profile.mjs` for all four classes at sixfold CPU throttling. Use `COMBAT_GPU=native` for the system adapter or `COMBAT_CLASSES=Monk,Mage` for a subset. Compare an earlier build with `node tools/perf/combat-profile.mjs artifacts/performance/before-dist before`.
+- **Startup** — With a preview running at the indicated address, run `node tools/perf/startup-profile.mjs http://127.0.0.1:4173/ --rate=6 --runs=3`.
+- **Physical Android** — Check cold start, sustained combat, large inventories, offline return, resume, heat and battery use. Follow the [signed update procedure](BUILD_AND_DEPLOY.md) for installation and save preservation. Report [human playtests](../playtests/C3_HUMAN_GUIDE_DA.md) separately.
+
+[Pull request checks](../../.github/workflows/review.yml) run against `main`. The optional read-only Codex review uses billable API calls when the Actions secret `OPENAI_API_KEY` is configured. Without it, the other checks still run.
