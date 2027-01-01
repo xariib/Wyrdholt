@@ -5,7 +5,7 @@ import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
 import { enclosesHair, fitHeadgear } from "./headgear";
 import { mantle, clasp } from "./classMantles";
-import { dressFoundation, drawBackPanel, fitChest } from "./chestFit";
+import { dressFoundation, drawBackPanel, fitChest, expeditionSash } from "./chestFit";
 import { bowDrawHand, drawBowDrawHand, drawWeaponArm, eraseBowDrawHand, eraseSupportArm, eraseWeaponArm, heavyAngle, isHeavy, supportArm, weaponArm } from "./weaponArms";
 import { armoryBytes, armorySprite, weaponCuts } from "./armory";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
@@ -394,7 +394,7 @@ function tuckHair(body: PixelRaster, cls: HeroClass, strike: boolean, r: Rig): P
     return tucked;
 }
 
-function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnType<typeof frameRig>): PixelRaster {
+function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnType<typeof frameRig>, thread?: string): PixelRaster {
     const { strike, rig: r, arm, support, draw } = posture, cls = look.classId;
     const result = raster(128, 128), ctx = ctxOf(result);
     const dressed = !layer && look.slots.chest
@@ -418,6 +418,7 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     for (const slot of ["boots", "chest"] as const)
         if (look.slots[slot] && (!layer || layer === slot))
             ctx.drawImage(clothingLayer(look, slot, posture).canvas, 0, 0);
+    if (thread) expeditionSash(ctx, cls, thread);
     if (!layer) {
         const arms = support ? [] : arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : draw ? [r.arms[1]!] : r.arms;
         restore(body, result, look.slots.chest ? [...arms, r.face] : arms);
@@ -693,7 +694,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
     }
 }
 /** Same physical pixel grid and layers feed combat and portraits. */
-export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Layer): HTMLCanvasElement {
+export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Layer, thread?: string): HTMLCanvasElement {
     const c = raster(asset.atlasWidth * 2, asset.atlasHeight * 2), ctx = ctxOf(c);
     const pose = (asset.id.split("/")[2] ?? "idle") as Pose | "flash";
     const outfits = new Map<object | boolean | "draw" | "folded", PixelRaster>();
@@ -716,7 +717,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
         const key = posture.fallen ? "folded" : posture.arm ?? (posture.draw ? "draw" : posture.strike);
         let body = outfits.get(key);
         if (!body) {
-            body = outfit(look, layer, posture);
+            body = outfit(look, layer, posture, thread);
             outfits.set(key, body);
         }
         warped(ctx, body, look, pose, visualFrame);

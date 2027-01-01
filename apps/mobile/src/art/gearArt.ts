@@ -234,8 +234,8 @@ export function gearAtlas(asset: ArtAsset, appearance: HeroAppearance, layer?: R
   return canvas;
 }
 
-export function portraitAtlas(classId: HeroClass, appearance = bareAppearance(classId)): HTMLCanvasElement {
-  if (refinedReady(classId)) return refinedAtlas(findAsset(`characters/${classId}`)!, appearance);
+export function portraitAtlas(classId: HeroClass, appearance = bareAppearance(classId), thread?: string): HTMLCanvasElement {
+  if (refinedReady(classId)) return refinedAtlas(findAsset(`characters/${classId}`)!, appearance, undefined, thread);
   const clip = actorPack[classId]!.animations.idle;
   const canvas = document.createElement("canvas"); canvas.width = clip.frame[0]! * clip.ms.length; canvas.height = clip.frame[1]!;
   const ctx = canvas.getContext("2d")!;

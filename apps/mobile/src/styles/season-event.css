@@ -151,5 +151,4 @@
 .victory-sparks{right:12%;bottom:18%;animation:drift-spirit 1s steps(6) reverse forwards;opacity:0}
 @keyframes drift-spirit{from{transform:translateY(-5px);opacity:.2}to{transform:translateY(1px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.regalia.familiar,.victory-sparks{animation:none}}
-.gear-screen .equipped-figure .production-portrait{filter:hue-rotate(var(--dye,0deg))}
 .combat-frame[style*="--thread"]::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 34px var(--thread);pointer-events:none}

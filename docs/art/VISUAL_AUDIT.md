@@ -1,5 +1,20 @@
 # Visual audit
 
+## 2027-01-01 — Storm Tempo Ranger
+
+Compared the 0.17.110 Gear view with a local QA build at 390 × 844,
+1.5 device pixels per CSS pixel. The test wears all six epic Tempo pieces
+and toggles the Wayfarer outfit. The new view gives each native pixel
+three device pixels on each axis. A darker armory window separates the
+bowstring from the view outside. Tight layouts retain the fluid fit if a
+whole scale would leave too much space.
+
+Run `node --import tsx tools/visual/gear-portrait-check.mjs` with
+`EMBERBOUND_QA_DIST` pointing to the QA build. It compares all four
+Ranger frames pixel by pixel, checks the Village strip against Gear and
+captures all four classes with reduced motion. The changed Ranger pixels
+were confined to the waist in every frame. This is browser evidence.
+
 ## 2026-12-29 — Control panel study
 
 Compared the 139 navigation against the stone and glass treatment at phone size. The hood and book use the two glass colors as backdrops. Their shape and text distinguish them in grayscale. The breastplate, diagonal sword and skull retain separate silhouettes. The notification markers sit outside the drawings. Reduced the intensity of the stone texture below the icons to keep the labels clear. Keyboard activation, visible focus and a single current tab passed in a disposable browser session.

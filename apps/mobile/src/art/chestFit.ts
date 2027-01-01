@@ -13,6 +13,36 @@ const torsos: Record<HeroClass, [Torso, Torso]> = {
     ranger:  [{ left: 49, top: 46, width: 30, belt: 71 }, { left: 50, top: 45, width: 32, belt: 71 }],
 };
 
+// The collection thread lives on a folded sash at the idle belt. Paint before
+// restoring arms, clasps and weapons, then let the rig carry it through idle.
+export function expeditionSash(ctx: CanvasRenderingContext2D, cls: HeroClass, thread: string) {
+    const { left, belt, width } = torsos[cls][0];
+    const p = new Pixels(ctx, (x, y) => [left + 6 + x, belt + y]);
+    const end = width - 11, ink = "#211a29";
+    const shade = (light: number) => {
+        const channel = (i: number, shadow: number) =>
+            Math.round(parseInt(thread.slice(i, i + 2), 16) * light + shadow * (1 - light));
+        return "rgb(" + [channel(1,34), channel(3,24), channel(5,45)].join(",") + ")";
+    };
+    const mid = shade(.58), dark = shade(.31);
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    p.poly(ink, [[0,-3],[end+1,-6],[end,1],[9,4],[4,14],[1,11],[-4,12],[0,2]]);
+    p.poly(dark, [[2,0],[9,1],[4,12],[1,10],[-3,11]]);
+    p.poly(mid, [[3,2],[6,2],[1,9],[-2,10]]);
+    p.line(thread, [-1,8], [2,3]);
+    p.line("#e4b361", [1,9], [4,10]);
+    p.poly(dark, [[0,-2],[end,-5],[end,0],[7,3],[0,1]]);
+    p.poly(mid, [[1,-2],[end-2,-4],[14,-1],[6,1],[1,0]]);
+    p.line(thread, [6,0], [15,-3]);
+    p.rect(ink, 1,-3,6,6);
+    p.rect("#be7c43", 2,-2,4,4);
+    p.rect("#ffe4a0", 2,-2,3,1);
+    p.rect(dark, 3,-1,2,2);
+    p.rect(thread, 3,-1,1,1);
+    ctx.restore();
+}
+
 // The starting clothes are painted into the anatomy. Their visible seams,
 // sleeves and skirt lining take their color from the fitted piece's material.
 // Trousers, faces and the hands at the ends of sleeves keep their own colors.
@@ -103,6 +133,37 @@ export function drawBackPanel(ctx: CanvasRenderingContext2D, skin: GearSkin, str
     pen.line(skin.base, [x+6,y+14], [tip+11,hem-7]);
 }
 
+// The Storm vest loses its piping when the icon narrows to 24 pixels.
+// Lay the two folds, brass edge and quiver strap on the fitted panels.
+function stormVest(ctx: CanvasRenderingContext2D, mount: Torso, skin: GearSkin) {
+    const p = new Pixels(ctx, (x, y) => [mount.left + x, mount.belt + y]);
+    const ink = "#211b27", moss = "#425348", gold = "#ca914e";
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    p.poly(ink, [[6,-20],[17,-14],[17,-4],[8,-5]]);
+    p.poly(moss, [[7,-18],[15,-14],[16,-6],[10,-7]]);
+    p.poly("#68734d", [[8,-17],[15,-14],[11,-12]]);
+    p.line(gold, [17,-14],[17,-4]);
+    p.line(skin.trim, [17,-14],[20,-19]);
+    p.poly(ink, [[6,-20],[10,-22],[23,-7],[20,-4]]);
+    p.line("#774032", [8,-20],[21,-7], 3);
+    p.line("#c68953", [10,-20],[21,-9]);
+    p.rect(ink, 15,-13,5,5);
+    p.rect(gold, 16,-12,3,3);
+    p.rect("#ffe9ab", 16,-12,2,1);
+    p.rect(ink, 17,-11,1,1);
+    p.poly(ink, [[9,0],[17,0],[14,15],[4,10]]);
+    p.poly(moss, [[10,0],[16,0],[13,13],[5,10]]);
+    p.poly("#64724f", [[10,1],[14,0],[9,9],[6,9]]);
+    p.line(gold,[5,10],[13,14]);
+    p.line(skin.trim,[6,10],[9,12]);
+    p.line("#899065",[10,3],[7,8]);
+    p.poly(moss, [[19,0],[23,1],[26,10],[22,13]]);
+    p.line(gold,[19,2],[22,13]);
+    p.line(skin.trim,[23,12],[26,10]);
+    ctx.restore();
+}
+
 export function fitChest(ctx: CanvasRenderingContext2D, source: PixelRaster, skin: GearSkin, strike: boolean) {
     const cls = skin.classId, mount = torsos[cls][strike ? 1 : 0];
     const cut = skin.illustration === "hunt_rift_ironroot" ? skin.family : skin.illustration;
@@ -128,6 +189,7 @@ export function fitChest(ctx: CanvasRenderingContext2D, source: PixelRaster, ski
             const taper = Math.round((1 - t) * 3);
             ctx.drawImage(source.canvas, 0, row, source.width, 1, left + taper, y, width - 2 * taper, 1);
         }
+        if (cls === "ranger" && cut === "tempo_cinderweave") stormVest(ctx, mount, skin);
         return;
     }
     for (let y = belt; y < hem; y++) {

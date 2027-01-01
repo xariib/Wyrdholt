@@ -7,8 +7,12 @@ const pigments = ["#ffba61","#99d482","#9fcedd","#90b58b","#ff8574","#82c9ad","#
 export function equippedStyle(profile:Profile,style:Style) {
   return profile.fieldMissions?.wearing?.map(styleFor).find(o=>o?.style===style);
 }
+export function outfitThread(profile: Profile) {
+  const theme = equippedStyle(profile, "outfit")?.theme;
+  return theme === undefined ? undefined : pigments[theme];
+}
 export function paint(offer:Stock) {
-  return {"--thread":pigments[offer.theme!],"--dye":(offer.theme!+1)*39+"deg"} as CSSProperties;
+  return {"--thread":pigments[offer.theme!]} as CSSProperties;
 }
 
 const shapes:Record<Style,string> = {

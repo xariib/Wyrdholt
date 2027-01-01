@@ -437,7 +437,11 @@
   grid-area:figure; position:relative; isolation:isolate; overflow:hidden; min-width:0; min-height:0;
   display:flex; align-items:flex-end; justify-content:center; background:#233033; border:1px solid #56584b; border-radius:2px;
 }
-.equipped-figure .menu-backdrop { object-position:center 83%; }
+.equipped-figure .menu-backdrop { object-position:center 83%; filter:brightness(.58) saturate(.72); }
+.equipped-figure::after {
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 48% 43%,#8cacca30,transparent 58%,#0709157d);
+}
 .equipped-figure::before {
   content:""; position:absolute; z-index:-1; inset:88% 0 0;
   background:#354039 url("/art/field-guide/plinth.png") center top / 100% 100% no-repeat;
@@ -445,10 +449,10 @@
 }
 .equipped-figure .production-portrait {
   position:absolute; bottom:8%; transform:translateY(calc(100% - var(--foot-y))); pointer-events:none;
-  padding:0; width:auto; height:96%; max-height:320px; max-width:100%;
+  padding:0; width:auto; height:var(--idle-size,96%); max-height:320px; max-width:100%;
   aspect-ratio:var(--frame-width) / var(--frame-height);
 }
-.equipped-figure .portrait-window { background:radial-gradient(ellipse 29% 4% at var(--foot-x) var(--foot-y),#0b141ad9,transparent); }
+.equipped-figure .portrait-window { background:radial-gradient(ellipse 31% 4% at var(--foot-x) var(--foot-y),#090914 14%,transparent); }
 .immersive .compact-loadout [data-slot=weapon] { grid-area:weapon; }
 .immersive .compact-loadout [data-slot=head] { grid-area:head; }
 .immersive .compact-loadout [data-slot=chest] { grid-area:chest; }
@@ -604,7 +608,7 @@
     grid-template-rows:repeat(3,auto);
   }
   .equipped-figure .production-portrait {
-    width:100%; height:auto;
+    width:var(--idle-size,100%); height:auto;
   }
 }
 @media (max-width:360px) {

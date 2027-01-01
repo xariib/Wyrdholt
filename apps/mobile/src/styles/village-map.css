@@ -23,7 +23,7 @@
   padding: 0;
   --portrait-unit: 1px;
   transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
-  filter: hue-rotate(var(--dye, 0deg)) drop-shadow(0 1px 1px #201426);
+  filter: drop-shadow(0 1px 1px #201426);
 }
 .village-map .village-pet {
   line-height: 0;

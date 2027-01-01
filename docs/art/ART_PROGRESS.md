@@ -1,5 +1,19 @@
 # Art progress
 
+## 2027-01-01 — Gear and Village portraits
+
+The Wayfarer outfit used to rotate the entire Ranger palette by 78 degrees.
+Gear and Village now use the same expedition thread on a folded sash. The
+waist mount in `apps/mobile/src/art/chestFit.ts` sits behind the restored arms,
+class clasp and held gear. The four-frame idle strip carries the folds with
+the torso. Combat receives no expedition thread.
+
+The Ranger's quiver in `classMantles.ts` has three staggered flights, leather
+bindings and a brass rivet. The Storm Tempo vest has a fitted strap and two
+edged panels. Those item details use the existing idle and strike mounts.
+All additions were drawn locally in TypeScript with the project pixel tools.
+The packaged sheets and their inventory hashes are unchanged.
+
 ## 2026-12-29 — Stone and glass
 
 The [original Diablo control panel](https://www.mobygames.com/game/339/diablo/screenshots/windows/7741/) and [inventory](https://www.squakenet.com/game/diablo/) were visual references for light on stone, glass and metal. All five Wyrdholt drawings and the veined slate are original SVG work in `apps/mobile/src/ui/components/TabIcon.tsx` and `apps/mobile/src/styles/slate.svg`. No source pixels, game files, external artwork or fonts were imported.

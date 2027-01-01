@@ -3,7 +3,7 @@ import type { Profile } from "@emberbound/game-core";
 import { brush, companion, hero, places, type Point, type VillagePlace, type VillageScene } from "../../art/village/ink";
 import { villagePlate } from "../../art/village/scene";
 import { onlinePlayEnabled as clan } from "../../platform/onlineMode";
-import { equippedStyle, paint } from "../components/Collection";
+import { outfitThread } from "../components/Collection";
 import { SpriteImage } from "../components/icons";
 import { VillageCompanion } from "./VillageCompanion";
 import "../../styles/village-map.css";
@@ -68,11 +68,10 @@ export function VillageMap({ profile, level, onOpen }: {
 }) {
   const map = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => watchMap(map.current!, level), [level]);
-  const outfit = equippedStyle(profile, "outfit");
   return <section className="village-map" data-level={level} aria-label="Village map">
     <canvas ref={map} aria-hidden="true" />
-    <div className="village-hero" style={{ ...anchor(hero), ...outfit && paint(outfit) }}>
-      <SpriteImage name={profile.character.activeClassId} profile={profile} portrait />
+    <div className="village-hero" style={anchor(hero)}>
+      <SpriteImage name={profile.character.activeClassId} profile={profile} thread={outfitThread(profile)} portrait />
     </div>
     <div className="village-pet" style={anchor(companion)}>
       <VillageCompanion profile={profile} />

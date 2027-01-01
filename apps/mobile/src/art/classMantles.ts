@@ -140,39 +140,29 @@ export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boole
       break;
     }
     case "ranger": {
-      // Arrow fletching and a rear leather quiver, clear of the drawing elbow.
-      pen.poly(dark, [
-        [33, 42],
-        [44, 36],
-        [66, 71],
-        [51, 79],
-      ]);
+      // Three narrow, staggered flights sit in a leather tube. Break up the
+      // lit edge with two bindings so it reads separately from the ponytail.
       for (let j = 0; j < 3; j++) {
-        const u = 22 + j * 6,
-          v = 32 - j * 5;
-        arm(u, v, 48 + j * 2, 55, dark, 3);
-        arm(u + 1, v, 46 + j * 2, 54, "#b98852");
-        pen.poly(dark, [
-          [u - 2, v - 5],
-          [u + 5, v - 1],
-          [u + 8, v + 8],
-          [u - 1, v + 4],
-        ]);
-        arm(u, v - 2, u + 4, v + 4, base, 3);
-        arm(u, v - 3, u + 5, v + 2, cord);
-        arm(u + 1, v + 1, u + 1, v + 3, light);
-        arm(u + 3, v + 3, u + 4, v + 6, light);
+        const u = 25 + j * 6, v = [32, 24, 21][j]!;
+        arm(u, v, 41 + j * 3, 48, dark, 3);
+        arm(u + 1, v, 42 + j * 3, 48, "#bc8951");
+        pen.poly(dark, [[u-2,v-4],[u+4,v-1],[u+7,v+8],[u,v+4]]);
+        pen.poly(base, [[u-1,v-2],[u+3,v],[u+6,v+7],[u+1,v+4]]);
+        arm(u, v-1, u+4, v+5, light);
+        arm(u+1, v+3, u+2, v+4, shade);
+        arm(u+2, v, u+3, v+1, cord);
       }
-      pen.poly(shade, [
-        [33, 44],
-        [44, 38],
-        [62, 69],
-        [52, 76],
-      ]);
-      arm(33, 44, 43, 38, seam, 2);
-      arm(38, 51, 48, 45, base, 2);
-      arm(34, 45, 48, 65, light);
-      arm(40, 54, 49, 49, seam);
+      pen.poly(dark, [[32,43],[45,36],[66,71],[51,79]]);
+      pen.poly("#4d2e31", [[34,44],[44,38],[62,69],[52,76]]);
+      pen.poly("#90513b", [[35,45],[40,42],[53,63],[49,66]]);
+      arm(35,45,46,61,"#d98d51");
+      arm(40,54,49,49,dark,3);
+      arm(40,54,49,49,seam);
+      arm(33,43,43,37,dark,4);
+      arm(33,43,43,37,seam,2);
+      arm(34,43,37,41,"#fff2c0");
+      pen.rect(dark, 38,46,4,4);
+      pen.rect(trim, 39,47,2,2);
       break;
     }
     case "monk": {

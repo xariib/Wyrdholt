@@ -10,6 +10,7 @@ import { applyPendingBuild, canUseItem, cloneProfile, findInstance, isFightActiv
 import { session } from "../../game/session";
 import { MenuPages, Sheet, type SheetPosition } from "../components/Common";
 import { inventoryPage } from "../inventoryModel";
+import { outfitThread } from "../components/Collection";
 import { EmptySlotIcon, ItemIcon, NavIcon, SpriteImage } from "../components/icons";
 import { AbilityIcon } from "../components/AbilityIcon";
 import { EquipmentComparison } from "../components/EquipmentComparison";
@@ -25,6 +26,30 @@ export interface GearFocus {
   baseId?: string;
   instanceId?: number;
   viaInventory?: boolean;
+}
+
+// Snap the idle atlas to whole device pixels where it fits. Keep the
+// existing footprint in tight spaces between two scales.
+function ArmoryPortrait({ profile }: { profile: Profile }) {
+  const figure = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = figure.current!;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      const limit = Math.min(width, height * 1.04, 320);
+      const step = 128 / window.devicePixelRatio;
+      const size = Math.floor(limit / step) * step;
+      if (size >= limit * .83) node.style.setProperty("--idle-size", size + "px");
+      else node.style.removeProperty("--idle-size");
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={figure} className="equipped-figure" aria-hidden="true">
+    <MenuBackdrop scene="armory" />
+    <SpriteImage name={session.content.classDef(profile.character.activeClassId).sprite} profile={profile} thread={outfitThread(profile)} portrait />
+  </div>;
 }
 
 export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction }: {
@@ -99,10 +124,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
         </div>
         <Outfit profile={profile} counts={setCounts}/>
         <div className="loadout compact-loadout">
-          <div className="equipped-figure" aria-hidden="true">
-            <MenuBackdrop scene="armory" />
-            <SpriteImage name={content.classDef(profile.character.activeClassId).sprite} profile={profile} portrait />
-          </div>
+          <ArmoryPortrait profile={profile} />
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
             const name = item?.name ?? "Empty";

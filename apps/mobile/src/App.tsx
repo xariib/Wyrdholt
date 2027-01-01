@@ -13,7 +13,7 @@ import { NavIcon } from "./ui/components/icons";
 import { TabIcon, type NavTab } from "./ui/components/TabIcon";
 import { MenuBackdrop } from "./ui/components/MenuArt";
 import { DebugPanel, PerfOverlay } from "./ui/debug/DebugPanel";
-import { equippedStyle, paint } from "./ui/components/Collection";
+import { equippedStyle } from "./ui/components/Collection";
 import { GearDestination, TrackedItem } from "./ui/components/GearSources";
 import { gearAttention, slotViews, totalNew } from "./ui/gearModel";
 import { useUi } from "./ui/hooks";
@@ -276,7 +276,7 @@ export function App() {
         </main>
       )}
       {tab === "gear" && (
-        <main className="screen gear-screen" style={equippedStyle(profile,"outfit") && paint(equippedStyle(profile,"outfit")!)}>
+        <main className="screen gear-screen">
           <GearScreen slots={gearSlots} key={profile.character.activeClassId} profile={profile} focus={gearFocus} onFocusHandled={clearFocus}
             retryAction={ui.offline || runResult ? null : retryAction} />
         </main>

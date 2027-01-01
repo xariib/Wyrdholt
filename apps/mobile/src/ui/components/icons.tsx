@@ -106,29 +106,30 @@ function LegacyItemIcon({ icon, rarityColor, size }: { icon: string; rarityColor
   );
 }
 
-export function SpriteImage({ name, className, portrait = false, profile, equipment }: { name: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
-  if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} profile={profile} equipment={equipment} />;
+export function SpriteImage({ name, className, portrait = false, profile, equipment, thread }: { name: string; thread?: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
+  if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} thread={thread} profile={profile} equipment={equipment} />;
   const enemy = portrait && isRefinedEnemy(name) && asset(actorId(name));
   if (enemy) return <EnemyPortrait art={enemy} />;
   return <LegacySprite name={name} className={className} />;
 }
 
-export function EquippedSprite({ name, className, portrait, profile, equipment, appearance }: {
+export function EquippedSprite({ name, className, portrait, profile, equipment, appearance, thread }: {
+  thread?: string;
   name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"]; appearance?: HeroAppearance;
 }) {
   const look = appearance ?? (profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content));
-  const dressed = Object.keys(look.slots).length > 0;
+  const dressed = !!thread || Object.keys(look.slots).length > 0;
   const ready = useRefinedHero(name, dressed);
   const images = useMemo(() => {
     if (!dressed || !ready) {
       const file = import.meta.env.BASE_URL + "art/refined-pixel/portraits/" + name;
       return { atlas: file + "-idle.png", first: file + ".png" };
     }
-    const atlas = portraitAtlas(name, look);
+    const atlas = portraitAtlas(name, look, thread);
     const first = document.createElement("canvas"); first.width = actorPack[name]!.animations.idle.frame[0]! * REFINED_PIXEL_SCALE; first.height = atlas.height;
     first.getContext("2d")!.drawImage(atlas, 0, 0);
     return { atlas: atlas.toDataURL(), first: first.toDataURL() };
-  }, [name, look.key, ready, dressed]);
+  }, [name, look.key, ready, dressed, thread]);
   const appearanceKey = dressed && !ready ? name + ":bare" : look.key;
   if (portrait) return <AnimatedPortrait key={name} name={name} fallback={images.first} source={images.atlas} appearanceKey={appearanceKey} />;
   return <img className={`pixelated ${className ?? ""}`} data-appearance={appearanceKey} src={images.first} alt="" draggable={false} />;
