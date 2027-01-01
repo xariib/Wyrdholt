@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import { onlinePlayEnabled } from "../../platform/onlineMode";
 import type { ItemDef, SlotId } from "@emberbound/shared-types";
 import { collectionForge, collectionRegions, collectionSource, selectedTarget, targetOdds, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
@@ -61,7 +62,7 @@ export function SourceActions({ item, profile, onFarm, region, onLeave }: Props 
   const zoneState = zone && profile.adventure.zones[zone.id];
   const challenge = base.huntId || (base.signature && content.soloBosses.has(base.signature.source));
   const activity = challenge ? "Open Challenges" :
-    kind === "vault" && import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false" ? "Open Party" :
+    kind === "vault" && onlinePlayEnabled ? "Open Party" :
     zone ? "View " + zone.name : undefined;
   const toggle = () => {
     try {

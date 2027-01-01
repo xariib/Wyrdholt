@@ -119,7 +119,7 @@ describe("weapon-driven attack playback", () => {
     const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
       actors: new Map([["hero", src], ["enemy", target]]), cursor: 0,
       events: [{ type: "attack", t: 1000, src: "hero", tgt: "enemy" }],
-      prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(), artBurst: vi.fn(),
+      attackSchedule: new Map(), prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(), artBurst: vi.fn(),
     });
     const lead = actorPack.monk!.animations.attack.ms[0]!;
     renderer.prerollAttacks(1000 - lead - 100, 500);
@@ -139,8 +139,9 @@ describe("weapon-driven attack playback", () => {
     const events = [1000, 1280, 1560].map((t, i) => ({ t, type: "attack", src: "hero", tgt: i === 0 ? first.id : second.id }));
     const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
       actors: new Map<string, unknown>([[src.id, src], [first.id, first], [second.id, second]]), events, cursor: 0,
-      prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(),
+      attackSchedule: new Map(), prerolled: new Map(), launched: new Set(), artEffects: [], attackArt: vi.fn(),
     });
+    const interval = vi.spyOn(renderer, "attackInterval");
     for (let t = 0; t <= 1560; t += 10) {
       renderer.prerollAttacks(t, 10000 + t);
       for (const e of events.filter(e => e.t === t)) {
@@ -150,10 +151,28 @@ describe("weapon-driven attack playback", () => {
       motion.sample(10000 + t);
     }
     expect(renderer.cursor).toBe(events.length);
+    expect(interval).toHaveBeenCalledTimes(events.length);
     expect(motion.attackSerial).toBe(1);
     expect(renderer.attackArt).toHaveBeenCalledOnce();
     expect(src.targetId).toBe(first.id);
   });
+});
+
+it("fades held impact keys without rebuilding pixels and follows moving sockets", () => {
+  const ink = { clear: vi.fn(), rect: vi.fn().mockReturnThis(), fill: vi.fn().mockReturnThis(), alpha: 0 };
+  const draw = (p: number, x: number, quiet = false) => attackEffects.drawAttackImpact(
+    ink as unknown as Parameters<typeof attackEffects.drawAttackImpact>[0],
+    p, "palm", [5, 6], [x, 6], false, false, quiet,
+  );
+  draw(.7, 40);
+  const opacity = ink.alpha;
+  draw(.71, 40);
+  expect(ink.clear).toHaveBeenCalledOnce();
+  expect(ink.alpha).toBeLessThan(opacity);
+  draw(.71, 41);
+  draw(.8, 41);
+  draw(.8, 41, true);
+  expect(ink.clear).toHaveBeenCalledTimes(4);
 });
 
 describe("animation texture ownership", () => {

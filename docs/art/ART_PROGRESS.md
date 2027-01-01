@@ -244,3 +244,11 @@ The owner requested a dark, somber 90s game throughout. The shared UI palette no
 `apps/mobile/src/art/twilight.ts` paints regional lighting once per scenery canvas, before actors and effects. `render/trailLight.ts` adds the red moon, flock, ironwork, votive candles and raven. Village ridge and path colors are in `art/village/forest.ts`. Light the stored village landscape before drawing lamp glows, residents and the character. Preserve the existing day, night, weather and reduced-motion behavior. No simulation, schema, balance or audio changes.
 
 See the [visual audit](VISUAL_AUDIT.md) and [development handover](../project/DEVELOPMENT.md) for reproduction and delivery.
+
+## Bellwarden expedition · local preview
+
+The flooded nave, guardian, clapper, veils, halo and choristers are original native-grid drawings in `tools/art/draw-bellwarden.mjs`, made with the repository's integer rasterizer. No provider, reference import or paid job. Rebuild with `node tools/art/draw-bellwarden.mjs` and regenerate `ASSET_INVENTORY.json` with `node --import tsx tools/art/build-asset-inventory.mjs`. Runtime PNGs live in `apps/mobile/public/art/bellwarden`. The three images together decode to 1,404,800 RGBA bytes. This count excludes the hero and canvas backing stores.
+
+`BellwardenScene.tsx` requests art on mount. `render/bellwarden.ts` crops the 432 × 134 plate about the rose window at one CSS pixel per grid point. A left-facing 104 × 104 guardian cell has its foot anchor at (56,100) and the shared pier at y=112. Columns show guard, load, release, strike, follow-through, recovery, recoil, collapse and grounded wreck. Each row represents one phase. The 32 × 40 choir hangs in two separate lanes. The hero uses the existing composed gear atlas, attack padding and clip anchors at logical scale for this inset. No changes to the Adventure actor packs or wardrobe.
+
+The receipt supplies every damage, healing, ward, veil and wave event. The replay pauses when hidden. Reduced motion keeps the bars, labels, countdown and fallen poses. See the [audit](VISUAL_AUDIT.md) for reproduction.

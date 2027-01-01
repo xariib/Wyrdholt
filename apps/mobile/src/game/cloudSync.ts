@@ -2,6 +2,7 @@ import { parseSave, sha256Hex, type Command, type ForgeSelection, type Profile }
 import { LEGACY_CATALOG_MARKERS } from "@emberbound/shared-types";
 import { authorityRequest as request, loginKey, savedConnection, saveConnection, type OnlineAccount } from "../platform/onlineAccount";
 import type { GameSession } from "./session";
+import { localAndroid, onlinePlayEnabled } from "../platform/onlineMode";
 
 export type Step = { at: number; catalog26?: true; catalog27?: true; catalog?: string } & (
   | { kind: "live"; ms: number }
@@ -23,7 +24,6 @@ const storage = "wyrdholt.cloud.journal.v1";
 const owner = (p: Profile) => p.createdAtWallMs + "/" + p.masterSeed;
 const login = (account: OnlineAccount) => sha256Hex(account.origin + "/" + account.key);
 const describe = (e: unknown) => e instanceof Error ? e.message : "Could not sync. Your save is on this device.";
-const enabled = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 
 export async function previewCloud(account: OnlineAccount): Promise<CloudPreview> {
   const snapshot = await request<Receipt & { save: string }>(account, "cloud");
@@ -64,7 +64,7 @@ export class CloudSync {
   }
 
   resume(profile: Profile, checksum: string) {
-    if (!enabled) return;
+    if (!onlinePlayEnabled && !localAndroid) return;
     this.journal = undefined;
     const account = savedConnection();
     this.publish({ account, linked: false, lastSync: undefined, error: undefined });
@@ -119,7 +119,7 @@ export class CloudSync {
       j.checksum = JSON.parse(save).checksum;
       try { this.persist(j); }
       catch { this.publish({ error: "Could not store sync progress on this device." }); return; }
-      if (!this.linking && !this.sending && (flush || Date.now() >= this.nextAttempt)) {
+      if (!localAndroid && !this.linking && !this.sending && (flush || Date.now() >= this.nextAttempt)) {
         this.nextAttempt = Date.now() + 20_000;
         void this.send(j).catch(() => undefined);
       }
@@ -127,6 +127,7 @@ export class CloudSync {
   }
 
   async link(origin: string, username: string, password: string) {
+    if (localAndroid) throw new Error("Cloud sync is paused in this local test build.");
     if (this.linking || this.journal || this.status.account.key) throw new Error("Review your existing login first.");
     const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
     const key = await loginKey(origin, username, password, salt);
@@ -152,6 +153,7 @@ export class CloudSync {
   }
 
   restored(preview: CloudPreview, steps: Step[], main: string) {
+    if (localAndroid) return;
     const { account, profile, cursor, revision, profileId, pendingGold, deliveries } = preview;
     for (const step of steps) this.markCatalog(step);
     this.attach(account, { owner: owner(profile), login: login(account), receipt: { cursor, revision, profileId, pendingGold, deliveries },
@@ -172,6 +174,12 @@ export class CloudSync {
   disconnect(origin = this.status.account.origin) {
     this.journal = undefined;
     this.merge = false;
+    if (localAndroid) {
+      // Detach a replaced local character without forgetting the original
+      // login or discarding that character's outstanding cloud request.
+      this.publish({ linked: false, lastSync: undefined, syncing: false });
+      return;
+    }
     const account = { origin, key: "" };
     const saved = saveConnection(account);
     try { localStorage.removeItem(storage); } catch { /* No matching login can use the journal. */ }
@@ -179,6 +187,7 @@ export class CloudSync {
   }
 
   async sync(): Promise<Receipt> {
+    if (localAndroid) throw new Error("Cloud sync is paused in this local test build.");
     const j = this.journal;
     if (!j || this.linking) throw new Error("Log in to sync your save.");
     if (this.sending) await this.sending;

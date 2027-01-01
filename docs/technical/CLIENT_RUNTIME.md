@@ -21,7 +21,7 @@ Components read the (mutable) profile during those renders.
 
 ## PixiJS rendering
 
-- **Setup:** `Application.init({ preference: "webgl", autoStart: false, sharedTicker: false, antialias: false, roundPixels: true, powerPreference: "low-power" })`.
+- **Setup:** Pixi uses low-power WebGL with antialiasing off, rounded pixels and no automatic ticker. A local capability check selects Pixi Canvas 2D when WebGL reports a major performance caveat, is unavailable or uses a known software rasterizer. Only the decision is cached in memory. Both paths use the same scene, pixel scale, event clock and reduced motion settings.
 - **Rendering:** `GameSession` emits one `CombatFrame` per rAF, and the renderer calls `renderer.render(stage)` once. There is no second loop.
 - **Loading:** `CombatView` imports `render/CombatRenderer` **dynamically after `session.ready`**. PixiJS (about 268 KB) is therefore not in the startup bundle and cannot delay the first interactive screen (F6). `render/pixelArt.ts` must stay Pixi-free, because the React icons use it; Pixi textures live in `render/textures.ts`.
 - **Resolution:**
@@ -39,7 +39,7 @@ Components read the (mutable) profile during those renders.
   - Mage fireball projectile, Wildfire ring, Stormcall bolt
   - enemy slide-in on spawn, death fade
   - recovery "+HP" during rests
-- **Context loss:** `webglcontextlost` marks the renderer lost. React destroys it and creates a new one (also on the next foreground). The simulation is unaffected.
+- **Context loss:** `webglcontextlost` or `contextlost` marks the renderer lost. React destroys it and creates a new one (also on the next foreground). The simulation is unaffected.
 - **Hidden tab:** `setVisible(false)` skips rendering; on return it fast-forwards to the current frame.
 
 ## Save storage

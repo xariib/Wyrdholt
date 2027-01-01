@@ -57,6 +57,7 @@ export interface Guild {
 export type GuildDirectoryRecord = Pick<Guild, "id" | "name" | "open" | "renown"> & { memberCount: number };
 
 export interface SocialState {
+  expeditions?: import("./expeditions").Expeditions;
   weekly?: import("./weekly").Ledger;
   revision: number;
   borrowing: Record<string, boolean>;

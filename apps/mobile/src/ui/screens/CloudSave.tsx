@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile } from "@emberbound/game-core";
 import { previewCloud, signIn, type CloudPreview } from "../../game/cloudSync";
 import { session } from "../../game/session";
-import { authorityOrigin, keyPattern } from "../../platform/onlineAccount";
+import { authorityOrigin, keyPattern, phoneTest } from "../../platform/onlineAccount";
 import { NavIcon, SpriteImage } from "../components/icons";
 import { actionFailureText } from "./SaveRecovery";
 
@@ -98,6 +98,7 @@ export function CloudSave({ profile, onRestored }: { profile?: Profile; onRestor
 
   return <>
     <section className="panel stack cloud-panel" aria-label="Cloud save" aria-busy={busy}>
+      {phoneTest && <strong className="small gold">Local test world · Use a disposable login only</strong>}
       {profile && <Hero profile={profile} label={linked ? account.username ?? "Linked" : "This device"} />}
       {preview ? <>
         <Hero profile={preview.profile} label="Cloud save" />
@@ -144,13 +145,13 @@ export function CloudSave({ profile, onRestored }: { profile?: Profile; onRestor
           </>}
           <button className="btn primary block" disabled={busy} type="submit">{pending ? "Connecting…" : registering ? "Create login & link save" : "Log in to restore"}</button>
         </form>
-        {registering ? <p className="small muted">Syncs on reconnect. Your hero’s name and best Adventure result appear on the public leaderboard.</p>
+          {registering ? <p className="small muted">Link this hero for clans and sync on reconnect. Your hero’s name and best Adventure result appear on this world’s public leaderboard.</p>
           : <button className="btn block ghost" disabled={busy} onClick={() => { setMode(mode === "key" ? "login" : "key"); setMessage(""); }}>
             {mode === "key" ? "Use password" : "Use recovery key"}</button>}
       </>}
       {(message || error) && <p className="small" role="alert">{message || error}</p>}
     </section>
-    {!account.key && <details className="panel world-settings" open={!account.origin || undefined}>
+    {!account.key && !phoneTest && <details className="panel world-settings" open={!account.origin || undefined}>
       <summary>World settings</summary><div className="stack">
         <label>Server origin<input placeholder="https://…" value={origin} onChange={e => setOrigin(e.target.value)} autoCapitalize="none" /></label>
         <button className="btn" disabled={busy || !origin.trim()} onClick={() => void run(async () => {

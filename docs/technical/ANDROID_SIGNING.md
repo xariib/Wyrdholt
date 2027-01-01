@@ -8,6 +8,8 @@ Use a separate test device or disposable test installation for debug builds. Ver
 
 ## In-game updates
 
+For private PC testing see [Paired Android updates](LOCAL_ANDROID.md). That build uses a different, manual source in the same **App updates** menu and still requires the original signing identity. An existing public installation cannot discover the first paired build.
+
 Install the [latest signed APK](https://github.com/xariib/Wyrdholt/releases/latest/download/Wyrdholt-Idle.apk) for the first setup. Starting with 0.16.0, Wyrdholt checks on startup before starting play. A known newer release blocks play until the app is updated. An unreachable feed allows offline play when the app has no known update. The menu provides a manual check and automatic checks continue on resume and while the game is open.
 
 Starting with 0.17.1, **Download update** saves the active adventure, downloads the APK into the app’s private cache, verifies its size, SHA-256, package, version, Android compatibility and signing certificate, then opens Android’s installer. Android may first ask the player to allow installs from Wyrdholt. If the player cancels the installation, **Install update** reuses the verified download. Versions 0.16.0 and 0.17.0 use the browser for the upgrade to this flow. Version 0.15.0 uses its existing in-game installer.

@@ -29,3 +29,4 @@ artifacts/
 *.apk
 *.aab
 *.p12
+local-updates.json

@@ -54,6 +54,12 @@ For interactive debugging, start `npm exec -w @emberbound/mobile -- vite preview
 
 ## Online play
 
+For isolated testing on a physical phone use the [local Wi-Fi world](docs/technical/PHONE_WORLD.md). The **Clan** tab previews The Bellwarden before login. Link a disposable hero and join or start a clan to fight alone for shared goals. The [journey and playtest plan](docs/playtests/BELLWARDEN_DA.md) covers the first loss, clan entry and returning after a day or two.
+
+To refresh the local browser client, run `node --import tsx tools/dev/phone-world.mjs <private-IPv4> --refresh` on the same PC. Choose **Menu → App updates → Save and reload** in the phone browser. The browser checks that the build is ready and the local save succeeded. Restart the test world for authority or simulation changes. Use `node --import tsx tools/smoke/phone-update-check.mjs` to exercise this flow on loopback.
+
+The [paired Android variant](docs/technical/LOCAL_ANDROID.md) can check a private PC for signed APKs through **Menu → App updates**. It needs one manually installed update signed with the original release key. An unsigned verification build cannot upgrade an installed app.
+
 Play one character with two classes, online and offline. Open **Menu → Cloud save & login → Link save** to create a login for the adventure already on your phone. The signed Android build uses Wyrdholt Realms. Play continues without a network connection. The game syncs again when you reconnect.
 
 Before switching phones, tap **Sync now** and check the last sync time. On the new phone, choose **Log in to restore** on the first screen. A private recovery key also works, including keys issued before cloud saves. If a local adventure exists, review both saves before choosing one. Saves cannot be combined. If two devices play independently, the first sync wins and the other phone keeps its local progress for review.
@@ -205,7 +211,7 @@ disposable browser saves; evidence stays in ignored `tools/smoke/out/active-effe
 
 ## Mobile performance checks
 
-After `npm run build:web:qa`, run `node tools/perf/combat-profile.mjs`. It serves the build locally and checks all four classes at 360 × 640 with six-times CPU throttling. The report records combat-art decoded bytes, health/status geometry rebuilds, HUD mutations, and renderer timings while Adventure is visible and hidden. Set `CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium browser. Reports stay in ignored `tools/perf/out`.
+After `npm run build:web:qa`, run `node tools/perf/combat-profile.mjs`. It serves the build locally and checks all four classes with seed 17 at 360 × 640 with six-times CPU throttling. The report separates renderer work from callback spacing, counts gaps above 50 ms, checks the 32 MiB decoded art limit and verifies that drawing stops behind Gear. The default forces a software adapter. Set `COMBAT_GPU=native` to let Chromium choose the adapter and `COMBAT_CLASSES=Monk,Mage` for a subset. Set `CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium browser. Reports stay in ignored `tools/perf/out`.
 
 For before/after comparisons, preserve the earlier build and pass its directory and a report name: `node tools/perf/combat-profile.mjs artifacts/performance/before-dist before`. Startup profiling is available through `node tools/perf/startup-profile.mjs http://127.0.0.1:4173/ --rate=6 --runs=3` against a running preview.
 

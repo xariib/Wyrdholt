@@ -13,6 +13,9 @@
 }
 .return-body > * { flex:none; }
 .return-options { display:grid; grid-template-columns:minmax(0,1fr); gap:inherit; }
+.return-choices { display:flex; gap:5px; }
+.return-choices .btn { flex:1; display:flex; align-items:center; justify-content:center; gap:4px; padding:4px; min-height:44px; font-size:14px; }
+.return-choices svg { width:17px; height:17px; color:var(--gold); }
 .return-report footer { padding:9px var(--edge) var(--edge); }
 .return-report footer .btn { font-size:16px; }
 .return-heading {

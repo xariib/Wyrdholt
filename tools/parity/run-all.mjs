@@ -58,7 +58,9 @@ const elderRootHash = reports[0]?.elderRootHash;
 const elderRootParity = Boolean(elderRootHash) && reports.every(report => report.elderRootHash === elderRootHash);
 const classIdentityHash = reports[0]?.classIdentityHash;
 const classIdentityParity = Boolean(classIdentityHash) && reports.every(report => report.classIdentityHash === classIdentityHash);
-const allPass = classIdentityParity && reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical) && classUniqueParity && elderRootParity;
+const bellwardenHash = reports[0]?.bellwardenHash;
+const bellwardenParity = Boolean(bellwardenHash) && reports.every(report => report.bellwardenHash === bellwardenHash);
+const allPass = classIdentityParity && reports.every((r) => r.pass && !r.missing) && rows.every((r) => r.identical) && classUniqueParity && elderRootParity && bellwardenParity;
 
 const lines = [
   `# Determinism parity report`,
@@ -70,6 +72,7 @@ const lines = [
   `Current class-unique replay and offline digest: ${classUniqueParity ? classUniqueHash : "MISMATCH"}`,
   `Class identity encounters and releases: ${classIdentityParity ? classIdentityHash : "MISMATCH"}`,
   `Elder Root replay and offline digest: ${elderRootParity ? elderRootHash : "MISMATCH"}`,
+  `Bellwarden phases and replay: ${bellwardenParity ? bellwardenHash : "MISMATCH"}`,
   ``,
   `## Engines`,
   ``,
@@ -85,6 +88,6 @@ const lines = [
   ``,
 ];
 writeFileSync(`${outDir}parity-report.md`, lines.join("\n"));
-writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, classUniqueParity, elderRootParity, classIdentityParity, reports, rows }, null, 2));
+writeFileSync(`${outDir}parity-report.json`, JSON.stringify({ allPass, classUniqueParity, elderRootParity, classIdentityParity, bellwardenParity, reports, rows }, null, 2));
 console.log(`\n${lines.slice(0, 20).join("\n")}`);
 process.exit(allPass ? 0 : 1);

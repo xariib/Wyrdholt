@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { FIELD_PRICES, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
+import { onlinePlayEnabled as online } from "../../platform/onlineMode";
 import { useChallengeClock } from "../useChallengeClock";
 import { isSpirit, LanternSprite } from "./VillageCompanion";
 import { ShopScene } from "./ShopScene";
@@ -14,7 +15,6 @@ type Props = {
   onClan: () => void;
 };
 
-const online = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function useMarketAction() {

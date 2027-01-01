@@ -11,6 +11,7 @@ import { CONTENT } from "@emberbound/game-content";
 import { classUniqueDigest } from "./class-unique";
 import { classIdentityDigest } from "./class-identity";
 import { elderRootDigest } from "./elder-root";
+import { bellwardenDigest } from "./bellwarden";
 import { ContentIndex, GOLDEN, RULES_VERSION, goldenMatches, runSelfTest, type GoldenFile } from "@emberbound/game-core";
 
 const arg = process.argv.find((a) => a.startsWith("--engine="));
@@ -30,6 +31,7 @@ const report = {
   contentHash: content.forFightVersion(golden.contentVersion).hash,
   classUniqueHash: classUniqueDigest(content),
   elderRootHash: elderRootDigest(content),
+  bellwardenHash: bellwardenDigest(content),
   classIdentityHash: classIdentityDigest(content),
   goldenProblem: mismatch,
   pass: mismatch === null && results.every((r) => r.pass),

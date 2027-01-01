@@ -101,17 +101,23 @@ const ashenEnemies = await page.locator(".combat-names span[title]").getAttribut
 await page.getByText(/Defeated|Out of time/).first().waitFor({ timeout: 90_000 });
 await shot("04-failed");
 const modal = (await page.locator(".modal").innerText()).replace(/\s+/g, " ");
-const hasRetry = modal.includes("Retry Ashen Mountains");
-const recommendsFarm = modal.includes("Farming XP and gear, even offline.") && modal.includes("Kept");
+const result = page.locator(".modal");
+const retry = result.getByRole("button", { name: "Retry Ashen Mountains", exact: true });
+const hasRetry = await retry.isVisible() && await retry.isEnabled();
 const noEmptyBuildReview = !modal.includes("Change build");
 // Since the C1 hotfix the safe Farm is already running while the result is shown ("Keep farming …").
-const hasFarm = /(Keep farming|Farm) (the Greenfields trail|Greenfields)/.test(modal);
+const farm = result.getByRole("button", { name: /^Keep farming (the Greenfields trail|Greenfields)$/ });
+const hasFarm = await farm.isVisible() && await farm.isEnabled();
 // Validate the level comparison and class context, not the obsolete sentence prefix.
 await page.locator(".modal summary").tap();
-const hasHint = /Lv 1 Monk · M1 vs\. \d+ enem.* · Lv \d+/.test(await page.locator(".modal details").innerText());
-await page.locator(".modal").getByRole("button", { name: /(Keep farming|Farm) (the Greenfields trail|Greenfields)/ }).tap();
+const details = await result.locator("details").innerText();
+const hasHint = /Lv 1 Monk · M1 vs\. \d+ enem.* · Lv \d+/.test(details);
+const recommendsFarm = modal.includes("Farm is running.") && modal.includes("Kept")
+  && details.includes("Farming XP and gear, even offline.");
+await farm.tap();
 await page.waitForTimeout(800);
 const afterFarm = await page.locator(".zone-name").innerText();
+const farming = await page.evaluate(() => JSON.parse(JSON.parse(window.__ember.exportSave()).payload).adventure.activity === "farm");
 await shot("05-after-farm");
 
 await actions.getByRole("button", { name: /^Push.*Retry.*Ashen Mountains/ }).waitFor();
@@ -162,7 +168,7 @@ const checks = {
   failureRecommendsSafeFarmWithStarterGear: recommendsFarm && noEmptyBuildReview,
   failureOffersSafeFarm: hasFarm,
   failureExplainsLevels: hasHint,
-  farmMovesToGreenfields: afterFarm.includes("Greenfields"),
+  farmMovesToGreenfields: farming && afterFarm.includes("Greenfields"),
   newGearReviewAndSameZoneRetryAfterReload: retried,
   noConsoleErrors: errors.length === 0,
 };

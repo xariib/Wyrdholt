@@ -84,6 +84,25 @@ const FAST_FORWARD_MS = 450;
 const ENEMY_DEATH_MS = 360;
 /** Travel time of approved projectiles (arcane bolt, arrow, venom glob). Presentation only. */
 const PROJECTILE_MS = 320;
+// A tiny pixel scene is cheaper to paint directly than to emulate a GPU in
+// software. Some drivers still accept failIfMajorPerformanceCaveat in that case.
+// Keep only the decision for this page, never the device string.
+let softwareOnly: boolean | undefined;
+function useSoftwareCanvas(): boolean {
+  if (softwareOnly !== undefined) return softwareOnly;
+  const gl = document.createElement("canvas").getContext("webgl", {
+    stencil: true, failIfMajorPerformanceCaveat: true, powerPreference: "low-power",
+  });
+  if (!gl) return softwareOnly = true;
+  try {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return softwareOnly = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i
+      .test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  } finally {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+}
+
 /** How far ahead the renderer looks for attacks to wind up. Longer than any approved lead. */
 const PREROLL_WINDOW_MS = 1000;
 const PROJECTILE_ACTORS = new Set(["mage", "ranger", "spider"]);
@@ -210,6 +229,7 @@ export class CombatRenderer {
   private events: CombatEvent[] = [];
   /** Whether each scheduled hit has its own gesture. Hasted hits may share one. */
   private prerolled = new Map<number, boolean>();
+  private attackSchedule = new Map<number, { interval: number; lead: number }>();
   private launched = new Set<number>();
   private rebuilding = false;
   private lastPlayback = -1;
@@ -248,8 +268,13 @@ export class CombatRenderer {
 
   static async create(host: HTMLElement, options: { background?: string; canvasParent?: HTMLElement } = {}): Promise<CombatRenderer> {
     const app = new Application();
+    const canvas = document.createElement("canvas");
+    const software = useSoftwareCanvas();
+    // Keep this small surface in CPU memory on a software adapter.
+    if (software) canvas.getContext("2d", { alpha: false, willReadFrequently: true });
     await app.init({
-      preference: "webgl",
+      canvas,
+      preference: software ? "canvas" : "webgl",
       antialias: false,
       autoStart: false,
       sharedTicker: false,
@@ -266,6 +291,7 @@ export class CombatRenderer {
     r.backgroundId = options.background ?? r.backgroundId;
     app.canvas.classList.add("combat-canvas");
     app.canvas.addEventListener("webglcontextlost", r.handleContextLost);
+    app.canvas.addEventListener("contextlost", r.handleContextLost);
     (options.canvasParent ?? host).appendChild(app.canvas);
     app.stage.addChild(r.world);
     r.resize();
@@ -354,7 +380,7 @@ export class CombatRenderer {
     this.world.addChildAt(this.background, 0);
     this.environment?.dispose();
     this.environment = new EnvironmentArt(this.backgroundId, this.W, this.H, this.ground(), () => {
-      if (!this.destroyed && !this.contextLost) this.app.renderer.render(this.app.stage);
+      if (this.visible && !this.destroyed && !this.contextLost) this.app.renderer.render(this.app.stage);
     });
     this.world.addChildAt(this.environment.back, 1);
     this.world.addChild(this.environment.front);
@@ -377,6 +403,7 @@ export class CombatRenderer {
         if (at !== undefined && showing.events && this.lastPlayback <= at && showing.key === this.fightKey + "|surge@" + at) {
           // The input follows all events already shown. Keep the actors and their HP on screen.
           this.events = showing.events;
+          this.attackSchedule.clear();
           this.fightKey = showing.key;
           this.prerolled.clear();
           this.launched.clear();
@@ -429,7 +456,7 @@ export class CombatRenderer {
     this.effects = [];
     for (const e of this.artEffects) e.node.destroy();
     this.artEffects = [];
-    this.prerolled.clear(); this.launched.clear(); this.lastPlayback = -1;
+    this.prerolled.clear(); this.launched.clear(); this.attackSchedule.clear(); this.lastPlayback = -1;
   }
 
   private loadFight(fight: NonNullable<CombatFrame["fight"]>, frame: CombatFrame, now: number, live: boolean): void {
@@ -622,6 +649,7 @@ export class CombatRenderer {
       if (e.t > t) break;
       this.cursor += 1;
       this.apply(e, now, settling || t - e.t > FAST_FORWARD_MS);
+      if (e.type === "attack") this.attackSchedule.delete(this.cursor - 1);
     }
     if (this.mageCharge?.filled === 4 && t - this.mageCharge.lastAttackMs >= 360) {
       this.mageCharge = { ...this.mageCharge, filled: 0 };
@@ -644,11 +672,17 @@ export class CombatRenderer {
       if (e.type !== "attack") continue;
       const src = this.actors.get(String(e.src));
       if (!src?.motion || !src.alive) continue;
-      const clip = src.motion.actor.animations.attack;
-      const interval = this.attackInterval(j, String(e.src));
-      const durations = attackDurations(clip, interval);
-      const impact = clip.impact_frame ?? 1;
-      const lead = durations.slice(0, impact).reduce((a, b) => a + b, 0) + (PROJECTILE_ACTORS.has(src.attackName) ? PROJECTILE_MS : 0);
+      // Look ahead once per upcoming attack, even on a 120 Hz display.
+      let timing = this.attackSchedule.get(j);
+      if (!timing) {
+        const clip = src.motion.actor.animations.attack;
+        const interval = this.attackInterval(j, String(e.src));
+        const durations = attackDurations(clip, interval);
+        const impact = clip.impact_frame ?? 1;
+        const lead = durations.slice(0, impact).reduce((a, b) => a + b, 0) + (PROJECTILE_ACTORS.has(src.attackName) ? PROJECTILE_MS : 0);
+        this.attackSchedule.set(j, timing = { interval, lead });
+      }
+      const { interval, lead } = timing;
       if (e.t - lead > t) continue;
       const target = this.actors.get(String(e.tgt));
       if (!target?.alive) continue;
@@ -1564,6 +1598,7 @@ export class CombatRenderer {
     this.destroyed = true;
     this.resizeObserver.disconnect();
     this.app.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
+    this.app.canvas.removeEventListener("contextlost", this.handleContextLost);
     this.clearScene();
     this.sprites.dispose();
     this.environment?.dispose();

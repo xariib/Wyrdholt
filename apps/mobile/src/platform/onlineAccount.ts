@@ -1,8 +1,10 @@
 import { Capacitor } from "@capacitor/core";
+import { localAndroid } from "./onlineMode";
 
 export interface OnlineAccount { origin: string; key: string; username?: string }
 
 const storageKey = "wyrdholt.online.account.v1";
+export const phoneTest = import.meta.env.VITE_WYRDHOLT_PHONE_TEST === "true";
 export const keyPattern = /^[A-Za-z0-9_-]{43}$/;
 
 export function authorityOrigin(value: string): string {
@@ -12,6 +14,7 @@ export function authorityOrigin(value: string): string {
     || (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))) {
     throw new Error("Use an HTTPS server address or a local test server.");
   }
+  if (phoneTest && url.origin !== window.location.origin) throw new Error("Use the local phone test world.");
   return url.origin;
 }
 
@@ -23,6 +26,7 @@ export function savedConnection(): OnlineAccount {
         ...(typeof saved.username === "string" ? { username: saved.username } : {}) };
     }
   } catch { /* An invalid preference cannot select an authority. */ }
+  if (localAndroid) return { origin: "", key: "" };
   const configured = import.meta.env.VITE_WYRDHOLT_AUTHORITY_URL
     ?? (Capacitor.getPlatform() === "android" ? "https://wyrdholt-realms.xarib.chatgpt.site" : "");
   if (configured) {
@@ -43,11 +47,14 @@ export async function loginKey(origin: string, username: string, password: strin
 }
 
 export function saveConnection(connection: OnlineAccount): boolean {
+  if (localAndroid) return false;
   try { localStorage.setItem(storageKey, JSON.stringify(connection)); return true; }
   catch { return false; }
 }
 
 export async function authorityRequest<T>(account: OnlineAccount, path: string, payload?: Record<string, unknown>): Promise<T> {
+  if (localAndroid) throw new Error("Online play is paused in this local test build.");
+  if (phoneTest && account.origin !== window.location.origin) throw new Error("Local test world only.");
   const headers: Record<string, string> = {};
   if (account.key) headers.Authorization = "Bearer " + account.key;
   if (payload) headers["Content-Type"] = "application/json";

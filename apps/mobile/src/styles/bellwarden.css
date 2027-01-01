@@ -1,0 +1,23 @@
+.bellwarden-scene {
+  width: 100%;
+  max-width: 432px;
+  min-width: 0;
+  margin-inline: auto;
+  background: #10101b;
+  box-shadow: 0 0 0 1px #786044;
+}
+.bellwarden-scene canvas {
+  display: block;
+  width: 100%;
+  height: 134px;
+  image-rendering: pixelated;
+}
+.bellwarden-scene > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  color: #ffe3af;
+  text-transform: capitalize;
+}
+.bellwarden-scene .btn { min-width: 80px; min-height: 44px; }

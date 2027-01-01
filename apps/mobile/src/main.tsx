@@ -8,6 +8,7 @@ import { DEV_TOOLS } from "./platform/device";
 import { dispatchBack, watchNativeBack } from "./platform/backNavigation";
 import { watchLifecycle } from "./platform/lifecycle";
 import { authorityRequest, type OnlineAccount } from "./platform/onlineAccount";
+import { localAndroid } from "./platform/onlineMode";
 import { clearRetiredEncounterAlerts } from "./platform/retiredEncounterAlerts";
 import { perfMonitor } from "./platform/perfMonitor";
 import "./styles/app.css";
@@ -50,6 +51,7 @@ function pulse() {
   }
 }
 function updatePresence() {
+  if (localAndroid) return;
   const { linked, account } = session.cloud.snapshot();
   const next = foreground && linked ? account : undefined;
   if (next === reporting) return;
@@ -60,12 +62,12 @@ function updatePresence() {
     pulseTimer = window.setInterval(pulse, 40_000);
   }
 }
-session.cloud.subscribe(updatePresence);
+if (!localAndroid) session.cloud.subscribe(updatePresence);
 watchLifecycle({
   onBackground: () => { foreground = false; updatePresence(); session.handleBackground(); },
   onForeground: () => { foreground = true; updatePresence(); void session.handleForeground(); },
 });
-window.addEventListener("online", () => {
+if (!localAndroid) window.addEventListener("online", () => {
   pulse();
   if (session.cloud.snapshot().linked) void session.cloud.sync().catch(() => undefined);
 });

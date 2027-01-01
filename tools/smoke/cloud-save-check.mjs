@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import { preview } from "vite";
-import { parseSave } from "@emberbound/game-core";
+import { cloneProfile, parseSave, serializeSave, settleOffline } from "@emberbound/game-core";
 import { createAuthorityHttp } from "../../apps/server/src/http.ts";
 import { SqliteAuthorityStore } from "../../apps/server/src/authority/sqlite.ts";
 import { loadLiveConfig } from "../../apps/server/src/live/config.ts";
@@ -16,7 +16,8 @@ const web = await preview({ root: resolve("apps/mobile"), configFile: false,
 const base = "http://127.0.0.1:" + web.httpServer.address().port;
 const store = new SqliteAuthorityStore(":memory:");
 let offset = 0;
-const api = createAuthorityHttp(store, loadLiveConfig(), { origins: [base], allowRegistration: true, now: () => Date.now() + offset });
+const config = loadLiveConfig();
+const api = createAuthorityHttp(store, config, { origins: [base], allowRegistration: true, now: () => Date.now() + offset });
 await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
 const origin = "http://127.0.0.1:" + api.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
@@ -97,6 +98,11 @@ try {
   assert.equal(remote.character.activeClassId, "ranger");
   assert.equal(remote.character.alternateClassId, "warrior");
   assert(remote.character.xp > initial.character.xp);
+  // A slow login can cross a victory. Isolate the source phone and force that
+  // case without sleeping or letting a background sync change the source.
+  await old.route(origin + "/**", r => r.abort());
+  const delay = 45_000;
+  offset += delay;
   const fresh = await phone(390);
   await button(fresh, "Log in to restore").tap();
   await fresh.screenshot({ path: resolve(out, "restore.png") });
@@ -104,20 +110,44 @@ try {
   await fresh.getByLabel("Password").fill(password + "-wrong");
   await button(fresh, "Log in to restore").tap();
   await fresh.getByRole("alert").waitFor();
+  // Capture the actual first restore write, before any live animation frames
+  // advance combat. Only observe writes on this disposable browser context.
+  await fresh.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (args[0]?.path === "/DATA/saves/profile.json") {
+        window.__firstRestore = args[0].content;
+        IDBObjectStore.prototype.put = put;
+      }
+      return Reflect.apply(put, this, args);
+    };
+  });
   await fresh.getByLabel("Password").fill(password);
   await button(fresh, "Log in to restore").tap();
   await tab(fresh, "Menu").tap();
-  const restored = await read(fresh);
+  const raw = await fresh.evaluate(() => window.__firstRestore);
+  const imported = parseSave(raw);
+  assert(imported.ok);
+  const restored = imported.profile;
+  const at = restored.clock.lastSettledWallMs;
+  assert(at - remote.clock.lastSettledWallMs >= delay);
+  const expected = cloneProfile(remote);
+  settleOffline(expected, config.content, at);
+  assert(expected.character.xp > remote.character.xp, "Delayed restore must cross at least one victory");
   assert.equal(restored.masterSeed, initial.masterSeed);
   assert.equal(restored.createdAtWallMs, initial.createdAtWallMs);
-  assert.deepEqual(restored.character, remote.character);
-  assert.deepEqual(restored.inventory.instances, remote.inventory.instances);
-  assert.deepEqual(restored.gearHistory, remote.gearHistory);
+  assert.deepEqual(restored.character, expected.character);
+  assert.deepEqual(restored.inventory.instances, expected.inventory.instances);
+  assert.deepEqual(restored.gearHistory, expected.gearHistory);
   assert(remote.inventory.instances.every(copy => remote.gearHistory.includes(copy.baseId)));
-  assert.equal(restored.gold, remote.gold);
+  assert.equal(restored.gold, expected.gold);
+  assert.equal(JSON.parse(raw).checksum, JSON.parse(serializeSave(expected, at)).checksum);
+  console.log("Delayed restore", { elapsedMs: at - remote.clock.lastSettledWallMs, sourceXP: remote.character.xp,
+    expectedXP: expected.character.xp, actualXP: restored.character.xp });
   await fresh.getByRole("button", { name: /^Cloud save/ }).tap();
   assert.equal(await sync(fresh), id);
   const current = (await store.readProfile(id)).cloud.cursor;
+  await old.unroute(origin + "/**");
   await button(old, "Sync now").tap();
   await old.getByText(/Cloud save changed/).waitFor();
   assert.equal((await store.readProfile(id)).cloud.cursor, current);

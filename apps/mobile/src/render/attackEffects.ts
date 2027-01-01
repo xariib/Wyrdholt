@@ -72,10 +72,16 @@ function crescent(g: Graphics, x: number, y: number, side: number, height: numbe
     g.rect(side > 0 ? u - w : u, v, w + 1, 1);
   }
   g.fill(ramp[1]);
+  // Consecutive rows with the same highlight can share one Pixi fill.
+  let color = ramp[2];
   for (let i = -height; i <= height; i++) {
     const u = x - side * .48 * i * i / height;
-    pixel(g, u, y + i, Math.abs(i) < height * .48 ? ramp[3] : ramp[2]);
+    const next = Math.abs(i) < height * .48 ? ramp[3] : ramp[2];
+    if (color !== next) g.fill(color);
+    color = next;
+    g.rect(Math.round(u), Math.round(y + i), 1, 1);
   }
+  g.fill(color);
 }
 
 /** Converge on the actual drawn hand, bow or staff crown. */
@@ -177,15 +183,22 @@ export function drawAttackTrail(g: Graphics, p: number, style: AttackStyle, from
 // chip upwards. The short and long keys separate before gravity takes over.
 const chips = [[12, -12], [15, 1], [-7, -7], [7, 5], [4, -15], [19, -6], [-10, 4]] as const;
 
+// Each hit owns its Graphics for its lifetime. Only the fade is continuous.
+// Include both sockets and the weapon tip so moving hits never reuse stale ink.
+const lastImpact = new WeakMap<Graphics, string>();
 export function drawAttackImpact(
   g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
   critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint,
 ): void {
+  const step = quiet ? -1 : Math.floor(p * 9);
+  g.alpha = quiet ? .8 * (1 - p) : Math.min(1, (1 - p) * 2.2);
+  const key = `${style}:${step}:${critical}:${technique}:${from}:${to}:${strike}`;
+  if (lastImpact.get(g) === key) return;
+  lastImpact.set(g, key);
   g.clear();
   const x = Math.round(to[0]), y = Math.round(to[1]);
   const ramp = ramps[style], [dark, mid, light, core] = ramp;
   if (quiet) {
-    g.alpha = .8 * (1 - p);
     glint(g, x, y, critical ? 4 : 2, ramp);
     if (critical) pixel(g, x + 4, y - 4, 0xffc463, 2);
     return;
@@ -193,9 +206,8 @@ export function drawAttackImpact(
 
   const dir = to[0] >= from[0] ? 1 : -1;
   const scale = critical ? 1.2 : technique ? 1.1 : 1;
-  const t = Math.floor(p * 9) / 9;
+  const t = step / 9;
   const spread = (1 - (1 - t) ** 3) * scale;
-  g.alpha = Math.min(1, (1 - p) * 2.2);
   // Only bridge a visible melee gesture. Extra logged hits during recovery
   // have their own point of contact, but never pull a second swing out of guard.
   if (strike && t < .45) {

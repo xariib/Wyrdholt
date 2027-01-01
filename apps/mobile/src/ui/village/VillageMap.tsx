@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { Profile } from "@emberbound/game-core";
 import { brush, companion, hero, places, type Point, type VillagePlace, type VillageScene } from "../../art/village/ink";
 import { villagePlate } from "../../art/village/scene";
+import { onlinePlayEnabled as clan } from "../../platform/onlineMode";
 import { equippedStyle, paint } from "../components/Collection";
 import { SpriteImage } from "../components/icons";
 import { VillageCompanion } from "./VillageCompanion";
@@ -9,7 +10,6 @@ import "../../styles/village-map.css";
 
 export type { VillagePlace };
 
-const clan = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const anchor = ([u, v]: Point) => ({ left: u * 100 + "%", top: v * 100 + "%" });
 
 /** Local light and weather are purely visual. Keep one offscreen plate and

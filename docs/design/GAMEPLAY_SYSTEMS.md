@@ -1,5 +1,19 @@
 # Gameplay systems
 
+## Clan expedition · The Bellwarden
+
+Clan previews the flooded nave. A login links the current character to a world. Adventure and its offline settlement work independently. Start or join a clan, then tap **Fight solo**. No Expedition Table, party, simultaneous presence or class requirement. Each attempt uses the synced class, equipment and training at full HP against a level-based formation. The expedition does not advance Adventure, spend its HP or move the player into another zone.
+
+| Phase | Threat | Build opportunity |
+| --- | --- | --- |
+| Drowned Choir | Two singers each hold one fifth of total HP. Both attack from the outset. | Cleave reaches the guardian. Extra attacks give retaliation more chances. |
+| Bronze Veil | The veil halves direct physical and magical damage in turn every 2.5 seconds, starting with physical. | Periodic damage bypasses the veil. Either direct type can still progress. |
+| Last Toll | Every second strike applies three Death Knell ticks. At half HP the keeper signals one 250% Tidal Surge two seconds ahead. | Sustain through the curse or finish the guardian during the warning. |
+
+Game-core counts the fraction of total enemy HP removed, rounded down to whole percentage points with a minimum of one for any damage. Losing still counts. Excess progress stops at the phase goal. At the first contribution the goal locks at 140 plus 60 per additional member, capped at 440. Four hours of recovery follow each credited attempt across clans. No midnight refresh, expiry, streak or penalty for missing a visit.
+
+Everyone who contributed to the phase earns its page and 10, 15 or 25 Gold respectively on completion, even after leaving. Claim Gold under Clan. The three story pages in Journal stay unlocked. Completing Last Toll immediately starts the next voyage. The latest replay can be watched without spending a turn. See [authority receipts](../technical/ONLINE_AUTHORITY.md) and [playtest notes](../playtests/BELLWARDEN_DA.md). These values are local test tuning. Existing currency, character schema, campaign balance and live raid rules are unchanged.
+
 ## Village
 
 Tap the Village label on the Adventure wordmark or open Menu → Village. The highest cleared chapter determines the village scene, including on an existing save. Entering a stage does not count as winning it. Each of the five tavern conversations has an opening, a discovery, a chapter outcome and an optional homecoming tied to a personal goal. Skip and Replay only change the presentation. Travel still requires an explicit action.

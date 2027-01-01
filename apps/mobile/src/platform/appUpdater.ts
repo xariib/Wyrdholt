@@ -2,6 +2,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor
 
 export interface UpdateState {
   currentVersion: string;
+  /** Paired-PC Android builds only. Updates stay optional and manual. */
+  local?: boolean;
   supported: boolean;
   published: boolean;
   available: boolean;

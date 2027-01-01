@@ -32,6 +32,29 @@ Briar Vault opens after Greenfields. A character can lead one dungeon per UTC da
 
 The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder Breach. Each raid lasts three days and has three shared phases. Boss damage and defeated adds contribute separately, capped at the phase goals. Each member can lead one attempt per UTC day and help others regardless of borrowing settings. This limit follows the character across guilds. Members who took part in a positive contribution can claim the completion reward once. Existing reward entitlements survive guild departure.
 
+### Bellwarden expeditions (local authority, version 1)
+
+Every clan can start an expedition, including a single member without an Expedition Table. Clanmates fight independently. The authority orders concurrent submissions by the committed social revision. Cinder Breach retains its existing lobby and limits.
+
+The optional `expedition` field on authenticated `GET /v1/social` includes the server clock `nowMs`, this character's `readyAtMs`, their next `serial`, and the following fields.
+
+| Field | Meaning |
+| --- | --- |
+| `current` | Present for a clan member. Includes `guildId`, one-based `cycle` and `phase`, shared `progress` and `goal`, personal `mine` for this phase, personal `totalMine` for this cycle and prospective `gold`. |
+| `last` | The character's latest accepted receipt, including replay events if the pinned content and result hash still match. No other member receives this record. |
+| `rewards` | All unclaimed phase awards, including prior clans. Each has an opaque `id`, `guildName`, `cycle`, `phase` and `gold`. |
+| `pages` and `earnedGold` | Unique story pages and lifetime expedition Gold, including unclaimed awards. |
+
+`POST /v1/expeditions/contribute` accepts `{ guildId, cycle, phase, serial }`. Use the values from the same view. The service snapshots the authenticated profile's synchronized build and revision, supplies a random seed and calls game-core's `runBellwarden`. Only the simulation determines the result. Progress equals the percentage of enemy health removed rounded down, at least one for positive damage, capped at the remaining goal. The receipt includes the submitted identifiers, server time `atMs`, applied `progress` and the complete `fight`. A successful attempt starts four hours of recovery for that character across all clans. Missing the ready time has no penalty.
+
+The first contribution fixes the phase goal at 140 plus 60 per additional member, up to 440. Later departures and arrivals leave that goal unchanged. Completing a phase grants its story page and one award of 10, 15 or 25 Gold respectively to each contributor, including anyone who has left. The third phase opens the next voyage immediately. Midnight and weekly rollover have no effect.
+
+Retry a lost response using exactly the same four fields or refresh the social view. The latest matching attempt replays from the stored record and hash, even after departure or rotation. A stale serial or changed phase returns HTTP 409 without spending another attempt. The service checks the social and profile revisions in the same commit, so a concurrent clan or character edit forces a fresh check.
+
+`POST /v1/expeditions/claim` accepts `{ id }` even while clanless. The server removes the pending award and credits the existing Gold balance and cloud `pendingGold` atomically. Repeated claims return the same amount without a further credit. The device uses its ordinary cloud reward step to acknowledge delivery. Version 1 assigns consecutive receipt numbers per character and phase. The issued count and outstanding list suffice to recognize every past claim. Preserve the version 1 Gold table for retries.
+
+The optional `SocialState.expeditions` ledger initializes on first contribution. Older clients can ignore the added response field and continue normal social operations. Character saves and existing weekly, live raid and dungeon records keep their formats. Run `node_modules/.bin/vitest run apps/server/test/expeditions.test.ts` with Node 24 for the in-memory SQLite scenarios.
+
 ### Live raid lobby
 
 **Party → Raid** uses the active raid ID and the round number (number of committed attempts). Authenticated clients join and ready up individually at `POST /v1/raids/lobby`. A visible joined client sends a pulse every 2.5 seconds. Watching the lobby never establishes presence. Leaving or hiding it sends a leave request. The server expires missing players after 15 seconds.

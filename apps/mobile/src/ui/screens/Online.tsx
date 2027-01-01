@@ -4,12 +4,13 @@ import { CHESTS, clanStock, contribution, huntResetAt, type ClanWeekView, fieldM
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SocialHero } from "@emberbound/shared-types";
 import { session } from "../../game/session";
-import { authorityRequest as request, type OnlineAccount as Account } from "../../platform/onlineAccount";
+import { authorityRequest as request, phoneTest, type OnlineAccount as Account } from "../../platform/onlineAccount";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { NavIcon } from "../components/icons";
 import { ClanDirectory, WorldStandings } from "../components/WorldStandings";
 import { ActivityAvailable, Companion, SocialRoster } from "../components/SocialRoster";
 import { RaidLobby, type OnlineRaid } from "../components/RaidLobby";
+import { Expedition, type ExpeditionView } from "../components/Expedition";
 import { FieldMissionBoard, Treasure } from "../components/FieldMissionBoard";
 import { DetailPage, MenuPages } from "../components/Common";
 import { CloudSave, useCloud } from "./CloudSave";
@@ -17,6 +18,7 @@ import { number } from "../format";
 import "../../styles/world.css";
 
 interface SocialView {
+  expedition?: ExpeditionView;
   weekly?: ClanWeekView;
   hasLogin: boolean;
   borrowing: boolean;
@@ -69,13 +71,19 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  const generation = useRef(0);
   const screen = useRef<HTMLElement>(null);
-  useLayoutEffect(() => { screen.current?.scrollTo(0, 0); }, [section]);
+  // Creating or joining a clan replaces a long directory with the expedition.
+  // Bring the new objective into view without jumping on normal polling.
+  const clanId = section === "clan" ? online?.social.guild?.id : undefined;
+  useLayoutEffect(() => { screen.current?.scrollTo(0, 0); }, [section, clanId]);
 
   async function refresh() {
+    const ticket = ++generation.current;
     const [social, events] = await Promise.all([
       request<SocialView & { profileId: string }>(account, "social"), request<EventsView>(account, "events"),
     ]);
+    if (ticket !== generation.current) return;
     setUnavailable("");
     setOnline({ profileId: social.profileId, social, events });
   }
@@ -107,7 +115,8 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
     update();
     const timer = setInterval(update, 15_000);
     document.addEventListener("visibilitychange", update);
-    return () => { mounted = false; clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+    window.addEventListener("online", update);
+    return () => { mounted = false; generation.current++; clearInterval(timer); window.removeEventListener("online", update); document.removeEventListener("visibilitychange", update); };
   }, [account, linked, community]);
 
   const mutate: Action = (path, body) => perform(async () => {
@@ -118,11 +127,11 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
       const cleared = response.receipt.fights?.filter(fight => fight.outcome === "victory").length ?? 0;
       const found=response.receipt.rewards?.find(r=>r.itemId)?.itemId;
       setResult(`${response.receipt.won ? "Dungeon cleared" : "Dungeon ended"} · ${cleared} waves won`+(found?" · "+session.content.item(found).name+" (locked)":""));
-    } else if (path === "raids/claim") setResult(`${number(response.gold ?? 0)} Gold claimed`);
+    } else if (path === "raids/claim" || path === "expeditions/claim") setResult(`${number(response.gold ?? 0)} Gold claimed`);
     else if (path === "guilds/invite") setResult("Invitation sent");
     else if (path === "guilds/remove") setResult("Member removed");
     else if (path === "friends") setResult(body.add ? "Friend request saved" : "Friend or request removed");
-    if (path === "dungeons" || path === "raids/claim" || path === "guilds/weekly") await session.cloud.sync();
+    if (path === "dungeons" || path === "raids/claim" || path === "expeditions/claim" || path === "guilds/weekly") await session.cloud.sync();
     await refresh();
   });
 
@@ -144,7 +153,9 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
       <button key={value} aria-current={section === value ? "page" : undefined} onClick={() => {
         setResult(""); setMessage(""); onSection(value);
       }}>{value === "account" ? "Login" : sectionLabels[value]}</button>)}</nav>}
-    {(message || unavailable) && <p className="panel small" role="alert">{message || unavailable}</p>}
+    {(message || unavailable) && <div className="panel small" role="alert">{message || unavailable}
+      {linked && online && <button className="btn block" disabled={busy} onClick={() => void perform(connect)}>Refresh clan &amp; sync</button>}
+    </div>}
     {result && <p className="panel small" role="status">{result}</p>}
     {section === "account" ? <CloudSave profile={profile} onRestored={onRestored} /> : <ActivityAvailable.Provider value={!unavailable}>
       {server && section === "leaderboard" && <WorldStandings origin={server} profileId={online?.profileId} guildId={online?.social.guild?.id}
@@ -159,9 +170,10 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
         {error || message || unavailable ? <button className="btn" disabled={busy} onClick={() => void perform(connect)}>Retry sync</button>
           : <p className="small" role="status">Syncing your save…</p>}
       </section> : <>
+        {section === "clan" && (phoneTest || server.startsWith("http://127.0.0.1:")) && <Expedition guest />}
         <section className="panel stack">
           {section === "party" && <p className="small gold">Dungeon · 3 heroes &nbsp; / &nbsp; Clan raid · 3–6 online</p>}
-          <p className="small">{account.key ? "Review your saved login to continue." : "Link your save for multiplayer and sync."}</p>
+          <p className="small">{account.key ? "Review your saved login to continue." : "Link this hero to join a clan and sync. Solo Adventure works without a login."}</p>
           <button className="btn primary block" onClick={() => onSection("account")}>{account.key ? "Review login" : "Link save or log in"}</button>
         </section>
         {server && section === "clan" && <ClanDirectory origin={server} busy={busy} />}
@@ -184,6 +196,8 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
   const raid = guild?.raids.find(value => value.endsAtMs > now);
   const definition = raid && social.raids.find(value => value.id === raid.raidId);
   return <>
+    {social.expedition?.version === 1 && (guild || social.hasLogin || social.expedition.rewards.length > 0) &&
+      <Expedition view={social.expedition} busy={busy} mutate={mutate} />}
     {social.claimableRaids.map(r => <button className="btn primary block" key={r.id} disabled={busy} onClick={() => void mutate("raids/claim", { raidId: r.id })}>Claim {r.name} reward</button>)}
     {guild ? <section className="panel stack" aria-label="Clan and raids">
         <h2>{guild.name}</h2>
@@ -238,7 +252,9 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
       <p className="panel small">Clans require a username and password. Keep your recovery key, log out, then link this save in Login.</p>
       <ClanDirectory origin={account.origin} account={account} busy={busy} />
     </> : <>
-      <p className="small">Earn 10 contribution in your first clan of the week for shared chests. Targets are 10, 25, 45 and 70 per active member. Resets Monday UTC.</p>
+      <details className="world-settings"><summary>Weekly clan chests</summary>
+        <p className="small">Earn 10 contribution in your first clan of the week for shared chests. Targets are 10, 25, 45 and 70 per active member. Resets Monday UTC.</p>
+      </details>
       {social.invitations.length > 0 && <section className="panel stack"><h2>Invitations</h2>
         {social.invitations.map(guild => <button className="btn block" key={guild.id} disabled={busy} onClick={() => void mutate("guilds/join", { guildId: guild.id })}>Accept invitation to {guild.name}</button>)}
       </section>}

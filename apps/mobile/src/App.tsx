@@ -7,6 +7,7 @@ import { registerBackAction } from "./platform/backNavigation";
 import { session } from "./game/session";
 import { retryTarget } from "./game/attempts";
 import { DEV_TOOLS } from "./platform/device";
+import { localAndroid, onlinePlayEnabled as ONLINE_PLAY_ENABLED } from "./platform/onlineMode";
 import { Busy, Header, ToastView } from "./ui/components/Common";
 import { NavIcon } from "./ui/components/icons";
 import { TabIcon, type NavTab } from "./ui/components/TabIcon";
@@ -34,7 +35,6 @@ import { ResetSave } from "./ui/screens/ResetSave";
 
 type Tab = NavTab | "encyclopedia" | "encounter" | "training" | "village";
 
-const ONLINE_PLAY_ENABLED = import.meta.env.VITE_WYRDHOLT_ONLINE_PLAY !== "false";
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
   { id: "gear", label: "Gear" },
@@ -164,7 +164,7 @@ export function App() {
       </div>
     );
   }
-  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className="app immersive"><OnlineScreen section={onlineOpen}
+  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className={"app immersive" + (onlineOpen === "clan" ? " clan-shell" : "")}><OnlineScreen section={onlineOpen}
     onSection={setOnlineOpen} profile={liveProfile ?? undefined} onBack={() => setOnlineOpen(null)}
     onRestored={() => {
       scrollPositions.current.clear();
@@ -309,6 +309,8 @@ export function App() {
               <> · <time dateTime={new Date(ui.save.lastSavedWallMs).toISOString()}>{new Date(ui.save.lastSavedWallMs).toLocaleTimeString()}</time></>}</span>
           </div>
           {ONLINE_PLAY_ENABLED ? <CloudMenuButton open={() => setOnlineOpen("account")} />
+            : localAndroid ? <div><strong>Cloud save · Offline</strong>
+              <p className="small muted">This local test build saves on your device. Cloud sync is paused.</p></div>
             : <p className="small muted">Cloud saves are unavailable.</p>}
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
@@ -351,7 +353,7 @@ export function App() {
       </nav>
 
       {ui.offline && (
-        <OfflineOverlay data={ui.offline} onReview={focus => {
+        <OfflineOverlay data={ui.offline} retryZone={retry?.zoneId} onRetry={retryPush} onReview={focus => {
           session.dismissRunResult();
           session.dismissOffline();
           openGear(focus);

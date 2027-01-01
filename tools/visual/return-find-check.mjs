@@ -15,7 +15,8 @@ const errors = [];
 const now = Date.UTC(2026, 11, 16, 19);
 const content = new ContentIndex(CONTENT);
 try {
-  for (const [width, height, hours] of [[320, 568, 26], [360, 640, 12.5], [390, 844, 1], [412, 915, 0.02]]) {
+  for (const [width, height, hours] of [[320, 568, 26], [360, 640, 12.5], [390, 844, 1], [412, 915, 0.02],
+    [360, 640, 24], [320, 568, 48]]) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
     page.on("pageerror", e => errors.push(e.message));
     const then = now - hours * 3600000;
@@ -29,7 +30,7 @@ try {
     await expect(report.getByRole("button",{name:/^(Compare|Review) /})).toHaveCount(0);
     await expect(report).toContainText("Greenfields");
     if (hours > 24) await expect(report).toContainText("24h cap");
-    await page.screenshot({ path: resolve(out, width + "-summary.png") });
+    await page.screenshot({ path: resolve(out, width + ([24,48].includes(hours) ? "-" + hours + "h" : "") + "-summary.png") });
     await expect(button("Continue")).toBeInViewport({ ratio: 1 });
     assert(await report.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await report.getByRole("button", { name: "All rewards" }).tap();
@@ -40,7 +41,18 @@ try {
     await details.getByRole("button", { name: "Back" }).tap();
     await expect(details).toHaveCount(0);
     await expect(button("Continue")).toBeInViewport({ ratio: 1 });
-    if (hours >= 1) {
+    if (hours === 48) {
+      await button("Push · Retry Greenfields").tap();
+      await expect(report).toHaveCount(0);
+      const parsed = parseSave(await page.evaluate(() => window.__ember.exportSave()));
+      assert(parsed.ok && parsed.profile.adventure.activity === "push");
+    } else if (hours === 24) {
+      const gear = report.getByRole("button", { name: /^Gear · Compare / });
+      await expect(gear).toBeInViewport({ ratio: 1 });
+      const name = (await gear.getAttribute("aria-label")).split(" · ")[1].slice("Compare ".length);
+      await gear.tap();
+      await expect(button("Equip " + name)).toBeVisible();
+    } else if (hours >= 1) {
       await button("All rewards").tap();
       await details.getByRole("button",{name:"Review new gear"}).tap();
       const inventory = page.getByRole("dialog",{name:"Gear inventory"});

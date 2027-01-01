@@ -33,6 +33,7 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file.startsWith('art/bellwarden/')) return 'tools/art/draw-bellwarden.mjs';
   if (file.startsWith('art/field-guide/')) return 'tools/art/draw-field-guide.mjs';
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
   if (benchmarkArt.test(file)) return 'tools/art/draw-darkwood-benchmark.py';
@@ -79,6 +80,8 @@ const zones = CONTENT.zones.map(zone => ({
 const enemies = CONTENT.enemies.map(enemy => [enemy.id, enemy.name, enemy.sprite,
   productionAssets.some(a => a.id === 'enemies/' + enemy.sprite) ? 'atlas' : 'procedural fallback']);
 const encounterRows = [
+  ['guild expedition', 'bellwarden', 'bellwarden/guardian', 'bellwarden/nave', ['gold']],
+  ['guild expedition add', 'drowned_choir', 'bellwarden/choir', 'bellwarden/nave', []],
   ...CONTENT.zones.filter(zone => zone.uniqueEncounter).map(zone => ['zone unique', zone.uniqueEncounter.id,
     zone.uniqueEncounter.sprite, zone.id, zone.uniqueEncounter.classLootPools
       ? Object.values(zone.uniqueEncounter.classLootPools).flat() : zone.uniqueEncounter.lootPool]),
@@ -97,6 +100,7 @@ const sections = [
     heroFinish: ['apps/mobile/src/art/heroDetails.ts', 'apps/mobile/src/art/refinedPixelArt.ts'],
     classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
+    expedition: ['apps/mobile/src/ui/components/BellwardenScene.tsx', 'apps/mobile/src/render/bellwarden.ts'],
     effects: ['apps/mobile/src/render/battleMarks.ts', 'apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
       'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts'],
     ui: ['apps/mobile/src/ui/components/GameSymbol.tsx', 'apps/mobile/src/ui/components/TabIcon.tsx', 'apps/mobile/src/ui/components/Outfit.tsx', 'apps/mobile/src/styles/pixel-finish.css', 'apps/mobile/src/styles/field-guide.css', 'apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/masteryArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts'],

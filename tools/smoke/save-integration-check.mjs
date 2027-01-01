@@ -87,6 +87,32 @@ async function storage(page, slots, readOnly = false) {
     } finally { db.close(); }
   }, { paths, slots, readOnly });
 }
+// FilesystemWeb removes main and renames temp in separate transactions.
+// Observe the writer passively. Acquiring its lock here could make the
+// application's ifAvailable write fail. Reject a snapshot crossed by a write.
+async function committedProfile({ page, observer }) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const idle = await page.waitForFunction(async name => {
+      const revision = window.__saveAudit.mutations.length;
+      const { held } = await navigator.locks.query();
+      if (held.some(lock => lock.name === name)) {
+        window.__saveAudit.resumeDelete?.();
+        return false;
+      }
+      return { revision };
+    }, lockName, { polling: 20 });
+    const { revision } = await idle.jsonValue();
+    await idle.dispose();
+    const { main } = await storage(observer, {}, true);
+    if (revision !== await page.evaluate(() => window.__saveAudit.mutations.length)) continue;
+    assert(main !== null, "Missing main after the save writer finished");
+    const saved = parseSave(main);
+    assert(saved.ok, saved.reason);
+    return saved.profile;
+  }
+  assert.fail("Could not observe a stable save between writes");
+}
 async function setup(slots, fault = null) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
   context.setDefaultTimeout(30_000);
@@ -116,7 +142,21 @@ async function setup(slots, fault = null) {
             if (fault === "write") { audit.fault = true; throw new DOMException("Injected write failure", "QuotaExceededError"); }
           }
         }
-        return Reflect.apply(native, this, args);
+        const request = Reflect.apply(native, this, args);
+        // Delay Capacitor's continuation after the real delete has committed.
+        // The observer must encounter the gap before allowing rename to run.
+        const audit = window.__saveAudit;
+        if (audit.pauseDelete && method === "delete" && args[0] === paths.main) {
+          audit.pauseDelete = false;
+          request.addEventListener("success", event => {
+            event.stopImmediatePropagation();
+            audit.resumeDelete = () => {
+              delete audit.resumeDelete;
+              request.onsuccess(event);
+            };
+          }, { once: true });
+        }
+        return request;
       };
     }
     if (fault === "refusal") {
@@ -320,10 +360,10 @@ try {
   await unlockDialog.getByRole("button", { name: "View Ashen King challenge", exact: true }).tap();
   await unlockDialog.waitFor({ state: "hidden" });
   await unlock.page.getByRole("button", { name: "Challenge Tier 1", exact: true }).waitFor();
-  const unlocked = parseSave((await storage(unlock.observer, {}, true)).main);
-  assert(unlocked.ok && unlocked.profile.adventure.zones.ashen_mountains.cleared);
-  assert.equal(unlocked.profile.ashenKing, undefined);
-  assert.equal(unlocked.profile.adventure.activity, "farm");
+  const unlocked = await committedProfile(unlock);
+  assert(unlocked.adventure.zones.ashen_mountains.cleared);
+  assert.equal(unlocked.ashenKing, undefined);
+  assert.equal(unlocked.adventure.activity, "farm");
   await unlock.page.getByRole("navigation").getByRole("button", { name: "Adventure", exact: true }).tap();
   const actions = unlock.page.getByRole("region", { name: "Adventure actions" });
   assert.equal(await actions.getByRole("button").count(), 2);
@@ -335,11 +375,7 @@ try {
   Object.assign(bossProfile.adventure.zones.ashen_mountains, { unlocked: true, cleared: true, completions: 1, bestStage: 10 });
   const challenge = await setup({ main: serializeSave(bossProfile, bossWall) });
   const bossPage = challenge.page;
-  const readBossSave = async () => {
-    const saved = parseSave((await storage(challenge.observer, {}, true)).main);
-    assert(saved.ok);
-    return saved.profile;
-  };
+  const readBossSave = () => committedProfile(challenge);
   await bossPage.clock.install({ time: bossWall });
   await bossPage.goto(base);
   await bossPage.getByRole("region", { name: "Ashen King unlocked" })
@@ -393,6 +429,18 @@ try {
   assert.equal(chained.ashenKing.highestClearedTier, 2);
   assert.equal(chained.ashenKing.active.record.encounter.tier, 3);
   report.checks.push({ name: "ashen-king-entry-resume-offline-milestone-and-online-auto-push", passed: true });
+  await bossPage.evaluate(() => {
+    window.__saveAudit.pauseDelete = true;
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  await bossPage.waitForFunction(() => !!window.__saveAudit.resumeDelete);
+  const gap = await storage(challenge.observer, {}, true);
+  assert.equal(gap.main, null);
+  assert(parseSave(gap.temp).ok && parseSave(gap.backup).ok);
+  const committed = await readBossSave();
+  assert.deepEqual(committed, parseSave(gap.temp).profile);
+  assert.equal((await storage(challenge.observer, {}, true)).main, gap.temp);
+  report.checks.push({ name: "read-main-during-delayed-ashen-king-rename", passed: true });
   await close(challenge);
 
   const [season, nextSeason] = [...content.seasons.values()];
@@ -402,11 +450,7 @@ try {
   c5Profile.clock.lastSettledWallMs = c5Wall;
   const c5 = await setup({ main: serializeSave(c5Profile, c5Wall) });
   const c5Page = c5.page;
-  const readC5 = async () => {
-    const saved = parseSave((await storage(c5.observer, {}, true)).main);
-    assert(saved.ok);
-    return saved.profile;
-  };
+  const readC5 = () => committedProfile(c5);
   await c5Page.clock.install({ time: c5Wall });
   await c5Page.goto(base);
   await c5Page.getByRole("button", { name: "Challenges", exact: true }).tap();
@@ -530,8 +574,8 @@ try {
   await menuPage.reload();
   await navigation.waitFor();
   await menuPage.locator(".header").getByText("Backup Tester", { exact: true }).waitFor();
-  const menuSave = parseSave((await storage(menu.observer, {}, true)).main);
-  assert(menuSave.ok && menuSave.profile.character.name === "Backup Tester");
+  const menuSave = await committedProfile(menu);
+  assert.equal(menuSave.character.name, "Backup Tester");
   report.checks.push({ name: "menu-encyclopedia-and-automatic-save-on-reload", passed: true });
   await navigation.getByRole("button", { name: "Menu", exact: true }).tap();
   const reset = menuPage.getByRole("button", { name: "Reset save", exact: true });

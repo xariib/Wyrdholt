@@ -5,6 +5,7 @@ import { hasLogin } from "../authority/standings";
 import type { AccountIdentity, AuthorityProfile, AuthorityStore, ProfileChange } from "../authority/profiles";
 import type { DungeonReceipt, Guild, GuildDirectoryRecord, GuildRaid, RaidReceipt, SocialState } from "./state";
 import { alreadyLed, PRESENCE_MS, pruneLobby, publicRaid } from "./lobby";
+import { claimExpedition, contribute, expeditionView } from "./expeditions";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const PROJECT_COST = 60;
@@ -127,6 +128,26 @@ export class SocialAuthority {
     return await this.commit(state,[this.payout(actor,state,result.delivery)]) ? ok : error("Progress changed. Refresh.");
   }
 
+  async expedition(identity: AccountIdentity, action: "contribute" | "claim", input: Record<string, unknown>) {
+    // Recheck the latest actor and phase on a social or cloud write conflict.
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const actor = await this.actor(identity);
+      if (!actor) return error("Create a character first.");
+      const state = await this.store.readSocial();
+      const book = state.expeditions ??= { version: 1, trails: {}, journals: {} };
+      if (book.version !== 1) return error("Update the game first.");
+      const result = action === "claim" ? claimExpedition(book, actor.profileId, input.id)
+        : contribute(this.content, book, this.guildFor(state, actor.profileId), actor, input, this.now());
+      if (!result.ok) return result;
+      const { retry, ...response } = result;
+      if (retry) return response;
+      const change = "gold" in result ? credit(actor, result.gold)
+        : { accountId: actor.accountId, revision: actor.revision };
+      if (await this.commit(state, [change])) return response;
+    }
+    return error("Expedition changed. Retry.");
+  }
+
   async view(identity: AccountIdentity) {
     const profile = await this.actor(identity);
     if (!profile) return error("Create a character first.");
@@ -176,7 +197,8 @@ export class SocialAuthority {
       && raid.receipts.some(r => (r.damage100 > 0 || r.adds > 0) && r.party.includes(id)))
       .map(raid => ({ id: raid.id, name: this.content.raids.get(raid.raidId)?.name ?? raid.raidId })));
     return {
-      ...ok, weekly:guild ? weekView(l,id,guild.id,names) : undefined, hasLogin: hasLogin(identity.accountId), guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
+      ...ok, expedition: expeditionView(this.content, state.expeditions, guild, id, atMs),
+      weekly:guild ? weekView(l,id,guild.id,names) : undefined, hasLogin: hasLogin(identity.accountId), guildDuty, guildRankings: standings.slice(0, 20), myGuildRank: myRank, profileId: id, borrowing: state.borrowing[id] === true, guild: publicGuild, invitations, claimableRaids, roster, borrowable,
       friendRequests, requestNames: Object.fromEntries(friendRequests.map(from => [from, names.get(from)])),
       dungeons: [...this.content.dungeons.values()].map(d => ({ id: d.id, name: d.name, rewardGold: d.rewardGold,
         guildMarks: d.guildMarks, ledToday: (state.lastDungeonStart[id] ?? -1) >= day,

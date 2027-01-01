@@ -8,6 +8,20 @@ public class UpdatePolicyTest {
     private static final String APK = "Wyrdholt-Idle.apk";
     private static final String TAG = "android-v0.2.0-candidate.1-100008";
 
+    @Test public void restrictsPairingToPrivateLiteralAddressesAndOnePort() {
+        for (String valid : new String[] { "192.168.50.10", "10.0.0.2", "172.16.0.9", "172.31.255.1" }) {
+            LocalUpdateSource.validateOrigin("https://" + valid + ":9444");
+        }
+        for (String invalid : new String[] {
+            "http://192.168.50.10:9444", "https://192.168.50.10:443", "https://192.168.50.10:9444/",
+            "https://192.168.50.10:9444@host", "https://host:9444", "https://172.32.0.1:9444",
+            "https://127.0.0.1:9444", "https://10.1.1.256:9444", "https://10.01.1.1:9444", "https://8.8.8.8:9444"
+        }) {
+            assertThrows(IllegalArgumentException.class, () -> LocalUpdateSource.validateOrigin(invalid));
+        }
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.trustedUrl("https://192.168.50.10:9444", false));
+    }
+
     @Test public void acceptsOfficialVersionAndAssets() {
         var release = UpdatePolicy.releaseTag(TAG);
         assertEquals("0.2.0-candidate.1", release.group(1));

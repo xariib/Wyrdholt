@@ -35,8 +35,10 @@ function StageTrack({ stage, total, previous }: { stage: number; total: number; 
   </div>;
 }
 
-export function OfflineOverlay({ data, onChallenge, onReview }: {
+export function OfflineOverlay({ data, onChallenge, onReview, retryZone, onRetry }: {
   data: OfflineView;
+  retryZone?: string;
+  onRetry: (zoneId: string) => void;
   onChallenge: (id: string) => void;
   onReview: (focus: GearFocus | "new") => void;
 }) {
@@ -60,6 +62,8 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
   const time = duration(s.requestedMs).replace(/ 0[ms]$/, "");
   const cap = duration(s.simulatedMs).replace(/ 0[ms]$/, "");
   const canTrain = data.kept && (points?.skillReady || points?.statsReady);
+  const retry = data.kept && !bossId && retryZone;
+  const compare = data.kept && !bossId && find && (!find.duplicate || find.tracked) ? find : null;
   const largestReward = Math.max(Math.abs(s.gold), s.xp, s.mastery);
   return <><Modal className="return-report" label="Offline rewards" onClose={() => session.dismissOffline()}>
     <div className="return-body">
@@ -95,13 +99,24 @@ export function OfflineOverlay({ data, onChallenge, onReview }: {
         {s.boss && <div className="small">{bossName} · {s.boss.result ? bossResultLabel(s.boss.result) : "in progress"}</div>}
         {data.kept && bossId ? <button className="btn block" onClick={() => { session.dismissOffline(); onChallenge(bossId); }}>
           {s.boss ? s.boss.result ? "View Challenges" : `Watch Tier ${s.boss.tier} in Challenges` : `View ${ashen?.name} challenge`}
-        </button> : canTrain && !find && <button className="btn primary block" onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
-          {points?.skillReady ? "Learn a skill" : "Spend " + pointsLabel(points!.statAvailable, "stat")}
-        </button>}
+        </button> : (canTrain || compare || retry) && <div className="return-choices" role="group" aria-label="Next steps">
+          {canTrain && <button className="btn primary"
+            aria-label={points?.skillReady ? "Train · Learn a skill" : "Train · Spend " + pointsLabel(points!.statAvailable, "stat")}
+            onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
+            <NavIcon name={points?.skillReady ? "skills" : "stats"} />Train
+          </button>}
+          {compare && <button className="btn" aria-label={"Gear · Compare " + compare.item.name + " · " + compare.hint}
+            onClick={() => onReview({ slot: compare.item.slot, baseId: compare.item.id, instanceId: compare.instanceId, viaInventory: true })}>
+            <NavIcon name="gear" />Gear
+          </button>}
+          {retry && <button className="btn" aria-label={"Push · Retry " + content.zone(retry).name} onClick={() => onRetry(retry)}>
+            <PushIcon />Push
+          </button>}
+        </div>}
         <ReturnRewards data={data} featured={find?.item.id} changes={summary} onReview={() => onReview("new")} />
       </div>
     </div>
-    <footer><button className="btn gold block" onClick={() => session.dismissOffline()}>Continue</button></footer>
+    <footer><button className="btn gold block" onClick={() => session.dismissOffline()}>Continue{retry && profile.adventure.activity === "farm" && <span aria-hidden="true"> · Farming</span>}</button></footer>
   </Modal>
   {tree && training && <SkillTree profile={profile} tree={tree} section={training} onClose={() => setTraining(null)} />}</>;
 }
@@ -171,6 +186,10 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
         </div>
         <div className="stack retry-options">
           {trained && <div className="small gold" role="status">{profile.pending ? "Queued" : "Next try"} · {next.slice(0, 2).join(" · ")}</div>}
+          {!trained && farming && <div className="small muted">{train
+            ? "Farm is running. Train before your next Push."
+            : newCount ? "Farm is running. Check your drops before retrying."
+            : "Farm for upgrades or practice this stage safely."}</div>}
           {train && <button className={retryPrimary ? "btn block" : "btn primary block"} onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
             <NavIcon name={points?.skillReady ? "skills" : "stats"} />{train}
           </button>}

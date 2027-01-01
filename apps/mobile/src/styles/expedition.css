@@ -1,0 +1,40 @@
+.expedition {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+  padding:10px; border:1px solid #826344; border-radius:6px;
+  background:linear-gradient(155deg,#253a3a,#12232b 70%); color:#ece0c7;
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.expedition-title,.expedition-info,.expedition-actions { display:flex; align-items:center; gap:7px; }
+.expedition-title > div { flex:1; }
+.expedition-title small,.expedition-rewards small { display:block; font-size:12px; color:#addbd4; }
+.expedition-title h2 { font-size:clamp(16px,5vw,22px); line-height:1.15; color:#ffda99; }
+.expedition .btn { min-height:44px; padding:6px 9px; }
+.expedition-title .btn { font-size:13px; }
+.expedition-actions .btn { flex:1; font-size:15px; }
+.expedition-actions .btn:disabled { opacity:1; background:#1b3035; color:#bcd3ce; border-color:#476568; }
+.expedition-trail { display:flex; list-style:none; gap:4px; padding:0; margin:0; }
+.expedition-trail li { flex:1; padding:4px 0; border-bottom:2px solid #426166; text-align:center; font-size:13px; color:#a5c4c6; }
+.expedition-trail [aria-current] { border-color:#ffc375; color:#ffda99; font-weight:bold; background:#473b2d; }
+.expedition-info { justify-content:space-between; font-size:14px; }
+.expedition-info .coin { display:inline-block; }
+.online-screen .expedition progress { height:9px; }
+.expedition-rewards { display:grid; gap:5px; }
+.expedition-page { display:grid; gap:5px; padding-top:9px; border-top:1px solid #385655; }
+.expedition-film > * { flex:none; }
+@media (max-width:350px), (max-height:660px) {
+  .expedition { padding:7px; gap:5px; }
+  .expedition-title > .event-treasure { display:none; }
+  .expedition-info { font-size:13px; }
+}
+@media (min-width:560px) and (max-height:460px) {
+  .app.clan-shell { max-width:860px; }
+  .clan-shell .online-screen .world-heading { min-height:46px; width:30%; padding:0 6px; gap:4px; align-items:center; }
+  .clan-shell .world-heading > svg { display:none; }
+  .clan-shell .world-heading h1 { font-size:21px; }
+  .clan-shell .world-tabs { margin-top:-52px; margin-left:31%; }
+  .expedition { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center; gap:5px; }
+  .expedition-title h2 { font-size:16px; }
+  .expedition-title .btn { padding:4px; }
+  .expedition > * { grid-column:2; }
+  .expedition > .bellwarden-scene { grid-column:1; grid-row:1 / span 6; align-self:center; }
+}

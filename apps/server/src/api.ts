@@ -151,6 +151,8 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
         case "/v1/guilds/duty": result = typeof input.claim === "boolean" ? await social.dailyDuty(identity, input.day as number, input.claim) : invalid("Invalid guild duty."); break;
         case "/v1/guilds/training": result = await social.trainGuild(identity, input.rank as number); break;
         case "/v1/guilds/project": result = await social.completeProject(identity); break;
+        case "/v1/expeditions/contribute": result = await social.expedition(identity, "contribute", input); break;
+        case "/v1/expeditions/claim": result = await social.expedition(identity, "claim", input); break;
         case "/v1/raids": result = await social.openRaid(identity, field("raidId")); break;
         case "/v1/raids/lobby": result = await social.lobby(identity, field("raidId"), field("action"), input); break;
         case "/v1/raids/contribute": result = await social.lobby(identity, field("raidId"), "start", input); break;

@@ -153,3 +153,37 @@ Reviewed the six pose sheets and actual battles on disposable saves. Aligned the
 - The first pass showed the menu skyline behind combat rewards and repeated scratches across entire panels. Removed the skyline on Adventure and reduced the tile contrast. The first 320 and 360 px Greenfields crops showed fragments of the disc behind goals. Reserve the top 26 logical cells. The shorter layout now shows a raven above the left lamp, and the 390 and 412 px portrait samples show the full disc. Softened daytime village vegetation, moved the shadows behind the light sources and checked the chapel, paths and labels in daylight and at night.
 - The release browser check uses a disposable profile and waits for the scenery response directly. The browser timing buffer previously missed the request. Enter Village from Menu with its visible button. The header shortcut exists on Adventure. Freeze CSS transitions during village captures to avoid half-open sheets.
 - Run `npm run build:web`, set `EMBERBOUND_QA_DIST` to the absolute path of `apps/mobile/dist` and run `node --import tsx tools/visual/mobile-icons-check.mjs --release`. Check the 24 screenshots in `tools/smoke/out/mobile-icons/release` at CSS size. For matched combat evidence use `node --import tsx tools/visual/art-benchmark.mjs artifacts/night/review <qa-build>` and `node --import tsx tools/visual/realm-art-check.mjs <qa-build> artifacts/night/regions`. Browser observations only. Owner review of the visual treatment and physical screen testing are separate.
+
+## Bellwarden expedition · local benchmark
+
+- Run `node tools/art/draw-bellwarden.mjs` for the native scene and 3× guard, strike and death keys. The first wreck left the visor above the pier. The revised dropped helm rests beside the clapper and gauntlet. There was no prior Bellwarden sheet. No Adventure assets or equipment designs were replaced.
+- Run `node --import tsx tools/visual/bellwarden-check.mjs` with `CHROMIUM_EXECUTABLE_PATH` pointing to local Chromium. This starts an isolated loopback Vite fixture with ephemeral level-one profiles. Inspect `artifacts/bellwarden/browser.png` and `grayscale.png`. The columns are Warrior, Monk, Ranger and Mage at 244, 284, 314 and 336 CSS px inside the panel. This fixture exercises the painter, separate from the complete phone navigation flow.
+- Inspected 24 samples including static reduced-motion end states. Choir lanes, pointed side shields and radial halo distinguish phases without hue. The hero ward has its own strip. Mirror labels and surge countdown sit above the actors. All four surge samples showed 1.5 s remaining on the logged two-second tell. On this desktop run, the median and p95 of 24 warm groups of 20 canvas submissions were 0.085 ms and 0.160 ms per draw. These exclude image decoding, composition on the first frame, GPU presentation and browser scheduling.
+- Inventory regeneration and check, mobile type check and art validation passed locally. Physical phone contrast, readability in sunlight and human motion review are outstanding. See [art progress](ART_PROGRESS.md) for anchors and provenance.
+
+### Integrated Clan review
+
+The 360 × 640 guest view previously opened on a login prompt and directory. It now previews the flooded nave, the reward and the solo option before asking for a login. Compare the local phone preview's `before.png` with `tools/smoke/out/expedition/guest.png`. A full-width journal button initially squeezed the heading to one character per line at 320 px. The compact trigger and a split arena and controls in landscape keep Fight solo visible at 320×568, 360×640, 390×844, 412×915 and 640×320. Replay and journal have separate Back actions.
+
+The current gear check covered 101 outfits, 1,919 frames and 24,912 attachment frames. No detached components, duplicate grayscale icons in the tested groups or clipped poses were reported. The four-class check also verified queued equipment and reloading. The existing crowns, hoods, cape edges and weapon forms remain visible in the reviewed wardrobe sheet. At expedition scale the larger shapes carry more information than trim colors. Verify small rarity differences on a phone.
+
+The four-class Adventure profile at 360×640 with sixfold CPU throttling in Chrome 159 peaked at 6,993,808 decoded art bytes (6.67 MiB). The separate Bellwarden assets add 1.34 MiB, well within the 32 MiB art budget even when added together. This excludes canvas buffers, engine memory and native overhead. Renderer p95 ranged from 15.5 to 111.5 ms. The independent 360×640 DevTools trace had no console errors and a 140 ms callback p95 under concurrent desktop load. These measurements warrant a dedicated sustained phone test.
+
+A repeat in headless Chromium 141 at the same throttle returned renderer p95 of 79.2 ms for Monk, 40.2 ms for Mage, 47.6 ms for Warrior and 42.4 ms for Ranger. The decoded peak was unchanged. Browser version and concurrent work differed between runs, so these numbers cannot establish a speedup.
+
+### Rendering follow-up
+
+The comparison used a preserved QA build and the revised client in Chrome 159.0.8154.112, seed 17, 360×640 at DPR 2, 6× CPU slowdown, a five-second warmup and 12 active seconds per hero. On the software adapter the old client used WebGL via SwiftShader and the new one used Pixi Canvas. The two samples also covered three seconds behind Gear with zero scene submissions. All measurements are in milliseconds except the last column.
+
+| Class | Callback gap p95 before → after | Renderer work p95 before → after | Gaps over 50 ms before → after |
+|---|---:|---:|---:|
+| Monk | 102.5 → 63.0 | 28.7 → 25.8 | 136 → 32 |
+| Mage | 217.8 → 85.4 | 58.1 → 28.9 | 101 → 51 |
+| Warrior | 101.2 → 38.4 | 32.4 → 14.3 | 133 → 3 |
+| Ranger | 65.1 → 44.5 | 15.9 → 17.9 | 88 → 12 |
+
+With the default hardware adapter Monk stayed on WebGL. The callback gap p95 was 27.2 then 24.3 ms. CPU work per frame rose for Ranger on software even as delivery became more regular. Long gaps remain, particularly on Mage. Each pair is a single desktop observation. These callback measurements include scheduling and compositor pressure and cannot certify presentation times or battery impact on a physical phone.
+
+An independent local DevTools run in the production build at 360×640 measured five seconds before tracing, five during and five after. Callback gaps at p95 were 18.5, 74.6 and 19.2 ms respectively with no console errors. Keep the two untraced controls when investigating large gaps. A separate sixfold CPU run on the default WebGL adapter while other browser suites were active still showed p95 gaps of 53.3–131.9 ms. Avoid treating those concurrent runs as a direct speed comparison.
+
+The normal, critical and reduced-motion contact sheets from `attack-fx-check.mjs` were compared against the preserved QA build. Each sheet covered the four equipped classes and an unarmed hero. Across 1,357,824 pixels per sheet no RGB channel differed by more than 8/255. The event check sampled one millisecond before contact, at contact and through cleanup. Damage and ward labels remained separated on moving targets.

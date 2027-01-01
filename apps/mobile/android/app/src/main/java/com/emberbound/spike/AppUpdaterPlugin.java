@@ -24,6 +24,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,11 +45,34 @@ public class AppUpdaterPlugin extends Plugin {
     private volatile boolean downloading;
     private volatile boolean cancelled;
     private volatile HttpURLConnection connection;
+    private LocalUpdateSource local;
+    private boolean pairingError;
 
-    private SharedPreferences prefs() { return getContext().getSharedPreferences("app-updates", 0); }
+    @Override public void load() {
+        // The paired build stages this asset outside the WebView's public directory.
+        try (InputStream in = getContext().getAssets().open("local-updates.json")) {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            byte[] buf = new byte[2048];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (data.size() + n > 16384) throw new IOException("Invalid PC pairing.");
+                data.write(buf, 0, n);
+            }
+            JSONObject pairing = new JSONObject(data.toString(StandardCharsets.UTF_8.name()));
+            local = new LocalUpdateSource(pairing.getString("origin"), pairing.getString("token"), pairing.getString("certificate"));
+        } catch (FileNotFoundException standardBuild) {
+            // The normal release continues using the official source.
+        } catch (Exception invalid) {
+            pairingError = true;
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(local == null ? "app-updates" : "local-app-updates", 0);
+    }
     private File directory() throws IOException {
         // APKs are disposable cache, never player data or Android cloud-backup payloads.
-        File dir = new File(getContext().getCacheDir(), "app-update");
+        File dir = new File(getContext().getCacheDir(), local == null ? "app-update" : "app-update/local");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot prepare update storage.");
         return dir;
     }
@@ -86,7 +110,7 @@ public class AppUpdaterPlugin extends Plugin {
         try {
             JSONObject release = new JSONObject(data);
             String url = release.getString("url");
-            String tag = UpdatePolicy.apkTag(url);
+            String tag = local == null ? UpdatePolicy.apkTag(url) : local.apkTag(url);
             Matcher version = UpdatePolicy.releaseTag(tag);
             UpdatePolicy.validateSize(release.getLong("size"));
             if (release.getLong("code") != Long.parseLong(version.group(2))
@@ -112,6 +136,7 @@ public class AppUpdaterPlugin extends Plugin {
         }
         JSObject result = new JSObject();
         result.put("currentVersion", current.versionName);
+        result.put("local", local != null);
         result.put("supported", supported(current));
         result.put("published", !prefs().getBoolean("noRelease", false));
         result.put("available", release != null);
@@ -137,6 +162,7 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     private void run(PluginCall call, boolean download, Work work) {
+        if (pairingError) { call.reject("Invalid local update pairing. Check the installed build."); return; }
         if (!busy.compareAndSet(false, true)) { call.reject("An update operation is already running."); return; }
         cancelled = false;
         downloading = download;
@@ -168,8 +194,8 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     private HttpURLConnection request(String address, boolean api, String method) throws Exception {
-        UpdatePolicy.trustedUrl(address, api);
-        HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+        if (local == null) UpdatePolicy.trustedUrl(address, api);
+        HttpURLConnection c = local == null ? (HttpURLConnection) new URL(address).openConnection() : local.request(address);
         connection = c;
         if (cancelled) {
             c.disconnect();
@@ -180,7 +206,7 @@ public class AppUpdaterPlugin extends Plugin {
         c.setConnectTimeout(downloading ? 15000 : 5000);
         c.setReadTimeout(downloading ? 20000 : 7000);
         c.setRequestProperty("User-Agent", "Wyrdholt-Android-Updater");
-        c.setRequestProperty("Accept", api ? "application/vnd.github+json" : "application/octet-stream");
+        c.setRequestProperty("Accept", api ? (local == null ? "application/vnd.github+json" : "application/json") : "application/octet-stream");
         c.setRequestProperty("Accept-Encoding", "identity");
         if (api || UpdatePolicy.LATEST_APK.equals(address)) c.setRequestProperty("Cache-Control", "no-cache");
         return c;
@@ -196,7 +222,13 @@ public class AppUpdaterPlugin extends Plugin {
             } catch (IOException e) {
                 c.disconnect();
                 connection = null;
+                if (local != null) throw new IOException("Cannot reach your paired PC. Check Wi-Fi and the local update server.");
                 throw e;
+            }
+            if (local != null && status != 200) {
+                c.disconnect();
+                connection = null;
+                throw new IOException("Local update unavailable. Check your paired PC and try again.");
             }
             if (status >= 300 && status <= 399) {
                 String location = c.getHeaderField("Location");
@@ -287,6 +319,19 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     private JSONObject latestRelease(long installedCode) throws Exception {
+        if (local != null) {
+            JSONObject manifest = new JSONObject(text(local.manifest(), true, 4096));
+            String tag = manifest.getString("tag");
+            Matcher version = UpdatePolicy.releaseTag(tag);
+            long code = Long.parseLong(version.group(2));
+            long size = manifest.getLong("size");
+            UpdatePolicy.validateSize(size);
+            String hash = manifest.getString("sha256");
+            if (!hash.matches("[a-f0-9]{64}")) throw new IOException("Invalid local update checksum.");
+            if (code <= installedCode) return null;
+            return new JSONObject().put("code", code).put("version", version.group(1))
+                .put("size", size).put("sha256", hash).put("url", local.apkUrl(tag));
+        }
         try {
             return apiRelease(installedCode);
         } catch (NoRelease e) {
@@ -405,6 +450,7 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     @PluginMethod public void install(PluginCall call) {
+        if (pairingError) { call.reject("Invalid local update pairing. Check the installed build."); return; }
         if (!busy.compareAndSet(false, true)) { call.reject("An update operation is already running."); return; }
         worker.execute(() -> {
             try {
