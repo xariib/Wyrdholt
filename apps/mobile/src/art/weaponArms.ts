@@ -47,7 +47,7 @@ const arms = {
         ready: swordReady,
         attack: [
             swordArm([44, 60], [44, 49]), swordArm([48, 52], [54, 42]),
-            swordArm([65, 50], [79, 48]), swordArm([68, 53], [82, 56]),
+            swordArm([67, 52], [82, 54]), swordArm([68, 56], [82, 60]),
             swordArm([67, 60], [79, 66]), swordArm([61, 65], [73, 71]),
             swordArm([54, 65], [67, 70]), swordReady,
         ],

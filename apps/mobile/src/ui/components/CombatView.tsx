@@ -7,6 +7,7 @@ import { equippedAppearance, GEAR_SLOTS } from "../../art/gearSkins";
 import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
+import { quietCombat } from "../../platform/combatMotion";
 import { AdventureSurge } from "./AdventureSurge";
 import { BossTell, bossPlayback, type BossMoment } from "./BossTell";
 import { readReleases, type Release } from "../../game/releaseSignals";
@@ -29,7 +30,7 @@ let rendererModule: Promise<typeof import("../../render/CombatRenderer")> | null
 export function useVictoryTail<T>(attempt: T | null | undefined, won: (previous: T) => boolean) {
   const [previous, remember] = useState(attempt);
   const finish = !!previous && !attempt && won(previous) && !document.hidden &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    !quietCombat();
   useLayoutEffect(() => {
     if (!finish) { remember(attempt); return; }
     const timer = window.setTimeout(() => remember(null), 520);

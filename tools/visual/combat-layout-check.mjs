@@ -13,11 +13,19 @@ try{
  await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);await page.getByText('Begin in Greenfields',{exact:true}).click();
  await page.waitForFunction(()=>window.__emberRenderer?.actors.size>1);
  await page.evaluate(()=>{window.__emberRenderer.onFrame=()=>{};});
- for(const [width,height] of [[320,568],[360,640],[390,844],[480,854],[768,1024],[640,360]]){
+ for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[480,854],[768,1024],[640,360]]){
   await page.setViewportSize({width,height});
   for(const background of ['greenfields','darkwood','ashen','wisp_fen','cinder_spire']){
    await page.evaluate(background=>{document.querySelector('.combat-frame').dataset.background=background;window.__emberRenderer.setBackground(background);},background);
-   await page.waitForFunction(() => window.__emberRenderer.environment?.back.children[0]?.children.length === 1);
+   await page.waitForFunction(count => window.__emberRenderer.environment?.back.children[0]?.children.length === count,
+     background === 'greenfields' ? 2 : 1);
+   if (background === 'greenfields') {
+     const hub = await page.evaluate(() => {
+       const [plate, sails] = window.__emberRenderer.environment.back.children[0].children;
+       return [sails.x + sails.width / 2 - plate.x, sails.y + sails.height / 2 - plate.y, sails.texture.source.scaleMode];
+     });
+     assert.deepEqual(hub, [132, 246, 'nearest'], 'Mill sails must turn around the painted hub');
+   }
    const covered = await page.evaluate(() => {
     const r = window.__emberRenderer, plate = r.environment.back.children[0].children[0];
     return plate.scale.x === 1 && plate.scale.y === 1 && plate.texture.source.scaleMode === 'nearest' && plate.x <= .5 && plate.y <= .5 && plate.x + plate.width >= r.W - .5 && plate.y + plate.height >= r.H - .5;

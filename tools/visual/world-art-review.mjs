@@ -63,13 +63,13 @@ try {
           renderer.setHeroAppearance(look);
           renderer.renderPreview(scene);
         }, { background, scene, look });
-        await page.waitForFunction(() => {
+        await page.waitForFunction(count => {
           const renderer = window.__emberRenderer;
-          return renderer.environment?.back.children[0]?.children.length === 1 &&
+          return renderer.environment?.back.children[0]?.children.length === count &&
             [...renderer.actors.values()].every(actor => actor.tex.asset &&
               ['attack', 'hit', 'death', 'flash'].every(pose => renderer.sprites.optional(
                 (actor.isHero ? 'characters/' : 'enemies/') + actor.spriteName + '/' + pose)?.asset));
-        });
+        }, background === 'greenfields' ? 2 : 1);
         const observed = await page.evaluate(scene => {
           const renderer = window.__emberRenderer;
           renderer.renderPreview(scene);

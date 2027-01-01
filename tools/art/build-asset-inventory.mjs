@@ -20,6 +20,7 @@ const artFiles = readdirSync(directory, { recursive: true, withFileTypes: true }
   .sort();
 
 function status(file, registered) {
+  if (file === 'art/scenery/greenfields-combat.png') return 'legacy';
   if (file.startsWith('art/painted/')) return 'legacy';
   if (/^art\/darkwood\/(heroes|enemies)\//.test(file)) return 'legacy';
   if (file.startsWith('art/darkwood/') && registered.some(a => a.id.startsWith('characters/'))) return 'contract only';
@@ -33,6 +34,9 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file === 'art/greenfields-reference/effects.png') return 'tools/art/greenfields-effects.mjs';
+  if (file.startsWith('art/greenfields-reference/')) return 'tools/art/greenfields-scenery.py';
+  if (/\/enemies\/greenfields-(boar|boar_elite|root_boss)\.png$/.test(file)) return 'tools/art/greenfields-beasts.py';
   if (file.startsWith('art/bellwarden/')) return 'tools/art/draw-bellwarden.mjs';
   if (file.startsWith('art/field-guide/')) return 'tools/art/draw-field-guide.mjs';
   if (file === 'art/events/vigil-treasures.png') return 'tools/art/draw-event-treasures.py';
@@ -103,7 +107,8 @@ const sections = [
     expedition: ['apps/mobile/src/ui/components/BellwardenScene.tsx', 'apps/mobile/src/render/bellwarden.ts',
       'apps/mobile/src/ui/components/Expedition.tsx', 'apps/mobile/src/ui/components/FieldMissionBoard.tsx'],
     effects: ['apps/mobile/src/render/battleMarks.ts', 'apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
-      'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts'],
+      'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts',
+      'apps/mobile/src/art/greenfieldsEffects.ts', 'apps/mobile/src/render/greenfieldsClips.ts', 'apps/mobile/src/ui/components/BattleEffects.tsx'],
     ui: ['apps/mobile/src/ui/components/GameSymbol.tsx', 'apps/mobile/src/ui/components/TabIcon.tsx', 'apps/mobile/src/ui/components/Outfit.tsx', 'apps/mobile/src/styles/pixel-finish.css', 'apps/mobile/src/styles/field-guide.css', 'apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/masteryArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',

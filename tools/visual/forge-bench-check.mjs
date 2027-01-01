@@ -51,6 +51,21 @@ try {
     await expect(button("Add Wayfarer Blade")).toHaveAccessibleDescription(/5 spare/);
     await shot("bench");
     if (before) { await page.close(); continue; }
+    // The worn and locked blades stay out of both the count and the recipe bar.
+    const blade = button("Add Wayfarer Blade");
+    const ring = button("Add Warrior's Amber Ring");
+    await expect(blade).toHaveAccessibleDescription(/5 spare · 5 eligible .*5 required for Uncommon .*100 Gold/);
+    await expect(ring).toHaveAccessibleDescription(/3 eligible .*5 required for Rare · Need 2 more · 300 Gold/);
+    await expect(ring.locator(".forge-stack-status")).toContainText("3 / 5");
+    await expect(ring.locator(".forge-price .coin")).toBeVisible();
+    for (const [row,expected] of [[blade,1],[ring,.6]]) {
+      const ratio = await row.locator(".forge-meter").evaluate(bar =>
+        bar.firstElementChild.getBoundingClientRect().width / bar.clientWidth);
+      assert(Math.abs(ratio-expected)<.02, "Meter must reflect eligible copies");
+    }
+    await ring.tap();
+    await expect(sheet.locator(".forge-hint")).toHaveText("Need 2 more Uncommon Ring copies.");
+    await button("Back to Forge").tap();
     const review = button("Review 5 × Wayfarer Blade for 100 Gold");
     await expect(review).toBeInViewport();
     await review.tap();

@@ -94,11 +94,12 @@ export class TextureBank {
         frames = a.frames.map((_, i) => ({ normal: this.texture(frameCanvas(a, image, i)), flash: this.texture(frameCanvas(a, image, i, true)) }));
       } else {
         const resolution = nativeEnemy ? a.pixelsPerUnit : 1;
-        let atlas = nativeEnemy ? this.atlases.get(source.file) : undefined;
+        // All poses and effects cut from one file share one GPU upload.
+        let atlas = this.atlases.get(source.file);
         if (!atlas) {
           atlas = Texture.from({ resource: image, scaleMode: "nearest", resolution });
           this.owned.add(atlas); // The image bytes are already counted by ArtScope.
-          if (nativeEnemy) this.atlases.set(source.file, atlas);
+          this.atlases.set(source.file, atlas);
         }
         frames = a.frames.map(f => {
           const normal = new Texture({ source: atlas.source, frame: new Rectangle(f.x / resolution, f.y / resolution, a.width / resolution, a.height / resolution) });

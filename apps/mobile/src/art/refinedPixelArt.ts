@@ -73,7 +73,8 @@ function frameRig(look: HeroAppearance, pose: Pose | "flash", frame: number) {
     }
     if (draw) rig = { ...base, near: logical(bowDrawHand) };
     if (support) rig = { ...rig, far: logical(support.palm), farElbow: logical(support.elbow) };
-    return { rig, arm, support, draw, strike, fallen: pose === "death" && frame >= 2 };
+    const cloakKey = cls === "warrior" && look.slots.weapon && (look.slots.chest?.tier ?? 0) >= 2 ? attackFrame : undefined;
+    return { rig, arm, support, draw, strike, cloakKey, fallen: pose === "death" && frame >= 2 };
 }
 const staticLayers = new Map<string, PixelRaster>();
 // 48 full-size clothing layers occupy at most 6 MiB. Leave room for the
@@ -311,13 +312,13 @@ function fittedBoots(target: PixelRaster, source: PixelRaster, body: PixelRaster
         ctx.restore();
     }
 }
-function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, support, draw, fallen }: ReturnType<typeof frameRig>): PixelRaster {
+function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weapon"> | "cape" | "lining", { rig: r, strike, arm, support, draw, fallen, cloakKey }: ReturnType<typeof frameRig>): PixelRaster {
     const s = nativeSkin(look.slots[slot === "cape" || slot === "lining" ? "chest" : slot]!);
     const moving = slot === "gloves" && arm;
     const underWraps = slot === "gloves" && look.classId === "monk" && !!look.slots.weapon && look.slots.weapon.weaponForm !== "quarterstaff";
     const drawHand = draw && (slot === "ring" || slot === "gloves");
     const movingJoint = moving ? [r.near, r.elbow, r.far, r.farElbow].join("/") : slot === "ring" && support ? String(r.far) : "";
-    const key = `${s.id}:${slot}:${strike}:${fallen && slot === "cape"}:${drawHand}:${underWraps}:${movingJoint}`;
+    const key = `${s.id}:${slot}:${strike}:${fallen && slot === "cape"}:${drawHand}:${underWraps}:${movingJoint}:${slot === "cape" ? cloakKey : ""}`;
     const existing = staticLayers.get(key);
     if (existing)
         return existing;
@@ -326,7 +327,7 @@ function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weap
     const p = slot === "lining" ? dressFoundation(body, source, s, strike) : raster(128, 128);
     if (slot === "cape") {
         drawBackPanel(ctxOf(p), s, strike);
-        mantle(ctxOf(p),s,strike,fallen);
+        mantle(ctxOf(p),s,strike,fallen,cloakKey);
     }
     if (slot === "chest")
         fitChest(ctxOf(p), source, s, strike);
@@ -565,7 +566,7 @@ function bowLimbs(skin: GearSkin, bow: BowMount): PixelRaster {
     staticLayers.set(key, ready);
     return ready;
 }
-const IRON_VOW_ANGLES = [-.78, -.30, 1.06, 1.57, 2.00, 2.18, 1.60, 1.02] as const;
+const IRON_VOW_ANGLES = [-.78, -.30, 1.56, 1.85, 2.08, 2.18, 1.60, 1.02] as const;
 const grips = new WeakMap<PixelRaster, Point>();
 // Centers of the leather handles between the guard and pommel on each
 // illustrated blade. A fixed depth lands on the pommel of shorter hilts.

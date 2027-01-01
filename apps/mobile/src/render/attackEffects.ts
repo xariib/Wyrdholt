@@ -188,7 +188,7 @@ const chips = [[12, -12], [15, 1], [-7, -7], [7, 5], [4, -15], [19, -6], [-10, 4
 const lastImpact = new WeakMap<PixelInk, string>();
 export function drawAttackImpact(
   g: PixelInk, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
-  critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint,
+  critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint, bridgeOnly = false,
 ): void {
   const step = quiet ? -1 : Math.floor(p * 9);
   g.alpha = quiet ? .8 * (1 - p) : Math.min(1, (1 - p) * 2.2);
@@ -219,6 +219,8 @@ export function drawAttackImpact(
     }
   }
 
+  // An authored contact already carries its own sparks and split glint.
+  if (bridgeOnly) return;
   if (style === "palm") {
     const h = Math.round((7 + 7 * spread) * (1 - t * .55));
     crescent(g, x + dir * (4 + 11 * spread), y, dir, h, ramp);

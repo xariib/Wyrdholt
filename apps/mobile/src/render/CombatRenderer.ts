@@ -29,6 +29,8 @@ import { drawBackground, groundY } from "./background";
 import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
 import { TextureBank, type SpriteTextures } from "./textures";
+import { quietCombat } from "../platform/combatMotion";
+import { greenfieldsClips } from "./greenfieldsClips";
 import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, type EffectPoint } from "./attackEffects";
 import { drawCinders, drawFireRing, drawMirrorHit, drawMirrorWard, mageSpellKit, type SpellCharge } from "./mageSpells";
 
@@ -211,7 +213,6 @@ export class CombatRenderer {
   private readonly canvasEffects: boolean;
   private attackInk() { return this.canvasEffects ? new CanvasInk() : new Graphics(); }
   private readonly host: HTMLElement;
-  private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   private sprites = new TextureBank(() => { this.fightKey = ""; });
   private artScene = "";
   private glyphs = new Map<string, Texture>();
@@ -226,7 +227,7 @@ export class CombatRenderer {
   private floaters: Floater[] = [];
   private labelTop = 27;
   private effects: Effect[] = [];
-  private artEffects: { node: Sprite; tex: SpriteTextures; name: string; start: number; duration: number; from: [number, number]; to: [number, number]; hit?: string; owner?: string; target?: string }[] = [];
+  private artEffects: { node: Sprite; tex: SpriteTextures; name: string; start: number; duration: number; from: [number, number]; to: [number, number]; hit?: string; owner?: string; target?: string; frameMs?: number; atFeet?: boolean }[] = [];
   private fightKey = "";
   private cursor = 0;
   private events: CombatEvent[] = [];
@@ -551,6 +552,10 @@ export class CombatRenderer {
       for (const pose of ["attack", "hit", "death", "flash"]) this.sprites.optional(`${productionActorId(spriteName)}/${pose}`);
       const effects = attackName === "unarmed" ? [] : attackName === "mage" ? ["arcane_bolt", "arcane_bolt_hit"] : attackName === "ranger" ? ["arrow", "arrow_hit"] : attackName === "monk" ? ["monk_impact", "monk_impact_crit"] : attackName === "warrior" ? ["warrior_impact", "warrior_impact_crit"] : attackName === "wolf" ? ["wolf_bite"] : attackName === "spider" ? ["venom_glob", "venom_splash"] : [];
       if (spriteName === "mage") effects.push("arcane_ward_back", "arcane_ward_front");
+      if (this.backgroundId === "greenfields") {
+        if (attackName === "warrior") effects.push("greenfields/slash", "greenfields/critical");
+        if (spriteName === "root_boss") effects.push("greenfields/boss");
+      }
       for (const fx of effects) this.sprites.optional(`vfx/${fx}`);
     }
     const production = actorPack[spriteName];
@@ -773,13 +778,13 @@ export class CombatRenderer {
         tgt.flashAbsorbed = absorbed > 0 && Number(e.eff) === 0;
         tgt.motion?.hit(now, tgt.flashAbsorbed);
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
-        if (src?.motion && e.via === "basic" && this.events.includes(e))
-          this.contactArt(src, tgt, now, e.crit === 1);
+        const illustrated = src?.motion && e.via === "basic" && this.events.includes(e)
+          ? this.contactArt(src, tgt, now, e.crit === 1) : false;
         if (src && !(this.drake && e.via === "drake_eruption")
           && !(this.tide && e.via === "tidal_surge")
           && !(this.frost && e.via === "frost_mantle")
           && !isFinisher(e.via))
-          this.attackImpact(src, tgt, now, e.crit === 1, String(e.via));
+          this.attackImpact(src, tgt, now, e.crit === 1, String(e.via), illustrated);
         const crit = e.crit === 1;
         const via = String(e.via);
         let color = COLORS.heroHit;
@@ -906,7 +911,7 @@ export class CombatRenderer {
 
   private animate(now: number): void {
     const ground = this.ground();
-    const quiet = this.reducedMotion.matches;
+    const quiet = quietCombat();
     this.environment?.animate(now, quiet);
     this.roots?.draw(this.lastPlayback, now, ground, quiet);
     let vfxCount = 0;
@@ -1292,11 +1297,11 @@ export class CombatRenderer {
     if (sample.pose === "attack") {
       [step, lift] = smoothAttackOffset(a.spriteName, a.attackName, sample.index, now - motion.start, motion.attackTiming);
       if (["unarmed", "warrior", "monk"].includes(a.attackName) && target && a.isHero) {
-        const weaponReach = a.attackName === "warrior" ? 18 : a.attackName === "monk" ? 5 : 0;
+        const weaponReach = a.attackName === "warrior" ? 13 : a.attackName === "monk" ? 5 : 0;
         step = unarmedApproach(target.baseX - a.baseX - weaponReach, now - motion.start, motion.attackTiming, a.spriteName);
       }
     }
-    if (this.reducedMotion.matches) { step = 0; lift = 0; }
+    if (quietCombat()) { step = 0; lift = 0; }
     a.root.position.set(
       Math.round(Math.max(a.minX, Math.min(a.maxX, a.baseX + step * (a.isHero ? 1 : -1)))),
       this.ground() + a.groundOffset + lift,
@@ -1309,7 +1314,7 @@ export class CombatRenderer {
     if (tex?.asset) {
       a.tex = tex;
       let frame = held ?? sample.index;
-      if (this.reducedMotion.matches && pose === "idle") frame = 0;
+      if (quietCombat() && pose === "idle") frame = 0;
       else if (enemyDeath) frame = Math.min(tex.frames.length - 1, Math.floor(Math.max(0, now - motion.start) * tex.frames.length / ENEMY_DEATH_MS));
       else if (a.isHero && pose === "attack" && tex.frames.length === 8) frame = heroAttackFrame(sample.index, now - motion.start, motion.attackTiming);
       a.body.texture = tex.frames[frame]?.normal ?? tex.normal;
@@ -1321,7 +1326,7 @@ export class CombatRenderer {
         a.bodySockets = { head: refinedBodySocket(look, pose, frame, "head"), chest: refinedBodySocket(look, pose, frame, "chest") };
       } else a.bodySockets = undefined;
     }
-    a.marks.draw(pose,held ?? sample.index,now,now-motion.start,this.reducedMotion.matches,a.bodySockets?.chest);
+    a.marks.draw(pose,held ?? sample.index,now,now-motion.start,quietCombat(),a.bodySockets?.chest);
     // Heroes react immediately, even during a protected attack. Reuse the exact
     // visible pose and equipment so a legacy silhouette cannot flash behind it.
     a.flash.alpha = 0;
@@ -1339,11 +1344,11 @@ export class CombatRenderer {
         a.flash.texture = flash.normal; a.flash.anchor.set(flash.anchorX / flash.width, flash.anchorY / flash.height);
         a.flash.scale.set(1);
         // Keep the pose visible even in a rapid series of hits.
-        a.flash.alpha = this.reducedMotion.matches ? .16 : .58 - .36 * Math.min(1,(now - motion.start) / 50);
+        a.flash.alpha = quietCombat() ? .16 : .58 - .36 * Math.min(1,(now - motion.start) / 50);
       }
     }
     a.strikeTip = undefined;
-    const swinging = a.isHero && sample.pose === "attack" && !this.reducedMotion.matches;
+    const swinging = a.isHero && sample.pose === "attack" && !quietCombat();
     if (swinging && sample.index === 0 && (a.attackName === "mage" || a.attackName === "ranger" || a.attackName === "monk")) {
       a.charge ??= a.root.addChild(this.attackInk());
       a.charge.visible = true;
@@ -1408,7 +1413,7 @@ export class CombatRenderer {
     const contact = this.actorContact(target);
     const crit = src.motion!.critical;
     const projectile = src.attackName === "mage" ? "arcane_bolt" : src.attackName === "ranger" ? "arrow" : src.attackName === "spider" ? "venom_glob" : null;
-    if (projectile && this.reducedMotion.matches) return;
+    if (projectile && quietCombat()) return;
     if (projectile) {
       const clip = src.motion!.actor.animations.attack;
       const point = clip.fx_projectile_spawn!;
@@ -1418,8 +1423,8 @@ export class CombatRenderer {
       // The authored arrow points horizontally; procedural arrows follow the shot's angle.
       if (projectile !== "arrow") this.artBurst(projectile, start, contact, now, PROJECTILE_MS, scheduled ? undefined : projectile === "arcane_bolt" ? "arcane_bolt_hit" : "venom_splash");
     } else {
-      this.contactArt(src, target, now, crit);
-      if (!scheduled) this.attackImpact(src, target, now, crit, "basic");
+      const illustrated = this.contactArt(src, target, now, crit);
+      if (!scheduled) this.attackImpact(src, target, now, crit, "basic", illustrated);
     }
   }
 
@@ -1433,7 +1438,8 @@ export class CombatRenderer {
       update: (g, p) => drawAttackTrail(g, p, style, from, target.alive ? this.actorContact(target) : to) });
   }
 
-  private attackImpact(src: ActorView, target: ActorView, now: number, critical: boolean, via: string): void {
+  private attackImpact(src: ActorView, target: ActorView, now: number, critical: boolean, via: string, illustrated = false): void {
+    if (illustrated && !src.isHero) return;
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
     const node = this.attackInk();
     this.fxLayer.addChild(node);
@@ -1447,12 +1453,12 @@ export class CombatRenderer {
     this.effects.push({ node, start: now, duration: critical ? 340 : via === "basic" ? 240 : 300,
       update: (g, p) => {
         const hit = this.actorContact(target);
-        if (mirror) drawMirrorHit(g, p, via !== "basic", Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches, surge);
-        else if (via === "talent_fire_ring") drawFireRing(g, p, Math.round(hit[0]), Math.round(hit[1]), this.reducedMotion.matches, surge);
+        if (mirror) drawMirrorHit(g, p, via !== "basic", Math.round(hit[0]), Math.round(hit[1]), quietCombat(), surge);
+        else if (via === "talent_fire_ring") drawFireRing(g, p, Math.round(hit[0]), Math.round(hit[1]), quietCombat(), surge);
         else {
           const tip = via === "basic" && src.targetId === target.id ? src.strikeTip : undefined;
           const strike: EffectPoint | undefined = tip && [src.root.x + tip[0], src.root.y + tip[1]];
-          drawAttackImpact(g, p, style, origin ?? this.actorContact(src), hit, critical, via !== "basic", this.reducedMotion.matches, strike);
+          drawAttackImpact(g, p, style, origin ?? this.actorContact(src), hit, critical, via !== "basic", quietCombat(), strike, illustrated);
         }
       } });
   }
@@ -1512,13 +1518,28 @@ export class CombatRenderer {
     return [a.root.x + a.body.x + x * a.body.scale.x, a.root.y + a.body.y + y * a.body.scale.y];
   }
 
-  private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): void {
-    if (src.attackName === "unarmed" || this.reducedMotion.matches) return;
+  private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): boolean {
+    if (src.attackName === "unarmed" || quietCombat()) return false;
     const point = this.actorContact(target);
+    if (this.backgroundId === "greenfields" && this.artEffects.length < ART_BUDGET.maxVfx) {
+      const key = src.spriteName === "root_boss" ? "boss" : src.attackName === "warrior" ? (crit ? "critical" : "slash") : null;
+      if (key) {
+        const c = greenfieldsClips.clips[key];
+        const tex = this.sprites.optional(`vfx/greenfields/${key}`);
+        if (tex) {
+          const node = this.fxLayer.addChild(new Sprite(tex.normal));
+          node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
+          this.artEffects.push({ node, tex, name: key, start: now, duration: c.frameMs * c.frames,
+            from: point, to: point, target: target.id, frameMs: c.frameMs, atFeet: key === "boss" });
+          return true;
+        }
+      }
+    }
     const name = src.attackName === "mage" ? "arcane_bolt_hit" : src.attackName === "ranger" ? "arrow_hit" : src.attackName === "spider" ? "venom_splash" : src.attackName === "wolf" ? "wolf_bite" : `${src.attackName}_impact${crit ? "_crit" : ""}`;
     const before = this.artEffects.length;
     this.artBurst(name, point, point, now);
     if (this.artEffects.length > before) this.artEffects[this.artEffects.length - 1]!.target = target.id;
+    return false;
   }
 
   /** Stable headroom from all production poses; same collision rule for fallback art. */
@@ -1543,17 +1564,18 @@ export class CombatRenderer {
   private animateArtEffects(now: number): void {
     const completed: typeof this.artEffects = [];
     this.artEffects = this.artEffects.filter(e => {
-      if (this.reducedMotion.matches || (e.owner && (!this.actors.get(e.owner)?.alive || !this.actors.get(e.target!)?.alive))) {
+      if (quietCombat() || (e.owner && (!this.actors.get(e.owner)?.alive || !this.actors.get(e.target!)?.alive))) {
         e.node.destroy();
         return false;
       }
       const elapsed = now - e.start;
       if (elapsed >= e.duration) { e.node.destroy(); if (e.hit) completed.push(e); return false; }
-      const index = sequenceIndex(fxPack[e.name]!.ms as number[], elapsed, !!e.hit);
+      const index = e.frameMs ? Math.max(0, Math.floor(elapsed / e.frameMs))
+        : sequenceIndex(fxPack[e.name]!.ms as number[], elapsed, !!e.hit);
       e.node.texture = e.tex.frames[index]!.normal;
       const p = Math.max(0, Math.min(1, elapsed / e.duration));
       const target = e.target ? this.actors.get(e.target) : undefined;
-      const destination = target ? this.actorContact(target) : e.to;
+      const destination: EffectPoint = !target ? e.to : e.atFeet ? [target.root.x, target.root.y] : this.actorContact(target);
       const point = target && !e.owner ? destination : [e.from[0] + (destination[0] - e.from[0]) * p, e.from[1] + (destination[1] - e.from[1]) * p];
       e.node.position.set(Math.round(point[0]!), Math.round(point[1]!));
       return true;
@@ -1587,14 +1609,14 @@ export class CombatRenderer {
     return this.lastFrame?.fight && this.actors.get("hero")?.alive ? this.mageCharge : null;
   }
 
-  rewardOrigin(fight: NonNullable<CombatFrame["fight"]>): [number, number] | null {
+  rewardOrigin(fight: NonNullable<CombatFrame["fight"]>, socket: "chest" | "feet" = "chest"): [number, number] | null {
     if (!this.visible || this.fightKey !== fight.key || this.events !== fight.events) return null;
     for (let i = this.events.length - 1; i >= 0; i--) {
       const event = this.events[i]!;
       if (event.type !== "death") continue;
       const actor = this.actors.get(String(event.actor));
       if (!actor || actor.isHero) continue;
-      const [x, y] = this.actorContact(actor);
+      const [x, y] = socket === "feet" ? [actor.root.x, this.ground() + actor.groundOffset] as const : this.actorContact(actor);
       const rect = this.app.canvas.getBoundingClientRect();
       return [Math.round(rect.left + x * rect.width / this.W), Math.round(rect.top + y * rect.height / this.H)];
     }

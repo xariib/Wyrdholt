@@ -41,7 +41,7 @@ try {
       rank: 25,
       rarity: "legendary",
     });
-    const scenery = release && page.waitForResponse(r => r.url().endsWith("/greenfields-combat.png"));
+    const scenery = release && page.waitForResponse(r => r.url().endsWith("/greenfields-reference/meadow.png"));
     await openFixtureSave(page, site.base, hero, start);
     if (release) {
       await expect(page.getByRole("button", { name: "Developer tools" })).toHaveCount(0);

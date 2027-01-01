@@ -1,8 +1,9 @@
-import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
+import { windmill } from "../art/scenery";
 import { isTrail, trailLight } from "./trailLight";
 import { lightAndWeather } from "./sky";
 import { environments, asset } from "../art/manifest";
-import { ArtScope, frameCanvas } from "../art/load";
+import { ArtScope } from "../art/load";
 import { ART_BUDGET } from "../art/types";
 
 const weather = {
@@ -23,6 +24,8 @@ export class EnvironmentArt {
   readonly front = new Container();
   private scope = new ArtScope();
   private textures: Texture[] = [];
+  private sails?: Sprite;
+  private sailFrames: Texture[] = [];
   get textureBytes() { return this.textures.reduce((bytes,t)=>bytes+t.width*t.height*4,0); }
   private closed = false;
   private readonly motes = new Container();
@@ -42,7 +45,7 @@ export class EnvironmentArt {
       if (!a) continue;
       void this.scope.load(a).then(image => {
         if (this.closed) return;
-        const tex = Texture.from({ resource: frameCanvas(a, image, a.clips.idle.frames[0]!), scaleMode: "nearest" });
+        const tex = Texture.from({ resource: image, scaleMode: "nearest" });
         this.textures.push(tex);
         const s = new Sprite(tex);
         // Cover both sides of the trail without distorting the landmark or moving the actors.
@@ -52,6 +55,19 @@ export class EnvironmentArt {
         s.position.set(Math.round((width - a.width * scale) * a.anchor.x / a.width), Math.round(ground - a.anchor.y * scale));
         s.alpha = layer.opacity;
         holder.addChild(s);
+        if (zone === "greenfields") {
+          void this.scope.load(windmill).then(strip => {
+            if (this.closed) return;
+            const atlas = Texture.from({ resource: strip, scaleMode: "nearest" });
+            this.textures.push(atlas);
+            this.sailFrames = windmill.frames.map(f => new Texture({ source: atlas.source,
+              frame: new Rectangle(f.x, f.y, windmill.width, windmill.height) }));
+            this.sails = holder.addChild(new Sprite(this.sailFrames[0]!));
+            this.sails.scale.set(scale);
+            this.sails.position.set(s.x + (132 - windmill.anchor.x) * scale, s.y + (246 - windmill.anchor.y) * scale);
+            changed();
+          }).catch(() => { /* Keep the painted mill in still air. */ });
+        }
         changed();
       }).catch(() => { /* Procedural zone remains visible underneath. */ });
     }
@@ -116,6 +132,10 @@ export class EnvironmentArt {
   private depth?: ReturnType<typeof trailLight>;
   private still = false;
   animate(now: number, quiet: boolean): void {
+    if (this.sails) {
+      const cel = quiet ? 0 : Math.floor(now / windmill.frames[0]!.durationMs) % this.sailFrames.length;
+      this.sails.texture = this.sailFrames[cel]!;
+    }
     this.depth?.paint(now,quiet);
     const wind = this.wind;
     this.motes.visible = !!wind && !quiet;
@@ -138,6 +158,7 @@ export class EnvironmentArt {
     this.scope.dispose();
     this.back.destroy({ children: true });
     this.front.destroy({ children: true });
+    for (const frame of this.sailFrames) frame.destroy(false);
     for (const texture of this.textures) texture.destroy(true);
   }
 }

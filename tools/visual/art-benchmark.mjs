@@ -1,4 +1,4 @@
-// node --import tsx tools/visual/art-benchmark.mjs <review-directory>
+// node --import tsx tools/visual/art-benchmark.mjs <review-directory> <qa-dist> [greenfields]
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,9 +11,11 @@ import { equippedAppearance } from '../../apps/mobile/src/art/gearSkins.ts';
 const out = resolve(process.argv[2] ?? 'tools/smoke/out/art-benchmark');
 mkdirSync(out, { recursive: true });
 const index = new ContentIndex(CONTENT);
+const green = process.argv[4] === 'greenfields';
+const zone = green ? 'greenfields' : 'darkwood';
 const ids = ['iron_vow', 'silkshroud_hood', 'broodveil_coat', 'shuttlegrips', 'spindlewalk_boots', 'loomstone_ring'];
 const fixtureTime = Date.UTC(2026, 11, 2, 12);
-const build = createProfile(index, { name: 'Darkwood Watch', activeClassId: 'warrior', alternateClassId: 'monk',
+const build = createProfile(index, { name: green ? 'Rowan' : 'Darkwood Watch', activeClassId: 'warrior', alternateClassId: 'monk',
   masterSeed: 1042, nowWallMs: fixtureTime });
 for (const id of ids) {
   const item = index.item(id);
@@ -22,7 +24,7 @@ for (const id of ids) {
 build.character.level = 14;
 build.character.xp = index.levelTotals[13];
 applyCommand(build, index, { type: 'devUnlockZones' }, { contentTimeMs: fixtureTime });
-applyCommand(build, index, { type: 'startPush', zoneId: 'darkwood' }, { contentTimeMs: fixtureTime });
+applyCommand(build, index, { type: 'startPush', zoneId: zone }, { contentTimeMs: fixtureTime });
 const look = equippedAppearance(build, index);
 assert.equal(Object.keys(look.slots).length, ids.length);
 const web = await preview({ root: resolve('apps/mobile'), configFile: false,
@@ -65,20 +67,23 @@ try {
     await page.reload();
     await page.waitForFunction(() => window.__emberRenderer);
     const shot = name => page.screenshot({ path: join(out, width + 'x' + height + '-' + name + '.png'), animations: 'disabled' });
-    const scene = { hero: 'warrior', enemies: ['spider', 'shuttlewidow'], pose: 'idle', effect: 'none', timeMs: 200 };
-    await page.evaluate(({scene, look}) => {
+    const scene = { hero: 'warrior', enemies: green ? ['boar', 'boar_elite'] : ['spider', 'shuttlewidow'], pose: 'idle', effect: 'none', timeMs: 200 };
+    await page.evaluate(({scene, look, zone}) => {
       const r = window.__emberRenderer;
       r.onFrame = () => {};
       r.setHeroAppearance(look);
-      r.setBackground('darkwood');
+      r.setBackground(zone);
       r.renderPreview(scene);
-    }, { scene, look });
-    await page.waitForFunction(() => {
+    }, { scene, look, zone });
+    await page.waitForFunction(zone => {
       const r = window.__emberRenderer;
-      return r.environment.textures.length > 0 && [...r.actors.values()].every(actor => actor.tex.asset) &&
+      const painted = zone === 'greenfields' && r.sprites.resolveAsset('vfx/greenfields/slash');
+      const impacts = painted ? ['greenfields/slash', 'greenfields/critical'] : ['warrior_impact', 'warrior_impact_crit'];
+      return (!painted || !!r.environment.sails) && r.environment.back.children[0].children.length > 0 &&
+        [...r.actors.values()].every(actor => actor.tex.asset) &&
         r.sprites.optional('characters/warrior/attack')?.asset &&
-        ['warrior_impact', 'warrior_impact_crit'].every(name => r.sprites.optional('vfx/' + name)?.asset);
-    });
+        impacts.every(name => r.sprites.optional('vfx/' + name)?.asset);
+    }, zone);
     await page.evaluate(scene => window.__emberRenderer.renderPreview(scene), scene);
     await shot('combat-idle');
     if (width === 390) {
@@ -138,7 +143,7 @@ try {
         r.app.renderer.render(r.app.stage);
         const plate = r.environment.back.children[0].children[0];
         return { cursor: r.cursor, hp: r.actors.get('preview-0').hp100, pose: r.actors.get('hero').motion.pose,
-          decodedBytes: r.sprites.decodedBytes, effectCount: r.artEffects.length, frame: r.presentationSnapshot(),
+          decodedBytes: r.info().artDecodedBytes, effectCount: r.artEffects.length, frame: r.presentationSnapshot(),
           plateScale: plate.scale.x, plateNearest: plate.texture.source.scaleMode === 'nearest',
           plateCoversCanvas: plate.x <= 0 && plate.y <= 0 && plate.x + plate.width >= r.W && plate.y + plate.height >= r.H };
       }, { scene, interval, contactCount });

@@ -1,0 +1,377 @@
+# Wyrdholt · Idle — masterplan
+
+Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
+
+## Genoptag arbejdet
+
+1. Kontrollér `git remote -v`, `git status --short --branch`, `git log -5 --oneline` og `git log --oneline origin/main..HEAD`. Hent nyeste `origin/main`, kontrollér forskellen og bevar lokalt arbejde. Arbejd på `main` efter ejerens instruktion. Hold andre worktrees og forsøg adskilt.
+2. Læs [AGENTS.md](../../AGENTS.md), [README](../../README.md), [spilreglerne](../design/GAMEPLAY_SYSTEMS.md), relevante kontrakter og [arkitekturen](../ARCHITECTURE.md). Kontrollér altid aktuelle integrationer, tests og den rigtige skærm mod ældre designnoter.
+3. Find første åbne delopgave i statusoversigten og den nyeste arbejdsnote nederst. Et kryds betyder dokumenteret udførelse af den enkelte opgave. En fase er først udgivet, når udgivelseskontrollen nedenfor er opfyldt. Opdatér begge steder ved hvert delresultat og hver udgivelse.
+4. Giv ejeren korte statusopdateringer på dansk. Bevar engelsk overalt i spillet, inklusive tilgængelige navne, fejl og forklaringer. Afventer et delområde vurdering, fortsæt med uafhængige tekniske opgaver, målinger og rettelser.
+
+| Fase | Leverance | Forudsætninger | Status |
+|---|---|---|---|
+| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Spilbar i browser, afventer vurdering og Android |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior og Forge påbegyndt |
+| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Planlagt |
+| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | Planlagt |
+| 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Planlagt |
+| 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Planlagt |
+| 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planlagt |
+| 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | Planlagt |
+| 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Planlagt |
+| 9 | Living Bestiary og Monster Research | 3 og 8 | Planlagt |
+| 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Planlagt |
+| 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Planlagt |
+| 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Planlagt |
+| 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Planlagt |
+| 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Planlagt |
+| 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Planlagt |
+
+## Spillerens mål
+
+Fem minutter om morgenen skal række til at hente nattens udbytte, vælge en forbedring og se næste mål. En time om aftenen skal give plads til at forfølge et sjældent fund, sammenligne builds, konkurrere eller finde et skjult område. Selv efter seks måneder skal der være valg mellem forskning, en permanent investering, et nyt samlerobjekt og en mekanisk udfordring. Mål udviklingen over fem år.
+
+Bevar én vedvarende karakter med to lærte og spilbare klasser, delt level og separat Mastery. Warrior, Monk, Mage og Ranger skal hver kunne klare alt soloindhold. Kamp er automatisk. Spilleren vælger selv nye områder, beholder optjente belønninger ved nederlag og kan fortsætte sikker Farm. Ingen tvungen prestige, nulstilling, multiplayer, betalte forsøg eller købte konkurrencefordele. Brug langsigtet forskning, sjældne ressourcer og timingen mellem permanente våben som mekanisk inspiration fra *The Tower – Idle Tower Defense*. Wyrdholt beholder sine egne figurer, motiver, historier og regler.
+
+### Udgangspunkt på main
+
+| Findes allerede | Udbyg uden at miste |
+|---|---|
+| Ni kampagneregioner med 20 møder hver, eliter 5/10/15, boss 20, Channel Mana, Push, Farm og Trail | Startbuild, kølagte ændringer, manuel rejse, checkpoints og eksisterende 24 timers loft for offline Adventure |
+| [Today](../reports/DAILY_ADVENTURES.md), daglig øvekamp, to ordrer hver ottende time, fire Weekly Chests, personlige mål og ét lokalt fastgjort mål | Udvid samme skærm, bevar målet, dagens modstander og delte udbetalinger med Seasons |
+| Hunts, Rifts, Promotion Trials, Seasons, [Solo Boss](../design/C4_SOLO_BOSSES.md), Clan og The Bellwarden | Tilføj nye aktiviteter og deres regnskaber separat. Bevar progression og frivillige sociale aktiviteter |
+| Seks udstyrspladser, [sæt](../design/GEAR_BUILD_OPTIONS.md), kopier, udseender, låse, Forge, [Workshop](../reports/WORKSHOP.md) og eksisterende brystpladeruner | Bevar kopi-ID’er, reserverede kopier og ændringer ved klasseskift. Nye runepladser kræver en udtrykkelig kompatibilitetsbeslutning |
+| Village, Tavern, Beacons, syv Lantern Spirits, samlinger og automatiske [Unique Zone Encounters](../design/UNIQUE_ZONE_ENCOUNTERS.md) | Byg videre på opdagelser og historier. Nye Legendary Encounters skal kunne gemmes til senere |
+| Daglig sparring og analyseværktøjer i kernen. Den gamle Training Grounds-skærm er fjernet | Genbrug simulationen til Build Lab og bevar indgangen til Beacons |
+
+Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumentér progression, økonomi, balance og saveformat som særskilte beslutninger med før/efter-tal, konsekvenser for gamle spillere og en regressionstest. Uafklarede forslag i denne plan er ikke aktive spilregler.
+
+## Fase 0 · Spilbar reference
+
+- [x] Kontrollér gren, fjernlager, lokale commits og ændringer. Ved start var `main` lig med den lokale `origin/main` på `bca3bea`, uden ændringer eller lokale forspring.
+- [x] Registrér plan, afhængigheder, eksisterende systemer og risici. Læs de seks projektskills og deres relevante referencer.
+- [x] Gennemgå aktive grafikfiler og deres anvendelse. Registrér de mest teksttunge skærme, animationernes ankre, udstyrsplacering, billedtider, hukommelse og tidsforbrug før ændringer.
+- [x] Kontrollér Wet Pixels med `doctor` og PixelFX med `node tools/render.mjs fire/torch` fra skillens mappe. Åbn kontaktarkene og vælg virkemidler fra kataloget.
+- [x] Byg en spilbar Greenfields-kamp med Warrior i synligt udstyr, almindelig fjende, elite, bossangreb, kritisk træffer, animeret baggrund og sjældent loot. Vis en Elder Arm-effekt som tydelig forhåndsvisning uden nye kampfordele, valuta eller falske belønninger.
+- [x] Sammenlign samme build, seed, tidspunkt og udsnit før og efter i mobilstørrelse. Åbn billeder, kontaktark og animationer, justér og gentag. Kontrollér reducerede effekter, determinisme og ressourcebudget.
+- [x] Forelæg benchmark for ejeren før masseproduktion. Fortsæt uafhængigt med testværktøjer, teknisk analyse og simulationsforsøg imens.
+- [ ] Registrér ejerens valg separat fra udviklerens observationer før bred udskiftning af grafik.
+
+**Accept** kræver et faktisk spilforløb, læsbar våbenkontakt, kamp uden visuelle udfaldsændringer og en reproducerbar før/efter-sammenligning. Registrér separat hvilke hændelser der kom fra spillet og hvilke der blev fremvist kontrolleret.
+
+## Fase 1 · Kamp og brugerflade
+
+- [ ] Tegn alle fire helte med særskilt kropsbygning og vægtoverførsel. Warrior lægger skulderen i hugget, Monk driver slaget fra hoften, Mage leder med hånden og fokusset, Ranger trækker til kinden. Tegn hænder, led og støttefødder i bevægelse. Bevægelse af en stiv hel figur kan ikke stå alene.
+- [ ] Giv hvert våben, rustning, hjelm og kappe individuel form, materiale og pasform. Synkronisér våben, hoved, bryst, handsker, støvler og ring med portræt, ikon, kamp og valg af udseende. Kontrollér også tomme hænder, blandedragter og kølagt skift.
+- [ ] Differentier monstre, eliter og markant større bosser gennem silhuet, bevægelse og varsler. Opgradér vegetation, træer, vand, refleksioner, regn, tåge, sne, lys, skygger og baggrundslag. Fasthold lokal identitet i hver region og i Village.
+- [ ] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
+- [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
+- [ ] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye fund og manglende sætdele. Bevar Daily Orders og Weekly Chests. Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
+
+**Accept** kræver at hver klasse kan angribe og blive ramt med alle relevante greb, at spilleren kan reducere både effekter og bevægelse, og at rutinehandlinger og udbytte så vidt muligt kan ses sammen på en kort telefon. Mål rulning og læsbarhed før og efter.
+
+## Fase 2 · The Four Paths og Wallet
+
+Nye aktiviteter åbner ved **vundet** Greenfields-trin. Giv allerede kvalificerede karakterer adgang ud fra eksisterende fremskridt. Bevar normal Farm i baggrunden med én afregning af hvert tidsrum.
+
+| Status | Aktivitet | Åbner efter | Spillerens valg og udbytte |
+|---|---|---|---|
+| Åben | The Wandering Path | Stage 2 | Forgrenet pixelkort, 3–7 kampe, alternative ruter, midlertidige velsignelser, mystiske altre, healing camps, eliter, hemmelige områder og alternative minibosser. 5–10 Waystones dagligt |
+| Åben | The Last Stand | Stage 4 | 50 bølger med resterende HP. Vælg forbedring efter hver tredje. Elite og checkpoint hver femte, boss hver tiende. Daglig Mastery XP og eksklusivt Thornbound-udstyr |
+| Åben | The Forgotten Forge | Stage 10 | The Anvil til våben, The Furnace til rustning, The Foundry til tilbehør. Særlige vogtere, målrettet jagt, garanteret dagligt gear og Wyrdsteel. Registrér hver rutesejr til fase 8 |
+| Åben | The Cursed Vault | Stage 15 | Kombinér Frailty, Silence, Fury, Ironhide, Swarm og Blood Moon. Flere forbandelser øger udbyttet og kan åbne hemmelige kamre. 5–10 Waystones dagligt |
+
+- [ ] Indfør permanente sværhedsgrader Normal, Veteran og Elite, med særskilte førstegangsbelønninger, gentagelige sjældne fund, gratis genforsøg og forskellige levedygtige builds. Fase 11 fuldfører Nightmare, Mythic, hemmeligheder og 12 individuelle journalmål pr. aktivitet. Registrér relevante resultater fra første udgivelse.
+- [ ] Udbetal daglig grundbelønning én gang pr. aktivitet pr. UTC-døgn på tværs af rute, klasse og sværhedsgrad. Tillad fri fortsættelse uden energi. Dokumentér præcist, hvilke sejre der kvalificerer til et nyt Wyrdsteel-rul, og hvordan checkpoints undgår gentagen betaling. Skeln mellem The Forgotten Forge som udfordring og The Ancient Forge som værksted.
+- [ ] Vis alle relevante saldi samlet i Wallet. Læs de eksisterende saldi direkte, tilføj nye valutaer i takt med kilder og forbrug. Ingen ny sjælden valuta må købes direkte for Gold.
+
+| Valuta | Anvendelse |
+|---|---|
+| Gold | Forge, forskning, butikker, landsby |
+| Forge Scrap | Crafting |
+| Rift Shards | Rift Arts |
+| Vigil Seals | Seasons |
+| Waystones | Waystone Shrine, forskningspladser, skattekort, kompas, Companions og Ancient Relics |
+| Wyrdsteel | Eksklusivt udstyr, Awakened og kosmetisk våbeneffekt |
+| Elder Sparks | Kun permanente Elder Arms-køb og videreudvikling |
+| Aether Dust | Acceleration af forskning pr. plads |
+
+### Waystone Shrine
+
+- [ ] Tilføj permanente niveauer med priserne **10, 20, 35, 50, 75, 100, 140, 180, 230, 300** Waystones. Pathfinder bruger kun de fem første. Vis pris, præcis virkning og niveau inden køb.
+
+| Opgradering | Niveauer | Samlet maksimum |
+|---|---:|---|
+| Heart of Oak | 10 | +10 % HP |
+| Hunter's Edge | 10 | +5 % Attack |
+| Iron Roots | 10 | +10 % Armor |
+| Scholar's Flame | 10 | +20 % Adventure XP |
+| Ancient Wisdom | 10 | +20 % Mastery |
+| Pathfinder | 5 | +5 procentpoint almindelig dropchance |
+
+Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Undersøg især Pathfinder på de lave normale dropchancer, kombinationen med Treasure Rift og mængden af automatisk behandlet udstyr. Hold sjældne valutaer og særlige puljer udenfor.
+
+### Wyrdsteel
+
+- [ ] Giv Normal **2 %**, Veteran **5 %**, Elite **10 %**, Nightmare **15 %**, Mythic **25 %** pr. kvalificeret sejr. Garanter fund senest ved sejr 20 uden fund. Gem tæller, rul og nulstilling sammen. Afprøv skift af aktivitet og sværhedsgrad tæt på garantien.
+- [ ] Tilbyd en tilfældig eksklusiv sætdel for **10**, selvvalgt del **25**, klassevåben **60**, eksklusiv ring **80**, Awakened **100** og kosmetisk våbeneffekt **40**. Åbn hver opskrift med tilhørende indhold. Gør de første eksklusive fund brugbare i fase 2 og fuldfør sætkataloget i fase 10.
+
+**Accept** kræver gratis gentagelser efter daglig belønning, uændret Farm-tid, fuld gendannelse af valg og checkpoints samt identisk udbetaling efter genstart, dobbelttryk, midnat og tabt serversvar. Mål reelt antal sejre pr. fund inklusive garantien.
+
+## Fase 3 · The Grand Library
+
+- [ ] Betal Gold og brug reel tid. Forskning fortsætter offline ud over Farms loft. Afregn afslutninger, samtidige projekter og køb i en dokumenteret rækkefølge. Nye virkninger anvendes fra en sikker kampgrænse.
+- [ ] Åbn plads 1 gratis efter Greenfields Stage 5. Efter gennemført Greenfields, Darkwood, Ashen Mountains og Wisp Fen kan plads 2–5 købes for henholdsvis 25, 100, 250 og 500 Waystones. Samlet 875.
+- [ ] Giv hver plads Auto Research, Research Queue, pause og fortsættelse uden tab, egen Gold-reserve og visuel fremdrift. Tilføj favoritter, Research History, afslutningseffekt, Today og Aether Dust. Forklar ventetid ved manglende Gold.
+- [ ] Første udgivelse skal have de 15 virksomme projekter markeret med fed i kataloget nedenfor. Indfør flere attraktive projekter end ledige pladser, fra minutter over timer og dage til uger, højst 30 dage pr. niveau. Forskning åbner nye mekanikker uden automatisk at ændre købte cooldowns.
+- [ ] Giv Aether Dust fra Challenges, Rifts, Hunts, Unique Encounters, ugentlige aktiviteter og Daily Chest i fase 4. Kun aktiv forskning bruger betalt acceleration. Mål det resterende tidsrum efter pause, projektskift, tom kø og offlineafregning.
+
+| Faktor | 1 time | 8 timer | 24 timer |
+|---|---:|---:|---:|
+| ×1,5 | 2 | 14 | 40 |
+| ×2 | 5 | 36 | 100 |
+| ×3 | 15 | 110 | 300 |
+| ×4 | 40 | 300 | 800 |
+
+**Accept** kræver samme resultat opdelt og samlet over 1, 8, 24 og mere end 24 timer, også når en tidsbonus udløber midt i et projekt, Gold netop slipper op, eller næste projekt ændrer hastighed eller pris.
+
+### Forskningskatalog på 104 planlagte linjer
+
+De 15 første navne og de ni angivne økonomivåbenlinjer følger opdraget. Øvrige engelske arbejdsnavne er **forslag**. Fastlæg virkning, opnåelighed, loft, Gold, varighed, ikon og test for hver linje før udgivelse. Introducér kun virksomme projekter sammen med deres system.
+
+| Gruppe | Antal | Linjer |
+|---|---:|---|
+| Library Research | 8 | **Research Speed**, **Research Cost**, **Research Queue**, **Scholar's Efficiency**, **Ancient Manuscripts**, Marginal Notes, Twin Lecterns, Dust Preservation |
+| Combat Research | 8 | **Weapon Mastery**, **Attack Speed**, **Critical Precision**, Keen Edge, Opening Strike, Broken Guard, Finisher Timing, Echo Control |
+| Survival Research | 8 | **Vitality**, **Reinforced Armor**, **Healing Efficiency**, Ward Weaving, Camp Recovery, Last Breath, Ember Resistance, Venom Resistance |
+| Economy Research | 8 | **Adventure XP**, **Class Mastery**, **Equipment Discovery**, **Forge Efficiency**, Salvage Sorting, Cache Appraisal, Expedition Stores, Village Trade |
+| Class Research · Warrior | 6 | Bleeding Edge, Shield Discipline, Tempered Stance, Breaker Rhythm, Riposte, Battle Scars |
+| Class Research · Mage | 6 | Ember Memory, Mirror Facets, Charged Staff, Frost Runes, Ward Renewal, Twin Cinders |
+| Class Research · Ranger | 6 | Forked Flight, Venom Reserves, Deadeye Focus, Trail Signs, Nock Speed, Quarry Mark |
+| Class Research · Monk | 6 | Gale Steps, Stone Breathing, Dawn Reach, Hollow Resonance, Quiet Guard, Rhythm of Renewal |
+| Monster Research | 9 | Root Anatomy, Brood Patterns, Drake Scales, Lantern Lore, Basalt Hearts, Ice Tracks, Tidal Signs, Veil Sight, First Bark |
+| Challenge Research | 9 | Trail Reading, Altar Lore, Campcraft, Thorn Guard, Endurance, Guardian Studies, Smelting, Curse Reading, Hidden Chambers |
+| Elder Arms Research · fase 7 | 30 | Tre linjer pr. våben i tabellen i fase 7 |
+
+## Fase 4 · Special Events, Daily Chest og The Crucible
+
+- [ ] Begræns Elder Sparks til tre kilder i kernen og serverens validering. Udeluk almindelig Farm, Challenges, Rifts, Hunts, Gold, crafting og alle bonusmultiplikatorer. Vis kilder, næste mål, saldo og ugerekord i Today.
+- [ ] **14-dages Special Event** giver ved 50, 150, 300, 500 og 750 eventpoint henholdsvis 2, 3, 4, 5 og 10 Sparks, i alt 24. Definér optjening af point, test at 750 kan nås, og bevar eksisterende Seasons, optjente Vigil Seals og deres belønningsspor.
+- [ ] **Daily Chest** åbner efter tre gennemførte Daily Orders samme UTC-døgn. Giv altid Gold og Forge Scrap. Rul 50 % for Aether Dust, 20 % for Waystones og 10 % for **to** Elder Sparks. Gem udfaldet, så genindlæsning eller tabt svar aldrig kan give nyt rul. Dokumentér grænsen mellem gennemført og afhentet ved midnat. Bevar Weekly Chests ved 3/8/16/30 ugentlige afhentninger.
+- [ ] **The Crucible** er ugens særlige soloevent. Alle starter med samme level, Mastery, klassevalg, udstyr, midlertidige Elder Arms, fjender og seed. Brug et versionslåst eventbuild uden nogen permanente spillerfordele. Indfør den nødvendige del af våbensimulationen her og genbrug den i fase 5.
+- [ ] Lad spilleren prøve gratis og ubegrænset i 50 kampe. Vælg én af tre forbedringer hver tredje kamp. Elite hver femte og boss hver tiende. Gem ugens bedste resultat.
+- [ ] Serveren genafspiller samtlige konkurrenceresultater fra det fælles udgangspunkt og validerede valg. Vis globale, venne- og klanranglister. Sortér efter højeste vundne kamp, laveste resterende fjende-HP ved nederlag og korteste samlede kamptid. Definér fuld lighed og afsluttet kamp 50. Brug ikke spillerens lokale ventetid til rangering.
+- [ ] Giv **1, 1, 2, 2, 2** Sparks ved henholdsvis kamp **5, 10, 15, 20, 25**, højst otte pr. uge. Senere milepæle og topplaceringer giver kosmetik, trofæer og titler. Genforsøg må forbedre rekorden uden gentagen udbetaling.
+
+**Accept** kræver identiske startvilkår for en ny og en fuldt udbygget figur, afvisning af ugyldige valg, placeringer og beløb samt korrekt periodeskift ved genforbindelse. Spil kræver ingen gruppe. Konkurrenceplacering kræver servervalidering.
+
+**Balancekontrol** ved fuld deltagelse er 30 × (24/14 + 8/7 + 0,10 × 2) ≈ 91,7 Sparks på 30 dage i gennemsnit over mange perioder. Målet er ca. 90 om måneden. Mål også ufuldstændig deltagelse, variation i kistefund og forskellige startdatoer. Antagelsen er én daglig kiste og fuld udnyttelse af hvert event.
+
+## Fase 5 · Elder Awakening
+
+- [ ] Tilbyd tre tilfældigt valgte, forskellige, endnu ikke ejede våben, eller alle resterende når færre er tilbage. Fasthold tilbud frem til køb på tværs af enheder. Registrér tilbudshistorik, så alle tre økonomivåben er vist mindst én gang senest ved femte valg.
+- [ ] Oplåsning nr. 1–10 koster **10, 30, 60, 100, 150, 225, 325, 450, 600, 800** Elder Sparks. Gem permanente niveauer i tre grene pr. våben. Ingen gratis tilbagebetaling eller valg af tidligere cooldown efter køb. Dokumentér endnu uspecificerede grenomkostninger gennem simulation.
+- [ ] Tillad alle ti samtidigt. Aktivér automatisk med uafhængige timere. Individuel deaktivering og genaktivering med ny fuld cooldown. Gem aktive valg i loadouts. Bevar tilstand mellem Adventure-kampe, Farm-runs, genstart og offline. Afprøv skift, kampgrænser og perioder ud over Farm-loftet. Gentagen anvendelse af uændret loadout må ikke forskyde timere.
+- [ ] Bind effekter, aktiveringsøjeblikke og fælles visuelle signaler til loggen. Vis de konkrete købsfølger og advar om brudt synkronisering fra første irreversible køb. Fase 6 udvider visningen til fuld planlægning.
+
+| Elder Arm | Start → minimum i sekunder | Gren 1 | Gren 2 | Gren 3 |
+|---|---|---|---|---|
+| Worldtree's Blessing | 90 → 30 | XP og Mastery | Varighed | Cooldown |
+| Treasure Rift | 60 → 20 | Almindelige loot-rul | Varighed | Cooldown |
+| Starfall | 100 → 30 | Meteorskade | Antal meteorer | Cooldown |
+| Stormcaller | 18 → 4 | Lynskade | Kædetræffere | Cooldown |
+| Eclipse Blade | 45 → 12 | Skadeforstærkning | Varighed | Cooldown |
+| Heart of the Inferno | 36 → 10 | Brandskade | Varighed | Cooldown |
+| Heartwood Guardian | 50 → 12 | Skjoldstyrke | Varighed | Cooldown |
+| Winter's Grasp | 40 → 12 | Angrebsreduktion | Varighed | Cooldown |
+| Bloodreaver | 55 → 12 | Lifesteal | Varighed | Cooldown |
+| Spirit Pack | 48 → 10 | Ulveskade | Antal ulve | Cooldown |
+
+**Økonomikombinationen** består af Worldtree's Blessing, Treasure Rift og Starfall. Efter meteorskaden efterlader Starfall et mærke i seks sekunder, som ganger de to aktive økonomivåbens bonusdel med 1,25. Verificér start og udløb ved samme millisekund som drab, kampafslutning og nyt mål. Ingen effekt på sjældne valutaer.
+
+### Priser for synkronisering
+
+| Våben | Ændring i trin på 5 sekunder | Sparks pr. trin | I alt |
+|---|---|---|---:|
+| Worldtree's Blessing | 90 → 60 | 15, 25, 35, 45, 55, 65 | 240 |
+| Starfall | 100 → 60 | 5, 10, 15, 20, 25, 30, 40, 55 | 200 |
+| Treasure Rift | Starter ved 60 | Ingen køb til første mål | 0 |
+
+Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer til ca. **4,9 måneder** ved 90 om måneden uden andre køb. Køb sænker hele cooldownperioden. Den faktiske næste fælles aktivering afhænger også af timernes startpunkter.
+
+| Fælles mål i sekunder | Ekstra Sparks for alle tre | Pris pr. individuelt køb | Samlet siden de tre blev låst op |
+|---:|---:|---:|---:|
+| 60 | 440 | Se trinene ovenfor | 440 |
+| 55 | 240 | 80 | 680 |
+| 50 | 315 | 105 | 995 |
+| 45 | 405 | 135 | 1.400 |
+| 40 | 525 | 175 | 1.925 |
+| 35 | 675 | 225 | 2.600 |
+| 30 | 855 | 285 | 3.455 |
+
+**Accept** kræver gemte tilbud, alle ti funktionelle våben, dokumenteret rækkefølge ved samtidige effekter, sikre permanente køb og uændrede sjældne belønninger. Mål udfald med og uden synergi samt kombinationer med klasseskift, nedkøling, loadouts og offlineafregning.
+
+## Fase 6 · Sync Timeline, Upgrade Planner og Build Lab
+
+- [ ] Tegn aktiveringer, varigheder, Starfall-mærke og faktisk fælles virketid i et valgt tidsrum. Vis forskellen på synkrone starter og overlappende virkning. Beregn fra de gemte timerforskydninger, også når fælles start aldrig forekommer. Undgå gennemløb af hvert millisekund og taloverløb ved lange intervaller.
+- [ ] Kontrol ved fælles start giver 90/60/100 første fælles aktivering efter **900 sekunder**. Worldtree og Treasure Rift ved 90/60 mødes hvert **180. sekund**. Ved 85/60 bliver intervallet **1.020 sekunder**. Vis advarsel før skiftet fra tre til 17 minutter.
+- [ ] Lad spilleren planlægge flere køb, sammenligne med nuværende opsætning, afprøve fremtidige niveauer, fastgøre opsparing i Today og købe planen samlet. Kontrollér saldo, priser, tilbud og niveauer igen i én transaktion. Et forældet køb må ikke gennemføre enkelte trin.
+- [ ] Åbn Build Lab fra Gear, Elder Arms og Challenges. Sammenlign nuværende og planlagt gear, sæt, klasser, skills, statpoint, Rift Arts, Elder Arms, cooldowns, synkronisering og forskning. Udvid med relikvier og runer, når de bliver tilgængelige. Tillad prøve af fremtidige køb uden ejerskab.
+- [ ] Tilbyd én synlig kamp, 100 reproducerbare kampe med parrede seeds, 30 minutters Farm og otte timers offline-Farm. Vis sejrsrate, DPS, resterende HP, modtaget skade, healing, absorberet skade, aktive effekter, Elder Arms-skade, XP, Mastery og loot.
+- [ ] Kør alle forsøg på isolerede kopier, også ved annullering, fejl og genstart. Tilbyd Apply Build, Save Build og Try Again for ejede, gyldige builds. Genvalidér valgte kopier og ressourcer ved anvendelse. Udfør et reelt skift gennem den normale kommando ved sikker kampgrænse.
+
+**Accept** kræver samme køb, pris og timere som forhåndsvisningen og byte-identisk rigtig karakter, seed, ressourcer, forsøg, loot og progression før og efter hvert forsøg ved samme simulationstid. Almindelig Farm fortsætter uafhængigt.
+
+## Fase 7 · Elder Arms Research og Synergy Codex
+
+- [ ] Introducér tre yderligere forskningsgrene for hvert våben. De første tre rækker følger opdraget, resten er arbejdsforslag. Hver gren skal have en særskilt målelig virkning uden at ændre købt cooldown automatisk.
+
+| Våben | Gren 1 | Gren 2 | Gren 3 |
+|---|---|---|---|
+| Worldtree's Blessing | Ancient Knowledge | Extended Bloom | Harvest Stacks |
+| Treasure Rift | Rift Fortune | Rare Discovery | Portal Stability |
+| Starfall | Celestial Harvest | Burning Ground | Cosmic Echo |
+| Stormcaller | Forked Current | Lingering Charge | Thunderhead |
+| Eclipse Blade | Umbra | Crescent Cut | Dusk Wounds |
+| Heart of the Inferno | Coal Bed | Ash Trail | Rekindling |
+| Heartwood Guardian | Bark Layers | Living Rampart | Sap Return |
+| Winter's Grasp | Hoarfrost | Brittle Guard | Deep Winter |
+| Bloodreaver | Red Harvest | Blood Reserve | Crimson Reach |
+| Spirit Pack | Pack Tactics | Moonlit Hunt | Last Howl |
+
+- [ ] Vis fundne synergier i en illustreret Synergy Codex med betingelser, begrænsninger, konkrete tidsvinduer og genvej til afprøvning i Build Lab. Vis signal ved fælles aktivering. Begræns gentagne følgeeffekter og kontrollér sjældne belønninger.
+
+**Accept** kræver samme udfald i kamp, Codex-eksempel og Build Lab ved samme start samt tests af alle par, tripler og alle ti aktive.
+
+## Fase 8 · The Buried Forge og Legendary Encounters
+
+- [ ] Åbn den første hemmelige region ved gennemført Greenfields, Branns homecoming og sejr på alle tre ruter i The Forgotten Forge. [Branns eksisterende mål](../../packages/game-core/src/village/index.ts) er to gennemførelser af Greenfields. En vist eller sprunget dialog giver ingen progression.
+- [ ] Plant spor i Tavern og Beacons, så løsningen findes i spillet. Giv hver hemmelig region **ti kampe, to alternative ruter, nye fjender, original grafik, én unik bossmekanik, en eksklusiv samlerbelønning, et historieafsnit og en synlig ændring i Village**. Genbrug strukturen i fase 14. Spilleren vælger indgang eksplicit.
+- [ ] Tilføj The Golden Caravan, The Sleeping Giant, The Starfall, The Wandering Blacksmith, The Lost Adventurer, The Crimson Moon, The Ancient Door og The Spirit Migration. Gem offlinefund, indtil spilleren selv vælger at opleve dem. Adskil dem fra automatiske Unique Encounters.
+- [ ] Mål i gennemsnit én Legendary Encounter pr. 8–16 timers effektiv kamp. Fastlæg kvalificeret kamptid, udeluk dobbelt optjent tid ved parallel Farm og kontrollér flere udestående fund gennem genstart og cloud.
+
+| Fase | Kampagneregion | Hemmelig region | Boss |
+|---|---|---|---|
+| 8 | Greenfields | The Buried Forge | The Hollow Smith |
+| 14 | Darkwood | The Forgotten Watch | The Sixth Warden |
+| 14 | Ashen Mountains | The Silent Kiln | The Bellmaker |
+| 14 | Wisp Fen | The Drowned Lanterns | The Nameless Ferryman |
+| 14 | Cinder Spire | The Broken Crown | The Exiled Prince |
+| 14 | Frostveil Peaks | The White Silence | The Pale Huntress |
+| 14 | Sunken Kingdom | The City Below | The Sleeping Leviathan |
+| 14 | Hollow Realm | The Mirror Kingdom | The Other Self |
+| 14 | Worldtree | The First Root | The Architect |
+
+**Accept** kræver at hver manglende betingelse holder smedjen skjult, begge ruter virker, sporene kan følges uden en ekstern guide og et offlinefund kun kan indløses én gang.
+
+## Fase 9 · Living Bestiary og Monster Research
+
+- [ ] Giv varig viden ved 1, 10, 50, 250, 1.000 og 5.000 besejrede almindelige modstandere. Afprøv reducerede tærskler for bosser. Medregn verificerbare eksisterende data og dokumentér manglende historik uden at gætte.
+- [ ] Giv Ancient, Corrupted, Ethereal, Gilded og Albino individuelle visuelle kendetegn. Kombinér illustrative opslag og konkrete opdagelser med Monster Research fra fase 3.
+
+**Accept** kræver, at spilleren kan skelne varianter ved mobilstørrelse og se næste videnstrin. Genafspilning, Build Lab og ny indlæsning må ikke øge tællere.
+
+## Fase 10 · The Ancient Forge
+
+- [ ] Fuldfør Wayfarer's Oath, Thornbound, Molten Legacy og Crimson Pact med seks dele i hvert sæt. Giv alle bonusser ved to, fire og seks dele samt et unikt talent ved fuldt sæt. Bevar sammenligning og visning af manglende dele i Gear og Today.
+- [ ] Tilføj Warrior — Oathbreaker, Mage — Starweaver, Ranger — Moonpiercer og Monk — Hands of Eternity. Giv hvert våben særskilt ikon, greb, angreb og tydelig klassefunktion.
+- [ ] Tilføj Awakened-udvikling med Wyrdsteel, den eksklusive ring og de øvrige opskrifter fra fase 2. Afklar valg af del og klasse, tilfældig pulje, kopi-ID, modifikationer, låse, gemte builds, udseende og virkninger ved fejl.
+
+**Accept** kræver alle 24 sætpladser, fire klassevåben, kombinerede 2+4-sæt, fulde talenter, sikre opgraderinger og levedygtige blandede builds i alle fire klasser.
+
+## Fase 11 · Sene udfordringer og Challenge Journal
+
+- [ ] Fuldfør alle fem permanente sværhedsgrader pr. aktivitet med Nightmare og Mythic. Aktivér deres Wyrdsteel-rater. Afprøv alternativer til maksimal skade, herunder forsvar, healing og kontrol.
+- [ ] Udvid hemmelige områder, minibosser og kamre. Giv hver af de fire aktiviteter 12 individuelle Challenge Journal-mål, 48 samlet. Vis spor, nøjagtig fremdrift og førstegangsbelønning.
+
+**Accept** kræver adgang på tværs af genstart, opfyldelse af mål efter den daglige betaling, bevaring af checkpoints og ingen betalte eller tidsbegrænsede genforsøg.
+
+## Fase 12 · Ancient Relics, skattekort og Runewords
+
+- [ ] Tilføj Bloodfang, Thornheart, Stormglass, Ashen Hourglass, Moonstone, Iron Soul, Executioner's Eye og Phoenix Feather. Man kan eje alle otte og aktivere ét pr. klasse. Hold adskilt fra Seasonal Relics og Ashen Crown.
+- [ ] Tilføj Treasure Maps og Enchanted Compass med priserne i fase 13, læselige spor, entydig betaling og gemt fremdrift.
+- [ ] Legendary får én sokkel, Mythic to og Awakened tre. Tilføj Runestones for Thorns, Venom, Embers, Shelter, Precision, Hunger, Echoes og Unity. Bevar eksisterende Workshop-modifikationer og kontrollér udtagning, forbrug, lås og opgradering pr. kopi.
+- [ ] Design 12 originale Runewords med hver sin mekaniske synergi og ledetråde i Encyclopedia. De kræver tre forskellige runer i én Awakened-genstand. Gør rækkefølgereglen entydig og vis virkningerne i Build Lab.
+
+**Accept** kræver tests af alle gyldige ord, ukendte kombinationer, dubletter, for få sokler, gamle kopier og mulige uendelige kæder med klasseskills, sæt, relikvier og Elder Arms.
+
+## Fase 13 · Village Construction, markeder og Companions
+
+- [ ] Brug Gold til Black Market med fire dagligt roterende tilbud, Travelling Merchant fredag–søndag, Expedition Supplies, forskning og permanent byggeri. Skalér markedspriser med regionsprogression og dokumentér forholdet til faste grundpriser. Fasthold tilbud ved genstart.
+- [ ] Giv Blacksmith, Marketplace, Tavern, Cartographer og Shrine fem synlige niveauer hver. Trin koster 50.000, 150.000, 500.000, 1.500.000 og 5.000.000 Gold. Samlet 7,2 mio. pr. bygning og 36 mio. Gold for alle fem. Bevar eksisterende adgang til funktioner.
+- [ ] Treasure Map koster 15 Waystones **og** 50.000 Gold, Enchanted Compass 25 Waystones, en Companion 75 Waystones og et Ancient Relic 150 Waystones.
+- [ ] Tegn og animér 12 kosmetiske Companions individuelt. Moonfox, Ember Wolf, Tiny Treant, Frost Owl, Crystal Beetle, Shadow Lynx, Golden Hare, Ancient Dragonling, Mushroom Sprite, Storm Raven, Lantern Deer og Starborn Wisp. Bevar de eksisterende ledsagere.
+
+**Accept** kræver pris og saldo på samme skærm, korrekt weekend og rotation ved UTC-grænser, atomiske betalinger med to valutaer, synlige bygningsændringer og uændrede kampresultater med hver Companion.
+
+## Fase 14 · World Events og de øvrige Forgotten Paths
+
+- [ ] Tilføj Blood Moon, The Great Hunt, Winter's Arrival, The Falling Stars, Festival of Lanterns og The Awakening. Variér vejr, lys, miljø, landsbyudsmykning og særlige fjender. Skeln mellem ændret udseende og eventregler. Ingen ekstra kilde til Sparks.
+- [ ] Lever de otte øvrige regioner i tabellen i fase 8, hver med samme omfang og sit eget sted i Tavern og Beacons. Kontrollér opdagelse, frivillig rejse, begge ruter, boss, samlerbelønning og landsbyændring før næste region.
+- [ ] Fordel vedvarende visuelle milepæle over hele forløbet med våbenglød, kapper, auraer, runer, portrætrammer og trofæer.
+
+**Accept** kræver ni hemmelige regioner med 90 kampe samlet, synlig forskel på events, stabil overgang ved eventslut og korrekt fortsættelse af en kamp, der startede under det tidligere event.
+
+## Fase 15 · Mythic Transformations og Elder Ascension
+
+- [ ] Konkretisér Mythic Transformations på grundlag af udstyrs- og udseendesystemet. Adgang, pris og eventuelle mekaniske virkninger er åbne designbeslutninger. Bevar den vedvarende karakter, genkendelighed og udseendevalg.
+- [ ] Åbn Elder Ascension efter ejerskab af alle ti Elder Arms. Tilføj fem niveauer pr. våben til 100, 150, 225, 325 og 450 Elder Sparks. Hvert våben får en ny mekanik og en særlig visuel udvikling.
+- [ ] Afprøv fremtidige niveauer i Build Lab, dokumentér dem i Synergy Codex og gentag langtidsmålingerne med alle forskningslinjer, udstyr og våben på maksimum.
+
+**Accept** kræver ti særskilte mekanikker, 50 permanente niveauer, sikker overgang fra ni til ti ejede våben og målbare valg efter et halvt, ét, to og fem år.
+
+## Tværgående tekniske krav
+
+| Ansvar | Krav ved hver ændring |
+|---|---|
+| [Kernen](../technical/DETERMINISM.md) | Kun `packages/game-core` afgør kamp, økonomi og progression. Brug hændelser i heltalsmillisekunder, HP i hundrededele og chancer i basispoint. Indfør separate navngivne tilfældighedssekvenser pr. nyt system. Dokumentér rækkefølge ved sammenfald, afrunding, lofter og tilladte følgeeffekter. Forebyg uendelige kæder og taloverløb |
+| Data og replay | Versionsstyr regler, indhold i `packages/game-content` og kontrakter i `packages/shared-types`. Gem kampens oprindelige build, genstande, relevante effekter, aktive timere, seeds, regler, indholdshash og position. Afslut gamle kampe mod deres oprindelige regler og bevar gamle referenceresultater |
+| [Klienten](../technical/CLIENT_RUNTIME.md) | React og PixiJS viser resultater og indsender kommandoer gennem sessionen. Capacitor bevares. Ingen ekstra simulationsløkke. Brug TypeScript til kontrakter og JavaScript til enkel tooling |
+| Gemte spil | Bevar Emberbound-ID’er og eksisterende [skemaer og versioner](../../packages/game-core/src/rules/version.ts), ved start til og med Workshop-skema 12. Udvid trinvist, test manglende felter, afvis ukendte nyere skemaer sikkert, læs tilbage før succes og kontrollér midlertidig fil, hovedfil og backup ved afbrydelse |
+| [Online og Realms](../technical/ONLINE_AUTHORITY.md) | Validér alle økonomikommandoer på serveren. Bind aktør, revision, tidspunkt, køb, deterministisk udfald og kvittering til samme transaktion. Genbrug samme svar ved tabt forbindelse. Afvis forældet state uden delvis betaling. Bevar uafsendt journal ved opgradering. Udrul kompatibel server før afhængig klient |
+| Udstyr | Følg [effekter](../design/C3_ITEM_EFFECTS.md), [låse](../design/C3_ITEM_LOCKS.md), [enkeltvis salvage](../design/C3_SALVAGE.md) og [batch](../design/C3_BULK_SALVAGE.md). Respektér konkrete kopier, udstyrede, låste, kølagte og gemte builds, modifikationer, optjente belønninger og kvitteringer |
+
+### Balanceproblemer til isoleret afprøvning
+
+1. **Elder Sparks over fem år.** Alle oplåsninger koster 2.750. Samlet synkronisering til 30 sekunder koster 3.455 efter oplåsning. Fuld Ascension koster 1.250 pr. våben og 12.500 i alt. Delregningen på 18.705 svarer ved 90 om måneden til godt 17 år før øvrige opgraderinger. Fem år giver ca. 5.400, under de 6.205 til både alle oplåsninger og synkronisering til 30 sekunder. Mål tid til *første* Ascension og valg mellem specialisering og bredde separat. Justér først, når målinger viser effekten af en ændring.
+2. **Wyrdsteel-garanti.** Ved tvunget fund på sejr 20 og nulstilling efter fund er forventet interval ved konstant chance p lig med `(1 − (1 − p)^20) / p`. På Normal er det ca. 16,62 sejre, svarende til ca. 6,02 % fund pr. sejr. Sammenlign derfor fund pr. spilletid og risiko på alle fem niveauer, især ved meget korte genforsøg.
+3. **Waystones.** Shrine og alle forskningspladser kræver tilsammen 6.765. Med alene de to daglige kilder à 5–10 bliver det ca. 339–677 dage uden andre køb. Undersøg udskydelse af plads 3–5 ved tidlige Shrine-køb, kister og køb af kosmetik.
+4. **Tidskonflikter.** Afklar rækkefølge ved vundet kamp, forskning, Auto Research, døgnskift, prisændring, offlinegrænse og eventslut i samme øjeblik. Kontrollér udløb af effekter ved præcis grænse og fordeling af Gold ved samtidige køer. Et skift til en anden aktivitet må ikke tælle samme kamp to gange.
+5. **Overlappende navne.** Bevar ældre indholds-ID’er for bl.a. Thornbound, Starfall og Stormcaller. Brug separate ID’er og entydige forklaringer for nye sæt, våben, encounters og events. Undgå at blande World Event, Special Event og Season ved udbetaling.
+
+### Visuelt arbejde
+
+- [Wyrdholt Pixel Art Director](../../.agents/skills/wyrdholt-pixel-art-director/SKILL.md) fastlægger [retning](../art/ART_DIRECTION.md), [kvalitetskrav](../art/QUALITY_STANDARDS.md) og [review](../../.agents/skills/wyrdholt-pixel-art-director/references/review.md). Kontrollér [inventar](../art/ASSET_INVENTORY.json), [Darkwood-kontrakten](../art/darkwood-production-v1/RUNTIME_CONTRACT.md), [helte](../design/REFINED_PIXEL_CHARACTERS.md) og [fjender](../design/REFINED_PIXEL_ENEMIES.md) mod den faktiske renderer. Registrér ophav, kilder, ankre, palet, timings og reproduktion i [grafikloggen](../art/ART_PROGRESS.md) og [audit](../art/VISUAL_AUDIT.md).
+- [Wet Pixels](../../.agents/skills/pixel/SKILL.md) bruges lokalt med Python 3.10+ og Pillow 10+. Brug `doctor`, `import`, `proof`, animér og `export --no-godot` efter behov. Følg [stage-guiden](../../.agents/skills/pixel/scripts/wet_pixels/addons/wet_pixels/README.md). Brug originale pixeltegninger, ingen generative billed- eller videomodeller og ingen ny runtime. Kontrollér billeder mod metadata, fodlinje, pivot og begge retninger.
+- [PixelFX](../../.agents/skills/pixelfx/SKILL.md) bruges til [katalog](../../.agents/skills/pixelfx/docs/CATALOG.md), [tilpasning og nye effekter](../../.agents/skills/pixelfx/docs/AUTHORING.md). Gennemfør mindst tre runder med rendering, visuel inspektion og forbedring for nye effekter. Kontrollér kontaktark, animation ved normal hastighed, første og sidste billede, gentagelse, partikelmængde og afslutning. Tilpas effekterne til spillets palet og transparensregler.
+- Brug detaljeret nordisk dark fantasy, skove, mos, ruiner, runer, krystaller, læder og oxideret metal. Lad ansigter, gløder og smedelys stå varmt mod kolde omgivelser. Giv hænder og våben roligt modlys og fri silhuet. Bevar Greenfields’ lyse høst og de øvrige regioners særpræg.
+- Vis forberedelse, opsving, fysisk kontakt, anslag, reaktion og tilbagevenden til udgangsstilling. Brug native pixelstørrelse, heltalspositioner, nearest-neighbour og forankrede fødder. Kontroller silhuet, gråtoner og forstørrelse ved idle, alle angrebsfaser, træffer og død. Prøv uden gear, hver plads alene, komplet og blandet sæt. Ingen visuel forsinkelse må flytte et kampresultat.
+
+## Test og udgivelse for hver spillerrettet leverance
+
+1. **Kvalitet.** Følg [code-review-and-quality](../../.agents/skills/code-review-and-quality/SKILL.md) på hele ændringen inklusive lokale filer. Kør Node 24, `npm run typecheck`, `npm run check:purity`, `npm test`, `npm run check:art` og `npm run build:web`. Kør relevante tværgående replaytests med `npm run parity` og kontrollér grafikinventaret med `node --import tsx tools/art/build-asset-inventory.mjs --check`. Sammenlign med baseline.
+2. **Fejl.** Følg [debugging-and-error-recovery](../../.agents/skills/debugging-and-error-recovery/SKILL.md). Fasthold første relevante fejl, commit, testmiljø, klasse, seed, zone, handling og tid. Isolér årsagen i det ansvarlige lag, tilføj en regressionstest og gentag det oprindelige forløb.
+3. **Balance og determinisme.** Brug mindst 100 seeds ved centrale balancevalg, alle fire klasser og sammenlignelige builds. Rapportér variation, valg og tid til mål på dag 1, 7, 30, 90, 180, 365, 730 og 1.825. Test alle 45 våbenpar, 120 tripler, alle ti samtidigt, maksimal forskning og udstyr, købsforhåndsvisning, synkronisering, offline mod kontinuerlig simulation og forskellige tidsintervaller. Skeln mellem beregning, simulation og menneskers valg.
+4. **Lagring og servervalidering.** Test aktive kampe, checkpoints, klasseskift, kølagte ændringer, tidligere skemaer, afbrudt skrivning, gendannelse fra cloud på anden enhed, dobbeltkøb, gentaget udbetaling, tabt netværk, ur der går tilbage og daglige, ugentlige og 14-dages skift. Brug [testvejledningen](../technical/TESTING.md), `npm run build:web:qa`, `npm run test:save:web` og relevante engangsservere.
+5. **Browser.** Brug kun et dedikeret testsite på loopback og disponible karakterer. Kontrollér 320, 360, 390 og 412 CSS-pixels, herunder 360 × 640, korte skærme, tilgængelige navne, berøring, Back, læsbarhed, reduceret bevægelse og høj angrebshastighed. Åbn de faktiske billeder og animationer fra relevante `tools/visual`-tests. Ret og gentest.
+6. **Ydelse.** Følg [performance-optimization](../../.agents/skills/performance-optimization/SKILL.md). Gentag `npm run build:web` og `npm run check:devtools` ved 360 × 640 før og efter, sammenlign Adventure med Gear åben, og kør `npm run bench:offline` ved simulationsændringer. Registrér browser, buildtype, varighed, CPU-begrænsning, GPU, intervaller mellem billeder, hukommelse, oprydning og omkostning ved tæt PixelFX. Hold afkodet kampgrafik på højst **32 MiB**. Hold profileringsdata under ignoreret `tools/perf/out/`.
+7. **Dokumentation.** Opdatér status, faglige kontrakter, risici, testresultater og arbejdsnote. Hold rå spillerdata, legitimationsoplysninger, testoutput, arkiver og byggeprodukter ude af commits.
+8. **Android.** Følg [Build and deploy](../technical/BUILD_AND_DEPLOY.md) og [Android signing](../technical/ANDROID_SIGNING.md). Byg en signeret opdatering med højere versionskode, samme `com.xariib.wyrdholt` og certifikat. Kontrollér versionsnummer, signatur, APK og checksum. Afprøv Menu → App updates med et disponibelt save. Brug kun den fjernbaserede Android-test på GitHub til automatiseret installation over tidligere stabil APK og genstart med bevaret karakter. **Start aldrig en emulator på ejerens pc.**
+9. **Offentliggørelse.** Følg repositoryets aktuelle automatiske eller manuelle proces. Hold kandidat og stabil udgivelse adskilt. Ved manuel promovering bruges samme fysisk afprøvede APK og SHA-256. Kontrollér [det stabile feed](https://github.com/xariib/Wyrdholt/releases/latest), den leverede APK, dens faktiske SHA-256 mod checksumfilen og den offentlige opdateringsvej i spillet før en opdatering omtales som tilgængelig. Angiv særskilt automatisk fjernbaseret Android-test, fysisk Android-test med Play Protect, browserkontrol og menneskelig spiltest.
+
+## Arbejdsnoter
+
+Tilføj en dateret note ved hver del og en opsamling efter hver fase. Medtag gennemført arbejde, ændret grafik, dokumenterede tests, åbne kontroller, balanceproblemer, beslutninger, commit eller build, udgivelsesstatus og næste konkrete handling. Angiv hvilke resultater der stadig kræver fysisk enhed eller menneskelig vurdering.
+
+### 2027-01-01 · Fase 0 påbegyndt
+
+Den lokale gennemgang ved `bca3bea` identificerede det eksisterende Today, Village, fire klassers udstyr, replay, Workshop og serverens journal som integrationspunkter. De seks skills og relevante kontrakter er gennemgået. De foreløbige regnestykker om Sparks, Waystones og Wyrdsteel skal efterprøves i isolerede spilforløb. Næste konkrete skridt er den visuelle Greenfields-sammenligning og dokumentation af kontrollerne. Ingen udgivelse eller ejervurdering følger af denne plan.
+
+### 2027-01-02 · Greenfields og første UI-forbedring
+
+[Grafikloggen](../art/ART_PROGRESS.md) og [den visuelle gennemgang](../art/VISUAL_AUDIT.md) beskriver Wet Pixels, PixelFX, Warrior, tre fjender, bevægelig mølle, træffere, kiste og den visuelle Starfall-prøve i Menu → Battle effects. Reduce motion gemmes lokalt. Samme udfald med og uden effekter. Ingen ændring i spilregler, gemte karakterer eller server. Efter en gennemgang af 42 visninger fik Forge en kortere liste med synligt materialebehov, pris og resultat. Næste UI-opgave er det eksisterende Today.
+
+2.364 automatiske tests bestod. [Browserkontrollerne](../technical/TESTING.md#greenfields-reference) brugte disponible saves og fire mobilbredder. 54 fjender, 1.620 kampopstillinger og alle fire klassers greb blev gennemgået automatisk. Før/efter-billeder er forelagt ejeren. Vurdering, Android-kontroller og menneskelig spiltest står åbne.
+
+[Elder-studiet](../reports/ELDER_STUDY.md) regner på 4.096 parrede seeds ved to deltagelsesgrader, otte tidshorisonter og 166 kombinationer af timere. Fuld deltagelse giver i median 144 dage til 440 Sparks fra erhvervelsen af tre økonomivåben. Tilbudsgarantien sikrer ikke ejerskab ved femte valg. Undersøg langsigtede omkostninger før implementering. Der er endnu ingen Elder-køb i spillet.

@@ -1,5 +1,11 @@
 # Art progress
 
+## 2027-01-02 — Greenfields reference
+
+The ochre sunset and lanterns silhouette blue-green hedges, a fieldstone mill and a clear fighting lane. Run `python -B tools/art/greenfields-scenery.py --check` and `python -B tools/art/greenfields-beasts.py` to reproduce the Wet Pixels checks. Each script accepts `--ship` to regenerate the PNGs. The meadow uses a 384 × 416 plate with pivot (112,330). Sixteen hand-plotted sail positions turn around (132,246), 150 ms each. Grounded cuts based on the existing boar, Thornback and Elder Root keep their original 144 × 128 cells, pivot (64,120) and pose timing. Copper bristles, a verdigris brow plate and a moss crown distinguish the three. These changes apply in Greenfields. The armed Warrior's eight grip poses, blade angle, forward step and cloth follow-through also apply in other regions.
+
+Run `node tools/art/greenfields-effects.mjs --check` to verify the locally authored PixelFX atlas and TypeScript timings. A 64 × 64 cell anchors slash (8 × 30 ms) and critical (10 × 34 ms) at (32,32) on the target. Elder Root's rupture, the Starfall preview and the rare chest use (32,54) with 12 frames at 40, 60 and 80 ms respectively. The chest uses the last defeated enemy's foot line. No new external artwork or generative models. The [visual audit](VISUAL_AUDIT.md) separates logged actions from previews.
+
 ## 2027-01-01 — Armory and slate
 
 The header, panels and controls reuse slate.svg from the tab bar with progressively darker washes. Silver shields distinguish named gear from brass set badges. All 62 original motifs were drawn locally on a 12-unit grid in specialGear.ts and framed in SpecialMark.tsx. They identify encounter, dungeon, signature, hunt or power across 890 definitions. No new packaged textures or third-party assets.

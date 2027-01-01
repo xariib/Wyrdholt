@@ -29,6 +29,7 @@ import { CloudMenuButton } from "./ui/screens/CloudSave";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
 import { AdventureAudio, SoundToggle } from "./ui/components/AdventureAudio";
+import { BattleEffects } from "./ui/components/BattleEffects";
 import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
@@ -315,6 +316,7 @@ export function App() {
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
         <SoundToggle />
+        {tab === "menu" && <BattleEffects />}
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
           scrollPositions.current.clear();
           setGearFocus(null);

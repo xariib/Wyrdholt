@@ -42,4 +42,4 @@ Use `npm run preview:web` to serve the build. See [browser and save tests](docs/
 
 The [visual test guide](docs/technical/TESTING.md#visual-regression-checks) lists commands for phone layouts, gear and combat. Report browser checks, physical device tests and human playtests separately.
 
-[Project guide](AGENTS.md) · [Claude setup](CLAUDE.md) · [Roadmap](docs/ROADMAP.md) · [Art direction](docs/art/ART_DIRECTION.md)
+[Project guide](AGENTS.md) · [Claude setup](CLAUDE.md) · [Master roadmap](docs/project/WYRDOHLT_MASTER_ROADMAP.md) · [Earlier milestones](docs/ROADMAP.md) · [Art direction](docs/art/ART_DIRECTION.md)

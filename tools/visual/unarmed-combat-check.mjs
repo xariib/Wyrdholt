@@ -54,12 +54,16 @@ try {
         }
         return apply(event, now, historical);
       };
-      const burst = r.artBurst.bind(r);
-      r.artBurst = (name, ...args) => { probe.bursts.push({ mode: r.actors.get('hero')?.attackName, name }); return burst(name, ...args); };
+      const observed = new WeakSet();
       const animate = r.animate.bind(r);
       r.animate = now => {
         animate(now);
         const actor = r.actors.get('hero');
+        for (const fx of r.artEffects) {
+          if (observed.has(fx)) continue;
+          observed.add(fx);
+          probe.bursts.push({ mode: actor?.attackName, name: fx.name });
+        }
         if (actor?.attackName === 'unarmed') {
           if (actor !== lastActor) { generation++; lastActor = actor; }
           if (probe.samples.length < 2000) probe.samples.push({ now, generation, serial: actor.motion.attackSerial,
@@ -106,10 +110,10 @@ try {
       if (gap < 40) assert(Math.abs(samples[n].x - samples[n - 1].x) < 30, `${cls}: position snapped between poses`);
     }
     assert.equal(probe.hudMoved, false); assert.equal(probe.clipped, false);
-    const weaponFx = /arrow|arcane_bolt|warrior_slash|warrior_impact|monk_impact/;
+    const weaponFx = /arrow|arcane_bolt|warrior_slash|warrior_impact|monk_impact|^slash$|^critical$/;
     assert.deepEqual(probe.bursts.filter(b => b.mode === 'unarmed' && weaponFx.test(b.name)), []);
-    const expected = { mage: 'arcane_bolt', ranger: 'arrow', warrior: 'warrior_impact', monk: 'monk_impact' }[cls];
-    assert(probe.bursts.some(b => b.mode === cls && b.name.startsWith(expected)), `${cls}: missing equipped weapon effects`);
+    const expected = { mage: /^arcane_bolt/, ranger: /^arrow/, warrior: /^(slash|critical|warrior_impact(_crit)?)$/, monk: /^monk_impact/ }[cls];
+    assert(probe.bursts.some(b => b.mode === cls && expected.test(b.name)), `${cls}: missing equipped weapon effects`);
     await page.locator('.combat-canvas').screenshot({ path: resolve(out, `${cls}-armed.png`) });
     // Two attacks have also crossed the normal delayed save window.
     await page.reload();

@@ -46,8 +46,19 @@ const combatGrounds: Record<SceneryId, ArtAsset["anchor"]> = {
 export const combatSceneryAssets: ArtAsset[] = sceneryAssets.map((trail, i) => {
   const scenery = sceneryIds[i]!;
   const ground = combatGrounds[scenery];
-  return { ...trail, id: `backgrounds/${scenery}_combat_plate`, file: `art/scenery/${scenery}-combat.png`,
+  return { ...trail, id: `backgrounds/${scenery}_combat_plate`,
+    file: scenery === "greenfields" ? "art/greenfields-reference/meadow.png" : `art/scenery/${scenery}-combat.png`,
     height: 416, atlasHeight: 416, anchor: ground,
     attachments: { head: ground, chest: ground, feet: ground },
   };
 });
+
+const sails = { frames: Array.from({ length: 16 }, (_, i) => i), loop: true };
+const hub = { x: 32, y: 32 };
+export const windmill: ArtAsset = {
+  id: "backgrounds/greenfields_mill", file: "art/greenfields-reference/mill.png", approved: true,
+  width: 64, height: 64, atlasWidth: 1024, atlasHeight: 64, pixelsPerUnit: 1,
+  facing: "right", anchor: hub, attachments: { head: hub, chest: hub, feet: hub },
+  frames: sails.frames.map(i => ({ x: i * 64, y: 0, durationMs: 150 })),
+  clips: { idle: sails, attack: sails, hit: sails, death: sails },
+};

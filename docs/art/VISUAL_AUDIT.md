@@ -1,5 +1,13 @@
 # Visual audit
 
+## 2027-01-02 — Greenfields and Forge
+
+Compared the QA build of `bca3bea` to the new renderer at 320, 360, 390 and 412 CSS pixels. The same equipped Warrior on Stage 5 (seed 1042) lands a real hit at 450 ms with the same damage and proc. Reviewed anticipation, contact, recovery and the planted feet. Moved the blade through the target earlier, lifted the cloak during the swing and lowered the chest to the foot line. The two-boar formation and nine-pose strip are controlled staging for silhouette and timing review. Use the Stage 5 captures for a matched gameplay comparison.
+
+Stage 20 (seed 14) produced a boss strike, critical and rare drop from the combat log. Both motion settings preserved the payout and left Darkwood entry manual. Starfall is a menu preview only. The reported peak for this encounter was 11,545,128 decoded texture bytes. The paired formation tests peaked at 12,670,560 bytes against a 32 MiB cap. This measures the combat texture bank only. Browser checks do not establish device frame pacing or total memory use.
+
+Of 42 views inspected on a 360 × 640 disposable profile, Forge showed the most words. Grouping the material count, outcome and price took the same profile from 69 to 43 words, seven to eight complete rows and 1,137 to 970 px of scroll. Recipe and review targets measured at least 48 px across four portrait widths and short landscape. The confirmation step remains. See the [reproduction steps](../technical/TESTING.md#greenfields-reference). Owner art review and handheld testing remain open.
+
 ## 2027-01-01 — Inventory, marks and Forge
 
 Run tools/visual/{inventory-set,special-marks,forge-bench}-check.mjs using the QA bundle and disposable characters. Inspect 320, 360, 390, 412 and short landscape. The six-slot grid counts distinct slots for the active class even with a search applied. Missing pieces use a dashed rim and text. Check the pointed shields against the square set badges on mixed equipment. Confirm Forge shows the total price before review and preserves the confirmation step. Browser captures only. Phone legibility and touch comfort still need physical review.

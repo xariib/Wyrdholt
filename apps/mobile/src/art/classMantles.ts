@@ -3,7 +3,7 @@ import { Pixels } from "./pixels";
 
 // Cut and trim are drawn on the 128 px body, before the posture and attack transforms.
 // The thread is part of the chest item. Its clasp stays under hands and headgear.
-export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boolean, fallen: boolean) {
+export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boolean, fallen: boolean, swing?: number) {
   const x = strike ? 3 : 0;
   // Fold loose cloth under the wearer when the back reaches the floor.
   const pen = new Pixels(ctx, (u, v) => [
@@ -42,6 +42,28 @@ export function mantle(ctx: CanvasRenderingContext2D, s: GearSkin, strike: boole
   }
   switch (s.classId) {
     case "warrior": {
+      // The pinned collar leads. Two folds billow out a key apart as the heel settles.
+      if (swing !== undefined) {
+        const [end, rise, fold, trail] = [
+          [22, -1, 37, 0], [25, 1, 39, 2], [12, 9, 30, 3], [6, 18, 24, 11],
+          [8, 21, 21, 16], [11, 12, 25, 15], [15, 5, 31, 8], [19, 0, 38, 0],
+        ][swing]! as [number, number, number, number];
+        const hem = tier >= 3 ? 100 : 87;
+        const tip = hem - rise, pleat = hem - trail;
+        pen.poly(dark, [[56,42],[68,51],[51,hem-6],[fold,pleat],[end,tip],[end+5,tip-12],[36,57],[44,46]]);
+        pen.poly(shade, [[56,44],[65,51],[49,hem-8],[fold,pleat-3],[end+3,tip-2],[end+7,tip-11],[38,58],[46,48]]);
+        pen.poly(base, [[51,46],[42,65],[fold,pleat-7],[end+4,tip-4],[end+8,tip-11],[39,59]]);
+        pen.poly(shade, [[47,53],[fold,pleat-7],[end+10,tip-8],[34,67]]);
+        arm(43,54,end+7,tip-10,light);
+        arm(end+5,tip-5,fold,pleat-6,seam,2);
+        arm(fold,pleat-6,49,hem-11,trim);
+        if (tier >= 3) {
+          const cx = fold - 4, cy = pleat - 14;
+          pen.poly(seam, [[cx,cy-6],[cx+3,cy-2],[cx,cy+4],[cx-4,cy]]);
+          pen.poly(base, [[cx,cy-4],[cx+2,cy-2],[cx,cy+2],[cx-2,cy]]);
+        }
+        break;
+      }
       // Split, lined gambeson with a clipped corner and a chevron stitched to its hem.
       const tip = strike ? 15 : 19;
       const hem = tier >= 3 ? 100 : 87;

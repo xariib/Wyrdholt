@@ -241,6 +241,14 @@
 @keyframes loot-flight{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}28%{transform:translate(var(--arc),-21px);animation-timing-function:ease-in}91%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @media(prefers-reduced-motion:reduce){.loot-flight{animation:loot-receipt 350ms both!important;transform:translate(var(--dx),var(--dy))}}
 @keyframes loot-receipt{0%,80%{opacity:1}100%{opacity:0}}
+.loot-flights[data-quiet=true] .loot-flight{animation:loot-receipt 350ms both!important;transform:translate(var(--dx),var(--dy))}
+.loot-chest{position:absolute}
+.battle-cel{display:block;width:128px;height:128px;background-size:1536px 640px;background-repeat:no-repeat;image-rendering:pixelated}
+@keyframes battle-strip{to{background-position-x:var(--travel)}}
+.audio-settings.motion-setting{grid-template-columns:1fr}
+.motion-setting .btn{min-height:48px}
+.starfall-stage{display:grid;place-items:center;image-rendering:pixelated;border:1px solid var(--line-strong);
+  background:30% -552px / 768px 832px no-repeat url("/art/greenfields-reference/meadow.png"),#152329}
 .world-zone{
   display:grid;
   grid-template-columns:minmax(0,1fr);

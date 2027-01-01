@@ -23,6 +23,10 @@ function ForgeItem({ item }: { item: ItemDef }) {
   </div>;
 }
 
+function ForgePrice({ price }: { price: string }) {
+  return <small className="forge-price"><i className="coin" aria-hidden="true" />{price}<span className="sr-only"> Gold</span></small>;
+}
+
 export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; onClose: () => void; onCompare: (slot: SlotId, base: string, instanceId: number) => void }) {
   const { content } = session;
   const [slotFilter, setSlotFilter] = useState<SlotId | "">("");
@@ -65,11 +69,12 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
     const item = content.item(base);
     const cost = FORGE_V1.recipes[item.rarity]!;
     const tier = FORGE_V1.rarities.indexOf(item.rarity);
-    const shortage = cost.count - totals.get(item.slot + "/" + item.rarity)!;
+    const eligible = totals.get(item.slot + "/" + item.rarity)!;
+    const shortage = cost.count - eligible;
     const available = shortage <= 0 && tier < cap && profile.gold >= cost.gold;
     const quick = !material && available && copies.length >= cost.count + (item.effect ? 1 : 0)
       && copies.slice(0, cost.count).every(id => itemBonuses(findInstance(profile, id)!) === "{}");
-    return { item, copies, available, quick, cost, tier, shortage };
+    return { item, copies, available, quick, cost, tier, eligible, shortage };
   });
   const rows = stacks.sort((a, b) => Number(b.quick) - Number(a.quick) || Number(b.available) - Number(a.available)
     || a.item.name.localeCompare(b.item.name));
@@ -151,7 +156,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const scrollKey = workbench ? (material ? "recipe" : "equipment") : title;
   const emptyText = !recipe ? "Mythic is the highest Forge rarity."
     : !rows.length ? (!unlocked ? gateText : slotFilter || rarityFilter ? "No spare gear matches these filters." : "Spare gear from Adventure appears here.")
-    : !unlocked ? gateText : "Combine spares of the same slot and rarity.";
+    : !unlocked ? gateText : "Match slot and rarity to fill a bar.";
   let recipeHint = "";
   if (material && recipe) {
     if (!unlocked) recipeHint = gateText;
@@ -231,23 +236,36 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
           <button aria-label="Next materials" disabled={pagination.page + 1 === pagination.pages} onClick={() => changePage(pagination.page + 1)}>›</button>
       </nav>}
 
-      <div className="forge-items" role="group" aria-label="Spare equipment">{pagination.rows.map(({ item, copies, available, quick, cost, tier, shortage }) => {
+      <div className="forge-items" role="group" aria-label="Spare equipment">{pagination.rows.map(({ item, copies, available, quick, cost, tier, eligible, shortage }) => {
         const base = item.id, spare = spareIds(base);
         const used = copies.length - spare.length;
         const action = material ? used ? `${used} chosen` : selected.length === cost.count ? "Full" : "+ Add"
           : tier >= cap ? "Locked" : shortage > 0 ? `Need ${shortage} more`
           : !available ? "Low gold" : spare.length < cost.count ? "Mix" : "Select";
         const price = cost.gold.toLocaleString();
-        const description = `${rarityName(item.rarity)} ${SLOT_LABELS[item.slot]} · ${spare.length.toLocaleString()} spare · ${available && !material ? "Fusion available" : action} · ${price} Gold`;
+        const output = rarityName(FORGE_V1.rarities[tier + 1]!);
+        const description = `${rarityName(item.rarity)} ${SLOT_LABELS[item.slot]} · ${spare.length.toLocaleString()} spare · `
+          + `${eligible.toLocaleString()} eligible across this slot and rarity · ${cost.count} required for ${output} · `
+          + `${available && !material ? "Fusion available" : action} · ${price} Gold`;
         return <div key={base} className="forge-stack" style={{ "--metal": rarityColor(content, item.rarity) } as CSSProperties}>
           <button type="button" className="forge-pick" data-selected={used > 0}
             aria-label={`Add ${item.name}`} aria-describedby={`forge-copy-${base}`} title={`${item.name} · ${description}`}
             disabled={!spare.length || selected.length >= cost.count} onClick={() => add([spare[0]!])}>
             <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={40} />
             <span className="forge-stack-name">{item.name}
-              <small><b>×{compactNumber(spare.length)}</b> {rarityName(item.rarity)} → {rarityName(FORGE_V1.rarities[tier + 1]!)}</small>
+              <small className="forge-progress">
+                <b>×{compactNumber(spare.length)}</b>
+                {material ? rarityName(item.rarity) :
+                  <span className="forge-meter" aria-hidden="true" style={{ "--step": `${100 / cost.count}%` } as CSSProperties}>
+                    <i style={{ width: `${Math.min(1, eligible / cost.count) * 100}%` }} />
+                  </span>}
+                <span>→ {output}</span>
+              </small>
             </span>
-            {!quick && <span className="forge-stack-status" data-ready={available}>{action}{!material && tier < cap && <small>{price} Gold</small>}</span>}
+            {!quick && <span className="forge-stack-status" data-ready={available}>
+              {!material && tier < cap && shortage > 0 ? `${eligible} / ${cost.count}` : action}
+              {!material && tier < cap && <ForgePrice price={price} />}
+            </span>}
             <span className="sr-only" id={`forge-copy-${base}`}>{description}</span>
           </button>
           {quick && <button className="forge-quick" aria-label={`Review ${cost.count} × ${item.name} for ${price} Gold`}
@@ -256,7 +274,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
               add(inputs);
               setError("");
               setConfirmation(buildInput(item, inputs));
-            }}>Review ×{cost.count}<small>{price} Gold</small></button>}
+            }}>Review ×{cost.count}<ForgePrice price={price} /></button>}
         </div>;
       })}</div>
       {!!profile.forgeScrap && <button className="forge-text-action" onClick={async () => {
