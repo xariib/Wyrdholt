@@ -3,7 +3,7 @@ import { CONTENT } from "@emberbound/game-content";
 import {
   applyCommand, ContentIndex, createProfile, fieldMissionBoard, FIRST_FIELD_EVENT, prepareSparringFight, sparringTargetKey,
 } from "@emberbound/game-core";
-import { dailyDuel, dailyOrders, deviceKey, personalGoals, readLocal, writeLocal } from "../src/ui/dailyModel";
+import { dailyDuel, dailyOrders, deviceKey, personalGoals, readLocal, updateGoalPins, writeLocal } from "../src/ui/dailyModel";
 
 const content = new ContentIndex(CONTENT);
 const wave = 8 * 3600000;
@@ -23,6 +23,36 @@ it("preserves a pinned achievement past offline gains and derives earned milesto
   expect(goals.find(g => g.id === "gear")).toMatchObject({ earned: 2, next: 30 });
   expect(personalGoals(p, content, "wins/-1").some(g => g.pinned)).toBe(false);
   expect(JSON.stringify(p)).toEqual(before);
+});
+
+it("keeps a legacy pin first, skips invalid and repeated tracks, and caps the selection at three", () => {
+  const p = hero();
+  const legacy = personalGoals(p, content, "gear/5");
+  expect(legacy[0]).toMatchObject({ id: "gear", pinned: true, target: 5 });
+  expect(updateGoalPins(legacy, "orders", 1)).toBe("gear/5|orders/1");
+  const goals = personalGoals(p, content, "|unknown/3|gear/05|gear/5|gear/15|orders/1|orders/1|wins/10/x|zones/1|mastery/2");
+  expect(goals.map(g => g.id)).toEqual(["gear", "orders", "zones", "wins", "mastery"]);
+  expect(goals.filter(g => g.pinned).map(g => g.target)).toEqual([5, 1, 1]);
+  expect(updateGoalPins(goals, "mastery", 2)).toBe("gear/5|orders/1|zones/1");
+  expect(updateGoalPins(goals, "gear", 6)).toBe("gear/5|orders/1|zones/1");
+  expect(updateGoalPins(legacy, "missing", 5)).toBe("gear/5");
+});
+
+it("advances one pinned milestone in place and promotes the next pin when the primary is removed", () => {
+  const p = hero();
+  p.stats.victories = 110;
+  const read = (pin: string | null) => personalGoals(p, content, pin);
+  const goals = read("orders/1|wins/10|gear/5");
+  expect(goals[1]).toMatchObject({ id: "wins", pinned: true, target: 10, next: 1000 });
+  const advanced = updateGoalPins(goals, "wins", goals[1]!.next!);
+  expect(advanced).toBe("orders/1|wins/1000|gear/5");
+  expect(goals[1]!.target).toBe(10);
+  const removed = updateGoalPins(read(advanced), "orders", null);
+  expect(removed).toBe("wins/1000|gear/5");
+  expect(read(removed)[0]).toMatchObject({ id: "wins", pinned: true, target: 1000 });
+  expect(updateGoalPins(read(removed), "mastery", 2)).toBe("wins/1000|gear/5|mastery/2");
+  expect(updateGoalPins(read("gear/5"), "gear", null)).toBeNull();
+  expect(read(null).map(g => g.id)).toEqual(["wins", "zones", "mastery", "gear", "orders"]);
 });
 
 it("offers chapter VI after Spire and keeps a claimed chapter V goal pinned", () => {

@@ -35,7 +35,8 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
     [profile.fieldMissions, minute, profile.createdAtWallMs]);
   const orders = useMemo(() => board && dailyOrders(board), [board]);
   const goals = personalGoals(profile, session.content, pin);
-  const goal = goals.find(g => g.pinned);
+  const pinned = goals.filter(g => g.pinned);
+  const goal = pinned[0];
   const ready = orders?.available ?? 0;
   useEffect(() => {
     const update = () => refresh(Date.now());
@@ -61,7 +62,7 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
   return <>
     <button className="daily-entry" aria-label={"Today · Daily adventures and player goals" +
       (ready ? " · " + ready + " rewards ready" : "") +
-      (goal ? " · " + goal.name + " " + number(goal.value) + "/" + number(goal.target) : "")}
+      pinned.map(g => " · " + g.name + " " + number(g.value) + "/" + number(g.target)).join("")}
       onClick={() => { refresh(Date.now()); fail(false); show(true); }}>
       {goal ? <><span><GoalIcon icon={goal.icon} />Today</span>
         <b>{goal.value >= goal.target ? "✓ Done" : compactNumber(goal.value) + "/" + compactNumber(goal.target)}</b></>

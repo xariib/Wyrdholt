@@ -11,8 +11,8 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 
 | Fase | Leverance | Forudsætninger | Status |
 |---|---|---|---|
-| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Spilbar i browser, afventer vurdering og Android |
-| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior og Forge påbegyndt |
+| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Signeret kandidat 156, afventer ejervurdering og fysisk test |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i gang |
 | 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Planlagt |
 | 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | Planlagt |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Planlagt |
@@ -67,13 +67,17 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 - [ ] Differentier monstre, eliter og markant større bosser gennem silhuet, bevægelse og varsler. Opgradér vegetation, træer, vand, refleksioner, regn, tåge, sne, lys, skygger og baggrundslag. Fasthold lokal identitet i hver region og i Village.
 - [ ] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
 - [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
-- [ ] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye fund og manglende sætdele. Bevar Daily Orders og Weekly Chests. Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
+- [x] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye udstyrsfund og manglende sætdele. Bevar Daily Orders og Weekly Chests.
+- [ ] Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
+- [ ] Justér pladsen mellem Matron og hendes følge på 320 px i Darkwood og Wisp Fen. Begge har eksisterende overlap. Bevar jordkontakt og adskilte livsbjælker.
 
 **Accept** kræver at hver klasse kan angribe og blive ramt med alle relevante greb, at spilleren kan reducere både effekter og bevægelse, og at rutinehandlinger og udbytte så vidt muligt kan ses sammen på en kort telefon. Mål rulning og læsbarhed før og efter.
 
 ## Fase 2 · The Four Paths og Wallet
 
 Nye aktiviteter åbner ved **vundet** Greenfields-trin. Giv allerede kvalificerede karakterer adgang ud fra eksisterende fremskridt. Bevar normal Farm i baggrunden med én afregning af hvert tidsrum.
+
+Integrationsnote fra fase 0. I `adventure/run.ts` er `bestStage` det højeste nåede trin, så sejr på trin 2 svarer til `cleared || bestStage >= 3`. Undgå den eksklusive bossaktivitet, der forbruger Farms tid. Undersøg `encounter/sparring.ts` og `replay/bellwarden.ts` til et selvstændigt kampregister. Gennemgå alle versionsgrænser i `save/codec.ts`, især de eksisterende kontroller ved version 12. Gem valg, forsøgsnummer, døgn, sejrsbonus og garanti i én transaktion. Serveren skal genafspille kommandoerne og kontrollere importerede ruter i `authority/cloud.ts`. Afprøv en gentaget anmodning med samme requestId efter netværksbrud. Udrul kompatibel server først.
 
 | Status | Aktivitet | Åbner efter | Spillerens valg og udbytte |
 |---|---|---|---|
@@ -375,3 +379,9 @@ Den lokale gennemgang ved `bca3bea` identificerede det eksisterende Today, Villa
 2.364 automatiske tests bestod. [Browserkontrollerne](../technical/TESTING.md#greenfields-reference) brugte disponible saves og fire mobilbredder. 54 fjender, 1.620 kampopstillinger og alle fire klassers greb blev gennemgået automatisk. Før/efter-billeder er forelagt ejeren. Vurdering, Android-kontroller og menneskelig spiltest står åbne.
 
 [Elder-studiet](../reports/ELDER_STUDY.md) regner på 4.096 parrede seeds ved to deltagelsesgrader, otte tidshorisonter og 166 kombinationer af timere. Fuld deltagelse giver i median 144 dage til 440 Sparks fra erhvervelsen af tre økonomivåben. Tilbudsgarantien sikrer ikke ejerskab ved femte valg. Undersøg langsigtede omkostninger før implementering. Der er endnu ingen Elder-køb i spillet.
+
+### 2027-01-02 · Android 156 og Today
+
+Commit `195aec7` gav [kandidat 0.17.117 (156)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.117-156). [Signering og fjernbaseret Android-opgradering](https://github.com/xariib/Wyrdholt/actions/runs/53213567998) bestod fra stabil 153, inklusive download gennem spillet med testmetadata, installation og genstart med bevaret karakter. Hentet APK har samme SHA-256 som udgivelsens checksumfil, `f012687d5b92fe73979d97935dd01bd3931e8b8e0631c8eca5d67fbe63a446f1`. Automatisk promovering er slået fra. Stabil APK 0.17.114 (153) og dens checksumfil stemte overens. Ingen fysisk test eller menneskelig spiltest.
+
+Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den enkelte lokale pin og tillader tre uafhængige mål pr. klasse i valgt rækkefølge. Nye fund tæller brugbare kopier. Nærmeste ufuldstændige sæt tæller unikke pladser, og et tryk viser de manglende. Ingen ny belønning, betaling eller saveversion. Browserkontrollen af 144 scener pr. build dækkede ni regioner, fire bredder og fire slags møder. Største målte grafikforbrug var 19,01 MiB. Testen for møllevinger og 560 layoutprøver bestod.

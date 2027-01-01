@@ -37,7 +37,9 @@
   font-size:15px; font-weight:700; background:transparent;
 }
 .daily-tabs [aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:linear-gradient(transparent,#f3cb7814); }
+.daily-practice { display:flex; gap:4px; }
 .daily-duel {
+  flex:1; min-width:0;
   display:flex; align-items:center; justify-content:space-between; text-align:left; isolation:isolate;
   position:relative; overflow:hidden; padding:10px; border:1px solid #797051; border-radius:7px; color:var(--text);
   background:#13272b;
@@ -48,10 +50,15 @@
 }
 .daily-duel .hunt-figure { order:1; filter:drop-shadow(0 3px 4px #071218); }
 .daily-hard {
-  display:flex; align-items:center; justify-content:space-between; min-height:44px;
+  display:flex; flex:0 0 37%; flex-direction:column; align-items:flex-start; justify-content:center; min-height:44px;
+  gap:4px;
   padding:4px 10px; text-align:left; font-size:13px;
   background:#302724; border:1px solid #98694c; border-radius:6px; color:#ffcd96;
 }
+.daily-practice .daily-duel:not(:only-child) .hunt-figure {
+  position:absolute; right:0; bottom:9px; z-index:-1; opacity:.84;
+}
+.daily-practice .daily-duel:not(:only-child) > span:last-child { text-shadow:1px 1px 1px #0b1821; }
 .daily-hard span { white-space:nowrap; }
 .daily-duel > span:last-child,.daily-row > div,.daily-row summary { display:grid; gap:3px; }
 .daily-duel > span > strong { color:var(--text); font-size:19px; line-height:1.12; }
@@ -71,6 +78,37 @@
 .daily-marks { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
 .daily-marks span { padding:3px 5px; background:#10232d; border-radius:4px; }
 .daily-pin { background:transparent; }
+.daily-pins,.daily-finds { display:flex; gap:4px; align-items:stretch; }
+.daily-pins button,.daily-finds > button,.daily-finds details {
+  border:1px solid #53615b; border-radius:5px; background:#152932; color:var(--text);
+  min-width:0; flex:1; font-size:14px; padding:0;
+}
+.daily-pins button {
+  position:relative; min-height:51px; padding:4px 5px 7px; display:flex;
+  justify-content:center; align-items:center; gap:6px; font-variant-numeric:tabular-nums;
+}
+.daily-pins button:only-child { justify-content:flex-start; text-align:left; padding-inline:10px; }
+.daily-pins button > b { margin-left:auto; color:var(--gold); }
+.daily-pins .mastery-symbol { width:24px; height:24px; }
+.daily-pins strong { display:block; color:var(--text); font-size:13px; }
+.daily-pins progress { position:absolute; bottom:0; left:0; width:100%; height:5px; accent-color:var(--gold); }
+.daily-finds > button,.daily-finds summary {
+  min-height:44px; padding-inline:6px; display:flex; gap:5px; align-items:center; justify-content:center; cursor:pointer;
+}
+.daily-finds > button:not(:only-child) { flex:0 0 auto; }
+.daily-finds summary::-webkit-details-marker { display:none; }
+.daily-finds summary b { color:var(--gold); white-space:nowrap; }
+.daily-finds details[open] { padding-bottom:6px; }
+.daily-finds details p { padding:0 7px 6px; }
+.daily-finds details button { margin-left:6px; }
+.daily-finds > button { align-self:flex-start; }
+@media(max-width:405px) {
+  .daily-pins button:not(:only-child) { gap:3px; padding-inline:2px; }
+  .daily-pins button:nth-last-child(3),.daily-pins button:nth-last-child(3) ~ button { flex-direction:column; }
+  .daily-pins button:nth-last-child(3) :is(.event-treasure,.mastery-symbol),
+  .daily-pins button:nth-last-child(3) ~ button :is(.event-treasure,.mastery-symbol) { zoom:.75; }
+  .daily-pins strong,.daily-finds strong { font-size:12px; }
+}
 .daily-chest { background:linear-gradient(100deg,#34382e,#1f3031); }
 .daily-row details:last-child { grid-column:2/-1; }
 .immersive .daily-sheet .combat-frame { height:clamp(258px,55vh,460px); min-height:258px; grid-template-columns:1fr; grid-area:auto; flex:none; }
@@ -83,4 +121,12 @@
   .daily-row { padding:3px 6px; gap:6px; }
   .daily-row .btn { font-size:13px; padding-inline:7px; }
   .daily-caption { padding:1px; }
+}
+@media(max-height:610px) {
+  .immersive .sheet.daily-sheet { gap:2px; }
+  .daily-heading h2 { font-size:18px; }
+  .daily-row { padding-block:1px; }
+  .daily-duel { padding-block:3px; }
+  .daily-duel > span > strong { font-size:16px; }
+  .daily-sheet .daily-duel .hunt-figure { height:54px; }
 }

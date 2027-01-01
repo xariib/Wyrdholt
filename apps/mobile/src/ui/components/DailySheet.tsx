@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
-import { dailyDuel, deviceKey, readLocal, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
-import { number } from "../format";
+import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
+import { todayCollection } from "../todayCollection";
+import { compactNumber, number } from "../format";
 import { Sheet } from "./Common";
 import { GoalIcon, type DailyRoutes } from "./DailyEntry";
 import { OrderPayout, Treasure } from "./FieldMissionBoard";
 import { CombatView } from "./CombatView";
 import { MenuBackdrop, SheetBack } from "./MenuArt";
 import { SpriteImage } from "./icons";
+import { SetCrest } from "./SetCrest";
 
 interface Props extends DailyRoutes {
   profile: Profile;
@@ -32,11 +34,12 @@ function remaining(ms: number) {
   return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + m % 60 + "m";
 }
 
-function Goals({ goals, select }: { goals: Goal[]; select: Props["choose"] }) {
+function Goals({ goals, select }: { goals: Goal[]; select: (goal: Goal) => void }) {
   const total = goals.reduce((n, g) => n + g.targets.length, 0);
   const earned = goals.reduce((n, g) => n + g.earned, 0);
+  const count = goals.filter(g => g.pinned).length;
   return <>
-    <div className="daily-caption"><strong>Milestones</strong><span>{earned} / {total} reached</span></div>
+    <div className="daily-caption"><strong>{count} / {MAX_GOAL_PINS} pinned</strong><span>{earned} / {total} milestones</span></div>
     {goals.map(goal => <div key={goal.id} className="daily-row goal-track" data-highlight={goal.pinned}>
       <GoalIcon icon={goal.icon}/>
       <details>
@@ -50,13 +53,31 @@ function Goals({ goals, select }: { goals: Goal[]; select: Props["choose"] }) {
           <span data-earned={n <= goal.value} key={n}>{n <= goal.value && "✓ "}{number(n)}</span>)}</div>
       </details>
       <div>
-        {goal.pinned ? <button className="btn" aria-label={"Unpin " + goal.name} onClick={() => select(null)}>Unpin</button>
-          : goal.next ? <button className="btn" aria-label={"Pin " + goal.name} onClick={() => select(goal.id + "/" + goal.next)}>Pin</button>
+        {goal.pinned ? <button className="btn" aria-label={"Unpin " + goal.name} onClick={() => select(goal)}>Unpin</button>
+          : goal.next ? <button className="btn" aria-label={"Pin " + goal.name} disabled={count >= MAX_GOAL_PINS} onClick={() => select(goal)}>Pin</button>
           : <strong>✓ All</strong>}
       </div>
     </div>)}
-    <small>Pin one goal per class on this device. Tap a goal to see every milestone.</small>
+    <small>{count === MAX_GOAL_PINS ? "Unpin a goal to make room for another." :
+      "Pin up to three goals per class on this device. Your first pin appears in Adventure."}</small>
   </>;
+}
+
+function Finds({ profile, visit }: { profile: Profile; visit: () => void }) {
+  const { newCount, closest } = todayCollection(profile, session.content);
+  if (!newCount && !closest) return null;
+  return <div className="daily-finds">
+    {newCount > 0 && <button aria-label={"View new gear in Inventory · " + number(newCount)} onClick={visit}>
+      <Treasure token="supplies" size={24}/><strong>{compactNumber(newCount)} new</strong> ›
+    </button>}
+    {closest && <details>
+      <summary aria-label={closest.name + " · " + closest.owned + " of " + closest.total + " slots · Show missing pieces"}>
+        <SetCrest id={closest.id}/><strong>{closest.name}</strong><b>{closest.owned}/{closest.total} ⌄</b>
+      </summary>
+      <p>Missing · {closest.missing.join(", ")}</p>
+      <button className="btn" onClick={visit}>View inventory</button>
+    </details>}
+  </div>;
 }
 
 type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnType<typeof zoneScenery>; name: string; improved: boolean; rule?: string };
@@ -75,7 +96,17 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const content = session.content;
-  const goal = goals.find(g => g.pinned);
+  const pins = goals.filter(g => g.pinned);
+  const pin = (goal: Goal, value: number | null) => {
+    notify(choose(updateGoalPins(goals, goal.id, value)) ? "" : unsaved);
+  };
+  const visit = (goal: Goal) => {
+    if (goal.value >= goal.target) {
+      if (goal.next) pin(goal, goal.next);
+      else switchTab("Goals");
+    } else if (goal.action === "Today") switchTab("Goals");
+    else go(goal.action === "Character" ? onTrain : goal.action === "Collection" ? onBook : undefined);
+  };
   const recordKey = deviceKey(profile, "duel");
   const [local, remember] = useState(() => readLocal(recordKey));
   const duel = dailyDuel(profile, content, at, local);
@@ -144,38 +175,45 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
     </> : <>
       <div className="daily-tabs">{(["Today", "Goals"] as const).map(t =>
         <button key={t} aria-pressed={t === tab} onClick={() => switchTab(t)}>{t}</button>)}</div>
-      {tab === "Goals" ? <Goals goals={goals} select={id => {
-        const ok = choose(id);
-        if (!ok) notify(unsaved);
-        if (id) switchTab("Today");
-        return ok;
+      {tab === "Goals" ? <Goals goals={goals} select={goal => {
+        pin(goal, goal.pinned ? null : goal.next!);
+        if (!goal.pinned) switchTab("Today");
       }}/> : <>
-        {duel && <button className="daily-duel" disabled={busy} onClick={() => play(false)} aria-label={"Practice against " + duel.enemy.name}>
-          <MenuBackdrop scene={zoneScenery(duel.zone)} />
-          <span className="hunt-figure"><SpriteImage name={duel.enemy.sprite} portrait /></span>
-          <span>
-            <small>Daily duel · {duel.zone.name} {duel.target.stageIndex + 1}</small>
-            <strong>{duel.enemy.name}{duel.count > 1 && " +" + (duel.count - 1)}</strong>
-            <small>{duel.best ? "Best " + seconds(duel.best) : "Win to try " + (duel.rule?.name.split(" · ")[0] ?? "a new build")}</small>
-            <b>Practice · No loot ›</b>
-          </span>
-        </button>}
-        {duel?.best && duel.rule && <button className="daily-hard" disabled={busy} onClick={() => play(true)}>
-          <strong>{duel.rule.name}</strong><span>{duel.challengeBest ? seconds(duel.challengeBest) : "Try"} ›</span>
-        </button>}
-        <div className="daily-row daily-pin">
-          <GoalIcon icon={goal?.icon ?? "compass"}/>
-          <div><strong>{goal ? goal.name : "Personal goal"}</strong>
-            <span>{goal ? goal.value >= goal.target ? "✓ Milestone reached" : number(goal.value) + " / " + number(goal.target) : "Choose what to track"}</span></div>
-          {!goal || goal.value >= goal.target ?
-            <button className="btn" onClick={() => {
-              if (goal?.next) { if (!choose(goal.id + "/" + goal.next)) notify(unsaved); }
-              else switchTab("Goals");
-            }}>{goal?.next ? "Next · " + number(goal.next) : "Choose"}</button>
-            : <button className="btn" onClick={() => goal.action === "Today" ? switchTab("Goals") :
-                go(goal.action === "Character" ? onTrain : goal.action === "Collection" ? onBook : undefined)}>
-              {goal.action === "Today" ? "Goals" : goal.action}</button>}
-        </div>
+        {duel && <div className="daily-practice">
+          <button className="daily-duel" disabled={busy} onClick={() => play(false)} aria-label={"Practice against " + duel.enemy.name}>
+            <MenuBackdrop scene={zoneScenery(duel.zone)} />
+            <span className="hunt-figure"><SpriteImage name={duel.enemy.sprite} portrait /></span>
+            <span>
+              <small>{!duel.best && "Daily duel · "}{duel.zone.name} {duel.target.stageIndex + 1}</small>
+              <strong>{duel.enemy.name}{duel.count > 1 && " +" + (duel.count - 1)}</strong>
+              <small>{duel.best ? "Best " + seconds(duel.best) : "Win to try " + (duel.rule?.name.split(" · ")[0] ?? "a new build")}</small>
+              <b>Practice · No loot ›</b>
+            </span>
+          </button>
+          {duel.best && duel.rule && <button className="daily-hard" disabled={busy} onClick={() => play(true)}>
+            <strong>{duel.rule.name}</strong><span>{duel.challengeBest ? seconds(duel.challengeBest) : "Try"} ›</span>
+          </button>}
+        </div>}
+        {pins.length ? <div className="daily-pins" role="group" aria-label="Pinned goals">
+          {pins.map(g => {
+            const reached = g.value >= g.target;
+            const action = reached ? (g.next ? "Next · " + number(g.next) : "All reached") :
+              g.action === "Today" ? "Goals" : g.action;
+            const short = pins.length > 1 ? compactNumber : number;
+            return <button key={g.id} onClick={() => visit(g)}
+              aria-label={g.name + " · " + number(g.value) + " / " + number(g.target) + " · " + action}>
+              <GoalIcon icon={g.icon}/>
+              <span><strong>{g.name}</strong>{reached ? "✓ " + action : short(g.value) + " / " + short(g.target)}</span>
+              {pins.length === 1 && !reached && <b>{action} ›</b>}
+              <progress aria-hidden="true" value={Math.min(g.value,g.target)} max={g.target}/>
+            </button>;
+          })}
+        </div> : <div className="daily-row daily-pin">
+          <GoalIcon icon="compass"/>
+          <div><strong>Personal goals</strong><span>Track up to three</span></div>
+          <button className="btn" onClick={() => switchTab("Goals")}>Choose</button>
+        </div>}
+        <Finds profile={profile} visit={() => go(onGear)} />
         {board && orders && <>
           <div className="daily-caption"><strong>Orders</strong><span>Next pair in {remaining(board.waveEnd - at)}</span></div>
           {orders.rows.map(({ order: o, ready, count, outstanding }) => <div className="daily-row" key={o.work} data-highlight={ready > 0}>

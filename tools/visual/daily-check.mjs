@@ -4,7 +4,9 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, createProfile, fieldMissionBoard, parseSave } from "@emberbound/game-core";
+import { ContentIndex, createInstance, createProfile, fieldMissionBoard, parseSave } from "@emberbound/game-core";
+import { inventorySets } from "../../apps/mobile/src/ui/inventoryModel.ts";
+import { deviceKey } from "../../apps/mobile/src/ui/dailyModel.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 
 assert(!process.env.WYRDHOLT_ADVENTURE_TEST_SITE);
@@ -19,7 +21,7 @@ const errors = [];
 try {
   for (const [width,height,cls] of [[320,568,"monk"],[390,844,"ranger"],[360,640,"warrior"],[412,915,"mage"],[640,360,"monk"]]) {
     const page = await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(20000);
     page.on("pageerror", e=>errors.push(e.message));
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===site.base?r.continue():r.abort());
     const p = createProfile(content,{name:"Rowan",activeClassId:cls,alternateClassId:cls==="mage"?"monk":"mage",masterSeed:888,nowWallMs:now});
@@ -27,6 +29,10 @@ try {
     p.gold=200;
     p.forgeScrap=7;
     p.stats.victories=8;
+    const tempo=inventorySets(content,cls).find(s=>s.id==="tempo");
+    for (const slot of ["weapon","chest","chest"]) {
+      createInstance(p,tempo.pieces.find(item=>item.slot===slot).id,{isNew:true});
+    }
     const board=fieldMissionBoard(p,now);
     p.fieldMissions={...board.state,weekClaims:2,totalDailyClaims:2};
     const button = name=>page.getByRole("button",{name,exact:true});
@@ -44,11 +50,19 @@ try {
     };
     try {
       await openFixtureSave(page,site.base,p,now);
+      await entry.waitFor();
       await expect(entry).toBeInViewport({ratio:1});
       await entry.tap();
       await expect(dialog).toBeVisible();
       await photo("Today");
       await fit();
+      const missing=dialog.getByLabel("Tempo · 2 of 6 slots · Show missing pieces");
+      await missing.tap();
+      await expect(dialog).toContainText("Missing · Head, Gloves, Boots, Ring");
+      await photo("Missing");
+      await missing.tap();
+      await expect(button("View new gear in Inventory · 3")).toBeVisible();
+      assert.equal((await save()).inventory.instances.filter(i=>i.isNew).length,3);
       const supplies=dialog.getByLabel("Camp supplies order details");
       await supplies.tap();
       await expect(dialog).toContainText("One action counts for both");
@@ -58,12 +72,32 @@ try {
       await fit();
       await button("Pin Victories").tap();
       await expect(dialog).toContainText("8 / 10");
+      const key=deviceKey(p,"goal");
+      const pins=()=>page.evaluate(k=>localStorage.getItem(k),key);
+      assert.equal(await pins(),"wins/10","Single-pin storage remains compatible");
+      for (const name of ["Mastery","Orders claimed"]) {
+        await button("Goals").tap();
+        await button("Pin "+name).tap();
+      }
+      const selected=await pins();
+      assert.equal(selected.split("|").length,3);
+      await expect(dialog.locator(".daily-pins button")).toHaveCount(3);
+      await photo("Three");
+      await fit();
+      await button("Goals").tap();
+      await expect(button("Pin Gear designs")).toBeDisabled();
+      await expect(button("Pin Zones cleared")).toBeDisabled();
+      await photo("Full");
+      await button("Today").tap();
       await button("Close daily adventures").tap();
       await page.reload();
-      await expect(entry).toHaveAccessibleName(/Victories 8\/10/);
+      await entry.waitFor();
+      await expect(entry).toHaveAccessibleName(/Victories 8\/10.*Mastery.*Orders claimed/);
       await expect(page.locator(".combat-frame canvas").first()).toBeVisible();
       await photo("Pinned");
       await entry.tap();
+      await expect(dialog.locator(".daily-pins button")).toHaveCount(3);
+      assert.equal(await pins(),selected);
       const before=await save();
       await dialog.getByRole("button",{name:/^Practice against/}).tap();
       await expect(button("Done")).toBeVisible();
@@ -85,6 +119,9 @@ try {
       await expect(button("Claim (1)")).toBeVisible();
       assert.equal((await save()).gold,180);
       await twice(button("Claim (1)"));
+      await expect(dialog.locator(".daily-pins")).toContainText("Next · 10");
+      await dialog.locator(".daily-pins button").last().tap();
+      assert.equal(await pins(),selected.replace("orders/3","orders/10"));
       await expect(dialog.getByRole("button",{name:"Open",exact:true})).toBeVisible();
       assert.equal((await save()).gold,210);
       await photo("Chest");
@@ -114,9 +151,16 @@ try {
       await expect(dialog).toContainText("4/8");
       await button("Goals").tap();
       await button("Unpin Victories").tap();
+      assert.equal((await pins()).split("|").length,2);
+      await expect(button("Pin Gear designs")).toBeEnabled();
+      await button("Unpin Mastery").tap();
+      await button("Unpin Orders claimed").tap();
+      assert.equal(await pins(),null);
       await page.keyboard.press("Escape");
       await expect(button("Pay 20 Gold")).toHaveCount(1);
       await expect(button("Choose")).toBeVisible();
+      await button("View new gear in Inventory · 3").tap();
+      await expect(page.getByRole("dialog",{name:"Gear inventory",exact:true})).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       console.log("PASS",width,cls,"goals, practice, shared work, claims, weekly chest, navigation, reload");

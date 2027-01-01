@@ -41,6 +41,8 @@ export function writeLocal(key: string, value: string | null) {
   } catch { return false; }
 }
 
+export const MAX_GOAL_PINS = 3;
+
 export function personalGoals(p: Profile, content: ContentIndex, pin: string | null) {
   const cls = content.classDef(p.character.activeClassId);
   const zones = playableZones(content);
@@ -58,16 +60,39 @@ export function personalGoals(p: Profile, content: ContentIndex, pin: string | n
     { id: "orders", name: "Orders claimed", icon: "lantern", value: p.fieldMissions?.totalDailyClaims ?? 0,
       targets: [1, 3, 10, 30, 100, 250], action: "Today", hint: "Collect daily order rewards" },
   ] as const;
-  return tracks.map(t => {
-    // Lock the selected threshold until the player chooses another, even after offline gains.
-    const chosen = t.targets.find(n => t.id + "/" + n === pin);
+  // A legacy pin is a list of one. Keep the first valid threshold per track in selection order.
+  const pins = new Map<string, number>();
+  for (const token of pin?.split("|") ?? []) {
+    const track = tracks.find(t => token.startsWith(t.id + "/"));
+    if (!track || pins.has(track.id)) continue;
+    const target = track.targets.find(n => track.id + "/" + n === token);
+    if (target !== undefined) pins.set(track.id, target);
+    if (pins.size === MAX_GOAL_PINS) break;
+  }
+  const goals = tracks.map(t => {
+    // Keep each threshold fixed until the player advances it, even after offline gains.
+    const chosen = pins.get(t.id);
     const next = t.targets.find(n => n > t.value);
     const target = chosen ?? next ?? t.targets[t.targets.length - 1]!;
     return { ...t, target, next, pinned: chosen !== undefined, earned: t.targets.filter(n => n <= t.value).length };
   });
+  if (!pins.size) return goals;
+  const selected = Array.from(pins.keys(), id => goals.find(g => g.id === id)!);
+  return selected.concat(goals.filter(g => !g.pinned));
 }
 
 export type Goal = ReturnType<typeof personalGoals>[number];
+
+export function updateGoalPins(goals: Goal[], id: string, value: number | null): string | null {
+  const pins = new Map<string, number>();
+  for (const goal of goals) if (goal.pinned) pins.set(goal.id, goal.target);
+  if (value === null) pins.delete(id);
+  else if (pins.has(id) || pins.size < MAX_GOAL_PINS) {
+    const track = goals.find(g => g.id === id);
+    if (track?.targets.some(n => n === value)) pins.set(id, value);
+  }
+  return Array.from(pins, ([key, target]) => key + "/" + target).join("|") || null;
+}
 
 // Keep today's opponent fixed after first viewing, even when the player pushes further.
 // Local records only label practice. No item or result from storage can enter combat.
