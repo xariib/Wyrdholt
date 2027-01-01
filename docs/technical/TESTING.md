@@ -21,6 +21,9 @@ node --import tsx tools/visual/battle-effects-check.mjs
 node --import tsx tools/visual/greenfields-live-check.mjs
 node --import tsx tools/visual/forge-bench-check.mjs
 node --import tsx tools/visual/unarmed-combat-check.mjs
+node --import tsx tools/visual/daily-check.mjs
+node tools/visual/combat-layout-check.mjs
+node --import tsx tools/visual/world-art-review.mjs
 ```
 
 For comparison, supply the path to the previous QA build as the first argument of `battle-effects-check.mjs` and append `--before`. Compare the contact captures under `artifacts/greenfields/walk-before` and `walk-after` at 1:1 CSS size. The test pauses the presentation clock at the same logged hit for both builds. Inspect `tools/smoke/out/greenfields-live` separately for Elder Root and the chest. In Menu → Battle effects, play Starfall, enable Reduce motion, reload and verify that the preview is still. Check the system motion preference as well. See the [visual audit](../art/VISUAL_AUDIT.md) for the scope of each fixture.

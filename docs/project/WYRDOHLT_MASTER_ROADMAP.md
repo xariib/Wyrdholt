@@ -11,9 +11,9 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 
 | Fase | Leverance | Forudsætninger | Status |
 |---|---|---|---|
-| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Signeret kandidat 156, afventer ejervurdering og fysisk test |
-| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i gang |
-| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Planlagt |
+| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Resten åbent |
+| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Isoleret økonomiforsøg gennemført. Gameplay planlagt |
 | 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | Planlagt |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Planlagt |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Planlagt |
@@ -74,6 +74,8 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 **Accept** kræver at hver klasse kan angribe og blive ramt med alle relevante greb, at spilleren kan reducere både effekter og bevægelse, og at rutinehandlinger og udbytte så vidt muligt kan ses sammen på en kort telefon. Mål rulning og læsbarhed før og efter.
 
 ## Fase 2 · The Four Paths og Wallet
+
+[Studiet af Waystones og Wyrdsteel](../reports/PATH_STUDY.md) regner på 1.024 seeds. Ved tre kvalificerede sejre om dagen tog det i median 56 dage at spare op til en tilfældig sætdel på Normal og 13 på Mythic. Med de angivne adgangsdage udsatte Pathfinder før Library den femte plads med 13 dage ved daglig deltagelse. Afprøv kvalificerede sejre pr. time og tid til de fire adgange med alle klasser, før tal omsættes til regler.
 
 Nye aktiviteter åbner ved **vundet** Greenfields-trin. Giv allerede kvalificerede karakterer adgang ud fra eksisterende fremskridt. Bevar normal Farm i baggrunden med én afregning af hvert tidsrum.
 
@@ -217,6 +219,8 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 **Accept** kræver gemte tilbud, alle ti funktionelle våben, dokumenteret rækkefølge ved samtidige effekter, sikre permanente køb og uændrede sjældne belønninger. Mål udfald med og uden synergi samt kombinationer med klasseskift, nedkøling, loadouts og offlineafregning.
 
 ## Fase 6 · Sync Timeline, Upgrade Planner og Build Lab
+
+[Tidsforsøget](../reports/ELDER_STUDY.md#fælles-virketid-over-otte-timer) dækker forskudte starter og faktisk virketid med to foreløbige varigheder. Bevar begge mål i planlæggeren. Ved 60/60/60 kan to sekunders forskydning fjerne alle præcise fælles aktiveringer og stadig give den fulde overlaptid.
 
 - [ ] Tegn aktiveringer, varigheder, Starfall-mærke og faktisk fælles virketid i et valgt tidsrum. Vis forskellen på synkrone starter og overlappende virkning. Beregn fra de gemte timerforskydninger, også når fælles start aldrig forekommer. Undgå gennemløb af hvert millisekund og taloverløb ved lange intervaller.
 - [ ] Kontrol ved fælles start giver 90/60/100 første fælles aktivering efter **900 sekunder**. Worldtree og Treasure Rift ved 90/60 mødes hvert **180. sekund**. Ved 85/60 bliver intervallet **1.020 sekunder**. Vis advarsel før skiftet fra tre til 17 minutter.
@@ -385,3 +389,15 @@ Den lokale gennemgang ved `bca3bea` identificerede det eksisterende Today, Villa
 Commit `195aec7` gav [kandidat 0.17.117 (156)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.117-156). [Signering og fjernbaseret Android-opgradering](https://github.com/xariib/Wyrdholt/actions/runs/53213567998) bestod fra stabil 153, inklusive download gennem spillet med testmetadata, installation og genstart med bevaret karakter. Hentet APK har samme SHA-256 som udgivelsens checksumfil, `f012687d5b92fe73979d97935dd01bd3931e8b8e0631c8eca5d67fbe63a446f1`. Automatisk promovering er slået fra. Stabil APK 0.17.114 (153) og dens checksumfil stemte overens. Ingen fysisk test eller menneskelig spiltest.
 
 Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den enkelte lokale pin og tillader tre uafhængige mål pr. klasse i valgt rækkefølge. Nye fund tæller brugbare kopier. Nærmeste ufuldstændige sæt tæller unikke pladser, og et tryk viser de manglende. Ingen ny belønning, betaling eller saveversion. Browserkontrollen af 144 scener pr. build dækkede ni regioner, fire bredder og fire slags møder. Største målte grafikforbrug var 19,01 MiB. Testen for møllevinger og 560 layoutprøver bestod.
+
+### 2027-01-02 · Samlet kandidat 157
+
+`0865bce` omfatter Greenfields, Forge og Today. [Android 0.17.118 (157)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.118-157) er signeret med samme certifikat og pakkenavn. APK på 32.284.519 bytes blev hentet og sammenholdt med den udgivne checksumfil. SHA-256 er `f227bafa60eccce8f21cdb16e903ffa52ceb2624bef1247b94ef279985761e18`.
+
+- **Automatiske kontroller** omfattede 2.372 beståede tests i 118 filer, TypeScript, grafikkontrol, afgrænsning af game-core, produktionsbuild og kompatibilitet med WebView 97. Browseropdateringen bestod med disponibel karakter og testbro.
+- **Fjernbaseret Android** bestod [opgraderingen fra stabil 153 til kandidat 157](https://github.com/xariib/Wyrdholt/actions/runs/53215032922) på GitHubs Android API 35. Testen brugte gemte kandidatmetadata, faktisk download gennem spillet, Androids installationsdialog og bevaret testkarakter efter genstart. Ingen lokal emulator.
+- **Stabil kanal** serverede efter testen stadig 0.17.114 (153). APK og checksumfil hentet ad den offentlige vej matchede SHA-256 `f7c43186b377edcf8918fd650ca092da79d9c157fc1b2f49558002f79f0b4299`. Automatisk promovering er slået fra. Afprøv samme 157-APK over stabil 153 med Play Protect og en disponibel karakter på fysisk telefon før manuel promovering. Kontrollér derefter offentlig opdagelse, APK og checksum igen.
+- **Browser** bestod Today med alle fire klasser ved 320, 360, 390 og 412 px samt kort landskab. Rettede 23 px rulning efter første sejr i øvekampen. Tre valgte mål, nye kopier, manglende sætdele, gratis øvekampe, enkeltudbetaling, ugekiste, genstart og døgnskift blev afprøvet. Begge Greenfields-prøver bestod igen. Ved to isolerede telefonprofiler og lokal engangsserver virkede cloud-gendannelse, inklusive offline-XP og afvisning af et forældet save. De 17 browserprøver af lagring og kontrollen af Forge-transaktioner bestod på første kandidat.
+- **Ydelse** er beskrevet i [den visuelle gennemgang](../art/VISUAL_AUDIT.md#rendering-measurements). To parrede kørsler viste ingen entydig forskel i billedtider. Ingen af de fire kørsler tegnede kamp bag Gear.
+- **Økonomi** er kun afprøvet i selvstændige modeller. [Waystones og Wyrdsteel](../reports/PATH_STUDY.md) samt [Elder-timere](../reports/ELDER_STUDY.md) har separate kontroller og scenarier med tydelige forudsætninger.
+- **Næste trin** er ejerens visuelle vurdering før bred produktion, fysisk test af kandidat 157 og menneskelig spiltest. Fortsæt fase 1 med de kompakte kampopstillinger og målinger ved mange samtidige effekter. Bevar de nuværende priser som forsøg, til de kan vurderes sammen med sejrsrater og faktisk spilletid.

@@ -6,11 +6,12 @@ Fase 0, 1. januar 2027, med `main` ved `bca3bea` som udgangspunkt. [Studiet](../
 
 ## Metode
 
-Kør fra roden med Node 24. Første kommando giver resultaterne som JSON. Anden kommando viser alle 166 grupper med våbennavne og eksakt interval i sekunder. Begge kan køres uden netværk og uden at skrive filer.
+Kør fra roden med Node 24. Første kommando giver resultaterne som JSON. Anden kommando viser alle 166 grupper med våbennavne og eksakt interval i sekunder. Tredje kommando beregner fælles virketid i millisekunder. Alle tre kan køres uden netværk og uden at skrive filer.
 
 ```sh
 node tools/sim/elder-study.mjs
 node tools/sim/elder-study.mjs --periods
+node tools/sim/elder-study.mjs --windows
 ```
 
 Vi bruger 4.096 parrede seeds fra 1 til 4.096 for hvert af to forløb, med [kernens PRNG](../../packages/game-core/src/math/prng.ts) og særskilte sekvenser for tilbud og kister. Begge forløb har samme tilbud og samme potentielle kisterul pr. dato. Et fravalgt rul giver intet og forskyder ingen senere rul.
@@ -74,7 +75,22 @@ Første aktivering sker efter en fuld cooldown. For en gruppe med fælles start 
 
 Startværdierne 90, 60 og 100 sekunder mødes præcis efter 900 sekunder. Worldtree og Treasure Rift ved 90/60 mødes hvert tredje minut. Første køb til 85/60 ændrer dette til hvert 17. minut (1.020 sekunder). Ved fælles start på 60/60/60 mødes de hvert minut. Alle ti våben ved deres begyndelsesværdier mødes først efter 11 timer.
 
-Dette viser præcise samtidige aktiveringer. Varigheder, Starfalls seks sekunders mærke, gemte faseforskydninger, køb midt i en periode og individuelle genaktiveringer skal indgå i fase 6 for at måle faktisk overlaptid. Eksempelvis kan tre 60-sekunders timere, der startede ét sekund forskudt, fortsætte uden et præcist sammenfald. Planlæggeren bør vise den effekt inden køb.
+### Fælles virketid over otte timer
+
+Til forsøget den 2. januar valgte vi **12 sekunder for Worldtree og 10 for Treasure Rift** som eksempler. De to varigheder er åbne balancevalg. Starfall følger planens seks sekunder. Hver effekt starter efter første fulde cooldown. Beregningen inkluderer starttidspunktet, udelader udløbstidspunktet og stopper lige inden otte timer. En aktivering ved præcis otte timer hører til næste periode.
+
+| Cooldowns i sekunder | Forskudt start i sekunder | Præcise fælles aktiveringer | Tid med alle effekter aktive |
+|---|---|---:|---:|
+| 90 / 60 | 0 / 0 | 159 | 26 min. 30 sek. |
+| 85 / 60 | 0 / 0 | 28 | 11 min. 14 sek. |
+| 90 / 60 / 100 | 0 / 0 / 0 | 31 | 3 min. 6 sek. |
+| 60 / 60 / 60 | 0 / 0 / 0 | 479 | 47 min. 54 sek. |
+| 60 / 60 / 60 | 0 / 1 / 2 | 0 | 47 min. 54 sek. |
+| 60 / 60 / 60 | 0 / 12 / 0 | 0 | 0 sek. |
+
+I eksemplet med et og to sekunders forskydning når hele Starfall-mærket stadig at virke under begge økonomibonusser. En advarsel baseret alene på samtidige aktiveringer ville skjule dette. Ved 12 sekunders forsinkelse af Treasure Rift begynder dens effekt præcis ved udløbet af Worldtree.
+
+Beregningen flytter kun videre ved effektgrænser. En uafhængig optælling millisekund for millisekund kontrollerer 1.024 små tidsforløb. En ekstra test deler de otte timer op, bl.a. midt i en virketid og på en aktivering, og kontrollerer både varighed og antal mod det sammenhængende forløb. Integrationen skal stadig håndtere spillerens gemte timere, køb midt i en periode, genaktivering, drab og belønningsregler.
 
 ## Prioriteringer før implementering
 

@@ -1,5 +1,26 @@
 # Visual audit
 
+## 2027-01-02 — Phone checks after Today
+
+The expanded weekly chest initially overflowed a 320 × 568 phone by 23 px after the first practice win. The optional rematch now sits beside the standard duel. The entire routine fits with three selected goals, a partially owned set, three new pieces and a ready weekly chest on the four portrait profiles. Opening secondary details can scroll. The spare gear count and nearest set also match the four-class Inventory tests.
+
+`node --import tsx tools/visual/world-art-review.mjs <output> <qa-dist>` checks native scale, nearest sampling and 144 compositions across nine regions. Add `--baseline` for pre-mill builds. Compared with `bca3bea`, only the 16 Greenfields scenes changed in this specific set of idle poses. The largest measured combat texture bank was 19,934,504 bytes (19.01 MiB). At 320 px, the Matron formation crowds the hero and supporting monsters in Darkwood and Wisp Fen on both builds. Revisit these narrow formations before drawing larger bodies.
+
+### Rendering measurements
+
+Windows headless Chrome 159.0.8154.112, 360 × 640 CSS px at device scale 2, disposable local profiles. The five-second production DevTools trace changed from 91 callbacks with a 70.8 ms p95 interval to 87 with 90.2 ms. The two untraced controls bracketing the final trace recorded 302 and 297 callbacks and 19.6 and 19.0 ms at p95. Tracing itself has a large cost on this host. These controls describe the final build only.
+
+For a paired check, set `COMBAT_CLASSES=Warrior` and run `node tools/perf/combat-profile.mjs <qa-dist> <report-name>` in both orders. The fixture uses seed 17, software Canvas, 6× CPU slowdown, a five-second warmup, a 12-second active interval and three seconds behind Gear.
+
+| Build | Draws | Renderer p95 | Callback gap p95 | Behind Gear |
+|---|---:|---:|---:|---:|
+| Before, first | 306 | 20.7 ms | 59.8 ms | 0 draws |
+| After, second | 290 | 23.7 ms | 60.9 ms | 0 draws |
+| After, first | 329 | 20.9 ms | 55.4 ms | 0 draws |
+| Before, second | 304 | 21.5 ms | 60.7 ms | 0 draws |
+
+The two orders disagree on the direction of the frame-time change. The mill strip adds exactly 262,144 decoded bytes in that opening fight. The measurements do not establish an improvement or prove smooth frame pacing on a phone. Profile a sustained high-haste battle and check thermal behavior on a physical Android before extending the animation budget.
+
 ## 2027-01-02 — Greenfields and Forge
 
 Compared the QA build of `bca3bea` to the new renderer at 320, 360, 390 and 412 CSS pixels. The same equipped Warrior on Stage 5 (seed 1042) lands a real hit at 450 ms with the same damage and proc. Reviewed anticipation, contact, recovery and the planted feet. Moved the blade through the target earlier, lifted the cloak during the swing and lowered the chest to the foot line. The two-boar formation and nine-pose strip are controlled staging for silhouette and timing review. Use the Stage 5 captures for a matched gameplay comparison.

@@ -1,4 +1,4 @@
-// Node 24, offline. Run "node tools/sim/elder-study.mjs" or append --periods.
+// Node 24, offline. Run "node tools/sim/elder-study.mjs" or append --periods or --windows.
 // Phase 0 design study only. No profile, game clock, player rewards or save writes.
 import assert from "node:assert/strict";
 import { Prng, deriveSeed } from "../../packages/game-core/src/math/prng.ts";
@@ -60,6 +60,74 @@ assert.equal(period(arms.slice(0, 3).map(([, seconds]) => seconds)), 900);
 assert.equal(rows.at(-1).seconds, 39600);
 assert.equal(period([arms[0][1] - 5, arms[1][1]]), 1020);
 assert.equal(period([60, 60, 60]), 60);
+
+// Measure an absolute, half-open time window in integer milliseconds. Each clock
+// has a first real activation, a cooldown, and a duration. Moving the left edge
+// preserves any effect still running at that edge, without inventing a cast at 0.
+function measure(clocks, from, until) {
+  const pending = clocks.map(({ first, cooldown, duration }) => {
+    const skips = Math.max(0, Math.floor((from - first - duration) / cooldown) + 1);
+    return first + skips * cooldown;
+  });
+  let simultaneous = 0, overlap = 0;
+  while (true) {
+    const start = Math.max(...pending);
+    if (start >= until) return { simultaneous, overlap };
+    if (start >= from && pending.every(t => t === start)) simultaneous++;
+    const expiry = Math.min(...clocks.map((c, i) => pending[i] + c.duration));
+    overlap += Math.max(0, Math.min(expiry, until) - Math.max(start, from));
+    // Drop every expired window at the same instant, including a tie.
+    for (let i = 0; i < clocks.length; i++) {
+      if (pending[i] + clocks[i].duration === expiry) pending[i] += clocks[i].cooldown;
+    }
+  }
+}
+
+function windowStudy() {
+  // The two economic durations are illustrative. Only Starfall's mark is specified.
+  const durations = [12000, 10000, 6000];
+  const timeMs = 8 * 3600000;
+  function preview(cooldowns, delays = [0, 0, 0]) {
+    const clocks = cooldowns.map((s, i) => ({
+      first: s * 1000 + delays[i], cooldown: s * 1000, duration: durations[i],
+    }));
+    const total = measure(clocks, 0, timeMs);
+    // Split inside active windows, at a cast and between two casts.
+    const limits = [0, 60000, 63457, 900000, 900001, 1923377, timeMs];
+    const parts = limits.slice(1).map((end, i) => measure(clocks, limits[i], end));
+    assert.deepEqual(total, {
+      simultaneous: sum(parts.map(p => p.simultaneous)), overlap: sum(parts.map(p => p.overlap)),
+    });
+    const aligned = clocks.every((a, i) => clocks.slice(i + 1).every(b =>
+      (a.first - b.first) % gcd(a.cooldown, b.cooldown) === 0));
+    return { clocks, canCoincide: aligned, ...total };
+  }
+  // Small independent millisecond oracle. Include touching endpoints, one-ms
+  // windows, and duration equal to cooldown (no gap and no double credit).
+  const rng = new Prng(deriveSeed(14, "study/elder/windows"));
+  for (let n = 0; n < 1024; n++) {
+    const from = rng.nextInt(300), until = from + 1 + rng.nextInt(250);
+    const clocks = Array.from({ length: 2 + rng.nextInt(3) }, () => {
+      const cooldown = 1 + rng.nextInt(37);
+      return { cooldown, first: 1 + rng.nextInt(100), duration: 1 + rng.nextInt(cooldown) };
+    });
+    let simultaneous = 0, overlap = 0;
+    for (let t = from; t < until; t++) {
+      if (clocks.every(c => t >= c.first && (t - c.first) % c.cooldown === 0)) simultaneous++;
+      if (clocks.every(c => t >= c.first && (t - c.first) % c.cooldown < c.duration)) overlap++;
+    }
+    assert.deepEqual(measure(clocks, from, until), { simultaneous, overlap });
+  }
+  const synced = preview([60,60,60]);
+  const shifted = preview([60,60,60], [0,1000,2000]);
+  const disjoint = preview([60,60,60], [0,12000,0]);
+  assert.equal(synced.simultaneous, 479);
+  assert.equal(synced.overlap, 479 * 6000);
+  assert(!shifted.canCoincide && shifted.simultaneous === 0 && shifted.overlap === synced.overlap);
+  assert(!disjoint.canCoincide && disjoint.overlap === 0);
+  return { timeMs, initialPair: preview([90,60]), upgradedPair: preview([85,60]),
+    initialTrio: preview([90,60,100]), synced, shifted, disjoint };
+}
 
 // Persist one offer per purchase index, even when saving for a long time.
 // Prefer the first economy arm in draw order. Only appearance is guaranteed.
@@ -163,7 +231,9 @@ function study(trios, points, stage, chestDays) {
   return { points, stage, chestDays, results, milestones };
 }
 
-if (process.argv.includes("--periods")) {
+if (process.argv.includes("--windows")) {
+  console.log(JSON.stringify(windowStudy(), null, 2));
+} else if (process.argv.includes("--periods")) {
   console.log(JSON.stringify(rows, null, 2));
 } else {
   const trios = Array.from({ length: seeds }, (_, i) => purchaseCompletingTrio(i + 1));
