@@ -70,7 +70,3 @@
 .trophy-mount > span:last-child { color: #ffda96; font-size: 12px; }
 .village-stats > span { display: grid; text-align: center; padding: 8px 0; background: #142528; font-size: 12px; }
 .village-stats strong { color: var(--gold); font-size: 17px; }
-.saved-pairs { overflow-wrap: anywhere; }
-.saved-pairs > summary { padding-block: 12px; }
-.training-results + .training-actions { display: flex; flex-wrap: wrap; }
-.training-results + .training-actions .btn { flex: 1 1 104px; }

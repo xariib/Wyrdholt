@@ -1,4 +1,4 @@
-import type { Graphics } from "pixi.js";
+import type { PixelInk } from "./pixelInk";
 
 /** Small, pixel-snapped accents. All timing comes from combat playback, never simulation. */
 export type AttackStyle = "fist" | "slash" | "palm" | "arcane" | "arrow" | "fang" | "venom" | "fire" | "earth";
@@ -33,12 +33,12 @@ const ramps: Record<AttackStyle, Ramp> = {
   earth:  [0x483337, 0x93644d, 0xd79c60, 0xffdea0],
 };
 
-function pixel(g: Graphics, x: number, y: number, color: number, size = 1): void {
+function pixel(g: PixelInk, x: number, y: number, color: number, size = 1): void {
   g.rect(Math.round(x), Math.round(y), size, size).fill(color);
 }
 
 /** Run together adjacent pixels of a stepped line before submitting to Pixi. */
-function line(g: Graphics, x: number, y: number, tx: number, ty: number, color: number): void {
+function line(g: PixelInk, x: number, y: number, tx: number, ty: number, color: number): void {
   const horizontal = Math.abs(tx - x) >= Math.abs(ty - y);
   const a = Math.round(horizontal ? x : y), b = Math.round(horizontal ? tx : ty);
   const c = horizontal ? y : x, d = horizontal ? ty : tx;
@@ -56,7 +56,7 @@ function line(g: Graphics, x: number, y: number, tx: number, ty: number, color: 
   g.fill(color);
 }
 
-function glint(g: Graphics, x: number, y: number, radius: number, ramp: Ramp): void {
+function glint(g: PixelInk, x: number, y: number, radius: number, ramp: Ramp): void {
   x = Math.round(x); y = Math.round(y);
   g.rect(x - radius, y, 2 * radius + 1, 1).rect(x, y - radius - 1, 1, 2 * radius + 3).fill(ramp[2]);
   if (radius > 2) g.rect(x - 1, y - 1, 3, 3).fill(ramp[2]);
@@ -64,7 +64,7 @@ function glint(g: Graphics, x: number, y: number, radius: number, ramp: Ramp): v
 }
 
 /** A broken pressure wave, broadest at the leading edge. */
-function crescent(g: Graphics, x: number, y: number, side: number, height: number, ramp: Ramp): void {
+function crescent(g: PixelInk, x: number, y: number, side: number, height: number, ramp: Ramp): void {
   for (let i = -height; i <= height; i++) {
     const t = i / height;
     const u = Math.round(x - side * height * .48 * t * t), v = Math.round(y + i);
@@ -85,7 +85,7 @@ function crescent(g: Graphics, x: number, y: number, side: number, height: numbe
 }
 
 /** Converge on the actual drawn hand, bow or staff crown. */
-export function drawAttackCharge(g: Graphics, p: number, style: AttackStyle, point: EffectPoint): void {
+export function drawAttackCharge(g: PixelInk, p: number, style: AttackStyle, point: EffectPoint): void {
   g.clear();
   const ramp = ramps[style], [x, y] = point;
   g.alpha = Math.min(1, p * 3);
@@ -111,7 +111,7 @@ export function drawAttackCharge(g: Graphics, p: number, style: AttackStyle, poi
 }
 
 // The inner face opens into a wedge and narrows again at the actual tip.
-function sweep(g: Graphics, previous: EffectPoint, tip: EffectPoint, ramp: Ramp, bend: number): void {
+function sweep(g: PixelInk, previous: EffectPoint, tip: EffectPoint, ramp: Ramp, bend: number): void {
   const dx = tip[0] - previous[0], dy = tip[1] - previous[1], length = Math.hypot(dx, dy);
   if (length < 2) return;
   const count = Math.ceil(length * 1.35);
@@ -127,14 +127,14 @@ function sweep(g: Graphics, previous: EffectPoint, tip: EffectPoint, ramp: Ramp,
   }
 }
 
-export function drawBladeTrail(g: Graphics, previous: EffectPoint, tip: EffectPoint, opacity: number): void {
+export function drawBladeTrail(g: PixelInk, previous: EffectPoint, tip: EffectPoint, opacity: number): void {
   g.clear();
   g.alpha = opacity;
   sweep(g, previous, tip, [0x39435b, 0x7787a7, 0xb9d3e2, 0xfff8dd], .19);
 }
 
 /** Neutral flight. No critical or proc information before a logged hit. */
-export function drawAttackTrail(g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint): void {
+export function drawAttackTrail(g: PixelInk, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint): void {
   g.clear();
   const dx = to[0] - from[0], dy = to[1] - from[1], length = Math.hypot(dx, dy);
   if (length < 1) return;
@@ -183,11 +183,11 @@ export function drawAttackTrail(g: Graphics, p: number, style: AttackStyle, from
 // chip upwards. The short and long keys separate before gravity takes over.
 const chips = [[12, -12], [15, 1], [-7, -7], [7, 5], [4, -15], [19, -6], [-10, 4]] as const;
 
-// Each hit owns its Graphics for its lifetime. Only the fade is continuous.
+// Each hit owns its PixelInk for its lifetime. Only the fade is continuous.
 // Include both sockets and the weapon tip so moving hits never reuse stale ink.
-const lastImpact = new WeakMap<Graphics, string>();
+const lastImpact = new WeakMap<PixelInk, string>();
 export function drawAttackImpact(
-  g: Graphics, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
+  g: PixelInk, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
   critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint,
 ): void {
   const step = quiet ? -1 : Math.floor(p * 9);

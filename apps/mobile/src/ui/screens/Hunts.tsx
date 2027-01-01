@@ -1,5 +1,5 @@
 import { useChallengeClock } from "../useChallengeClock";
-import { TrainingLink } from "../components/TrainingLink";
+import { BeaconLink } from "../components/BeaconLink";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { RewardTarget } from "../components/RewardTarget";
 import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftWindowAt, type Profile } from "@emberbound/game-core";
@@ -56,7 +56,7 @@ export function Hunts({ profile }: { profile: Profile }) {
       <button className="btn block primary" disabled={cleared || !!starting || !!activeBossAttempt(profile)} onClick={() => void start(selected.boss.id)}>
         {cleared ? "Reward earned today" : starting === selected.boss.id ? "Starting…" : latest ? "Retry Hunt" : "Start Hunt"}
       </button>
-      {latest && !cleared && <TrainingLink target={{ bossId: selected.boss.id, tier: 1 }} />}
+      {latest && !cleared && <BeaconLink zoneId={selected.boss.unlockZoneId} />}
     </article>}
     {hunts.filter(({ boss }) => !profile.adventure.zones[boss.unlockZoneId]?.cleared).map(({ boss }) =>
       <LockedChallenge key={boss.id} title={boss.name} requirement={`Clear ${content.zone(boss.unlockZoneId).name}.`} />)}

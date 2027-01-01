@@ -32,7 +32,9 @@ Briar Vault opens after Greenfields. A character can lead one dungeon per UTC da
 
 The guild leader spends 60 marks on the Expedition Table, which unlocks Cinder Breach. Each raid lasts three days and has three shared phases. Boss damage and defeated adds contribute separately, capped at the phase goals. Each member can lead one attempt per UTC day and help others regardless of borrowing settings. This limit follows the character across guilds. Members who took part in a positive contribution can claim the completion reward once. Existing reward entitlements survive guild departure.
 
-### Bellwarden expeditions (local authority, version 1)
+### Bellwarden expeditions (Realms 22 and local authority, version 1)
+
+Public `GET /v1/events` adds `expeditionVersion: 1` for compatible worlds. The guest preview stays hidden on older worlds. The optional authenticated `completedPhases` count derives from existing issued rewards. See [the journal](../design/EXPEDITION_JOURNAL.md) and [the rollback test](../playtests/REALMS_ROLLBACK.md).
 
 Every clan can start an expedition, including a single member without an Expedition Table. Clanmates fight independently. The authority orders concurrent submissions by the committed social revision. Cinder Breach retains its existing lobby and limits.
 

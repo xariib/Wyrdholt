@@ -6,6 +6,7 @@ The milestone order comes from the original `docs/ROADMAP.md` in the Wyrdholt Mo
 | --- | --- | --- |
 | A | Deterministic combat, replay and cross-engine parity | Delivered |
 | B | Mobile shell, saves, lifecycle and offline simulation | Delivered |
+| Village | Beacons replace Training Grounds | Nine regions and three story lines per region. Physical readability and human playtests remain open. |
 | C1 | Adventure zones, pacing, Push and Farm, offline progression and manual zone entry | Implemented. Human pacing retest open. |
 | C2 | Four solo-capable classes, Mastery and Mage Ward | Implemented. Four-class human validation open. |
 | C3 | Named gear effects, Forge, inventory review, locks and salvage | Implemented. Human economy and usability validation open. |
@@ -13,7 +14,7 @@ The milestone order comes from the original `docs/ROADMAP.md` in the Wyrdholt Mo
 | C5 | Promotion trials, finite seasons, Season Rules, Relics and seasonal rollover | Four promotion paths and two scheduled six-week seasons in the app. [Gameplay rules](design/C5_LONG_TERM.md) |
 | C6 | Account and profile boundaries, authoritative commands, server replay validation and leaderboard submissions | Account-bound commands and a transactional journal in the local authority service. |
 | C7 | Asynchronous three-character dungeons, versioned snapshots and friend or guild borrowing | Briar Vault supports consenting friends and guildmates with three individually simulated builds. |
-| C8 | Guild membership, shared resources, projects and multi-phase raids | The Expedition Table opens the live Cinder Breach lobby. The separate Bellwarden expedition supports solo and asynchronous clans in the local test world. Human pacing and phone checks remain open. |
+| C8 | Guild membership, shared resources, projects and multi-phase raids | The Expedition Table opens the live Cinder Breach lobby. The separate Bellwarden expedition supports solo and asynchronous clans on Realms 22 and the local test world. Human pacing and phone checks remain open. |
 | C9 | Seasonal content loading, event definitions, remote configuration, reward tracks and leaderboards | The authority loads a versioned rotation manifest and serves events, season reward tracks and validated standings. |
 
 ## Milestone gates

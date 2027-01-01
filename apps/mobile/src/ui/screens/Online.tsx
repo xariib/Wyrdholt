@@ -4,7 +4,7 @@ import { CHESTS, clanStock, contribution, huntResetAt, type ClanWeekView, fieldM
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SocialHero } from "@emberbound/shared-types";
 import { session } from "../../game/session";
-import { authorityRequest as request, phoneTest, type OnlineAccount as Account } from "../../platform/onlineAccount";
+import { authorityRequest as request, type OnlineAccount as Account } from "../../platform/onlineAccount";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { NavIcon } from "../components/icons";
 import { ClanDirectory, WorldStandings } from "../components/WorldStandings";
@@ -37,6 +37,7 @@ interface SocialView {
 }
 
 interface EventsView {
+  expeditionVersion?: number;
   atMs: number;
   active: string | null;
   events: { id: string; name: string; boss: string; startMs: number; endMs: number; tierIntervalMs: number;
@@ -57,6 +58,23 @@ export function SocialLinks({ onOpen }: { onOpen: (section: OnlineSection) => vo
       <NavIcon name={section} />{sectionLabels[section]}
     </button>)}
   </div>;
+}
+
+function GuestExpedition({ origin }: { origin: string }) {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    let generation = 0;
+    const check = () => {
+      const current = ++generation;
+      void request<EventsView>({ origin, key: "" }, "events")
+        .then(events => { if (current === generation) setAvailable(events.expeditionVersion === 1); })
+        .catch(() => { /* An offline directory or older world still offers login and solo play. */ });
+    };
+    check();
+    window.addEventListener("online", check);
+    return () => { generation++; window.removeEventListener("online", check); };
+  }, [origin]);
+  return available ? <Expedition guest /> : null;
 }
 
 export function OnlineScreen({ onBack, section, onSection, profile, onRestored }: {
@@ -170,7 +188,7 @@ export function OnlineScreen({ onBack, section, onSection, profile, onRestored }
         {error || message || unavailable ? <button className="btn" disabled={busy} onClick={() => void perform(connect)}>Retry sync</button>
           : <p className="small" role="status">Syncing your save…</p>}
       </section> : <>
-        {section === "clan" && (phoneTest || server.startsWith("http://127.0.0.1:")) && <Expedition guest />}
+        {section === "clan" && server && <GuestExpedition key={server} origin={server} />}
         <section className="panel stack">
           {section === "party" && <p className="small gold">Dungeon · 3 heroes &nbsp; / &nbsp; Clan raid · 3–6 online</p>}
           <p className="small">{account.key ? "Review your saved login to continue." : "Link this hero to join a clan and sync. Solo Adventure works without a login."}</p>

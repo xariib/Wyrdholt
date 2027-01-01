@@ -16,6 +16,7 @@ export interface ExpeditionView {
   current?: Stage & { guildId: string; progress: number; goal: number; mine: number; totalMine: number; gold: number };
   rewards: (Stage & { id: string; guildName: string; gold: number })[];
   earnedGold: number;
+  completedPhases?: number;
   pages: BellwardenPhase[];
   last?: Receipt;
 }
@@ -30,16 +31,82 @@ const chapter = {
     story: "At the last toll the rope went slack. Two sets of wet footprints led up through the reeds, towards the village lights." },
 };
 
+// A reading order over the existing lifetime phase receipts. No items to claim.
+const keepsakes = [
+  { at: 4, token: "compass", name: "Ferry compass",
+    story: "On the old ferryman’s table the needle swung between two empty chairs. He set a bowl of broth at each place." },
+  { at: 6, token: "bead", name: "Singer’s bead",
+    story: "A bead rolled from the first bowl. His daughter used to count the shallows with it, one tap for every stone." },
+  { at: 9, token: "tonic", name: "Bottle of mist",
+    story: "His son had bottled a scrap of fog. When we drew the cork, a boy’s voice called out the depth of the lake." },
+  { at: 12, token: "chest", name: "Cedar chest",
+    story: "We sounded the lake until the boy’s echo answered. Under the keel lay a chest of letters, each addressed to the keeper." },
+  { at: 16, token: "seal", name: "Broken seal",
+    story: "The last letter bore the ferryman’s mark. “Keep them singing until I can light the way across.”" },
+  { at: 21, token: "blade", name: "Rigging knife",
+    story: "He cut the rope between the two boats. This time we followed the one that drifted against the wind." },
+  { at: 27, token: "hammer", name: "Bellsmith’s hammer",
+    story: "The keeper lent us his hammer. We struck the bell once for each stone the girl had counted. A causeway broke the surface." },
+  { at: 36, token: "lantern", name: "Porch light",
+    story: "The ferryman hung his lamp above the door. Two wet coats steamed by the fire. From far across the water came a single, sleepy toll." },
+] as const;
+
+function Keepsakes({ count, found }: { count: number; found: number }) {
+  const [picked, setPicked] = useState<number>();
+  const selected = picked ?? Math.max(0, found - 1);
+  const entry = keepsakes[selected]!;
+  const next = keepsakes[found];
+  return <section className="expedition-keepsakes" aria-label="The ferryman’s family">
+    <strong>The ferryman’s family</strong>
+    <div role="group" aria-label="Choose a keepsake">
+      {keepsakes.map(({ at, token, name }, index) => <button key={at} type="button" className="btn"
+        aria-label={name + (at <= count ? " · Found" : " · Locked until " + at + " phases")}
+        aria-pressed={selected === index} data-found={at <= count} onClick={() => setPicked(index)}>
+        <Treasure token={token} size={24} /><span>{at <= count ? "✓" : at}</span>
+      </button>)}
+    </div>
+    <div className="expedition-page" role="status" aria-atomic="true">
+      <h3>{entry.name}</h3>
+      <p className="small">{count >= entry.at ? entry.story : "Locked · Help finish " + (entry.at - count) + " more " + (entry.at - count === 1 ? "phase" : "phases") + "."}</p>
+    </div>
+    {next ? <p className="small gold">Next · {next.name} · {count}/{next.at} phases</p>
+      : <p className="small gold">Collection complete · {number(count)} phases</p>}
+    <p className="small">Each phase you help finish counts once, across all clans. These stories stay in your journal.</p>
+  </section>;
+}
+
+function JournalPages({ view, found }: { view?: ExpeditionView; found: number }) {
+  const count = view?.completedPhases;
+  const [stories, setStories] = useState(count !== undefined && count >= 3);
+  const [phase, setPhase] = useState(view?.current?.phase ?? 1);
+  return <>
+    {view && <strong className="small gold">{number(view.earnedGold)} Gold earned · {view.current?.totalMine ?? 0} contributed this voyage</strong>}
+    {count !== undefined && <div className="world-segments" role="group" aria-label="Journal sections">
+      <button type="button" className="btn" aria-pressed={!stories} onClick={() => setStories(false)}>Phases · {view?.pages.length}/3</button>
+      <button type="button" className="btn" aria-pressed={stories} onClick={() => setStories(true)}>Keepsakes · {found}/{keepsakes.length}</button>
+    </div>}
+    {stories && count !== undefined ? <Keepsakes count={count} found={found} /> : <>
+      <p className="small">The percentage of enemy health you remove goes to the clan, up to the phase goal. Fight again after four hours. Progress never expires.</p>
+      <p className="small">Help finish a phase for Gold and a story page. Both stay yours across clan changes. The third phase opens a fresh voyage.</p>
+      <div className="world-segments" role="group" aria-label="Choose a phase">
+        {stages.map(id => <button key={id} type="button" className="btn"
+          aria-pressed={phase === id} onClick={() => setPhase(id)}>{id} {chapter[id].short}</button>)}
+      </div>
+      <div className="expedition-page" role="status" aria-atomic="true">
+        <h3>{chapter[phase].name}</h3>
+        <p className="small">{chapter[phase].tip}</p>
+        <p className="small gold">{view?.pages.includes(phase) ? chapter[phase].story : "Page locked · Help finish phase " + phase}</p>
+      </div>
+    </>}
+  </>;
+}
+
 function Journal({ view }: { view?: ExpeditionView }) {
-  return <DetailPage className="btn" title="Expedition journal" trigger={view ? "Journal · " + view.pages.length + "/3" : "How to play"}>
-    <p className="small">Fight alone for your clan. Each run adds the percentage of enemy health you removed, up to the remaining goal. Try again after four hours. Progress never expires.</p>
-    <p className="small">Contribute to a phase to earn its Gold and story page when the clan finishes it. Both stay yours across clan changes. The third phase opens a fresh voyage.</p>
-    {view && <strong className="gold">{number(view.earnedGold)} Gold earned · {view.current?.totalMine ?? 0} contributed this voyage</strong>}
-    {stages.map(id => <article key={id} className="expedition-page">
-      <h3>{id} · {chapter[id].name}</h3>
-      <p className="small">{chapter[id].tip}</p>
-      <p className="small gold">{view?.pages.includes(id) ? chapter[id].story : "Page locked · Help finish phase " + id}</p>
-    </article>)}
+  const count = view?.completedPhases ?? 0;
+  const found = keepsakes.filter(item => item.at <= count).length;
+  const trigger = view ? <>Journal · {view.pages.length}/3{count >= 3 && <small>Keepsakes {found}/{keepsakes.length}</small>}</> : "How to play";
+  return <DetailPage className="btn expedition-journal" title="Expedition journal" trigger={trigger}>
+    <JournalPages view={view} found={found} />
   </DetailPage>;
 }
 

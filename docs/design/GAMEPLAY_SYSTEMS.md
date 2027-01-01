@@ -2,7 +2,7 @@
 
 ## Clan expedition · The Bellwarden
 
-Clan previews the flooded nave. A login links the current character to a world. Adventure and its offline settlement work independently. Start or join a clan, then tap **Fight solo**. No Expedition Table, party, simultaneous presence or class requirement. Each attempt uses the synced class, equipment and training at full HP against a level-based formation. The expedition does not advance Adventure, spend its HP or move the player into another zone.
+Clan previews the flooded nave when the selected world advertises support. See [the expedition journal](EXPEDITION_JOURNAL.md) for eight lasting keepsakes. A login links the current character to a world. Adventure and its offline settlement work independently. Start or join a clan, then tap **Fight solo**. No Expedition Table, party, simultaneous presence or class requirement. Each attempt uses the synced class, equipment and training at full HP against a level-based formation. The expedition does not advance Adventure, spend its HP or move the player into another zone.
 
 | Phase | Threat | Build opportunity |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Clan previews the flooded nave. A login links the current character to a world. 
 
 Game-core counts the fraction of total enemy HP removed, rounded down to whole percentage points with a minimum of one for any damage. Losing still counts. Excess progress stops at the phase goal. At the first contribution the goal locks at 140 plus 60 per additional member, capped at 440. Four hours of recovery follow each credited attempt across clans. No midnight refresh, expiry, streak or penalty for missing a visit.
 
-Everyone who contributed to the phase earns its page and 10, 15 or 25 Gold respectively on completion, even after leaving. Claim Gold under Clan. The three story pages in Journal stay unlocked. Completing Last Toll immediately starts the next voyage. The latest replay can be watched without spending a turn. See [authority receipts](../technical/ONLINE_AUTHORITY.md) and [playtest notes](../playtests/BELLWARDEN_DA.md). These values are local test tuning. Existing currency, character schema, campaign balance and live raid rules are unchanged.
+Everyone who contributed to the phase earns its page and 10, 15 or 25 Gold respectively on completion, even after leaving. Claim Gold under Clan. The three story pages in Journal stay unlocked. Completing Last Toll immediately starts the next voyage. The latest replay can be watched without spending a turn. See [authority receipts](../technical/ONLINE_AUTHORITY.md) and [playtest notes](../playtests/BELLWARDEN_DA.md). Realms 22 and the disposable phone world use the same expedition rules. Existing currency, character schema, campaign balance and live raid rules are unchanged.
 
 ## Village
 
@@ -20,7 +20,7 @@ Tap the Village label on the Adventure wordmark or open Menu → Village. The hi
 
 The smith opens Forge, the bounty board opens the live season and daily Hunts, and the clan hall opens the existing social features. The alchemist sells Pathfinder’s Tonic for 12 Seals. Its ten charges apply on Adventure stage wins, including offline. Companions are the seven cosmetic Lantern Spirits from the Vigil Market and clan shop. Changing a companion has no effect on a fight.
 
-Trophy Hall distinguishes cleared bosses, recorded finds and the fastest rewarded Rift clear at each class’s highest winning level. Training Grounds can keep three comparison summaries per class on the local device. Choosing a saved pair selects its opponent and current build references. Rerunning uses the current equipment and talents. Missing choices cannot be applied through the comparison.
+Trophy Hall distinguishes cleared bosses, recorded finds and the fastest rewarded Rift clear at each class’s highest winning level.
 
 ## IMPLEMENTED — character and classes
 
@@ -30,13 +30,13 @@ One persistent character has shared Character Level and two learned classes, Act
 
 Warrior, Monk, Mage and Ranger must all be solo viable. No mandatory Tank/Healer/DPS trinity. Chromium verified class selection, Mastery display and switching on `51b82b7`. Calibration is provisional until human class-feel testing. [Current four-class balance checks](C3_ITEM_EFFECTS.md#validation-boundaries)
 
-## IMPLEMENTED — Training Grounds
+## Beacon road
 
-Open Practice from Menu → Village → Training, a Push defeat, or a supported failed challenge. Choose a reached Adventure stage or unlocked sparring boss. A single practice fight is available before the first gear drop. Build A and B can use the current build, a single replacement or an existing loadout. Practice includes queued changes. Use Refresh builds to bring in later progress.
+Open **Village → Beacons** or use the shortcut after a failed Push or supported challenge. The old Training Grounds screen, build comparisons and practice links have been retired. Stat points, class skills, archived device notes, the separate daily practice and the game-core analysis tools are unaffected.
 
-Each fight starts at full HP. Push carries remaining HP between stages. Paired trials use the same encounter, rules and combat seed. Run 100 reports wins out of 100 and medians for elapsed time, hero HP, total enemy HP and effective DPS across all outcomes. Effect counts are totals across trials. Watch replays one actual trial, favoring majority outcomes on both sides and measurements close to the medians.
+Each of the nine playable regions has a brazier with three bowls. The central fire lights when the zone is cleared. Reaching stage 20 alone is insufficient. The left and right fires light after finding half and all of the current class’s regional unique designs respectively, provided the zone is cleared. Each fire reveals a line of a letter on the lantern road. Changing class shows its own set. Find credit uses the union of recorded designs, positive discovery counts and inventory. Duplicate copies cannot add credit. The view never upgrades an old save. Past sales without a surviving discovery record cannot be reconstructed.
 
-Practice grants no progress, consumes no attempts and leaves live RNG streams intact. Adventure keeps running normally. Only Apply submits a real equipment or loadout change, subject to ownership checks and the usual fight boundary.
+Browsing, opening a locked region and reading the letters have no effect on combat. Finds opens the existing device-only tracking and source information. Only an explicit Push or Farm request can change activities, with the same game-core guards and departure rules as Adventure. Watch returns to an active run without restarting it. There is no timer, extra reward claim, stat bonus or added currency.
 
 ## IMPLEMENTED — Mastery
 
@@ -64,14 +64,14 @@ Closing or suspending is not death. Checkpoints reconstruct the run; offline use
 
 The Elder Root and its sproutlings deal 90% extra base damage per character level below 9. The Hollow Matron and her brood use the same rate below 18. The Caldera Drake deals 130% extra per level below 25. At or above each target the boss deals base damage. A build can clear earlier. Compared with the build-progression catalog, final encounter health increased 20% in Greenfields and 30% in Darkwood and Ashen. In the latter two regions, the elite gained 25% health and stages 6–9 gained 12%. An Ashen stage awards base Mastery XP of `round((20 + 3 × encounter level) / 10)` before its role multiplier. Its clear cache awards 28 Mastery XP.
 
-From content 0.27, the Greenfields stage 20 Sproutling channels for two seconds before restoring up to 1% of Elder Root’s maximum HP at 6, 12 and 18 seconds. A dead caster or target cancels the channel. The hero must defeat both. Area attacks can kill the Sproutling first. A focused attack can finish Elder Root before the next pulse. [Paired Push results](../reports/ELDER_ROOT.md) cover both strategies. Training Grounds rehearses the same encounter from full HP.
+From content 0.27, the Greenfields stage 20 Sproutling channels for two seconds before restoring up to 1% of Elder Root’s maximum HP at 6, 12 and 18 seconds. A dead caster or target cancels the channel. The hero must defeat both. Area attacks can kill the Sproutling first. A focused attack can finish Elder Root before the next pulse. [Paired Push results](../reports/ELDER_ROOT.md) cover both strategies.
 
 Content 0.28 changes three encounters and the four paths of each class.
 
 - In Darkwood, the second brood hatches at 6s. With living brood and 40% HP or less after hatching, Hollow Matron can spend 2s weaving one shield worth 4% of her maximum HP. Clear both brood to cancel or strip it. Damage can also break the shield.
 - At half health in Ashen Mountains, Caldera Drake telegraphs one eruption for 2s. Finish the fight or guard against an additional hit at 25% of strike power.
 - Ashen King changes to 80% attack intervals and 80% strike power at two thirds HP. At one third he returns to normal speed and power and takes 10% more damage. The changes apply on every tier.
-- A completed path automatically releases its signature attack every sixth basic hit. Intermediate and Hunt choices retain their existing talent IDs, point costs and refund flow. Check the icon in Skills for exact conditions. Training Grounds reports casts across the entire sample and plays a selected fight. See [path effects](../../tools/sim/path-identity/effects.md) and [the final three adjustments](../../tools/sim/path-identity/revision.md).
+- A completed path automatically releases its signature attack every sixth basic hit. Intermediate and Hunt choices retain their existing talent IDs, point costs and refund flow. Check the icon in Skills for exact conditions. See [path effects](../../tools/sim/path-identity/effects.md) and [the final three adjustments](../../tools/sim/path-identity/revision.md).
 
 Starting at character level 25, Adventure stages and clear caches pay 54% of their base character XP, rounded to the nearest whole point. The level at the start of the fight sets the rate for both rewards. A saved fight uses the catalog it started with through settlement.
 

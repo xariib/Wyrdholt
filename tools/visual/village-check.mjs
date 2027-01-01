@@ -53,8 +53,8 @@ try {
     await expect(page.locator(".online-screen")).toBeVisible();
     await back();
     await expect(map).toBeVisible();
-    await enter("training");
-    await expect(page.locator(".training-screen")).toBeVisible();
+    await enter("beacons");
+    await expect(page.locator(".beacon-screen")).toBeVisible();
     await back();
     await enter("smith");
     await expect(page.locator(".forge-sheet")).toBeVisible();
@@ -96,7 +96,7 @@ try {
     assert.deepEqual(saved.profile.inventory,profile.inventory);
     assert.equal(saved.profile.gold,profile.gold);
     assert.equal(saved.profile.character.xp,profile.character.xp);
-    console.log("PASS",width,"level",level,"entry, training, Forge, bounties, hunts, trophies, book, Back and reload");
+    console.log("PASS",width,"level",level,"entry, beacons, Forge, bounties, hunts, trophies, book, Back and reload");
     await page.close();
   }
   assert.deepEqual(errors,[]);

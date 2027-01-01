@@ -1,3 +1,4 @@
+import { beacon } from "./beacon";
 import { brass, brick, gilt, ink, jade, light, scatter, slate, timber, type Brush, type VillagePlace } from "./ink";
 import { crown } from "./forest";
 
@@ -228,36 +229,6 @@ function alchemy(p: Brush, level: number) {
   }
 }
 
-function training(p: Brush, level: number) {
-  const { box, oval, line } = p;
-  for (const x of [-17, -12, -7, -2, 3, 8, 13, 18]) {
-    const top = level >= 1 ? -17 - Math.abs(x) % 4 : -7;
-    post(p, x, top, -top - 2);
-    if (level >= 1) box(x, top - 2, 2, 2, brass);
-  }
-  if (level >= 1) box(-18, -15, 38, 2, timber);
-  for (const s of [-1, 1]) {
-    line(-8, -12, -8 + s * 6, 0, ink, 3);
-    line(-8, -12, -8 + s * 6, 0, brass);
-  }
-  for (const [radius, color] of [[10, ink], [9, brass], [8, chalk], [6, coal], [4, light], [2, coal]] as const) {
-    oval(-7, -13, radius, radius, color);
-  }
-  line(-7, -13, -18, -24, ink, 2);
-  line(-7, -13, -18, -24, steel);
-  box(-20, -26, 3, 3, tile[3]);
-  post(p, 11, -19, 20);
-  box(3, -14, 17, 3, ink);
-  box(3, -14, 17, 1, brass);
-  box(8, -13, 8, 8, tile[1]);
-  box(9, -12, 5, 6, tile[2]);
-  oval(11, -18, 4, 3, brass);
-  box(6, -20, 12, 2, slate);
-  box(8, -22, 8, 2, steel);
-  box(10, -17, 1, 1, ink);
-  box(13, -17, 1, 1, ink);
-}
-
 function smith(p: Brush, level: number) {
   const { box, line, oval } = p;
   if (!level) {
@@ -397,14 +368,13 @@ function yard(p: Brush, id: VillagePlace, level: number) {
       box(-7, -28, 4, 6, gilt);
       box(-6, -27, 2, 4, "#2c7150");
     }
-  } else if (id === "training") {
-    for (const x of [-19, -13, -7, -1, 5, 11, 17, 23]) {
-      line(x - 2, -29, x - 2, -12, timber, 3);
-      box(x - 2, -29, 1, 12, brass);
-      box(x - 1, -31, 1, 2, steel);
+  } else if (id === "beacons") {
+    for (const x of [-17, 15]) {
+      post(p, x, -21, 21);
+      box(x, -23, 2, 2, brass);
+      box(x-3, -20, 4, 9, copper[2]);
+      box(x-2, -19, 1, 5, gilt);
     }
-    box(-21, -24, 45, 3, timber);
-    box(-21, -24, 45, 1, brass);
   } else if (id === "alchemy") {
     box(-23, -12, 44, 9, timber);
     for (let i = 0; i < 10; i++) {
@@ -434,7 +404,7 @@ export function paintPlace(p: Brush, id: VillagePlace, x: number, y: number, lev
     case "clan": clanHouse(p, level); break;
     case "sanctuary": refuge(p, level); break;
     case "alchemy": alchemy(p, level); break;
-    case "training": training(p, level); break;
+    case "beacons": beacon(p, level > 0 ? 1 : 0); break;
     case "smith": smith(p, level); break;
     case "guild": board(p, level); break;
     case "tavern": inn(p, level); break;

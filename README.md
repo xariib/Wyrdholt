@@ -73,6 +73,7 @@ Player standings show each hero's current clan. With a linked save, tap a member
 Starting or joining a clan requires a username and password. Leaders can open **Clan → Add member** to invite a friend or enter a code from **Party → Friends**. The player accepts under **Clan**. Tap another member and confirm **Remove member** to remove them. They need a fresh invitation to rejoin, even in an open clan.
 
 - **Party → Dungeon** · After Greenfields, tap two shared builds to take friends or clanmates into Briar Vault. They can be offline. Tap a selected hero again to remove them.
+- **Clan → The Bellwarden** · Fight solo for your clan. Help complete a phase to keep its Gold and story, even when changing clans. Each contribution starts four hours of rest. Visit at any time after that. The journal adds eight lasting keepsakes as the clan finishes more phases you helped with.
 - **Party → Raid** · The clan leader opens Cinder Breach after building the Expedition Table. Three to six clanmates join the same lobby. Everyone taps **Ready** and stays there. One eligible player taps **Start raid**. The server checks every connection and shows everyone the same automatic combat result.
 
 For local browser development, enable registration and start a disposable authority service.
@@ -117,7 +118,7 @@ these routes on four mobile layouts and desktop. Evidence stays in ignored
 `tools/smoke/out/menu-navigation`; browser checks do not replace device validation
 or human playtesting.
 
-For a matched five-tab phone review set `EMBERBOUND_QA_DIST` to an absolute QA build path and run `node --import tsx tools/visual/mobile-icons-check.mjs`. Use `--baseline` with the previous build. Review both sets under ignored `tools/smoke/out/mobile-icons`. Open Training through **Menu → Village → Training**. Gear has Inventory, Forge and Build.
+For a matched five-tab phone review set `EMBERBOUND_QA_DIST` to an absolute QA build path and run `node --import tsx tools/visual/mobile-icons-check.mjs`. Use `--baseline` with the previous build. Review both sets under ignored `tools/smoke/out/mobile-icons`. Open **Menu → Village → Beacons** to light the road and track regional finds. The beacon and clan flows can be checked after a QA build with `node --import tsx tools/visual/beacons-check.mjs` and `node --import tsx tools/smoke/expedition-check.mjs`. Gear has Inventory, Forge and Build.
 
 Run `node --import tsx tools/visual/menu-navigation-check.mjs --skills` to check path locking, stat purchases, the displayed Health bonus, reset and reload across phone and desktop layouts.
 

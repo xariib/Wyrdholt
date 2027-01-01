@@ -12,6 +12,10 @@ node --import tsx tools/dev/phone-world.mjs 192.168.50.10
 4. Opret en ny browserfigur. Tryk **Clan → Link save or log in**, brug et engangsnavn og en ny testadgangskode på mindst 12 tegn. Gå tilbage til **Clan → Start a clan → Create clan → Fight solo**. En anden telefon kan deltage med sin egen testkonto. Den installerede Android-app er adskilt. Brug aldrig live-login eller rigtige saves.
 5. Stop med Ctrl+C i terminalen. Ved skjult start viser `artifacts/phone-world/launch.log` proces-id. Kontrollér proces og kommandolinje før du stopper den. Samme IP genbruger den isolerede testdatabase. Et nyt privat browservindue giver en tom klient efter lukning af alle private faner.
 
+## Sammenlign to versioner
+
+Tilføj `--compare` for at bruge HTTPS på port 9444 med en separat browser-origin, webmappe og `compare.sqlite`. Brug samme flag sammen med `--refresh` for at opdatere netop den version. Ved samme IP bruges samme gyldige testcertifikat. Start én proces ad gangen per port. Begge verdener er kun til engangskonti. En figur på 9443 flyttes ikke til 9444.
+
 ## Opdatér den åbne test i spillet
 
 Lad serveren køre. Byg en ny browserudgave fra en anden terminal i projektets rod med den samme IP-adresse.

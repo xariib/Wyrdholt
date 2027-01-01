@@ -6,7 +6,7 @@ import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
 import { FieldMissionBoard } from "../components/FieldMissionBoard";
 import { SheetBack } from "../components/MenuArt";
-import { TrainingDestination } from "../components/TrainingLink";
+import { BeaconDestination } from "../components/BeaconLink";
 import { NavIcon } from "../components/icons";
 import { ForgeSheet } from "../components/ForgeEntry";
 import { useChallengeClock } from "../useChallengeClock";
@@ -35,7 +35,7 @@ type Room = keyof typeof destinations;
 
 export function Village({ profile, active, onBack, onAdventure, onBook, onClan, onCompare, onChallenge }: Props) {
   const onHunts = () => onChallenge("hunt");
-  const train = useContext(TrainingDestination)!;
+  const beacons = useContext(BeaconDestination)!;
   const [rooms, setRooms] = useState<Room[]>([]);
   const [forge, showForge] = useState(false);
   const screen = useRef<HTMLElement>(null);
@@ -52,7 +52,7 @@ export function Village({ profile, active, onBack, onAdventure, onBook, onClan, 
 
   function enter(destination: VillagePlace) {
     switch (destination) {
-      case "training": train(); break;
+      case "beacons": beacons(); break;
       case "clan": onClan(); break;
       case "smith": showForge(true); break;
       default: setRooms([destination]);

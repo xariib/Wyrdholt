@@ -58,7 +58,7 @@ async function check(cls, branch, phone) {
   }));
   const shot = async label => {
     await page.screenshot({path: resolve(out, width + "-" + id + "-" + label + ".png")});
-    const overflow = await page.evaluate(() => [...document.querySelectorAll(".training-screen,.training-results,.training-side,.release-count,.release-badge,.skill-sheet,[role=dialog]")]
+    const overflow = await page.evaluate(() => [...document.querySelectorAll(".combat-host,.training-screen,.training-results,.training-side,.release-count,.release-badge,.skill-sheet,[role=dialog]")]
       .filter(e => e.clientWidth < e.scrollWidth - 1).map(e => [e.className,e.clientWidth,e.scrollWidth]));
     assert.deepEqual(overflow, []);
   };
@@ -70,6 +70,15 @@ async function check(cls, branch, phone) {
   try {
     await page.clock.install({ time: now - 1000 });
     await page.clock.pauseAt(now);
+    // The current client has no sparring interface. Start its disposable
+    // Adventure at the same boss, with the full-HP seed owned by game-core.
+    if (liveDir) {
+      const { zoneId, stageIndex } = plan.target;
+      const run = core.startRun(profiles.main, catalog, zoneId, "farm", 0);
+      run.stageIndex = stageIndex;
+      core.advanceAdventure(profiles.main, catalog, 1, { offline: false, contentTimeMs: now });
+      assert.equal(run.phase, "fight");
+    }
     await openFixtureSave(page, site.base, profiles.main, now);
     await button(page.getByRole("navigation"),"Character").tap({timeout:8000});
     await button(page,catalog.classDef(cls).name+" skill tree").tap();
@@ -99,13 +108,8 @@ async function check(cls, branch, phone) {
       await button(details,"Back").tap();
     }
     await sheet.locator(".sheet-close").tap();
-    await button(page.getByRole("navigation"), "Menu").tap({ timeout: 8000 });
-    await button(page, "Village").tap();
-    await button(page, "Training Grounds").tap();
-    const screen = page.locator(".training-screen");
-    await screen.getByLabel("Opponent",{exact:true}).selectOption(core.sparringTargetKey(plan.target));
-    await screen.getByLabel("Build B",{exact:true}).selectOption("loadout:1");
     const before = await read();
+    const immutable = structuredClone(before);
     const job = core.createTraining(before,catalog,plan);
     for(let i=0;i<plan.trials;i++) job.step();
     const comparison = job.result();
@@ -113,22 +117,38 @@ async function check(cls, branch, phone) {
     assert(!hold.effects.some(e => e.id === id));
     const activations = main.effects.find(e => e.id === id)?.count;
     assert(activations > 0);
-    await button(screen,"Run 100").tap();
-    const count = screen.locator(".release-count");
-    await expect(count).toHaveCount(1, {timeout: 20000});
-    await expect(count).toContainText(final.name);
-    await expect(count).toContainText("×" + activations);
-    assert(await count.locator("b").evaluate(node => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size === 1;
-    }), "Wrapped attack count");
-    for(const action of ["Watch A","Watch B","Apply B"]) await expect(button(screen,action)).toBeInViewport({ratio:1});
-    await shot("results");
-    await button(screen,"Watch A").tap();
+    assert.deepEqual(before, immutable, "Paired simulations changed the source profile");
+    const screen = page.locator(liveDir ? ".combat-host" : ".training-screen");
+    let fight;
+    if (liveDir) {
+      await button(page.getByRole("navigation"), "Adventure").tap();
+      assert.equal(before.adventure.run.stageIndex, plan.target.stageIndex);
+      fight = core.prepareFight(before, catalog, before.adventure.run, { contentTimeMs: now, recordEvents: true });
+    } else {
+      // Pinned historical study only (site.mjs). No dependency on this screen in a current QA build.
+      await button(page.getByRole("navigation"), "Menu").tap({ timeout: 8000 });
+      await button(page, "Village").tap();
+      await button(page, "Training Grounds").tap();
+      await screen.getByLabel("Opponent",{exact:true}).selectOption(core.sparringTargetKey(plan.target));
+      await screen.getByLabel("Build B",{exact:true}).selectOption("loadout:1");
+      await button(screen,"Run 100").tap();
+      const count = screen.locator(".release-count");
+      await expect(count).toHaveCount(1, {timeout: 20000});
+      await expect(count).toContainText(final.name);
+      await expect(count).toContainText("×" + activations);
+      assert(await count.locator("b").evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size === 1;
+      }), "Wrapped attack count");
+      for(const action of ["Watch A","Watch B","Apply B"]) await expect(button(screen,action)).toBeInViewport({ratio:1});
+      await shot("results");
+      await button(screen,"Watch A").tap();
+      fight = main.fight;
+    }
     await screen.locator("canvas").first().waitFor();
-    const windup = main.fight.events.find(e => e.type === "status" && e.status === id);
-    const impact = main.fight.events.find(e => e.type === "status_end" && e.status === id && e.reason === "release");
+    const windup = fight.events.find(e => e.type === "status" && e.status === id);
+    const impact = fight.events.find(e => e.type === "status_end" && e.status === id && e.reason === "release");
     assert(windup && impact && impact.t > windup.t);
     const snapshot = () => page.evaluate(() => {
       const renderer = window.__emberRenderer;
@@ -146,7 +166,8 @@ async function check(cls, branch, phone) {
     }
     const charge = await show(windup.t + 40);
     assert.deepEqual(charge.pose.windup, [{src:"hero",id}]);
-    await expect(screen.locator(".release-badge")).toContainText(final.name);
+    if (liveDir) await expect(screen.locator(".release-badge")).toHaveAccessibleName(final.name + " ready on next attack");
+    else await expect(screen.locator(".release-badge")).toContainText(final.name);
     await shot("ready");
     const hit = await show(impact.t + 100);
     assert.equal(hit.pose.impact[0].id,id);
@@ -157,9 +178,16 @@ async function check(cls, branch, phone) {
     else for (const phase of ["prime","fire"]) {
       playFinisher(phase + ":" + id, hz => assert(calls.includes(hz), phase + " missing " + hz + " from " + calls));
     }
-    await button(screen,"Results").tap();
-    await expect(screen.locator("canvas")).toHaveCount(0);
-    assert.deepEqual(await read(), before, "Trial changed idle character");
+    if (liveDir) {
+      const after = await read();
+      assert.deepEqual(core.currentBuild(after), core.currentBuild(before));
+      assert.equal(after.adventure.run.stageIndex, plan.target.stageIndex);
+      assert(after.adventure.run.elapsedMs >= impact.t);
+    } else {
+      await button(screen,"Results").tap();
+      await expect(screen.locator("canvas")).toHaveCount(0);
+      assert.deepEqual(await read(), before, "Trial changed idle character");
+    }
     console.log("PASS",cls,path.name,width,activations,windup.t,impact.t);
     tested++;
   } catch (e) {

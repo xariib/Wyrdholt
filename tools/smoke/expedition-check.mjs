@@ -8,7 +8,7 @@ import { createAuthorityHttp } from "../../apps/server/src/http.ts";
 import { SqliteAuthorityStore } from "../../apps/server/src/authority/sqlite.ts";
 import { loadLiveConfig } from "../../apps/server/src/live/config.ts";
 
-const out = resolve("tools/smoke/out/expedition");
+const out = resolve(process.env.EXPEDITION_CHECK_OUT ?? "tools/smoke/out/expedition");
 await mkdir(out,{recursive:true});
 const web = await preview({root:resolve("apps/mobile"),configFile:false,build:{outDir:process.env.EMBERBOUND_QA_DIST ?? "dist"},preview:{host:"127.0.0.1",port:0}});
 const base = "http://127.0.0.1:"+web.httpServer.address().port;
@@ -28,9 +28,25 @@ const film = p.getByRole("dialog",{name:"Expedition replay"});
 const clan = p.getByRole("navigation",{name:"Online navigation"}).getByRole("button",{name:"Clan",exact:true});
 p.on("pageerror",error=>errors.push(error.message));
 let drop = true;
+let advertise = false;
+let journalFixture;
 await p.route(/^https?:/,async route=>{
   const url = new URL(route.request().url());
   if (![base,origin].includes(url.origin)) { errors.push(url.origin); return route.abort(); }
+  if (!advertise && url.pathname === "/v1/events") {
+    assert(!route.request().headers().authorization);
+    const response = await route.fetch();
+    const data = await response.json();
+    delete data.expeditionVersion;
+    return route.fulfill({response,json:data});
+  }
+  if (journalFixture && url.pathname === "/v1/social" && route.request().method()==="GET") {
+    const response = await route.fetch();
+    const data = await response.json();
+    if (journalFixture === "legacy") delete data.expedition.completedPhases;
+    else data.expedition.completedPhases = 36;
+    return route.fulfill({response,json:data});
+  }
   if (drop && url.pathname === "/v1/expeditions/contribute" && route.request().method()==="POST") {
     drop = false;
     const committed = await route.fetch();
@@ -44,10 +60,20 @@ try {
   await p.goto(base);
   await p.locator(".class-option").filter({hasText:"Warrior"}).tap();
   await button("Begin in Greenfields").tap();
+  const legacy = p.waitForResponse(origin+"/v1/events");
   await button("Clan").first().tap();
+  await (await legacy).finished();
+  await expect(button("Link save or log in")).toBeVisible();
+  await expect(board).toHaveCount(0);
+  advertise = true;
+  await p.evaluate(()=>window.dispatchEvent(new Event("online")));
   await board.waitFor();
   await p.waitForTimeout(500);
   await shot("guest");
+  await button("How to play").tap();
+  await button("3 Toll").tap();
+  await expect(p.getByRole("dialog",{name:"Expedition journal"})).toContainText("heavy wave for two seconds");
+  await p.keyboard.press("Escape");
   await button("Link save or log in").tap();
   const pass = crypto.randomUUID();
   await p.getByLabel("Username").fill("tide");
@@ -101,17 +127,69 @@ try {
     await expect(replay).toBeFocused();
     if(await board.getByText(/Voyage 2/).count()) break;
   }
-  await expect(button("Journal · 3/3")).toBeVisible();
+  const full = board.getByRole("button",{name:/^Journal · 3\/3/});
+  await expect(full).toContainText("Keepsakes 0/8");
   for(const amount of [25,10,15]) {
     const claim = board.getByRole("button",{name:new RegExp("^Claim "+amount+" Gold")});
     await claim.tap();
     await expect(claim).toHaveCount(0,{timeout:10000});
   }
-  await button("Journal · 3/3").tap();
-  await expect(p.getByRole("dialog",{name:"Expedition journal"})).toContainText("50 Gold earned");
+  await full.tap();
+  const log = p.getByRole("dialog",{name:"Expedition journal"});
+  await expect(log).toContainText("50 Gold earned");
+  await expect(log).toContainText("Ferry compass · 3/4 phases");
+  await expect(log).toContainText("Help finish 1 more phase");
+  await button("Phases · 3/3").tap();
+  await expect(log).toContainText("Two voices rose from the lake");
   await shot("journal");
+  await p.keyboard.press("Escape");
+  await expect(full).toBeFocused();
+  // Earn the fourth phase credit. Unclaimed Gold must still count in the journal.
+  for(let i=0;i<5;i++){
+    offset+=4*3600_000+1000;
+    await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await fight.tap();
+    await film.waitFor();
+    await p.keyboard.press("Escape");
+    if(await board.getByText("Keepsakes 1/8").count()) break;
+  }
+  await expect(full).toContainText("Keepsakes 1/8");
+  await full.tap();
+  await expect(log).toContainText("60 Gold earned");
+  await expect(log).toContainText("two empty chairs");
+  for (const [width,height] of [[320,568],[360,640],[390,844],[412,915],[640,320]]) {
+    await p.setViewportSize({width,height});
+    await expect(button("Ferry compass · Found")).toBeInViewport();
+    await expect(log.getByText(/two empty chairs/)).toBeInViewport({ratio:1});
+    assert(await log.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    const items = log.getByRole("group",{name:"Choose a keepsake"}).getByRole("button");
+    await expect(items).toHaveCount(8);
+    assert(await items.evaluateAll(nodes=>nodes.every(el=>el.offsetWidth>=44 && el.offsetHeight>=44)));
+    await shot("keepsakes-"+width);
+  }
+  await p.setViewportSize({width:320,height:568});
+  await button("Singer’s bead · Locked until 6 phases").tap();
+  await expect(log).toContainText("Help finish 2 more phases");
+  await expect(log).not.toContainText("count the shallows");
+  await log.getByRole("button",{name:"Back"}).tap();
+  // Presentation fixtures only. Do not fast-forward or alter the authority ledger.
+  journalFixture = "legacy";
+  await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await expect(full).not.toContainText("Keepsakes");
+  await full.tap();
+  await button("1 Choir").tap();
+  await expect(log).toContainText("Two voices rose from the lake");
+  await expect(log).not.toContainText("Keepsakes");
+  await p.keyboard.press("Escape");
+  journalFixture = "complete";
+  await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await expect(full).toContainText("Keepsakes 8/8");
+  await full.tap();
+  await expect(log).toContainText("Collection complete");
+  await expect(log).toContainText("single, sleepy toll");
+  await shot("collection");
   assert.deepEqual(errors,[]);
-  console.log("PASS guest, login, solo clan, 5 layouts, focus, lost response, replay, rotation, claims");
+  console.log("PASS guest capability, login, solo clan, 5 layouts, focus, lost response, replay, rotation, claims, keepsakes and older worlds");
 } catch(e) {
   await shot("failure");
   console.error((await p.locator("body").innerText()).slice(0,600),errors);

@@ -252,3 +252,9 @@ The flooded nave, guardian, clapper, veils, halo and choristers are original nat
 `BellwardenScene.tsx` requests art on mount. `render/bellwarden.ts` crops the 432 × 134 plate about the rose window at one CSS pixel per grid point. A left-facing 104 × 104 guardian cell has its foot anchor at (56,100) and the shared pier at y=112. Columns show guard, load, release, strike, follow-through, recovery, recoil, collapse and grounded wreck. Each row represents one phase. The 32 × 40 choir hangs in two separate lanes. The hero uses the existing composed gear atlas, attack padding and clip anchors at logical scale for this inset. No changes to the Adventure actor packs or wardrobe.
 
 The receipt supplies every damage, healing, ward, veil and wave event. The replay pauses when hidden. Reduced motion keeps the bars, labels, countdown and fallen poses. See the [audit](VISUAL_AUDIT.md) for reproduction.
+
+## Beacon road and Clan journal
+
+The beacon replaces the archery target at the southwest crossroads. Both the Village and the ridge use `apps/mobile/src/art/village/beacon.ts`, an original integer-grid drawing with the village stone, brass, coal and timber palette. The central bowl sits at (0,−21) and the side bowls at (±12,−15) relative to the foot. The regional plate uses a 52 × 46 grid anchored at (26,41) and displayed at 2× over the existing region’s trail. Flame count communicates progress without relying on hue or motion. No imported artwork. The journal uses the existing treasure icons with individual found and locked states.
+
+The ignored pre-change map and updated maps were compared at phone size. Tests at 320, 360, 390, 412 and short landscape covered the new view and the finds dialog. The 320 px pass exposed a wrapped Back label. The 640 × 320 review exposed a clipped zone name and an uncovered navigation margin. Both were corrected. Phone display, gesture and human readability checks remain separate.

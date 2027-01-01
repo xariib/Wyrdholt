@@ -1,10 +1,22 @@
 # Specialization presentation study
 
-This builds a disposable QA app and training worker against exactly one temporary engine and catalog. It runs only on a fresh loopback origin. No prototype is reachable from the shipping app, live authority service, user save or Android update.
+Both modes run only on a fresh loopback origin with generated saves. Leave `WYRDHOLT_ADVENTURE_TEST_SITE` unset. Set `CHROMIUM_EXECUTABLE_PATH` to an installed browser if needed.
 
-## Reproduce
+## Current game
 
-Run from the root with Node 24, Git history containing `2eb3e6e` and the locked dependencies. Set `CHROMIUM_EXECUTABLE_PATH` to an installed browser if needed. Leave `WYRDHOLT_ADVENTURE_TEST_SITE` unset.
+Point `EMBERBOUND_QA_DIST` at a QA build from the current revision. For example, in PowerShell from the repository root with Node 24:
+
+```powershell
+npm run build:web:qa
+$env:EMBERBOUND_QA_DIST = (Resolve-Path apps/mobile/dist).Path
+node --import tsx tools/visual/path-study-ui/check.mjs
+```
+
+The current check reads the normal skill screens and compares the equipped path against the saved build holding its last point in 100 paired game-core simulations. The comparison must preserve the input profile. On screen, the test uses the real Adventure renderer with a seeded full-health Cinder Spire stage 20 fight. It reads windup and release times from that encounter's recorded events, checks the badge and contact animation, and verifies that the loadout survives as the combat clock advances. Screenshots go to `tools/smoke/out/path-live`. Optional class and path filters work in both modes.
+
+## Reproduce the historical study
+
+Unset `EMBERBOUND_QA_DIST` to rebuild the pinned pre-Beacons interface in a temporary directory. This study needs Git history containing `2eb3e6e` and `8aec14b` and the locked dependencies.
 
 ```sh
 npx tsc -p tools/visual/path-study-ui/tsconfig.json
@@ -15,7 +27,7 @@ node --import tsx tools/visual/path-study-ui/check.mjs --revision
 
 Append a class ID such as `ranger` or a quoted path name such as `"Red Blade"` for a single pass. Without flags the harness uses the [original finisher comparison](../../../docs/reports/PATH_FINISHERS.md). Use `--identity` for the [level 11, 26 and Hunt variant](../../../docs/reports/PATH_IDENTITY.md), or `--revision` for the [three adjusted Hunt choices](../../sim/path-identity/revision.md). Keep the temporary comparison trees, built app, fixture saves and screenshots out of Git. The Vite plugin checks the exact source anchors. If a later screen changes, inspect its live behavior before updating an anchor.
 
-## What to inspect
+## Historical study checks
 
 - Each level 40 profile starts on the ordinary character screen flow. Check the trained skill and refund control, both Hunt skills, the first fork and level 26. The activation and skill costs remain in the test catalog.
 - In Menu → Village → Training Grounds compare the current path with the same build holding the last point. Match 100 paired Cinder Spire stage 20 trials against the same engine in Node. Confirm a single count for releases, without counting extra impacts as additional casts. Compare the representative replay at the windup and actual contact. Close it and compare the entire serialized profile with the original.

@@ -3,7 +3,7 @@ import { createProfile, grantPartyGold, replayBellwarden, serializeSave, sha256H
 import { authorityApi } from "../src/api";
 import { CloudSaves } from "../src/authority/cloud";
 import { SqliteAuthorityStore } from "../src/authority/sqlite";
-import { loadLiveConfig } from "../src/live/config";
+import { liveEvents, loadLiveConfig } from "../src/live/config";
 import { SocialAuthority } from "../src/social/service";
 
 const config = loadLiveConfig();
@@ -61,11 +61,24 @@ async function team(size: number) {
 }
 
 describe("Bellwarden expeditions", () => {
+  it("advertises the expedition anonymously alongside the original events without reading a profile", async () => {
+    const store = new SqliteAuthorityStore(":memory:");
+    stores.push(store);
+    const at = Date.UTC(2027, 0, 3);
+    const handle = authorityApi(store, config, { now: () => at, origins: [origin], allowRegistration: false });
+    const response = await handle({
+      method: "GET", url: "/v1/events", origin, authorization: null, readBody: async () => ({}),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...liveEvents(config, at), expeditionVersion: 1 });
+    expect((await store.readSocial()).expeditions).toBeUndefined();
+  });
+
   it.each([1, 3, 6, 20])("rotates without a reset or live roster in a clan of %i", async size => {
     const { members, store, clock, social, view, request } = await team(size);
     expect((await store.readSocial()).expeditions).toBeUndefined();
     const first = await view();
-    expect(first).toMatchObject({ version: 1, serial: 1, readyAtMs: 0, rewards: [], pages: [],
+    expect(first).toMatchObject({ version: 1, serial: 1, readyAtMs: 0, rewards: [], pages: [], completedPhases: 0,
       current: { goal: Math.min(440, 140 + 60 * (size - 1)), phase: 1, cycle: 1 } });
     const participants = new Map<string, Set<number>>();
     // Everyone checks in separately. The first cycle can end before all 20 have checked in.
@@ -90,12 +103,13 @@ describe("Bellwarden expeditions", () => {
     }
     expect((await view()).current!.cycle).toBe(2);
     for (const member of members) {
-      const { rewards, serial, last, pages, earnedGold } = await view(member);
+      const { rewards, serial, last, pages, earnedGold, completedPhases } = await view(member);
       const phases = [...(participants.get(member.id) ?? [])];
       expect(serial).toBeGreaterThan(1);
       expect(last!.serial).toBe(serial - 1);
       expect(rewards.filter(r => r.cycle === 1).map(r => r.phase)).toEqual(phases);
       expect(earnedGold).toBe(rewards.reduce((sum, r) => sum + r.gold, 0));
+      expect(completedPhases).toBe(rewards.length);
       if (size === 1) {
         expect(pages).toEqual([1, 2, 3]);
         expect(earnedGold).toBe(50);
@@ -143,13 +157,14 @@ describe("Bellwarden expeditions", () => {
     const end = await view();
     expect(end.current).toMatchObject({ cycle: 3, phase: 1, totalMine: 0 });
     expect(end.earnedGold).toBe(100);
+    expect(end.completedPhases).toBe(6);
     expect(end.rewards).toHaveLength(6);
     expect(end.pages).toEqual([1, 2, 3]);
     for (const { id, gold } of end.rewards.reverse()) {
       expect(await social.expedition(leader, "claim", { id })).toEqual({ ok: true, gold });
       expect(await social.expedition(leader, "claim", { id })).toEqual({ ok: true, gold });
     }
-    expect(await view()).toMatchObject({ earnedGold: 100, rewards: [] });
+    expect(await view()).toMatchObject({ earnedGold: 100, rewards: [], completedPhases: 6 });
     expect((await store.read(leader.accountId))!.cloud!.pendingGold).toBe(100);
   });
 
@@ -180,7 +195,7 @@ describe("Bellwarden expeditions", () => {
     const claim = async () => (await call("claim", { id }, sailor.token)).json();
     const paid = { ok: true, gold: 10 };
     expect(await Promise.all([claim(), claim()])).toEqual([paid, paid]);
-    expect(await view(sailor)).toMatchObject({ pages: [1], earnedGold: 10, rewards: [] });
+    expect(await view(sailor)).toMatchObject({ pages: [1], completedPhases: 1, earnedGold: 10, rewards: [] });
     expect(await cloud.download(sailor.accountId)).toMatchObject({ pendingGold: 10, revision: 1 });
     const p = sailor.profile;
     expect(grantPartyGold(p, 10)).toBe(true);

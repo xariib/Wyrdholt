@@ -1,5 +1,5 @@
 import { useChallengeClock } from "../useChallengeClock";
-import { TrainingLink } from "../components/TrainingLink";
+import { BeaconLink } from "../components/BeaconLink";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { DetailPage } from "../components/Common";
 import { RewardTarget } from "../components/RewardTarget";
@@ -116,7 +116,7 @@ export function Rifts({ profile }: { profile: Profile }) {
       </div>
       {message && <p className="small" role="status">{message}</p>}
       {attempted && <span className="small">Last attempt · {hp(attempted.enemyHp100)} / {hp(attempted.enemyMaxHp100)} enemy HP left</span>}
-      {attempted && <TrainingLink target={{ bossId: hunt.boss.id, tier: 1 }} />}
+      {attempted && <BeaconLink zoneId={hunt.boss.unlockZoneId} />}
       {!upcoming && <RewardTarget profile={profile} source={hunt.boss.id} />}
     </article>
   </section>;

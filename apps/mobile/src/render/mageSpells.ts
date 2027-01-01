@@ -1,5 +1,5 @@
 import type { HeroStats } from "@emberbound/game-core";
-import type { Graphics } from "pixi.js";
+import type { PixelInk } from "./pixelInk";
 
 export interface MageSpellKit {
   path: "Cinderweaving" | "Mirrorcraft" | null;
@@ -40,7 +40,7 @@ const COAL = 0x794342, EMBER = 0xe87a49, FLAME = 0xf5aa51, HOT = 0xffefd4;
 const INK = 0x252c3b, GLASS = 0x53797a, SILVER = 0xa5ccbd, GLINT = 0xe3f4ee;
 
 /** Three keyed ember poses on the target's lower flanks. A logged tick lights the cores. */
-export function drawCinders(g: Graphics, frame: number, kindled: boolean, tick: boolean, surge: boolean): void {
+export function drawCinders(g: PixelInk, frame: number, kindled: boolean, tick: boolean, surge: boolean): void {
   g.clear();
   for (const [i, x] of [-7, 7, 1].entries()) {
     if (i === 2 && !kindled) break;
@@ -58,13 +58,13 @@ export function drawCinders(g: Graphics, frame: number, kindled: boolean, tick: 
 }
 
 /** A faceted sliver with a dark rim and a single polished edge, drawn on the native grid. */
-function shard(g: Graphics, x: number, y: number, height: number, bright: boolean): void {
+function shard(g: PixelInk, x: number, y: number, height: number, bright: boolean): void {
   g.rect(x, y, 1, height).rect(x - 1, y + 1, 3, height - 2).rect(x - 2, y + 3, 5, height - 5).fill(INK);
   g.rect(x, y + 1, 1, height - 2).rect(x - 1, y + 3, 3, height - 5).fill(GLASS);
   g.rect(x - 1, y + 3, 1, height - 5).rect(x, y + 1, 1, 3).fill(bright ? GLINT : SILVER);
 }
 
-export function drawMirrorWard(g: Graphics, bright: boolean, surge: boolean): void {
+export function drawMirrorWard(g: PixelInk, bright: boolean, surge: boolean): void {
   g.clear();
   // The stepped leading edge joins three facets into a shield facing the enemy.
   g.rect(15, -42, 4, 2).rect(18, -40, 4, 3).rect(21, -37, 3, 5)
@@ -80,7 +80,7 @@ export function drawMirrorWard(g: Graphics, bright: boolean, surge: boolean): vo
   }
 }
 
-export function drawMirrorHit(g: Graphics, p: number, echo: boolean, x: number, y: number, quiet: boolean, surge: boolean): void {
+export function drawMirrorHit(g: PixelInk, p: number, echo: boolean, x: number, y: number, quiet: boolean, surge: boolean): void {
   g.clear();
   g.alpha = 1 - p;
   const spread = quiet ? 4 : Math.round(2 + p * 9);
@@ -94,7 +94,7 @@ export function drawMirrorHit(g: Graphics, p: number, echo: boolean, x: number, 
   }
 }
 
-export function drawFireRing(g: Graphics, p: number, x: number, y: number, quiet: boolean, surge: boolean): void {
+export function drawFireRing(g: PixelInk, p: number, x: number, y: number, quiet: boolean, surge: boolean): void {
   g.clear();
   g.alpha = 1 - p;
   const radius = quiet ? 10 : 4 + Math.sqrt(p) * 13;

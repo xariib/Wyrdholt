@@ -13,6 +13,7 @@ import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
 import { refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
 import { BattleMarks, rankTrim } from "./battleMarks";
+import { CanvasInk, type PixelInk } from "./pixelInk";
 import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
 import { HollowMatronArt } from "./hollowMatron";
@@ -128,7 +129,7 @@ interface ActorView {
   hud: Container;
   body: Sprite;
   shadow: Graphics;
-  charge?: Graphics;
+  charge?: Graphics | CanvasInk;
   flash: Sprite;
   aura: Sprite;
   bar: Graphics;
@@ -188,13 +189,13 @@ interface Floater {
 }
 
 interface Effect {
-  node: Graphics;
+  node: Graphics | CanvasInk;
   start: number;
   duration: number;
   owner?: string;
   target?: string;
   origin?: EffectPoint;
-  update(node: Graphics, p: number): void;
+  update(node: PixelInk, p: number): void;
 }
 
 export interface RendererInfo {
@@ -207,6 +208,8 @@ export interface RendererInfo {
 
 export class CombatRenderer {
   private readonly app: Application;
+  private readonly canvasEffects: boolean;
+  private attackInk() { return this.canvasEffects ? new CanvasInk() : new Graphics(); }
   private readonly host: HTMLElement;
   private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   private sprites = new TextureBank(() => { this.fightKey = ""; });
@@ -262,6 +265,7 @@ export class CombatRenderer {
   private constructor(host: HTMLElement, app: Application) {
     this.host = host;
     this.app = app;
+    this.canvasEffects = app.renderer.name === "canvas";
     this.world.addChild(this.actorLayer, this.fxLayer, this.uiLayer);
     this.resizeObserver = new ResizeObserver(() => this.resize());
   }
@@ -1253,14 +1257,14 @@ export class CombatRenderer {
     let node = a.vfx.get(name);
     if (!node) {
       node = new Sprite(tex.normal);
+      node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
+      // Both arcs share the ground anchor. The upper arc clears the dressed
+      // head and passes behind the wearer while the lower rim stays at the feet.
+      node.scale.set(1, 1.2);
       a.root.addChildAt(node, a.root.getChildIndex(a.aura));
       a.vfx.set(name, node);
     }
     node.visible = true; node.texture = tex.frames[index]?.normal ?? tex.normal;
-    node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
-    // Both arcs share the ground anchor. The upper arc clears the dressed
-    // head and passes behind the wearer while the lower rim stays at the feet.
-    node.scale.set(1, 1.2);
   }
 
   /** Reuse reaching poses only between attacks. Hit, contact and death retain their original timing. */
@@ -1338,11 +1342,10 @@ export class CombatRenderer {
         a.flash.alpha = this.reducedMotion.matches ? .16 : .58 - .36 * Math.min(1,(now - motion.start) / 50);
       }
     }
-    for (const node of a.vfx.values()) node.visible = false;
     a.strikeTip = undefined;
     const swinging = a.isHero && sample.pose === "attack" && !this.reducedMotion.matches;
     if (swinging && sample.index === 0 && (a.attackName === "mage" || a.attackName === "ranger" || a.attackName === "monk")) {
-      a.charge ??= a.root.addChild(new Graphics());
+      a.charge ??= a.root.addChild(this.attackInk());
       a.charge.visible = true;
       const p = Math.max(0, Math.min(1, (now - motion.start) / Math.max(1, motion.windupMs)));
       const key = heroAttackFrame(0, now - motion.start, motion.attackTiming);
@@ -1354,7 +1357,7 @@ export class CombatRenderer {
       const tip = refinedReleasePoint(this.heroAppearance, key);
       const previous = refinedReleasePoint(this.heroAppearance, key - 1);
       if (tip && previous) {
-        a.charge ??= a.root.addChild(new Graphics());
+        a.charge ??= a.root.addChild(this.attackInk());
         a.charge.visible = true;
         if (sample.index === 1) a.strikeTip = tip;
         // The sword poses are held for several display frames. Reuse their Pixi geometry.
@@ -1377,21 +1380,26 @@ export class CombatRenderer {
     if (!a.isHero) return;
     let phase = a.wardPhase;
     if (phase === "off" && a.ward100 > 0 && a.alive) { phase = "idle_loop"; a.wardPhase = phase; a.wardAt = now; }
-    if (phase === "off") return;
     const fx = fxPack.arcane_ward_back!;
-    const frames = fx.segments![phase]!;
-    const timing = (fx.ms as Record<string, number | number[]>)[phase]!;
-    const ms = typeof timing === "number" ? frames.map(() => timing) : timing;
-    const elapsed = now - a.wardAt;
-    if (phase !== "idle_loop" && elapsed >= ms.reduce((x, y) => x + y, 0)) {
-      a.wardPhase = phase === "break" ? "off" : a.ward100 > 0 ? "idle_loop" : "off";
-      a.wardAt = now;
-      if (a.wardPhase === "off") return;
-      phase = a.wardPhase;
+    if (phase !== "off" && phase !== "idle_loop") {
+      const timing = (fx.ms as Record<string, number | number[]>)[phase]!;
+      const duration = typeof timing === "number" ? fx.segments![phase]!.length * timing : timing.reduce((x, y) => x + y, 0);
+      if (now - a.wardAt >= duration) {
+        phase = a.wardPhase = phase !== "break" && a.ward100 > 0 ? "idle_loop" : "off";
+        a.wardAt = now;
+      }
+    }
+    // Keep active arcs in Pixi's draw list until the ward actually ends.
+    if (phase === "off") {
+      for (const node of a.vfx.values()) node.visible = false;
+      return;
     }
     const segment = fx.segments![phase]!;
     const durations = (fx.ms as Record<string, number | number[]>)[phase]!;
-    const index = segment[sequenceIndex(typeof durations === "number" ? segment.map(() => durations) : durations, now - a.wardAt, phase === "idle_loop")]!;
+    const elapsed = Math.max(0, now - a.wardAt);
+    const frame = typeof durations === "number" ? Math.floor(elapsed / durations) % segment.length
+      : sequenceIndex(durations, elapsed, phase === "idle_loop");
+    const index = segment[frame]!;
     this.wardLayer(a, "arcane_ward_back", index);
     this.wardLayer(a, "arcane_ward_front", index);
   }
@@ -1418,7 +1426,7 @@ export class CombatRenderer {
   private attackTrail(src: ActorView, target: ActorView, from: EffectPoint, to: EffectPoint, now: number): void {
     // Keep procedural accents bounded separately from the existing sprite effects.
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
-    const node = new Graphics();
+    const node = this.attackInk();
     this.fxLayer.addChild(node);
     const style = attackStyle(src.attackName);
     this.effects.push({ node, start: now, duration: PROJECTILE_MS, owner: src.id, target: target.id, origin: from,
@@ -1427,7 +1435,7 @@ export class CombatRenderer {
 
   private attackImpact(src: ActorView, target: ActorView, now: number, critical: boolean, via: string): void {
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
-    const node = new Graphics();
+    const node = this.attackInk();
     this.fxLayer.addChild(node);
     const mirror = src.isHero && this.mageCharge?.kit.path === "Mirrorcraft"
       && (via === "basic" || via === "spell_echo" || via === "talent_mirror_bolt");

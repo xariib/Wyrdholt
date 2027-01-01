@@ -16,7 +16,7 @@ import { bossResultLabel, hp, pct } from "../format";
 import { LongTermChallenges } from "./LongTermChallenges";
 import { Hunts } from "./Hunts";
 import { Rifts } from "./Rifts";
-import { TrainingLink } from "../components/TrainingLink";
+import { BeaconLink } from "../components/BeaconLink";
 
 const SECTIONS = [["boss", "Solo boss", "blade"], ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
@@ -169,7 +169,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
           </div>
           <button className="btn primary block" disabled={starting} onClick={() => void start()}>{retry ? "Retry" : "Challenge"} Tier {nextTier}</button>
           {retry && <button className="btn block" onClick={onReviewGear}>Review gear</button>}
-          {retry && result.tier <= boss.tiers.length && <TrainingLink target={{ bossId: boss.id, tier: result.tier }} />}
+          {retry && result.tier <= boss.tiers.length && <BeaconLink zoneId={boss.unlockZoneId} />}
           {error && <span className="small" role="alert">{error}</span>}
         </section>
       )}

@@ -1,6 +1,6 @@
-import { activeBossAttempt, type SparringTarget } from "@emberbound/game-core";
-import { TrainingDestination } from "./ui/components/TrainingLink";
-import { TrainingGrounds } from "./ui/screens/TrainingGrounds";
+import { activeBossAttempt } from "@emberbound/game-core";
+import { BeaconDestination } from "./ui/components/BeaconLink";
+import { Beacons } from "./ui/screens/Beacons";
 import { Village } from "./ui/village/Village";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
@@ -33,7 +33,7 @@ import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
-type Tab = NavTab | "encyclopedia" | "encounter" | "training" | "village";
+type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village";
 
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
@@ -54,7 +54,7 @@ function readOverlayPref(): boolean {
 export function App() {
   const ui = useUi();
   const [tab, showTab] = useState<Tab>("adventure");
-  const [sparring, setSparring] = useState<SparringTarget>();
+  const [beaconZone, setBeaconZone] = useState<string>();
   const [dailyReplay, setDailyReplay] = useState(false);
   const routes = useRef<Tab[]>(["adventure"]);
   const shell = useRef<HTMLDivElement>(null);
@@ -216,14 +216,14 @@ export function App() {
   }
 
   return (
-    <TrainingDestination.Provider value={target => {
+    <BeaconDestination.Provider value={target => {
       if (runResult) {
         session.dismissRunResult();
         if (ui.toast?.tone === "info") session.clearToast(ui.toast.id);
       }
-      setSparring(target);
-      scrollPositions.current.delete("training");
-      setTab("training");
+      setBeaconZone(target);
+      scrollPositions.current.delete("beacons");
+      setTab("beacons");
     }}>
     <GearDestination.Provider value={{ compare: (slot, baseId, instanceId) => openGear({ slot, baseId, instanceId }), go: (item, zoneId) => {
       const source=item.signature?.source;
@@ -245,7 +245,7 @@ export function App() {
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})}
         onVillage={tab === "adventure" ? () => setTab("village") : undefined} />
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
-      {tab !== "training" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
+      {tab !== "beacons" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen}
           dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
@@ -258,8 +258,8 @@ export function App() {
           onGear={openGear} onTrain={() => setTab("character")} onBook={() => openBook(true)}
           retryZoneId={retry?.zoneId} />
       </main>}
-      {tab === "training" && <TrainingGrounds key={owner} profile={profile} initial={sparring} onClose={goBack}
-        active={!ui.offline && !runResult && !debugOpen} />}
+      {tab === "beacons" && <Beacons key={owner} profile={profile} initial={beaconZone} onClose={goBack}
+        selectZone={setBeaconZone} onAdventure={returnToAdventure} onGear={() => openGear("inventory")} />}
       {tab === "village" && <Village key={owner} profile={profile} onBack={goBack}
         active={!ui.offline && !runResult && !debugOpen}
         onClan={() => setOnlineOpen("clan")} onAdventure={returnToAdventure}
@@ -327,7 +327,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "training"));
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "beacons"));
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}
@@ -370,6 +370,6 @@ export function App() {
         kingReceipt={tab === "challenges" && challengeSections.at(-1) === "boss" && !profile.ashenKing?.active} />
     </div>
     </GearDestination.Provider>
-    </TrainingDestination.Provider>
+    </BeaconDestination.Provider>
   );
 }

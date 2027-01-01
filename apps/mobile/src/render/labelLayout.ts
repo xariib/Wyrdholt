@@ -14,7 +14,8 @@ export function placeLabels(labels: readonly Label[], width: number, top: number
     if (!node.visible) continue; // An expired label cannot reappear when its neighbour fades.
     const nativeWidth = (node.children.at(-1)?.x ?? 0) + 5;
     const center = labels.length > 4 ? actor.baseX : node.x;
-    node.visible = false;
+    // Toggling a visible label off and on invalidates Pixi's entire draw list.
+    let fits = false;
     // Keep the gold exclamation mark even when the enlarged numeral will not fit.
     for (let size = node.scale.x; size >= 1; size--) {
       const w = nativeWidth * size, h = 7 * size;
@@ -29,9 +30,10 @@ export function placeLabels(labels: readonly Label[], width: number, top: number
       if (y < top) continue;
       node.scale.set(size);
       node.position.set(left, y);
-      node.visible = true;
+      fits = true;
       placed.push({ left, right, top: y });
       break;
     }
+    if (!fits) node.visible = false;
   }
 }

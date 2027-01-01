@@ -9,7 +9,7 @@ import { MenuBackdrop } from "../components/MenuArt";
 import { Treasure } from "../components/FieldMissionBoard";
 import { ReturnRewards } from "./ReturnRewards";
 import { zoneScenery } from "../../art/scenery";
-import { TrainingLink } from "../components/TrainingLink";
+import { BeaconLink } from "../components/BeaconLink";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import { bossResultLabel, duration, hp, number } from "../format";
 import { safeFarmZone } from "../adventureModel";
@@ -189,7 +189,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
           {!trained && farming && <div className="small muted">{train
             ? "Farm is running. Train before your next Push."
             : newCount ? "Farm is running. Check your drops before retrying."
-            : "Farm for upgrades or practice this stage safely."}</div>}
+            : "Farm for gear or choose a beacon to light."}</div>}
           {train && <button className={retryPrimary ? "btn block" : "btn primary block"} onClick={() => setTraining(points?.skillReady ? "paths" : "stats")}>
             <NavIcon name={points?.skillReady ? "skills" : "stats"} />{train}
           </button>}
@@ -201,7 +201,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
             <button className="btn" aria-label={farmLabel} onClick={() => farming ? session.dismissRunResult() : void session.changeActivity("startFarm", farmZone.id)}>
               <FarmIcon />{farming ? "Keep farming" : "Farm"}
             </button>
-            <TrainingLink compact target={{ zoneId: zone.id, stageIndex: result.stage - 1 }} />
+            <BeaconLink zoneId={zone.id} />
             <button className={retryPrimary ? "btn primary" : "btn"} aria-label={"Retry " + zone.name} onClick={onRetry}><PushIcon />Retry</button>
           </div>
         </div>

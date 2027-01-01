@@ -46,10 +46,13 @@ try {
       await page.evaluate(() => {
         const r = window.__emberRenderer;
         const hooked = new WeakSet();
-        const state = window.__combatProfile = { frames: [], gaps: [], draws: [], logic: [], barClears: 0, pipClears: 0, hudMutations: 0, maxArtBytes: 0 };
+        const state = window.__combatProfile = { frames: [], gaps: [], draws: [], logic: [], dirtyDrawLists: 0, barClears: 0, pipClears: 0, hudMutations: 0, maxArtBytes: 0 };
         const renderer = r.app.renderer, render = renderer.render;
         let renderTime = 0;
         renderer.render = function(...args) {
+          // Visibility changes invalidate Pixi's draw order even when both
+          // writes occur before the next submission. Count dirty submissions.
+          if (r.app.stage.renderGroup?.structureDidChange) state.dirtyDrawLists++;
           const t = performance.now();
           const result = render.apply(this, args);
           const ms = performance.now() - t;
@@ -86,12 +89,13 @@ try {
         const s = window.__combatProfile, sorted = [...s.frames].sort((a, b) => a - b);
         const result = { frames: sorted.length, rendererMedianMs: sorted[Math.floor(sorted.length / 2)] ?? 0, rendererP95Ms: sorted[Math.floor(sorted.length * .95)] ?? 0, barClears: s.barClears, pipClears: s.pipClears, hudMutations: s.hudMutations, maxArtBytes: s.maxArtBytes, renderer: window.__emberRenderer.info() };
         const p95 = values => values.sort((a,b) => a-b)[Math.floor(values.length * .95)] ?? 0;
-        Object.assign(result, { renders:s.draws.length, submissionP95Ms:p95(s.draws), animationP95Ms:p95(s.logic),
+        Object.assign(result, { renders:s.draws.length, dirtyDrawLists:s.dirtyDrawLists,
+          submissionP95Ms:p95(s.draws), animationP95Ms:p95(s.logic),
           callbackGapP95Ms:p95(s.gaps), gapsOver50Ms:s.gaps.filter(ms=>ms>50).length,
           submissionMs:s.draws.reduce((sum,n)=>sum+n,0) });
         s.last = undefined;
         s.draws.length = s.gaps.length = s.logic.length = s.frames.length = 0;
-        s.barClears = s.pipClears = s.hudMutations = s.maxArtBytes = 0;
+        s.dirtyDrawLists = s.barClears = s.pipClears = s.hudMutations = s.maxArtBytes = 0;
         return result;
       });
       await page.waitForTimeout(12000);

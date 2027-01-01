@@ -11,7 +11,7 @@ import * as attackEffects from "../src/render/attackEffects";
 
 vi.mock("pixi.js/unsafe-eval", () => ({}));
 vi.mock("pixi.js", () => ({
-  Application: class {}, Container: class {}, Graphics: class {}, Sprite: class {},
+  Application: class {}, Container: class {}, Graphics: class {}, Sprite: class {}, RenderContainer: class {},
   TextureSource: { defaultOptions: {} },
   Rectangle: class { constructor(public x: number, public y: number, public width: number, public height: number) {} },
   Texture: class {
@@ -56,6 +56,46 @@ describe("recovery presentation", () => {
 });
 
 describe("weapon-driven attack playback", () => {
+  it("holds the ward arcs in draw order until the exact end of break", () => {
+    const motion = new ProductionMotion(actorPack.mage!, true);
+    const hidden = vi.fn();
+    const arcs = ["arcane_ward_back", "arcane_ward_front"].map(name => ({
+      name, texture: -1, set visible(value: boolean) { if (!value) hidden(); },
+    }));
+    const actor = {
+      motion, marks: { draw: vi.fn() }, isHero: true, alive: true, spriteName: "mage", attackName: "mage",
+      root: { position: { set: vi.fn() } }, shadow: {}, flash: {}, baseX: 50, minX: 0, maxX: 200, groundOffset: 0,
+      vfx: new Map(arcs.map(arc => [arc.name, arc])), wardPhase: "form", wardAt: 1000, ward100: 300,
+    };
+    const renderer = Object.assign(Object.create(CombatRenderer.prototype), {
+      sprites: {
+        get: () => undefined,
+        optional: () => ({ frames: Array.from({ length: 12 }, (_, normal) => ({ normal })) }),
+      },
+      actors: new Map(), ground: () => 100, reducedMotion: { matches: false },
+    });
+    const draw = (t: number, index: number) => {
+      renderer.animateProduction(actor, t);
+      expect(arcs.map(arc => arc.texture)).toEqual([index, index]);
+      expect(hidden).not.toHaveBeenCalled();
+    };
+    draw(1209, 2);
+    draw(1210, 3);
+    draw(1809, 6);
+    draw(1810, 3);
+    actor.wardPhase = "absorb_hit";
+    actor.wardAt = 2000;
+    draw(2059, 7);
+    draw(2060, 8);
+    draw(2150, 3);
+    actor.wardPhase = "break";
+    actor.wardAt = 2200;
+    actor.ward100 = 0;
+    draw(2409, 11);
+    renderer.animateProduction(actor, 2410);
+    expect(actor.wardPhase).toBe("off");
+    expect(hidden).toHaveBeenCalledTimes(2);
+  });
   it("shows ward absorption and health damage as separate attached values", () => {
     const target = {};
     const renderer = Object.assign(Object.create(CombatRenderer.prototype), { floatNumber: vi.fn() });

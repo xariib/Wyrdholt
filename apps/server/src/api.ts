@@ -59,7 +59,10 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
     const url = new URL(req.url, "http://127.0.0.1");
     const path = url.pathname;
     try {
-      if (req.method === "GET" && path === "/v1/events") return respond(200, liveEvents(config, now()));
+      if (req.method === "GET" && path === "/v1/events") {
+        // Guests can discover supported clan activities without loading a profile.
+        return respond(200, { ...liveEvents(config, now()), expeditionVersion: 1 });
+      }
       if (req.method === "GET" && path === "/v1/leaderboard") {
         if (!url.searchParams.has("season")) {
           const start = Number(url.searchParams.get("offset"));

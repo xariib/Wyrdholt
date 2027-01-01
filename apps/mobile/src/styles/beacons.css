@@ -1,0 +1,62 @@
+.gear-shortcuts.armory-links { grid-template-columns:1.2fr 1fr 1fr; gap:4px; }
+.armory-links .btn { flex-direction:row; gap:6px; padding:4px; min-height:44px; }
+.btn.beacon-link { display:flex; align-items:center; justify-content:center; gap:5px; }
+.beacon-link svg { width:20px; height:20px; flex:none; color:var(--gold); }
+.rematch-actions { grid-template-columns:1.25fr 1fr .9fr; gap:5px; }
+.rematch .rematch-actions .btn { padding:5px 2px; flex-direction:column; min-height:54px; line-height:1.15; font-size:13px; }
+.beacon-screen { --space:10px; overflow-wrap:anywhere; }
+.beacon-screen .btn, .beacon-picker select { min-height:44px; padding:6px; }
+.beacon-header, .beacon-buttons, .beacon-picker { display:flex; align-items:center; gap:6px; }
+.beacon-header { margin-bottom:var(--space); }
+.beacon-header h2 { margin:0; flex:1; }
+.beacon-header .btn:last-child { padding:6px 12px; color:var(--gold); }
+.beacon-screen .sheet > .row > .btn { flex:none; white-space:nowrap; min-width:56px; }
+.beacon-screen .sheet > .row h2 { min-width:0; font-size:clamp(17px,5vw,21px); }
+.beacon-buttons { align-items:stretch; }
+.beacon-buttons > :first-child { flex:1; }
+.beacon-picker { margin-top:6px; }
+.beacon-picker .btn { font-size:26px; line-height:1; width:44px; }
+.beacon-picker select {
+  min-width:0; flex:1; text-align:center; font:600 16px var(--font-body);
+  border:1px solid #867350; border-radius:4px; background:#172c30; color:#ffe1a3;
+}
+.beacon-columns, .beacon-goal { display:grid; gap:var(--space); align-content:start; grid-template-columns:minmax(0,1fr); }
+.beacon-scene {
+  position:relative; isolation:isolate; display:grid; align-items:end;
+  height:clamp(112px,21vh,210px); overflow:hidden; background:#182023;
+  box-shadow:inset 0 0 0 1px #a37c48; border-radius:5px;
+}
+.beacon-scene .menu-backdrop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 70%; opacity:1; }
+.beacon-scene::before {
+  content:""; position:absolute; inset:0; z-index:1; border:1px solid #a48d61;
+  background:linear-gradient(to top,#08101b 5%,#131825bd 27%,#191e2d22 74%);
+}
+.beacon-scene canvas { width:104px; height:92px; image-rendering:pixelated; align-self:end; justify-self:center; margin-bottom:18px; z-index:2; }
+.beacon-trail { position:absolute; display:flex; align-items:center; justify-content:center; gap:11px; inset:auto 0 9px; z-index:2; }
+.beacon-trail i { width:8px; height:8px; transform:rotate(45deg); border:1px solid #b59971; background:#272634; }
+.beacon-trail i[data-lit=true] { background:#ffc662; box-shadow:0 0 7px #f4a44b; }
+.beacon-trail i[data-selected=true] { outline:2px solid #ffffda; outline-offset:2px; }
+.beacon-next { display:grid; grid-template-columns:1fr auto; gap:5px; font-size:14px; color:var(--text-dim); }
+.beacon-next strong { grid-column:1/-1; font-size:17px; color:var(--gold); }
+.beacon-next progress { grid-column:1/-1; height:9px; width:100%; accent-color:#87dbac; }
+.beacon-letter { border:1px solid #866e49; padding:12px; background:linear-gradient(115deg,#352f26,#272622); }
+.beacon-letter h3 { margin:0; color:#ffc668; }
+.beacon-letter p { margin:6px 0; color:#ffe7c0; font:16px/1.35 Georgia,serif; }
+.beacon-pieces { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+.beacon-pieces .btn { position:relative; min-height:44px; padding:2px; }
+.beacon-pieces i { position:absolute; right:0; bottom:0; background:#132b28; font-style:normal; color:#a0f1b1; }
+.beacon-pieces [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--gold); }
+@media (max-height:680px), (max-width:350px) {
+  .rematch .rematch-actions .btn { min-height:46px; font-size:12px; gap:2px; }
+  .beacon-screen { --space:6px; }
+  .beacon-screen .btn { font-size:14px; }
+  .beacon-picker .btn { font-size:22px; }
+}
+@media (min-width:560px) and (max-height:460px) {
+  .app[data-screen=beacons], .app[data-screen=beacons] .nav { max-width:860px; }
+  .beacon-columns { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .beacon-picker select { font-size:14px; padding:2px; }
+  .beacon-header { margin-bottom:4px; }
+  .beacon-scene { height:104px; }
+  .beacon-scene canvas { width:104px; height:92px; margin-bottom:13px; }
+}

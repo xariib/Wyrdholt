@@ -18,11 +18,14 @@ if (!nic || !/^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(ip)) throw 
 const prefix = ip.slice(0, ip.lastIndexOf(".") + 1);
 const sameNetwork = address => address?.startsWith(prefix) && address.split(".").every((octet,i) =>
   ((Number(octet) ^ Number(ip.split(".")[i])) & Number(nic.netmask.split(".")[i])) === 0);
-const port = 9443;
+// Keep a previous client and its disposable world available while comparing
+// two versions. Only the IP certificate is shared between the two origins.
+const comparison = process.argv.includes("--compare");
+const port = comparison ? 9444 : 9443;
 const origin = "https://" + ip + ":" + port;
 const dir = resolve("artifacts/phone-world", ip);
-const web = resolve(dir, "web");
-if (process.argv[3] === "--refresh") {
+const web = resolve(dir, comparison ? "web-compare" : "web");
+if (process.argv.includes("--refresh")) {
   if (!existsSync(resolve(web, "index.html"))) throw Error("Start the local phone world first.");
   console.log("Refreshed phone client", (await buildPhoneClient(web, origin)).buildId);
   process.exit(0);
@@ -46,7 +49,7 @@ run("verify","-CAfile","Wyrdholt.crt","-purpose","sslserver","-verify_ip",ip,"se
 console.log("CA", dir, new X509Certificate(read("Wyrdholt.crt")).fingerprint256);
 console.log("Phone client", (await buildPhoneClient(web, origin)).buildId);
 
-const store = new SqliteAuthorityStore(resolve(dir,"test.sqlite"));
+const store = new SqliteAuthorityStore(resolve(dir,comparison ? "compare.sqlite" : "test.sqlite"));
 const authority = createAuthorityHttp(store, loadLiveConfig(), { origins:[origin], allowRegistration:true });
 await new Promise(done => authority.listen(0,"127.0.0.1",done));
 const types = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".png":"image/png",

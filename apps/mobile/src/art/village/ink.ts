@@ -43,7 +43,7 @@ export const places = [
   ["clan", "Clan Hall", "Guild Hall", .762, .259],
   ["sanctuary", "Beasts", "Beast Sanctuary", .207, .454],
   ["alchemy", "Alchemy", "Alchemist", .805, .498],
-  ["training", "Training", "Training Grounds", .19, .681],
+  ["beacons", "Beacons", "Beacons", .19, .681],
   ["smith", "Smith", "Blacksmith", .806, .71],
   ["guild", "Bounties", "Adventurer’s Guild", .25, .912],
   ["tavern", "Tavern", "Tavern", .735, .935],

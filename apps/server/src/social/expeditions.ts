@@ -76,6 +76,7 @@ export function expeditionView(content: ContentIndex, book: Expeditions | undefi
     },
     rewards: journal.rewards,
     pages: PHASES.filter(p => journal.issued[p] > 0),
+    completedPhases: PHASES.reduce((sum, p) => sum + journal.issued[p], 0),
     earnedGold: PHASES.reduce((sum, p) => sum + journal.issued[p] * GOLD[p], 0),
     last: journal.last && replay(content, journal.last),
   };
