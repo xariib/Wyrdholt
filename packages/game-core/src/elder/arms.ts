@@ -1,4 +1,5 @@
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
+import { elderRanks, validStudy } from "./research";
 import { deriveSeed, Prng } from "../math/prng";
 import type { Profile } from "../profile/types";
 import { ELDER_SAVE_SCHEMA_VERSION } from "../rules/version";
@@ -103,12 +104,19 @@ export function elderClock(id:ElderId,levels:Levels,nowMs=0):ElderClock {
     count:spec.count+(spec.count===1?0:level.secondary),...(elapsed<periodMs && {fresh:true as const}) };
 }
 
-function activeClocks(levels:Levels,at:number) {
-  return ELDER_IDS.filter(id=>levels[id]?.enabled).map(id=>elderClock(id,levels,at));
+function activeClocks(p: Profile, levels: Levels, at: number) {
+  return ELDER_IDS.filter(id => levels[id]?.enabled).map(id => {
+    const clock = elderClock(id, levels, at);
+    if (p.library) {
+      const ranks = elderRanks(p, id);
+      if (ranks.some(Boolean)) clock.study = ranks;
+    }
+    return clock;
+  });
 }
 export function elderClocks(p:Profile,at=p.clock.simulatedMs) {
   if(!p.elder)return [];
-  const clocks=activeClocks(p.elder.owned,at);
+  const clocks=activeClocks(p,p.elder.owned,at);
   const shield=p.elder.shield, guard=clocks.find(c=>c.id==="guardian");
   if(shield && guard && !guard.fresh && at+guard.nextMs-guard.periodMs===shield.activation)guard.shield100=shield.hp100;
   return clocks;
@@ -147,7 +155,7 @@ export function elderPreview(p:Profile,steps:readonly ElderStep[]=[]){
     if(l)levels[id]={...l};
   }
   const time=p.clock.simulatedMs;
-  const previous=activeClocks(levels,time);
+  const previous=activeClocks(p,levels,time);
   let cost=0, error:string|undefined;
   for(const {id,branch} of steps){
     const amount=nextElderCost(id,branch,levels);
@@ -156,7 +164,7 @@ export function elderPreview(p:Profile,steps:readonly ElderStep[]=[]){
     levels[id]![branch]++;
     if(branch==="cooldown")levels[id]!.startMs=time;
   }
-  const clocks=activeClocks(levels,time);
+  const clocks=activeClocks(p,levels,time);
   return {levels,cost,clocks,breaksSync:breaksAlignment(previous,clocks),error};
 }
 
@@ -220,6 +228,7 @@ export function validClocks(clocks:unknown):clocks is ElderClock[] {
   return Array.isArray(clocks)&&clocks.length<=10&&new Set(clocks.map(c=>c?.id)).size===clocks.length&&clocks.every((c:ElderClock)=>{
     if(!c || !known(c.id) || !count(c.periodMs,100000) || !c.periodMs || !count(c.nextMs,c.periodMs) || !c.nextMs
       || !count(c.count,8) || !c.count || !count(c.powerBp,50_000) || !count(c.durationMs,c.periodMs)
+      || (c.study!==undefined && !validStudy(c.study))
       || (c.fresh!==undefined && c.fresh!==true) || (c.shield100!==undefined && (c.id!=="guardian" || !count(c.shield100))))return false;
     const a=ELDER_ARMS[c.id];
     const power=(c.powerBp-a.power)/a.increment;
@@ -235,6 +244,10 @@ export function validOwnedClocks(p:Profile,value:unknown) {
   return validClocks(value) && value.every(c=>{
     const owned=p.elder?.owned;
     if(!owned?.[c.id])return false;
+    if (c.study) {
+      const maximumStudy = elderRanks(p, c.id);
+      if (c.study.some((rank, index) => rank > maximumStudy[index]!)) return false;
+    }
     const maximum=elderClock(c.id,owned);
     return c.powerBp<=maximum.powerBp && c.durationMs<=maximum.durationMs &&
       c.count<=maximum.count && c.periodMs>=maximum.periodMs;
@@ -243,7 +256,7 @@ export function validOwnedClocks(p:Profile,value:unknown) {
 export function elderProblem(p:Profile){
   const s=p.elder,run=p.adventure?.run;
   if(run?.elder!==undefined && (!s||run.phase!=="fight"||!validOwnedClocks(p,run.elder)))return true;
-  if(s===undefined)return p.schema===ELDER_SAVE_SCHEMA_VERSION;
+  if(s===undefined)return p.schema>=ELDER_SAVE_SCHEMA_VERSION;
   if(!s || !p.special || p.schema<ELDER_SAVE_SCHEMA_VERSION || !count(s.revision) || !s.revision
     || !validElderIds(s.order) || !offer(p.masterSeed,s.order) || !s.owned || typeof s.owned!=="object" || Array.isArray(s.owned)
     || Object.keys(s.owned).length!==s.order.length || (s.goal!==undefined&&!count(s.goal,99999))

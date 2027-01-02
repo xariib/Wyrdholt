@@ -219,7 +219,7 @@ export class CloudSync {
       this.persist(j);
       const steps = j.steps.slice(0, pending.end - j.start);
       const receipt = await request<Receipt>(account, "cloud/sync", {
-        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1,
+        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1,
       });
       if (j !== this.journal || receipt.profileId !== j.receipt.profileId || receipt.cursor !== pending.requestId) {
         throw new Error("Save changed during sync.");

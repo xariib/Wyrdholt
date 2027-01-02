@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
   canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
 } from "@emberbound/game-core";
@@ -10,6 +11,7 @@ import { pct, rarityColor, SLOT_LABELS } from "../format";
 import { inventorySets } from "../inventoryModel";
 import { ItemIcon, SpriteImage } from "./icons";
 import { AbilityIcon } from "./AbilityIcon";
+import { StudyIcon } from "./StudyIcon";
 import { SetCrest } from "./SetCrest";
 
 export const editors = ["Class", "Gear", "Skills & stats", "Rift Art", "Elder Arms", "Research"] as const;
@@ -153,7 +155,8 @@ function Arms({ source, build, change }: Props) {
   const before = source.elder?.owned[id];
   const added = build.arms?.[id];
   const level = { enabled:!!before, power:0, secondary:0, cooldown:0, startMs:0, ...before, ...added };
-  const spec = ELDER_ARMS[id], clock = elderClock(id,{[id]:level});
+  const study=ELDER_RESEARCH[id].map(key=>build.research?.[key]??source.library?.levels[key]??0) as ElderStudyRanks;
+  const spec = ELDER_ARMS[id], clock = effectiveElderClock({...elderClock(id,{[id]:level}),...(study.some(Boolean)&&{study})});
   const edit = (values:typeof added) => change({ arms:{...build.arms,[id]:{ ...added,enabled:true,...values }} });
   return <>
     <div className="lab-sigils">
@@ -169,7 +172,9 @@ function Arms({ source, build, change }: Props) {
         else {
           const arms = {...build.arms};
           delete arms[id];
-          change({arms});
+          const research={...build.research};
+          for(const project of ELDER_RESEARCH[id]) delete research[project];
+          change({arms,research});
         }
       }}/>
     </label>
@@ -186,6 +191,31 @@ function Arms({ source, build, change }: Props) {
     <label className="lab-row">Restart all cooldowns together
       <input type="checkbox" checked={!!build.align} onChange={e => change({align:e.target.checked})}/>
     </label>
+  </>;
+}
+
+function ResearchEditor({source,build,change}:Props) {
+  const [arm,pick]=useState<ElderId|"">("");
+  const list:readonly (keyof ResearchRanks|ElderResearchId)[]=arm ? ELDER_RESEARCH[arm] : projects;
+  return <>
+    <select aria-label="Research group" value={arm} onChange={event=>pick(event.target.value as ElderId|"")}>
+      <option value="">Combat & economy</option>
+      {ELDER_IDS.map(id=><option key={id} value={id}>{ELDER_ARMS[id].name}</option>)}
+    </select>
+    {arm && <small>Changing a level turns on this Arm in your plan. Its cooldown stays the same.</small>}
+    {list.map(key=>{
+      const def=RESEARCH[key];
+      return <label key={key} className="lab-row">
+        {arm ? <StudyIcon id={key as ElderResearchId} small/> :
+          <i className="lab-project" style={{ backgroundPositionX:-16*RESEARCH_IDS.indexOf(key) }}/>}
+        <span>{def.name}<small>{def.effect} per level</small></span>
+        <Rank label={def.name} max={def.maxLevel} value={build.research?.[key] ?? source.library?.levels[key] ?? 0}
+          onChange={value => change({
+            research:{...build.research,[key]:value},
+            ...(arm&&{arms:{...build.arms,[arm]:{...build.arms?.[arm],enabled:true}}}),
+          })}/>
+      </label>;
+    })}
   </>;
 }
 
@@ -216,15 +246,7 @@ export function LabEditor(props: Props) {
   if (page === "Gear") return <Gear {...props}/>;
   if (page === "Skills & stats") return <Training {...props}/>;
   if (page === "Elder Arms") return <Arms {...props}/>;
-  if (page === "Research") return <>{projects.map(key => {
-    const def = RESEARCH[key];
-    return <label key={key} className="lab-row">
-      <i className="lab-project" style={{ backgroundPositionX:-16*RESEARCH_IDS.indexOf(key) }}/>
-      <span>{def.name}<small>{def.effect} per level</small></span>
-      <Rank label={def.name} max={def.maxLevel} value={build.research?.[key] ?? source.library?.levels[key] ?? 0}
-        onChange={value => change({research:{...build.research,[key]:value}})}/>
-    </label>;
-  })}</>;
+  if (page === "Research") return <ResearchEditor {...props}/>;
   const art = build.riftArt === undefined ? source.rift?.equipped[cls] : build.riftArt;
   return <>{[...content.riftArts.values()].filter(def => def.classId === cls).map(def =>
     <label key={def.id} className="lab-row">

@@ -1,3 +1,5 @@
+import type { ElderId } from "@emberbound/shared-types";
+import { elderProject, ELDER_PROJECTS } from "../elder/research";
 import { applyBp, BP, mulDivRound } from "../math/fixed";
 
 const HOUR = 3_600_000;
@@ -42,6 +44,7 @@ export const RESEARCH = {
   mastery: project("Economy", "Class Mastery", "+1% Class Mastery XP", 30),
   discovery: project("Economy", "Equipment Discovery", "+0.1 percentage points of ordinary drop chance", 80),
   forge: project("Economy", "Forge Efficiency", "−1% Forge Gold costs", 60),
+  ...ELDER_PROJECTS,
 } as const;
 export type ResearchId = keyof typeof RESEARCH;
 export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[];
@@ -56,6 +59,8 @@ export interface LibraryProgress {
   /** Highest stage defeated, not the highest stage entered. */
   greenfieldsStage: number;
   cleared: readonly string[];
+  /** A learned weapon stays researchable while disabled. */
+  elderArms?: readonly ElderId[];
 }
 export interface ResearchJob {
   id: ResearchId;
@@ -89,7 +94,7 @@ export interface LibraryState {
   slots: ResearchSlot[];
   levels: Partial<Record<ResearchId, number>>;
   favorites: ResearchId[];
-  /** Newest first. The finite level caps bound the full log to 284 entries. */
+  /** Newest first. The finite level caps bound the full log to 434 entries. */
   history: ResearchCompletion[];
 }
 export type ResearchCommand = { revision: number } & (
@@ -157,7 +162,14 @@ function rate(state: LibraryState, level: number, factor = 10) {
   const effects = researchEffects(state);
   return mulDivRound(BP + effects.speedBp + (level >= 6 ? effects.manuscriptsBp : 0), factor, 10);
 }
-const required = (level: number) => MINUTES[level - 1]! * 60_000;
+const ELDER_HOURS = [6, 24, 72, 168, 336];
+const required = (id: ResearchId, level: number) => elderProject(id)
+  ? ELDER_HOURS[level - 1]! * HOUR : MINUTES[level - 1]! * 60_000;
+
+export function researchUnlocked(progress: LibraryProgress, id: ResearchId) {
+  const arm = elderProject(id);
+  return !arm || (Array.isArray(progress.elderArms) && progress.elderArms.includes(arm));
+}
 const basePrice = (id: ResearchId, level: number) => RESEARCH[id].baseGold * PRICE[level - 1]!;
 
 /** Current quote for the next unstarted level, before slot-specific Dust. */
@@ -165,7 +177,7 @@ export function researchQuote(state: LibraryState, id: ResearchId) {
   const level = (state.levels[id] ?? 0) + 1;
   if (level > RESEARCH[id].maxLevel) return null;
   const gold = applyBp(basePrice(id, level), BP - researchEffects(state).costDiscountBp);
-  return { level, gold, durationMs: Math.ceil(required(level) * BP / rate(state, level)) };
+  return { level, gold, durationMs: Math.ceil(required(id, level) * BP / rate(state, level)) };
 }
 
 /** Active-time estimate at current ranks, accounting for an expiring boost. */
@@ -191,7 +203,7 @@ function dispatch(state: LibraryState, wallet: LibraryWallet) {
     if (!quote || wallet.gold - slot.reserve < quote.gold) continue;
     wallet.gold -= quote.gold;
     slot.job = { id, level: quote.level, gold: quote.gold, work: 0,
-      requiredMs: required(quote.level), startedAtMs: state.updatedAtMs };
+      requiredMs: required(id, quote.level), startedAtMs: state.updatedAtMs };
     slot.queue.shift();
     delete slot.repeat;
   }
@@ -202,7 +214,9 @@ function dispatch(state: LibraryState, wallet: LibraryWallet) {
  * wallet changes and call again at the same timestamp after crediting Gold.
  * The frontier only visits completions and Dust expirations, never Farm ticks.
  */
-export function advanceLibrary(state: LibraryState, wallet: LibraryWallet, nowMs: number): string | undefined {
+export function advanceLibrary(
+  state: LibraryState, wallet: LibraryWallet, nowMs: number, beforeElderCompletion?: () => void,
+): string | undefined {
   if (!counter(nowMs) || nowMs < state.updatedAtMs) return "Invalid Library clock.";
   if (!validWallet(wallet)) return "Invalid Library wallet.";
   dispatch(state, wallet);
@@ -229,6 +243,10 @@ export function advanceLibrary(state: LibraryState, wallet: LibraryWallet, nowMs
       const job = slot.job;
       if (!job || job.work < job.requiredMs * BP) continue;
       const { id, level, gold } = job;
+      if (elderProject(id)) {
+        beforeElderCompletion?.();
+        state.revision++;
+      }
       state.levels[id] = level;
       state.history.unshift({ id, level, gold, slot: index, atMs: state.updatedAtMs });
       delete slot.job;
@@ -243,6 +261,7 @@ function reserved(slot: ResearchSlot, id: ResearchId): number {
 }
 
 function change(state: LibraryState, wallet: LibraryWallet, progress: LibraryProgress, c: ResearchCommand) {
+  if ("id" in c && !researchUnlocked(progress, c.id)) return "Unlock this Elder Arm before studying it.";
   if (c.action === "unlock") {
     if (c.slot !== state.slots.length || !canUnlockResearchSlot(progress, c.slot)) return "Research slot locked.";
     const price = LIBRARY_SLOTS[c.slot]!.waystones;
@@ -310,6 +329,7 @@ function change(state: LibraryState, wallet: LibraryWallet, progress: LibraryPro
 /** All-or-nothing. Failed actions leave wallet, clock, history and revision untouched. */
 export function researchCommand(
   state: LibraryState, wallet: LibraryWallet, progress: LibraryProgress, command: ResearchCommand, nowMs: number,
+  beforeElderCompletion?: () => void,
 ): string | undefined {
   if (!isResearchCommand(command) || command.revision !== state.revision || !counter(state.revision + 1)) {
     return "Invalid or stale Library action.";
@@ -326,6 +346,11 @@ export function researchCommand(
   const error = advanceLibrary(next, funds, nowMs) ?? change(next, funds, progress, command);
   if (error) return error;
   dispatch(next, funds);
+  // The caller must see the old levels before the successful transaction commits.
+  if (next.history.length > state.history.length &&
+      next.history.slice(0, next.history.length - state.history.length).some(entry => elderProject(entry.id))) {
+    beforeElderCompletion?.();
+  }
   next.revision++;
   Object.assign(state, next);
   Object.assign(wallet, funds);
@@ -352,10 +377,11 @@ export function validLibrary(value: unknown, progress?: LibraryProgress, through
   if (!counter(state.revision) || !counter(now, throughMs) || !object(levels)
     || !Array.isArray(slots) || slots.length > LIBRARY_SLOTS.length || slots.length > state.revision
     || !ids(favorites, RESEARCH_IDS.length) || new Set(favorites).size !== favorites.length
+    || (progress && favorites.some(id => !researchUnlocked(progress, id)))
     || !Array.isArray(history) || history.length > maxHistory
     || (!slots.length && (state.revision || favorites.length))) return false;
   for (const [id, level] of Object.entries(levels)) {
-    if (!isId(id) || !counter(level, RESEARCH[id].maxLevel) || !level) return false;
+    if (!isId(id) || (progress && !researchUnlocked(progress, id)) || !counter(level, RESEARCH[id].maxLevel) || !level) return false;
   }
 
   // Every completed level has exactly one entry. Read backward from current ranks.
@@ -382,13 +408,13 @@ export function validLibrary(value: unknown, progress?: LibraryProgress, through
     if (repeat !== undefined && (!isId(repeat) || !slot.auto || job || queue.length)) return false;
     if (job !== undefined && (!object(job) || !isId(job.id) || job.level !== (levels[job.id] ?? 0) + 1
       || !validPayment(state, job.id, job.level, job.gold) || !counter(job.startedAtMs, now)
-      || job.requiredMs !== required(job.level) || !counter(job.work, job.requiredMs * BP - 1)
+      || job.requiredMs !== required(job.id, job.level) || !counter(job.work, job.requiredMs * BP - 1)
       || Math.ceil(job.work / rate(state, job.level, 40)) > now - job.startedAtMs)) return false;
     const pending = new Set(queue);
     if (job) pending.add(job.id);
     if (repeat) pending.add(repeat);
     for (const id of pending) {
-      if (used.has(id) || (levels[id] ?? 0) + reserved(slot, id) + Number(repeat === id) > RESEARCH[id].maxLevel) return false;
+      if ((progress && !researchUnlocked(progress, id)) || used.has(id) || (levels[id] ?? 0) + reserved(slot, id) + Number(repeat === id) > RESEARCH[id].maxLevel) return false;
       used.add(id);
     }
   }

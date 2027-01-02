@@ -10,6 +10,8 @@
 export * from "./lab/buildLab";
 export { isLabCommand, type LabCommand } from "./lab/loadout";
 export * from "./elder/arms";
+export * from "./elder/research";
+export { ELDER_RESEARCH_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_RULES_VERSION } from "./rules/version";
 export * from "./elder/timeline";
 export * from "./crucible";
 export * from "./crucible/rewards";

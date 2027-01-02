@@ -1,4 +1,6 @@
 import type { ElderClock } from "@emberbound/shared-types";
+import { effectiveElderClock } from "./research";
+import { applyBp, BP } from "../math/fixed";
 const WINDOW=900_000;
 
 function gcd(a:number,b:number):number {while(b){const t=a%b;a=b;b=t;}return a;}
@@ -7,6 +9,7 @@ function gcd(a:number,b:number):number {while(b){const t=a%b;a=b;b=t;}return a;}
  * Match the next clock against repeats of all previously matched clocks.
  * At most period / gcd repetitions are needed for a compatible offset. */
 export function syncPreview(clocks:readonly ElderClock[]){
+  clocks = clocks.map(effectiveElderClock);
   if (clocks.some(c=>!Number.isSafeInteger(c.periodMs)||c.periodMs<1000||!Number.isSafeInteger(c.nextMs)||c.nextMs<0||c.nextMs>c.periodMs)) throw Error("Invalid Elder timeline");
   const timeline=clocks.map(c=>{
     const times:number[]=[];
@@ -46,14 +49,25 @@ export function syncPreview(clocks:readonly ElderClock[]){
   return {firstMs,intervalMs,overlapMs,timeline};
 }
 
-export function economyAt(clocks:readonly ElderClock[]|undefined,durationMs:number){
-  let xp=0,loot=0,mark=false;
-  for(const c of clocks??[]){
-    const elapsed=durationMs-c.nextMs;
-    if((elapsed<0&&c.fresh) || (elapsed+c.periodMs)%c.periodMs>=c.durationMs)continue;
-    if(c.id==="worldtree")xp=c.powerBp;
-    if(c.id==="treasure")loot=c.powerBp;
-    if(c.id==="starfall")mark=true;
+/** Multipliers on ordinary Adventure rewards only, evaluated at the kill.
+ * Stacks and mark each multiply the active bonus, never the base reward. */
+export function economyAt(clocks: readonly ElderClock[] | undefined, durationMs: number) {
+  let xp = 0, loot = 0, markBp = 0, stackBp = 0, discoveryBp = 0;
+  for (const raw of clocks ?? []) {
+    const clock = effectiveElderClock(raw);
+    const elapsed = durationMs - clock.nextMs;
+    if ((elapsed < 0 && clock.fresh) || (elapsed + clock.periodMs) % clock.periodMs >= clock.durationMs) continue;
+    if (clock.id === "worldtree") {
+      xp = clock.powerBp;
+      stackBp = (clock.study?.[2] ?? 0) * 300;
+    } else if (clock.id === "treasure") {
+      loot = clock.powerBp;
+      discoveryBp = (clock.study?.[1] ?? 0) * 50;
+    } else if (clock.id === "starfall") {
+      markBp = 2500 + (clock.study?.[0] ?? 0) * 200;
+    }
   }
-  return {xp:10000+(mark?xp*5/4:xp),loot:10000+(mark?loot*5/4:loot)};
+  if (stackBp) xp = applyBp(xp, BP + stackBp * (Number(loot > 0) + Number(markBp > 0)));
+  return { xp: BP + applyBp(xp, BP + markBp), loot: BP + applyBp(loot, BP + markBp),
+    ...(discoveryBp ? { discoveryBp } : {}) };
 }

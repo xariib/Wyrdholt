@@ -10,6 +10,7 @@ import { selectedTalents } from "../character/talents";
 import type { ContentIndex } from "../content";
 import { ELDER_IDS, nextElderCost, type ElderState } from "../elder/arms";
 import { canUseItem, createInstance, findInstance } from "../items/inventory";
+import { elderProject, type ElderResearchId } from "../elder/research";
 import { validResearchRanks } from "../library/bonuses";
 import { createLibrary } from "../library/research";
 import { BP, mulDivRound } from "../math/fixed";
@@ -29,7 +30,7 @@ export interface LabBuild {
   /** Includes both class skills and stat point allocations. */
   talentIds?: readonly string[];
   riftArt?: EquippedRiftArt | null;
-  research?: ResearchRanks;
+  research?: ResearchRanks & Partial<Record<ElderResearchId, number>>;
   arms?: Partial<Record<ElderId, LabArm>>;
   /** Start all enabled cooldowns together. Otherwise preserve current phases. */
   align?: boolean;
@@ -184,17 +185,20 @@ function project(profile: Profile, content: ContentIndex, request: LabRequest) {
     if ((rift.ranks[art.id] ?? 0) < rank) owned = false;
     rift.equipped[id] = { id: art.id, rank };
   }
+  if (!applyArms(copy, build)) owned = false;
   if (build.research) {
     const library = copy.library ??= createLibrary(request.atMs);
-    for (const id of Object.keys(build.research) as (keyof ResearchRanks)[]) {
+    for (const id of Object.keys(build.research) as (keyof ResearchRanks | ElderResearchId)[]) {
       const rank = build.research[id];
-      check(rank !== undefined && validResearchRanks({ [id]: rank === 0 ? 1 : rank }), "Invalid research rank.");
+      const arm = elderProject(id);
+      check(rank !== undefined && (arm ? numberIn(rank, 0, 5) : validResearchRanks({ [id]: rank === 0 ? 1 : rank })),
+        "Invalid research rank.");
+      if (arm && rank) check(copy.elder?.owned[arm], "Add the matching Elder Arm to this build.");
       if ((library.levels[id] ?? 0) !== rank) owned = false;
       if (rank) library.levels[id] = rank;
       else delete library.levels[id];
     }
   }
-  if (!applyArms(copy, build)) owned = false;
   copy.contentVersion = content.snapshot.contentVersion;
   copy.masterSeed = deriveSeed(request.seed, "build-lab/1");
   copy.clock.lastSettledWallMs = request.atMs;

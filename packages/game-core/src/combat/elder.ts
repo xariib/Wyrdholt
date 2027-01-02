@@ -1,4 +1,5 @@
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
+import { effectiveElderClock } from "../elder/research";
 import { BP, mulDivFloor } from "../math/fixed";
 
 const NEVER = Number.MAX_SAFE_INTEGER;
@@ -12,6 +13,7 @@ interface Arm {
   until: number;
   resume: boolean;
   burn: number;
+  burnUntil: number;
 }
 
 /**
@@ -27,11 +29,15 @@ export class ElderPlan {
   eclipseBp = 0;
   bloodBp = 0;
   winterBp = 0;
+  brittleBp = 0;
+  duskBp = 0;
+  crimsonBp = 0;
 
   constructor(clocks: readonly ElderClock[], private readonly maxHp100: number) {
     if (clocks.length > ORDER.length) throw Error("Too many Elder Arms");
     const seen = new Set<ElderId>();
-    this.arms = clocks.map(clock => {
+    this.arms = clocks.map(raw => {
+      const clock = effectiveElderClock(raw);
       const { id, nextMs, periodMs, durationMs, powerBp, count, shield100 } = clock;
       // Guard the event queue even when called directly outside the save codec.
       if (!ORDER.includes(id) || seen.has(id)
@@ -45,7 +51,7 @@ export class ElderPlan {
       const resume = !clock.fresh && nextMs > 0 && nextMs - periodMs + durationMs > 0;
       const next = resume ? 0 : nextMs;
       this.nextAt = Math.min(this.nextAt, next);
-      return { clock, next, until: NEVER, resume, burn: NEVER };
+      return { clock, next, until: NEVER, resume, burn: NEVER, burnUntil: NEVER };
     }).sort((a, b) => ORDER.indexOf(a.clock.id) - ORDER.indexOf(b.clock.id));
   }
 
@@ -54,23 +60,23 @@ export class ElderPlan {
     t: number,
     activate: (arm: ElderClock, until: number, resumed: boolean) => void,
     expire: (id: ElderId) => void,
-    strike: (arm: ElderClock) => void,
+    strike: (arm: ElderClock, pulse: boolean) => void,
   ) {
     this.nextAt = NEVER;
-    let burn: ElderClock | undefined;
+    const burns: ElderClock[] = [];
     const bursts: ElderClock[] = [];
     for (const arm of this.arms) {
       const { clock } = arm;
       const { id, powerBp, durationMs, periodMs } = clock;
       if (arm.burn === t) {
-        burn = clock;
-        arm.burn = t + 1000 <= arm.until ? t + 1000 : NEVER;
+        burns.push(clock);
+        arm.burn = t + 1000 <= arm.burnUntil ? t + 1000 : NEVER;
       }
       if (arm.until === t) {
         if (id === "guardian") this.shield100 = 0;
-        if (id === "eclipse") this.eclipseBp = 0;
-        if (id === "winter") this.winterBp = 0;
-        if (id === "blood") this.bloodBp = 0;
+        if (id === "eclipse") this.eclipseBp = this.duskBp = 0;
+        if (id === "winter") this.winterBp = this.brittleBp = 0;
+        if (id === "blood") this.bloodBp = this.crimsonBp = 0;
         arm.until = NEVER;
         expire(id);
       }
@@ -86,21 +92,32 @@ export class ElderPlan {
             const full = mulDivFloor(this.maxHp100, powerBp, BP);
             this.shield100 = resumed ? Math.min(full, clock.shield100 ?? full) : full;
           }
-          if (id === "eclipse") this.eclipseBp = powerBp;
-          if (id === "winter") this.winterBp = Math.min(BP, powerBp);
-          if (id === "blood") this.bloodBp = powerBp;
-          if (id === "inferno") {
+          if (id === "eclipse") {
+            this.eclipseBp = powerBp;
+            this.duskBp = (clock.study?.[2] ?? 0) * 300;
+          }
+          if (id === "winter") {
+            this.winterBp = Math.min(BP, powerBp);
+            this.brittleBp = (clock.study?.[1] ?? 0) * 300;
+          }
+          if (id === "blood") {
+            this.bloodBp = powerBp;
+            this.crimsonBp = (clock.study?.[2] ?? 0) * 200;
+          }
+          if (id === "inferno" || (id === "starfall" && clock.study?.[1])) {
             const first = t + 1000 - ((t - start) % 1000);
-            arm.burn = first <= until ? first : NEVER;
+            arm.burnUntil = id === "starfall" ? start + 3000 : until;
+            arm.burn = first <= arm.burnUntil ? first : NEVER;
           }
         }
         activate(clock, until, resumed);
-        if (!resumed && (id === "starfall" || id === "storm" || id === "pack")) bursts.push(clock);
+        if (!resumed && (id === "starfall" || id === "storm" || id === "pack" ||
+          (id === "eclipse" && clock.study?.[1]) || (id === "inferno" && clock.study?.[2]))) bursts.push(clock);
       }
       this.nextAt = Math.min(this.nextAt, arm.next, arm.until, arm.burn);
     }
     // A final Inferno tick lands at its expiry, just as a class DoT would.
-    if (burn) strike(burn);
-    for (const arm of bursts) strike(arm);
+    for (const arm of burns) strike(arm, true);
+    for (const arm of bursts) strike(arm, false);
   }
 }

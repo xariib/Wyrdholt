@@ -18,7 +18,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Ti våben, køb og kampregistrering i kandidat 162 |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
-| 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | Planlagt |
+| 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | 30 projekter med 150 niveauer og seks kombinationer testet |
 | 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Planlagt |
 | 9 | Living Bestiary og Monster Research | 3 og 8 | Planlagt |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Planlagt |
@@ -233,7 +233,7 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 7 · Elder Arms Research og Synergy Codex
 
-- [ ] Introducér tre yderligere forskningsgrene for hvert våben. De første tre rækker følger opdraget, resten er arbejdsforslag. Hver gren skal have en særskilt målelig virkning uden at ændre købt cooldown automatisk.
+- [x] Introducér tre yderligere forskningsgrene for hvert våben. De første tre rækker følger opdraget, resten er arbejdsforslag. Hver gren skal have en særskilt målelig virkning uden at ændre købt cooldown automatisk.
 
 | Våben | Gren 1 | Gren 2 | Gren 3 |
 |---|---|---|---|
@@ -248,7 +248,7 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 | Bloodreaver | Red Harvest | Blood Reserve | Crimson Reach |
 | Spirit Pack | Pack Tactics | Moonlit Hunt | Last Howl |
 
-- [ ] Vis fundne synergier i en illustreret Synergy Codex med betingelser, begrænsninger, konkrete tidsvinduer og genvej til afprøvning i Build Lab. Vis signal ved fælles aktivering. Begræns gentagne følgeeffekter og kontrollér sjældne belønninger.
+- [x] Vis fundne synergier i en illustreret Synergy Codex med betingelser, begrænsninger, konkrete tidsvinduer og genvej til afprøvning i Build Lab. Vis signal ved fælles aktivering. Begræns gentagne følgeeffekter og kontrollér sjældne belønninger.
 
 **Accept** kræver samme udfald i kamp, Codex-eksempel og Build Lab ved samme start samt tests af alle par, tripler og alle ti aktive.
 
@@ -446,3 +446,12 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Balance.** Farm bruger almindelige nederlagsregler, så en svag figur kan stoppe tidligt. Offline tillader spillets almindelige skift til lettere områder. Resultatet viser den faktiske spilletid og eventuelle skift til lettere områder i detaljerne. Der gives ingen første-gangsgenstande. Forskning er låst på valgte niveauer. Laboratoriet ændrer aldrig den rigtige figurs seed. Samme tal i seed-feltet bruges på begge builds og ved gentagelse.
 - **Browser.** tools/visual/build-lab-check.mjs og crucible-honors-check.mjs brugte disponible figurer og lokal autoritet. Gemte profiler var identiske før og efter forsøg uden Apply eller Save. Kontrollerede aktivt skift, lagerplads 2, genindlæsning, fremtidige builds og alle fire mobilbredder. Rettet beskæring ved 320 px, for stort ikon i navigation og utydelig faktisk Farm-tid. Wet Pixels-vægt med PixelFX, ikoner og spriteark fylder samlet 127.488 bytes afkodet. Se artifacts/build-lab/screens og artifacts/crucible/honors. Ingen fysisk spiltest.
 - **Kontrol.** Alle 2.489 tests samt typekontrol, purity, grafik og webbuild bestod. Efter sidste justering blev de fire bredder gentestet. Realms v27 er udrullet og svarer med `labVersion:1`. Næste trin er 30 grene til Elder Arms, Synergy Codex og The Buried Forge.
+
+### 2027-01-02 · Fase 7 · Synergy Codex og våbenforskning
+
+- **Android.** [Elder Arms 162](https://github.com/xariib/Wyrdholt/actions/runs/53227159982) installeret oven på 153 i fjernprøven. UpdateFixture er genindlæst. [Build Lab 163](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.124-163) ved `2652010` er signeret, hentet og kontrolleret. SHA-256 `edf97969a0e4915c87041194cf05ade8bea9b0f82fc67d7cd58ee766511bb3f8`. Stabil kanal stadig 153.
+- **Forskning.** 30 nye femtrinsprojekter, 45 linjer i alt. Efter oplåsning af våbnet bruges de samme pladser, Gold-reserver, køer og offline-afregning som ved de første 15 projekter. Seks timer, et døgn, tre, syv og 14 døgn er grundtiderne. Pris fra 5.000–15.000 Gold med multiplikator 1, 2, 4, 8, 16. Overløb ved fuld varighed konverteres til styrke på Inferno, Guardian, Winter og Bloodreaver. Købt cooldown ændres aldrig. Et gemt kampur beholder sine oprindelige værdier, selv når et projekt afsluttes midt i kampen.
+- **Formidling.** Elder Arms → Synergy Codex viser seks kombinationer med en ledetråd, indtil de nødvendige våben er ejet. Kernen beregner fælles aktivering og overlaptid ved fælles start samt den præcise aktive økonomibonus. Test hver kombination og den anbefalede forskningsgren i Build Lab. Originalt illustreret manuskript, otte lysbilleder og 30 projektsymboler fylder 261.120 afkodede bytes. Låste våben kan kun prøves i laboratoriet.
+- **Save og server.** Schema 17 ved første våbenforskning. Samlet kontrol af ejerskab, betaling og historik. Kampversion 0.4.8 fastholder forskningsniveauerne i replays. Realms v28 med `studyVersion:1` er udrullet og kontrolleret. Duplikeret startkvittering har samme resultat, og en gammel klient kan ikke starte et nyt våbenprojekt.
+- **Balance.** Kør `node --import tsx tools/sim/elder-research.mjs`. Ved fem finansierede pladser, alle våben ejet, uden acceleration eller rabat koster de 150 niveauer 7.796.500 Gold og 757,5 pladsdage. Med fem parallelle serier er der gennemført 5, 15, 40, 95, 150, 150, 150 og 150 niveauer efter 1, 7, 30, 90, 180, 365, 730 og 1.825 dage. Det er en isoleret model. Den medregner ikke ventetid på våben og Gold. 2.400 isolerede Worldtree 20-kampe med level 40, Mastery 25 og ti basisvåben. Med komplet Legendary-udstyr vandt alle fire klasser 100/100 ved hvert af de tre forskningsniveauer. Ved kun våben, bryst og hoved vandt ingen uden forskning. Ved maksimal forskning vandt Warrior 97, Mage 85, Ranger 24 og Monk 0. Afprøv flere builds omkring 120 sekunders grænsen før ændringer.
+- **QA.** 2.498 tests bestod, inklusive samtidige effekter, alle par og tripler, 10 aktive våben, genindlæsning og offline/live over en forskningsafslutning. Typekontrol, purity, art og webbuild bestod. tools/visual/synergy-check.mjs verificerede alle fire klasser og fire bredder to gange. På 320 px flyttede vi prøveknappen op over forklaringen. Se artifacts/codex/screens. Ingen fysisk Android- eller menneskelig spiltest. Næste trin er The Buried Forge og otte Legendary Encounters.

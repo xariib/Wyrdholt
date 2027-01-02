@@ -1,9 +1,12 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ELDER_ARMS, ELDER_IDS, ELDER_RESEARCH, elderProject, researchUnlocked, type ElderResearchId,
   canUnlockResearchSlot, createLibrary, DUST_AWARDS, DUST_PRICES, libraryProgress, LIBRARY_SLOTS, RESEARCH, RESEARCH_IDS,
   researchEffects, researchProgress, researchQuote, type DustFactor, type DustHours,
   type LibraryState, type Profile, type ResearchCommand, type ResearchId,
 } from "@emberbound/game-core";
+import type { ElderId } from "@emberbound/shared-types";
+import { StudyIcon } from "../components/StudyIcon";
 import { session } from "../../game/session";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { compactNumber, duration, number } from "../format";
@@ -13,7 +16,7 @@ type WithoutRevision<T> = T extends unknown ? Omit<T, "revision"> : never;
 type Action = WithoutRevision<ResearchCommand>;
 type Panel = "Slot" | "Projects" | "History" | "Boost";
 type Token = ResearchId | "gold" | "waystones" | "dust" | "lock" | "star";
-const signs: Record<Token, number> = {
+const signs: Record<Exclude<Token,ElderResearchId>, number> = {
   speed:0, cost:1, queue:2, scholar:3, manuscripts:4, weapon:5, haste:6, precision:7, vitality:8, armor:9,
   healing:10, adventure:11, mastery:12, discovery:13, forge:14, gold:15, waystones:16, dust:17, lock:18, star:19,
 };
@@ -22,9 +25,10 @@ const clock = (ms: number) => duration(Math.ceil(ms / 1000) * 1000);
 const categories = [...new Set(RESEARCH_IDS.map(id => RESEARCH[id].category))];
 
 function Initial({ id, small }: { id: Token; small?: boolean }) {
+  if (!(id in signs)) return <StudyIcon id={id as ElderResearchId} small={!!small}/>;
   const size = small ? 16 : 32;
   return <i className="library-initial" aria-hidden="true" style={{
-    width:size, height:size, backgroundSize: size * 20 + "px " + size + "px", backgroundPositionX: -size * signs[id],
+    width:size, height:size, backgroundSize: size * 20 + "px " + size + "px", backgroundPositionX: -size * signs[id as keyof typeof signs],
   }} />;
 }
 
@@ -89,6 +93,7 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
   const [panel, show] = useState<Panel>("Slot");
   const [selected, inspect] = useState<ResearchId>();
   const [category, filter] = useState("Library");
+  const [arm, chooseArm]=useState<ElderId>(profile.elder?.order[0]??"worldtree");
   const [hours, period] = useState<DustHours>(1);
   const [factor, rate] = useState<DustFactor>(15);
   const [error, fail] = useState("");
@@ -132,7 +137,7 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
   function chooser() {
     if (!row) return null;
     if (!selected) {
-      const list = category === "Favorites" ? state.favorites : RESEARCH_IDS.filter(id => RESEARCH[id].category === category);
+      const list = category === "Favorites" ? state.favorites : category==="Elder Arms" ? ELDER_RESEARCH[arm] : RESEARCH_IDS.filter(id => RESEARCH[id].category === category);
       return <>
         <div className="library-category">
           <button onClick={() => go("Slot")} aria-label={"Back to slot " + (slot+1)}>‹ Slot {slot+1}</button>
@@ -140,6 +145,12 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
             {[...categories, "Favorites"].map(c => <option key={c}>{c}</option>)}
           </select>
         </div>
+        {category==="Elder Arms" && <>
+          <select aria-label="Research Arm" value={arm} onChange={e=>chooseArm(e.target.value as ElderId)}>
+            {ELDER_IDS.map(key=><option key={key} value={key}>{ELDER_ARMS[key].name}{profile.elder?.owned[key]?"":" · Locked"}</option>)}
+          </select>
+          {!profile.elder?.owned[arm] && <small>Unlock this Arm to start its projects. You can try them now in Build Lab.</small>}
+        </>}
         {!list.length && <p>Open a project and mark it as a favorite to keep it here.</p>}
         {list.map(id => {
           const quote = levelQuote(state, slot, id);
@@ -157,6 +168,8 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
     }
     const id = selected;
     const project = RESEARCH[id];
+    const requires=elderProject(id);
+    const locked=!researchUnlocked(libraryProgress(profile),id);
     const quote = levelQuote(state, slot, id);
     const other = otherSlot(id);
     const favorite = state.favorites.includes(id);
@@ -167,8 +180,9 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
         <Initial id={id} />
         <span><strong>{project.name}</strong><small>Level {state.levels[id] ?? 0} / {project.maxLevel}</small></span>
         <button aria-pressed={favorite} className="library-favorite" aria-label={"Favorite " + project.name}
-          disabled={busy} onClick={() => void send({ action:"favorite", id })}><Initial id="star" /></button>
+          disabled={busy || locked} onClick={() => void send({ action:"favorite", id })}><Initial id="star" /></button>
       </div>
+      {requires && <small>{locked?"Unlock ":""}{ELDER_ARMS[requires].name} · Cooldown unchanged</small>}
       <p>{project.effect} per level</p>
       {other !== -1 ? <p>Already assigned to slot {other+1}.</p> : quote ? <>
         <div className="library-line"><strong>Level {quote.level}</strong><span>{clock(quote.durationMs)} · {number(quote.gold)} Gold</span></div>
@@ -179,9 +193,9 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
       </> : <p>All levels completed or scheduled.</p>}
       <div className="library-actions">
         <button onClick={begin}>Back</button>
-        {other === -1 && quote && <button className="library-buy" disabled={busy || (!canStart && full)}
+        {other === -1 && quote && <button className="library-buy" disabled={busy || locked || (!canStart && full)}
           onClick={() => void send({ action: canStart ? "start" : "queue", id, slot })}>
-          {canStart ? "Start" : full ? "Queue full" : "Queue"} · Slot {slot+1}
+          {locked ? "Locked" : canStart ? "Start" : full ? "Queue full" : "Queue"} · Slot {slot+1}
         </button>}
       </div>
     </div>;

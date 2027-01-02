@@ -13,6 +13,8 @@ it("replays Elder purchases once through the journal and restores a paid offer w
     const cloud=new CloudSaves(content,store,()=>now);
     const p=createProfile(content,{ activeClassId:"warrior",alternateClassId:"mage",masterSeed:40,name:"Fir",nowWallMs:now });
     p.createdAtWallMs=FIRST_FIELD_EVENT;
+    p.gold=20_000;
+    p.adventure.zones.greenfields!.bestStage=6;
     beginSpecials(p,content,now);
     p.special!.eventSparks=p.elderSparks=24;
     p.special!.priorEvents=[{event:0,points:750}];
@@ -39,5 +41,22 @@ it("replays Elder purchases once through the journal and restores a paid offer w
     if(!parsed.ok)throw Error(parsed.reason);
     expect(parsed.profile.elderSparks).toBe(14);
     expect(parsed.profile.elder).toEqual(p.elder);
+    const open={type:"research",input:{action:"unlock",slot:0,revision:0}} as const;
+    const project={type:"research",input:{action:"start",slot:0,revision:1,id:"ancientKnowledge"}} as const;
+    const steps=[open,project].map(c=>{
+      expect(applyCommand(p,content,c,{contentTimeMs:now}).ok).toBe(true);
+      return {...step,command:c};
+    });
+    const study={...request,steps,cursor:paid.cursor,requestId:"start-study",checksum:JSON.parse(save()).checksum};
+    expect((await cloud.sync(account,study)).ok).toBe(false);
+    const funded={...study,studyVersion:1};
+    const started=await cloud.sync(account,funded);
+    if(!started.ok)throw Error(started.error);
+    expect(await cloud.sync(account,funded)).toEqual(started);
+    const job=await cloud.download(account);
+    if(!job.ok)throw Error(job.error);
+    expect(job.save).toEqual(save());
+    expect(p.gold).toBe(11_000);
+    expect(p.elder!.owned.worldtree!.cooldown).toBe(0);
   } finally {store.close();}
 });

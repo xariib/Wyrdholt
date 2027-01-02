@@ -526,7 +526,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     elderId?: ElderId,
   ): number => {
     let dmg = base100;
-    if (elder?.eclipseBp && src === hero) dmg = mulDivRound(dmg, BP + elder.eclipseBp, BP);
+    if (elder?.eclipseBp && src === hero) {
+      const wounded = tgt.hp100 * 2 < tgt.maxHp100 ? elder.duskBp : 0;
+      dmg = mulDivRound(dmg, BP + elder.eclipseBp + wounded, BP);
+    }
     if (elder?.winterBp && !src.isHero) dmg = mulDivRound(dmg, BP - elder.winterBp, BP);
     if (!fixedPower && cfg.damageVarianceBp > 0) {
       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
@@ -540,6 +543,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     const defense = tgt.armor + (mantle && pulseBoss === tgt && pulseAt !== NEVER ? mantle.armor : 0);
     let armor = damageType === "magic" ? mulDivFloor(defense, 1, 2) : defense;
+    if (elder?.brittleBp && src === hero) armor -= mulDivFloor(armor, elder.brittleBp, BP);
     const attacker = asHero(src);
     if (attacker && !elderId) {
       // Execute checks the target of this hit, before the hit lands.
@@ -616,7 +620,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     checkKing(tgt);
     if (tgt.hp100 === 0) kill(tgt);
     if (elder?.bloodBp && src === hero && hero.alive && hero.hp100 < hero.maxHp100 && effective > 0) {
-      const drain = mulDivFloor(effective, elder.bloodBp, BP);
+      const wounded = hero.hp100 * 2 < hero.maxHp100 ? elder.crimsonBp : 0;
+      const drain = mulDivFloor(effective, elder.bloodBp + wounded, BP);
       if (drain) heal(hero, drain, "elder_blood");
     }
     if (defender?.alive && f && blocked >= 2 && src.alive) {
@@ -638,7 +643,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (actor.healingBp) amount = mulDivRound(amount, BP + actor.healingBp, BP);
     const before = actor.hp100;
     // Lifesteal heals missing HP only. Overhealing it cannot charge a second effect.
-    if (via === "elder_blood") amount = Math.min(amount, actor.maxHp100 - before);
+    if (via === "elder_blood" || via === "elder_guardian") amount = Math.min(amount, actor.maxHp100 - before);
     actor.hp100 = Math.min(actor.maxHp100, before + amount);
     const effective = actor.hp100 - before;
     if (actor.isHero) {
@@ -1231,13 +1236,17 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
 
   // Use the ordinary armor, mirror, cocoon, phase and death path. A fixed
   // strike consumes neither RNG nor hero attack counters and cannot start procs.
-  const strikeElder = (arm: ElderClock) => {
-    const { id, powerBp, count } = arm;
-    const magic = id !== "pack";
+  const strikeElder = (arm: ElderClock, pulse: boolean) => {
+    const { id, count, study } = arm;
+    const magic = id !== "pack" && id !== "eclipse";
     const via = "elder_" + id;
-    const damage = mulDivRound(hero.attack100, powerBp, BP);
+    let power = arm.powerBp;
+    if (id === "starfall" && pulse) power = (study?.[1] ?? 0) * 1000;
+    if (id === "inferno" && !pulse) power = (study?.[2] ?? 0) * 1000;
+    if (id === "eclipse") power = (study?.[1] ?? 0) * 1500;
+    const damage = mulDivRound(hero.attack100, power, BP);
     const targets = enemies.filter(enemy => enemy.alive);
-    if (id === "inferno") {
+    if (id === "inferno" || pulse) {
       for (const foe of targets) dealDamage(hero, foe, damage, "magic", via, "elder", true, id);
       return;
     }
@@ -1247,7 +1256,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     let cursor = 0;
     for (let i = 0; i < count && targets.length; i++) {
       const foe = targets[cursor]!;
-      const amount = id === "storm" && i >= enemiesAtStart ? Math.floor(damage / 2) : damage;
+      let amount = damage;
+      if (id === "storm" && i >= enemiesAtStart) amount = mulDivFloor(damage, 5000 + (study?.[1] ?? 0) * 500, BP);
+      if (id === "pack" && study) {
+        const moon = elder?.eclipseBp ? study[1] * 1000 : 0;
+        const lone = targets.length === 1 ? study[2] * 500 : 0;
+        amount = mulDivRound(damage, BP + moon + lone, BP);
+      }
       dealDamage(hero, foe, amount, magic ? "magic" : "physical", via, "elder", true, id);
       if (!foe.alive) targets.splice(cursor, 1);
       else cursor++;
@@ -1380,6 +1395,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         if (rec) emit({ t, type: "status", src: hero.id, tgt: hero.id, target, status,
           elder: arm.id, stacks: 1, count: arm.count, powerBp: arm.powerBp, until,
           ...(resumed ? { resumed: 1 } : {}), ...(arm.id === "guardian" ? { shield100: elder.shield100 } : {}) });
+        if (!resumed && arm.id === "guardian" && arm.study?.[2] && hero.hp100 < hero.maxHp100) {
+          const amount = mulDivFloor(hero.maxHp100, 50 * arm.study[2], BP);
+          if (amount) heal(hero, amount, "elder_guardian");
+        }
       }, id => {
         if (rec) emit({ t, type: "status_end", src: hero.id, tgt: hero.id, status: "elder_" + id, elder: id });
       }, strikeElder);

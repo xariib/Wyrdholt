@@ -526,7 +526,7 @@ function settleFight(
       elite ? BP : lootChanceScaleBp(cfg.lootFullChanceMs, summary.durationMs),
       fightClassId,
       fight.record.build.characterLevel,
-      stage.role === "normal" ? normalDropBonusBp(shrine, research) : 0,
+      stage.role === "normal" ? normalDropBonusBp(shrine, research) + (economy.discoveryBp ?? 0) : 0,
       stage.role === "normal" ? economy.loot : BP,
     );
     if (drop) {

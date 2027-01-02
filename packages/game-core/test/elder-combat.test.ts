@@ -150,8 +150,8 @@ describe("Elder Arms in deterministic combat", () => {
 
   it("keeps all ten fully upgraded arms bounded when buffs refresh on the exact expiry millisecond", () => {
     const clocks = ELDER_IDS.map(id => {
-      const { count, start, min, stride } = ELDER_ARMS[id];
-      const level = { power: 10, secondary: count === 1 ? 8 : 6,
+      const { count, start, min, stride, duration } = ELDER_ARMS[id];
+      const level = { power: 10, secondary: count === 1 ? Math.min(8, min - duration) : 6,
         cooldown: Math.ceil((start - min) / stride), enabled: true, startMs: 0 };
       return elderClock(id, { [id]: level }, 0);
     });

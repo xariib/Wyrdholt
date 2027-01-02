@@ -56,6 +56,8 @@ export const RIFT_SAVE_SCHEMA_VERSION = 8;
 export const UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION = 9;
 export const UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION = 10;
 export const GEAR_HISTORY_SAVE_SCHEMA_VERSION = 11;
+export const ELDER_RESEARCH_SAVE_SCHEMA_VERSION = 17;
+export const ELDER_RESEARCH_RULES_VERSION = "emberbound-rules/0.4.8-elder-research";
 export const ELDER_SAVE_SCHEMA_VERSION = 16;
 export const ELDER_RULES_VERSION = "emberbound-rules/0.4.7-elder-arms";
 export const SPECIAL_SAVE_SCHEMA_VERSION = 15;
@@ -68,6 +70,7 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.elder?.some(clock => clock.study)) return ELDER_RESEARCH_RULES_VERSION;
   if (build.elder) return ELDER_RULES_VERSION;
   if (build.research) return RESEARCH_RULES_VERSION;
   if (build.shrine) return SHRINE_RULES_VERSION;

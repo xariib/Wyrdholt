@@ -195,3 +195,5 @@
   .grand-library[data-panel=Projects] header { height:72px; background-position:center top; }
   .grand-library[data-panel=Projects] button.library-row { min-height:48px; padding-block:4px; }
 }
+
+.grand-library > select {min-width:0; max-width:100%; min-height:44px; padding:6px; border:1px solid #977858; color:#ffe1a5; background:#1b292e}

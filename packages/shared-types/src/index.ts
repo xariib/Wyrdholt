@@ -767,6 +767,8 @@ export type ResearchRanks = Partial<Record<"weapon" | "haste" | "precision" | "v
 
 export type ElderId = "worldtree"|"treasure"|"starfall"|"storm"|"eclipse"|"inferno"|"guardian"|"winter"|"blood"|"pack";
 export interface ElderClock {
+  /** Snapshot of the three Library projects in weapon order. Omit at all zeroes. */
+  study?: [number, number, number];
   id:ElderId;
   nextMs:number;
   periodMs:number;

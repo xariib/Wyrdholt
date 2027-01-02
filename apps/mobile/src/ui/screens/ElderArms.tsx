@@ -1,17 +1,18 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ELDER_ARMS, ELDER_IDS, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
+  ELDER_ARMS, ELDER_IDS, effectiveElderClock, elderRanks, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
   type ElderCommand, type ElderStep, type LabBuild, type Profile,
 } from "@emberbound/game-core";
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
+import { SynergyCodex } from "../components/SynergyCodex";
 import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { compactNumber, number, pct } from "../format";
 import "../../styles/elder.css";
 
-type Panel = "Arms" | "Unlock" | "Sync" | "Goal";
+type Panel = "Codex" | "Arms" | "Unlock" | "Sync" | "Goal";
 type Branch = ElderStep["branch"];
 type Review = Exclude<ElderCommand, { action:"goal" }>;
 const branches: Branch[] = ["power", "secondary", "cooldown"];
@@ -67,7 +68,7 @@ function Timeline({ live, planned, restart }: { live: ElderClock[]; planned: Eld
   return <div className="elder-chart">
     <div className="elder-line"><strong>Sync Timeline</strong><small>Next 15 minutes</small></div>
     {after.timeline.map(({id,times}) => {
-      const clock = clocks.find(c => c.id === id)!;
+      const clock = effectiveElderClock(clocks.find(c => c.id === id)!);
       const starts = clock.fresh ? times : [clock.nextMs - clock.periodMs, ...times];
       return <details key={id}>
         <summary aria-label={name(id) + " · " + times.length + " activations · Show times"}>
@@ -131,7 +132,7 @@ export function ElderArms({ profile, active, onLab }: {
     return registerBackAction(() => {
       if (busy) return true;
       if (review) { reset(); return true; }
-      if (panel === "Goal" || panel === "Sync" || (panel === "Unlock" && owned.length)) { home(); return true; }
+      if (panel === "Codex" || panel === "Goal" || panel === "Sync" || (panel === "Unlock" && owned.length)) { home(); return true; }
       return false;
     });
   }, [active, busy, review, panel, owned.length]);
@@ -208,9 +209,16 @@ export function ElderArms({ profile, active, onLab }: {
     </div>;
   }
 
+  function statClock(id:ElderId, selected:typeof levels){
+    const c=elderClock(id,selected);
+    const study=elderRanks(profile,id);
+    if(study.some(Boolean))c.study=study;
+    return effectiveElderClock(c);
+  }
+
   function arm(id: ElderId) {
-    const from = elderClock(id, levels);
-    const to = elderClock(id, preview.levels);
+    const from = statClock(id, levels);
+    const to = statClock(id, preview.levels);
     const enabled = !!levels[id]?.enabled;
     return <>
       {grid(false)}
@@ -270,8 +278,8 @@ export function ElderArms({ profile, active, onLab }: {
         <Sigil id={id}/><span>{name(id)}
           {action.action === "plan" ? branches.map(branch =>
             steps.some(s => s.id === id && s.branch === branch) && <small key={branch}>{label(id,branch)} · {
-              stat(elderClock(id, levels),branch)} → {stat(elderClock(id,preview.levels),branch)}</small>) :
-            <Effect c={elderClock(id,levels)}/>}
+              stat(statClock(id, levels),branch)} → {stat(statClock(id,preview.levels),branch)}</small>) :
+            <Effect c={statClock(id,levels)}/>}
         </span>
       </div>)}
       {buy && <p>Permanent purchase. No refunds. Changes apply from your next fight.</p>}
@@ -298,6 +306,9 @@ export function ElderArms({ profile, active, onLab }: {
     </div>;
   }
 
+  if(panel==="Codex")return <div className="elder-arms" data-quiet={quiet || !active}>
+    <SynergyCodex profile={profile} onLab={onLab} onBack={home}/>
+  </div>;
   return <section className="elder-arms" data-panel={panel} data-quiet={quiet || !active} aria-label="Elder Arms" aria-busy={busy}>
     <header>
       <h2>Elder Arms</h2>
@@ -324,21 +335,23 @@ export function ElderArms({ profile, active, onLab }: {
         </button>
       </div>
     </>}
-    {!review && panel !== "Goal" && <button aria-label="Build Lab" disabled={busy || !!preview.error} onClick={() => {
+    {!review && panel !== "Goal" && <div className="elder-actions">
+      <button onClick={()=>go("Codex")} disabled={busy}>Synergy Codex ›</button>
+      <button aria-label="Build Lab" disabled={busy || !!preview.error} onClick={() => {
       const arms: LabBuild["arms"] = {};
       for (const id of owned) {
         const { enabled, power, secondary, cooldown } = preview.levels[id]!;
         arms[id] = { enabled, power, secondary, cooldown };
       }
       onLab({ arms });
-    }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button>}
+    }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button></div>}
     {!review && panel !== "Goal" && <details className="elder-rules">
       <summary>How Elder Arms work</summary>
       {panel === "Sync" && <p>Gold ticks mark activations. Green bars show duration. Instant hits have no overlap time.</p>}
       <p>Timers run on earned Adventure time, including offline Farm up to its cap. Changes apply from the next fight.</p>
       <p>Cooldown purchases restart the upgraded Arms. Reset selected timers together from Sync.</p>
       <p>Direct hits and burns scale with Attack. Stormcaller hits a repeated target at half power.</p>
-      <p>Starfall marks enemies for 6s. The mark boosts active Worldtree and Treasure bonuses by ×1.25. Rare currencies never multiply.</p>
+      <p>Starfall starts with a 6s mark. It multiplies active Worldtree and Treasure bonuses by ×1.25 before research. Rare currencies never multiply.</p>
     </details>}
   </section>;
 }

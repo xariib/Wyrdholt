@@ -226,10 +226,11 @@ describe("Library persistence and long-term progression", () => {
     }
   }, 15000);
 
-  it("completes all 15 projects, caps each rank at 30 days and stops Auto Research at the cap", () => {
+  it("completes all 15 original projects, caps each rank at 30 days and stops Auto Research at the cap", () => {
     const f = fixture(5);
-    for (let i = 0; i < RESEARCH_IDS.length; i += 5) {
-      for (const [slot, id] of RESEARCH_IDS.slice(i, i + 5).entries()) {
+    const original = RESEARCH_IDS.filter(id => RESEARCH[id].category !== "Elder Arms");
+    for (let i = 0; i < original.length; i += 5) {
+      for (const [slot, id] of original.slice(i, i + 5).entries()) {
         act(f, { action: "start", slot, id });
         act(f, { action: "auto", slot, enabled: true });
       }
@@ -237,8 +238,8 @@ describe("Library persistence and long-term progression", () => {
     }
     expect(f.state.history).toHaveLength(284);
     expect(f.state.slots.every(row => !row.job && !row.repeat)).toBe(true);
-    expect(RESEARCH_IDS).toHaveLength(15);
-    for (const id of RESEARCH_IDS) {
+    expect(original).toHaveLength(15);
+    for (const id of original) {
       expect(f.state.levels[id]).toBe(RESEARCH[id].maxLevel);
       expect(researchQuote(f.state, id)).toBeNull();
       deny(f, { action: "start", slot: 0, id });
