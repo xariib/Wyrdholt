@@ -1,15 +1,17 @@
 import { ART_BUDGET, type ArtAsset } from "./types";
 
 /** Scene-scoped ownership. Closing a scene cancels requests and releases references. */
-export class ArtScope {
+export class ArtScope<Variant extends string = never> {
   private disposed = false;
   private bytes = 0;
   private images = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>();
   private pending = new Set<() => void>();
-  constructor(private readonly prepare?: (asset: ArtAsset, image: HTMLImageElement) => HTMLImageElement | HTMLCanvasElement) {}
+  constructor(private readonly prepare?: (asset: ArtAsset, image: HTMLImageElement, variant?: Variant) => HTMLImageElement | HTMLCanvasElement) {}
   get decodedBytes(): number { return this.bytes; }
-  load(a: ArtAsset): Promise<HTMLImageElement | HTMLCanvasElement> {
-    const cached = this.images.get(a.file);
+  load(a: ArtAsset, variant?: Variant): Promise<HTMLImageElement | HTMLCanvasElement> {
+    // A material variant owns one decoded atlas across all of its poses.
+    const key = variant ? a.file + "#" + variant : a.file;
+    const cached = this.images.get(key);
     if (cached) return cached;
     const size = a.atlasWidth * a.atlasHeight * 4;
     if (this.disposed || this.bytes + size > ART_BUDGET.maxDecodedBytes) return Promise.reject(new Error("Art scope closed or memory budget exceeded"));
@@ -28,7 +30,7 @@ export class ArtScope {
         else {
           // Only the same-size finished atlas stays in the scope. A failed
           // canvas readback can fall back to the original packaged image.
-          try { resolve(this.prepare?.(a, image) ?? image); }
+          try { resolve(this.prepare?.(a, image, variant) ?? image); }
           catch { resolve(image); }
         }
       };
@@ -39,7 +41,7 @@ export class ArtScope {
       image.onerror = () => finish(`Missing art: ${a.id}`);
       image.src = `${import.meta.env.BASE_URL}${a.file}`;
     });
-    this.images.set(a.file, promise);
+    this.images.set(key, promise);
     return promise;
   }
   dispose(): void {

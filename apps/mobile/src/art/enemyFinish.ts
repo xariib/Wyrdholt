@@ -1,3 +1,5 @@
+import type { MonsterVariant } from "@emberbound/game-core";
+import { variantPose } from "./monsterVariants";
 import { ENEMY_ATLAS, ENEMY_DESIGNS, type RefinedEnemy } from "./refinedEnemies";
 import type { ArtAsset } from "./types";
 
@@ -343,7 +345,7 @@ function detail(name: RefinedEnemy, key: number, data: Uint8ClampedArray, stride
 }
 
 /** One pass over a native atlas, or the same first frame in the field guide. */
-export function finishEnemyPixels(asset: ArtAsset, image: ImageData) {
+export function finishEnemyPixels(asset: ArtAsset, image: ImageData, variant?: MonsterVariant) {
   const parts = asset.id.split("/");
   const design = ENEMY_DESIGNS.find(d => d.name === parts[1] || d.name === parts[2]);
   if (!design) return;
@@ -376,10 +378,11 @@ export function finishEnemyPixels(asset: ArtAsset, image: ImageData) {
       }
     }
     if (ramps) detail(design.name,k,data,width,origin);
+    if (variant) variantPose(variant, image, origin, full ? ENEMY_ATLAS.cellWidth : width, full ? ENEMY_ATLAS.cellHeight : image.height);
   }
 }
 
-export function finishEnemy(art: ArtAsset, image: HTMLImageElement | HTMLCanvasElement) {
+export function finishEnemy(art: ArtAsset, image: HTMLImageElement | HTMLCanvasElement, variant?: MonsterVariant) {
   if (!art.file.startsWith("art/refined-pixel/enemies/")) return image;
   const canvas = image instanceof HTMLCanvasElement ? image : document.createElement("canvas");
   if (canvas !== image) { canvas.width = art.atlasWidth; canvas.height = art.atlasHeight; }
@@ -387,7 +390,7 @@ export function finishEnemy(art: ArtAsset, image: HTMLImageElement | HTMLCanvasE
   if (!ctx) return image;
   if (canvas !== image) ctx.drawImage(image, 0, 0);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  finishEnemyPixels(art,pixels);
+  finishEnemyPixels(art, pixels, variant);
   ctx.putImageData(pixels, 0, 0);
   return canvas;
 }

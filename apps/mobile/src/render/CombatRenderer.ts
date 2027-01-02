@@ -3,7 +3,8 @@
 import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Sprite, Texture, TextureSource } from "pixi.js";
 import type { CombatEvent } from "@emberbound/shared-types";
-import { MANA_SURGE } from "@emberbound/game-core";
+import { encounterVariant, MANA_SURGE, VARIANTS, type MonsterVariant } from "@emberbound/game-core";
+import { variantTrim } from "../art/monsterVariants";
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
@@ -165,6 +166,7 @@ interface ActorView {
   critAt: number;
   healAt: number;
   spriteName: string;
+  variant?: MonsterVariant;
   attackName: string;
   motion?: ProductionMotion;
   targetId: string;
@@ -300,6 +302,8 @@ export class CombatRenderer {
     const r = new CombatRenderer(host, app);
     r.backgroundId = options.background ?? r.backgroundId;
     app.canvas.classList.add("combat-canvas");
+    app.canvas.setAttribute("role", "img");
+    app.canvas.setAttribute("aria-label", "Battle");
     app.canvas.addEventListener("webglcontextlost", r.handleContextLost);
     app.canvas.addEventListener("contextlost", r.handleContextLost);
     (options.canvasParent ?? host).appendChild(app.canvas);
@@ -448,6 +452,7 @@ export class CombatRenderer {
   }
 
   private clearScene(): void {
+    this.app.canvas.setAttribute("aria-label", "Battle");
     this.arms?.dispose();
     this.arms = undefined;
     this.brood = false;
@@ -490,7 +495,14 @@ export class CombatRenderer {
     const names = fight.setup.enemies.map(e => e.sprite);
     const region = formationArt(this.backgroundId, names);
     this.brood = region === "brood";
-    const artScene = sceneAssets(region, this.heroSprite, names);
+    const record = fight.record;
+    // Practice replays use Adventure enemies but have no run or settled fight.
+    const variants = (frame.run || !live) && record.format !== "emberbound-boss-fight-record/1"
+      ? fight.setup.enemies.map(e => encounterVariant(record, e.index)) : [];
+    const materials = names.map((name, i) => variants[i] ? name + "#" + variants[i] : name);
+    const artScene = sceneAssets(region, this.heroSprite, materials);
+    const labels = fight.setup.enemies.map((e, i) => variants[i] ? VARIANTS[variants[i]!].name + " " + e.name : e.name);
+    this.app.canvas.setAttribute("aria-label", "Battle against " + labels.join(", "));
     if (artScene !== this.artScene) {
       this.sprites.dispose();
       this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, this.heroAppearance, region);
@@ -519,7 +531,7 @@ export class CombatRenderer {
       && encounter.tier >= 1 && encounter.tier <= 5;
     const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || boss?.tidalSurge || boss?.mirrorGuard || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
-      const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100);
+      const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100, variants[i]);
       // Re-entering during a warning must not hide the actor underneath it.
       view.spawnAt = enteredAt + i * 60;
       view.phase = i * 1.7;
@@ -560,8 +572,8 @@ export class CombatRenderer {
     return hero;
   }
 
-  private makeActor(id: string, spriteName: string, isHero: boolean, x: number, max100: number, hp100: number): ActorView {
-    const tex = this.sprites.get(spriteName);
+  private makeActor(id: string, spriteName: string, isHero: boolean, x: number, max100: number, hp100: number, variant?: MonsterVariant): ActorView {
+    const tex = this.sprites.get(spriteName, variant);
     const attackName = isHero ? heroAttackName(this.heroAppearance?.classId === spriteName ? this.heroAppearance : undefined) : spriteName;
     // Enlarge the small placeholder silhouettes where their formation has room.
     const placeholderEnemy = !isHero && !tex.asset;
@@ -572,7 +584,7 @@ export class CombatRenderer {
     const displayScale = actorPack[spriteName] ? 1 : Math.min(wanted, Math.max(1 / this.scale, Math.floor(wanted * this.scale) / this.scale));
     const leftWidth = ((isHero ? "right" : "left") === tex.facing ? tex.anchorX : tex.width - tex.anchorX) * displayScale;
     if (actorPack[spriteName]) {
-      for (const pose of ["attack", "hit", "death", "flash"]) this.sprites.optional(`${productionActorId(spriteName)}/${pose}`);
+      for (const pose of ["attack", "hit", "death", "flash"]) this.sprites.optional(`${productionActorId(spriteName)}/${pose}`, variant);
       const effects = attackName === "unarmed" ? [] : attackName === "mage" ? ["arcane_bolt", "arcane_bolt_hit"] : attackName === "ranger" ? ["arrow", "arrow_hit"] : attackName === "monk" ? ["monk_impact", "monk_impact_crit"] : attackName === "warrior" ? ["warrior_impact", "warrior_impact_crit"] : attackName === "wolf" ? ["wolf_bite"] : attackName === "spider" ? ["venom_glob", "venom_splash"] : [];
       if (spriteName === "mage") effects.push("arcane_ward_back", "arcane_ward_front");
       if (isHero) for (const crit of [false, true]) {
@@ -657,6 +669,7 @@ export class CombatRenderer {
       critAt: -10000,
       healAt: -10000,
       spriteName,
+      variant,
       attackName,
       motion: production ? new ProductionMotion({ ...production, animations: { ...production.animations,
         attack: attackName === "unarmed" ? UNARMED_ATTACK : actorPack[attackName]!.animations.attack } }, isHero || !!buriedActors[spriteName]) : undefined,
@@ -1103,6 +1116,9 @@ export class CombatRenderer {
     g.clear();
     g.rect(x, y, width, 4).fill(0x14121a);
     rankTrim(g,a.spriteName,x,y,width);
+    // The tightest formation only leaves three pixels between health bars.
+    // Keep the crest above its owner's left edge and stack status pips beside it.
+    if (a.variant) variantTrim(g, a.variant, x + 1, y - 7);
     g.rect(x + 1, y + 1, width - 2, 2).fill(0x3a2a30);
     if (fill > 0) {
       g.rect(x + 1, y + 1, fill, 2).fill(low ? 0xf08a3a : a.isHero ? 0x499d80 : 0xd8434a);
@@ -1138,9 +1154,10 @@ export class CombatRenderer {
     g.clear();
     const visible = families.slice(0, 6);
     for (const [index, family] of visible.entries()) {
-      const x = index * 4 - Math.floor(visible.length * 2);
-      g.rect(x, y, 3, 2).fill(0x14121a);
-      g.rect(x, y, 2, 2).fill(PIP_COLORS[family] ?? 0xffffff);
+      const x = a.variant ? -2 + (index % 3) * 4 : index * 4 - Math.floor(visible.length * 2);
+      const top = a.variant && index >= 3 ? y - 3 : y;
+      g.rect(x, top, 3, 2).fill(0x14121a);
+      g.rect(x, top, 2, 2).fill(PIP_COLORS[family] ?? 0xffffff);
     }
   }
 
@@ -1348,7 +1365,7 @@ export class CombatRenderer {
     const id = productionActorId(a.spriteName);
     const held = this.heldAttackFrame(a);
     const pose = held === undefined ? sample.pose : "attack";
-    const tex = pose === "idle" ? this.sprites.get(a.spriteName) : this.sprites.optional(`${id}/${pose}`);
+    const tex = pose === "idle" ? this.sprites.get(a.spriteName, a.variant) : this.sprites.optional(`${id}/${pose}`, a.variant);
     if (tex?.asset) {
       a.tex = tex;
       let frame = held ?? sample.index;
@@ -1638,7 +1655,7 @@ export class CombatRenderer {
       ...(this.drake && { drakeEruption: this.drake.phase }),
       ...this.duel?.snapshot(),
       rootPulse: this.roots?.phase ?? null, actors: [...this.actors.values()].map(a => ({
-      id: a.id, name: a.spriteName, attack: a.attackName, production: !!a.tex.asset && !!actorPack[a.spriteName], pose: a.motion?.pose,
+      id: a.id, name: a.spriteName, variant: a.variant, attack: a.attackName, production: !!a.tex.asset && !!actorPack[a.spriteName], pose: a.motion?.pose,
       channeling: this.heldAttackFrame(a) !== undefined,
       anchor: [a.body.anchor.x * a.body.texture.width, a.body.anchor.y * a.body.texture.height],
       frame: [a.body.texture.width, a.body.texture.height], scale: [a.body.scale.x, a.body.scale.y],

@@ -9,7 +9,8 @@ import { actorPack } from "../../art/darkwood";
 import { isRefinedEnemy } from "../../art/refinedEnemies";
 import { finishEnemy } from "../../art/enemyFinish";
 import type { ItemDef, SlotId, ZoneDef } from "@emberbound/shared-types";
-import type { Profile } from "@emberbound/game-core";
+import type { MonsterVariant, Profile } from "@emberbound/game-core";
+import { regionalEnemyId } from "../../art/regionalArt";
 import { session } from "../../game/session";
 import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass, type HeroAppearance } from "../../art/gearSkins";
 import { gearIcon, portraitAtlas } from "../../art/gearArt";
@@ -53,8 +54,8 @@ export function spriteUrl(name: string, scale = 4): string {
   return url;
 }
 
-function useArt(id: ArtId, fallback: string): string {
-  const [loaded, setLoaded] = useState<{ id: ArtId; url: string } | null>(null);
+function useArt(id: ArtId, fallback: string, variant?: MonsterVariant): string {
+  const [loaded, setLoaded] = useState<{ id: ArtId; url: string; variant?: MonsterVariant } | null>(null);
   useEffect(() => {
     const a = asset(id);
     if (!a) return;
@@ -63,12 +64,12 @@ function useArt(id: ArtId, fallback: string): string {
     void scope.load(a).then(image => {
       if (!active) return;
       const frame = frameCanvas(a, image, a.clips.idle.frames[0]!);
-      if (id.startsWith("enemies/")) finishEnemy(a, frame);
-      setLoaded({ id, url: frame.toDataURL() });
+      if (id.startsWith("enemies/")) finishEnemy(a, frame, variant);
+      setLoaded({ id, variant, url: frame.toDataURL() });
     }).catch(() => { /* Safe placeholder; art never blocks interaction. */ });
     return () => { active = false; scope.dispose(); };
-  }, [id]);
-  return loaded?.id === id ? loaded.url : fallback;
+  }, [id, variant]);
+  return loaded?.id === id && loaded.variant === variant ? loaded.url : fallback;
 }
 
 export function ItemIcon({ icon, item, rarityColor, size = 44 }: { icon: string; item?: ItemDef | null; rarityColor: string; size?: number }) {
@@ -111,10 +112,10 @@ function LegacyItemIcon({ item, icon, rarityColor, size }: { item?: ItemDef | nu
   );
 }
 
-export function SpriteImage({ name, className, portrait = false, profile, equipment, thread }: { name: string; thread?: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
+export function SpriteImage({ name, className, portrait = false, profile, equipment, thread, variant, region }: { name: string; variant?: MonsterVariant; region?: string; thread?: string; className?: string; portrait?: boolean; profile?: Profile; equipment?: Profile["equipment"] }) {
   if (isHeroClass(name)) return <EquippedSprite name={name} className={className} portrait={portrait} thread={thread} profile={profile} equipment={equipment} />;
-  const enemy = portrait && isRefinedEnemy(name) && asset(actorId(name));
-  if (enemy) return <EnemyPortrait art={enemy} />;
+  const enemy = portrait && isRefinedEnemy(name) && asset(regionalEnemyId(actorId(name), region ?? ""));
+  if (enemy) return <EnemyPortrait art={enemy} variant={variant} />;
   return <LegacySprite name={name} className={className} />;
 }
 
@@ -180,10 +181,10 @@ function useAtlasMotion(image: RefObject<HTMLImageElement | null>, steps: AtlasS
   }, [image, steps, disabled]);
 }
 
-function EnemyPortrait({ art }: { art: ArtAsset }) {
+function EnemyPortrait({ art, variant }: { art: ArtAsset; variant?: MonsterVariant }) {
   const frame = art.frames[art.clips.idle.frames[0]!]!;
-  const finished = useArt(art.id, "");
-  return <span className="enemy-portrait" style={{ aspectRatio: art.width + "/" + art.height,
+  const finished = useArt(art.id, "", variant);
+  return <span className="enemy-portrait" data-variant={variant} style={{ aspectRatio: art.width + "/" + art.height,
     "--foot-x": `${100 * art.anchor.x / art.width}%`, "--foot-y": `${100 * art.anchor.y / art.height}%` } as CSSProperties}>
     <img alt="" draggable={false} src={finished || import.meta.env.BASE_URL + art.file}
       style={finished ? { width: "100%", height: "100%" } : { width: (100 * art.atlasWidth / art.width) + "%", height: (100 * art.atlasHeight / art.height) + "%",

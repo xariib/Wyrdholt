@@ -10,6 +10,11 @@
 export * from "./adventure/legends";
 export { LEGEND_SAVE_SCHEMA_VERSION } from "./rules/version";
 export * from "./lab/buildLab";
+export { encounterVariant, knowledge, variantFor, variantChanceMilli, VARIANTS, bestiaryContentValid,
+  type BestiaryState, type MonsterVariant } from "./bestiary/knowledge";
+export { MONSTER_PROJECTS, MONSTER_IDS, monsterResearchId, monsterProject, monsterRank,
+  type MonsterResearchId } from "./bestiary/research";
+export { BESTIARY_SAVE_SCHEMA_VERSION, MONSTER_RESEARCH_RULES_VERSION } from "./rules/version";
 export { isLabCommand, type LabCommand } from "./lab/loadout";
 export * from "./elder/arms";
 export * from "./elder/research";
@@ -18,6 +23,8 @@ export * from "./elder/timeline";
 export * from "./crucible";
 export * from "./crucible/rewards";
 export * from "./library/research";
+export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsClassGate,
+  type StudyClassId, type ClassResearchId } from "./library/classes";
 export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
 export * from "./paths/catalog";
 export { BURIED_SAVE_SCHEMA_VERSION } from "./rules/version";

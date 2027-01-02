@@ -1,5 +1,7 @@
 import type { BossFightRecord, BuildSnapshot, FightRecord, ItemInstance } from "@emberbound/shared-types";
 import { MANA_SURGE } from "../combat/manaSurge";
+import { MONSTER_IDS } from "../bestiary/research";
+import { classProject } from "../library/classes";
 import type { ContentIndex } from "../content";
 import { adventureBossPhase, kingForms } from "../encounter/budget";
 
@@ -48,6 +50,8 @@ export function adventureRulesVersion(
 
 /** Save schema version for the fresh TypeScript save format (no Godot import). */
 export const SAVE_SCHEMA_VERSION = 1;
+export const BESTIARY_SAVE_SCHEMA_VERSION = 20;
+export const MONSTER_RESEARCH_RULES_VERSION = "emberbound-rules/0.4.11-monster-research";
 export const BOSS_SAVE_SCHEMA_VERSION = 4;
 export const LONG_TERM_SAVE_SCHEMA_VERSION = 5;
 // Schema 6 belongs to the retired 0.5.0 Hunt save format.
@@ -72,6 +76,9 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.research && (MONSTER_IDS.some(id => build.research?.[id]) || Object.keys(build.research).some(classProject))) {
+    return MONSTER_RESEARCH_RULES_VERSION;
+  }
   if (build.elder?.some(clock => clock.study)) return ELDER_RESEARCH_RULES_VERSION;
   if (build.elder) return ELDER_RULES_VERSION;
   if (build.research) return RESEARCH_RULES_VERSION;

@@ -1,12 +1,15 @@
-import { ELDER_IDS, ELDER_RESEARCH, type ElderResearchId } from "@emberbound/game-core";
+import { ELDER_IDS, ELDER_RESEARCH, CLASS_PROJECT_IDS, MONSTER_IDS, type ElderResearchId, type ClassResearchId, type MonsterResearchId } from "@emberbound/game-core";
 
-const projects=ELDER_IDS.flatMap(id=>ELDER_RESEARCH[id]);
+export type IllustratedStudy=ElderResearchId|ClassResearchId|MonsterResearchId;
+const field:readonly IllustratedStudy[]=[...MONSTER_IDS,...CLASS_PROJECT_IDS];
+const elder:readonly IllustratedStudy[]=ELDER_IDS.flatMap(id=>ELDER_RESEARCH[id]);
 
-export function StudyIcon({id,small=false}:{id:ElderResearchId;small?:boolean}){
+export function StudyIcon({id,small=false}:{id:IllustratedStudy;small?:boolean}){
+  const projects=field.includes(id)?field:elder;
   const size=small?16:32;
   return <i aria-hidden="true" style={{
     display:"inline-block",width:size,height:size,flex:"none",imageRendering:"pixelated",
-    backgroundImage:"url('/art/library/elder-research.png')",
+    backgroundImage:projects===field?"url('/art/library/field-studies.png')":"url('/art/library/elder-research.png')",
     backgroundSize:(size*projects.length)+"px "+size+"px",
     backgroundPositionX:-size*projects.indexOf(id),
   }}/>;

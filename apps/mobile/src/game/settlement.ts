@@ -23,7 +23,7 @@ export function settleForDisplay(
 ): OfflineSettlement {
   let pushRecord: FightRecord | undefined;
   const summary = simulateOffline(profile, content, elapsedMs, contentTimeMs, {
-    worldRules:1,
+    worldRules:2,
     onEvent(event) {
       if (event.type === "runEnded" && event.result.mode === "push") pushRecord = event.record;
     },

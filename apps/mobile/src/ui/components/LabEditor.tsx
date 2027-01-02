@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
+  MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
   canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
 } from "@emberbound/game-core";
@@ -11,7 +11,7 @@ import { pct, rarityColor, SLOT_LABELS } from "../format";
 import { inventorySets } from "../inventoryModel";
 import { ItemIcon, SpriteImage } from "./icons";
 import { AbilityIcon } from "./AbilityIcon";
-import { StudyIcon } from "./StudyIcon";
+import { StudyIcon, type IllustratedStudy } from "./StudyIcon";
 import { SetCrest } from "./SetCrest";
 
 export const editors = ["Class", "Gear", "Skills & stats", "Rift Art", "Elder Arms", "Research"] as const;
@@ -195,18 +195,24 @@ function Arms({ source, build, change }: Props) {
 }
 
 function ResearchEditor({source,build,change}:Props) {
-  const [arm,pick]=useState<ElderId|"">("");
-  const list:readonly (keyof ResearchRanks|ElderResearchId)[]=arm ? ELDER_RESEARCH[arm] : projects;
+  type Group=ElderId|""|"monster"|"class";
+  const [group,pick]=useState<Group>("");
+  const cls=(build.classId??source.character.activeClassId) as StudyClassId;
+  const arm=group==="monster"||group==="class"?undefined:group;
+  const list:readonly (keyof ResearchRanks|ElderResearchId)[]=arm ? ELDER_RESEARCH[arm] :
+    group==="monster"?MONSTER_IDS:group==="class"?CLASS_RESEARCH[cls]:projects;
   return <>
-    <select aria-label="Research group" value={arm} onChange={event=>pick(event.target.value as ElderId|"")}>
+    <select aria-label="Research group" value={group} onChange={event=>pick(event.target.value as Group)}>
       <option value="">Combat & economy</option>
+      <option value="class">{session.content.classes.get(cls)?.name} research</option>
+      <option value="monster">Monster research</option>
       {ELDER_IDS.map(id=><option key={id} value={id}>{ELDER_ARMS[id].name}</option>)}
     </select>
     {arm && <small>Changing a level turns on this Arm in your plan. Its cooldown stays the same.</small>}
     {list.map(key=>{
       const def=RESEARCH[key];
       return <label key={key} className="lab-row">
-        {arm ? <StudyIcon id={key as ElderResearchId} small/> :
+        {group ? <StudyIcon id={key as IllustratedStudy} small/> :
           <i className="lab-project" style={{ backgroundPositionX:-16*RESEARCH_IDS.indexOf(key) }}/>}
         <span>{def.name}<small>{def.effect} per level</small></span>
         <Rank label={def.name} max={def.maxLevel} value={build.research?.[key] ?? source.library?.levels[key] ?? 0}

@@ -76,7 +76,7 @@ export function replayBellwarden(content: ContentIndex, record: BellwardenRecord
     throw new ReplayMismatchError("Invalid Bellwarden encounter or catalog");
   }
   if (build.seasonRelicAttackBp !== undefined || !Number.isInteger(build.characterLevel) ||
-      (build.research !== undefined && !validResearchRanks(build.research)) ||
+      (build.research !== undefined && !validResearchRanks(build.research, build)) ||
       (build.shrine !== undefined && !validShrine(build.shrine)) ||
       build.characterLevel < 1 || build.characterLevel > content.levelTotals.length ||
       (build.talentIds && talentsForBuild(content, build).length !== build.talentIds.length)) {

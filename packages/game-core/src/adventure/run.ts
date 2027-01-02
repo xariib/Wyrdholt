@@ -1,4 +1,5 @@
 import { handleLootDrop } from "../items/lootRules";
+import { beginBestiary, monsterStageGold, recordDefeats } from "../bestiary/knowledge";
 import { createInstance } from "../items/inventory";
 import { awardTarget, firstZoneSignature, grantSignature, milestoneGear, selectedTarget, zoneMilestoneGold } from "../loot/targets";
 import type { CombatEvent, FightRecord, ZoneDef } from "@emberbound/shared-types";
@@ -471,6 +472,7 @@ function settleFight(
   const zp = zoneProgress(profile, zone.id);
   const summary = fight.summary;
   const fightClassId = fight.record.build.classId;
+  if (options.worldRules === 2) recordDefeats(beginBestiary(profile, content), fight);
   const { shrine, research, elder } = fight.record.build;
   remainingShield(profile, elder, summary.durationMs, summary.guardianLeft100);
   const economy=economyAt(elder,summary.durationMs);
@@ -489,6 +491,7 @@ function settleFight(
     const reward = stageReward(fightContent, zone, stage);
     reward.xp = applyBp(reward.xp, xpRate);
     applyFieldReward(profile, reward);
+    reward.gold = monsterStageGold(profile, fight.record, reward.gold);
     reward.xp = shrineAdventureXp(profile, reward.xp, shrine?.scholar, research?.adventure);
     reward.mastery = shrineMastery(profile, fightClassId, reward.mastery, shrine?.wisdom, research?.mastery);
     reward.xp = applyBp(reward.xp, economy.xp);

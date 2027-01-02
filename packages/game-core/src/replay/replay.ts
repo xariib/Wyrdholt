@@ -108,7 +108,7 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
   }
   const { talentIds, huntTalentPoint, classId } = record.build;
   if (record.build.elder!==undefined && (!validClocks(record.build.elder) || !record.build.elder.length)) throw new ReplayMismatchError("Invalid Elder Arms");
-  if (record.build.research !== undefined && (!validResearchRanks(record.build.research) || !Object.keys(record.build.research).length)) {
+  if (record.build.research !== undefined && (!validResearchRanks(record.build.research, record.build) || !Object.keys(record.build.research).length)) {
     throw new ReplayMismatchError("Invalid Library research ranks");
   }
   if (record.build.shrine !== undefined && (!validShrine(record.build.shrine) || !Object.keys(record.build.shrine).length)) {

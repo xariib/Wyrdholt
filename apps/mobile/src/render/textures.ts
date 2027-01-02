@@ -1,3 +1,4 @@
+import type { MonsterVariant } from "@emberbound/game-core";
 import { Rectangle, Texture } from "pixi.js";
 import { SPRITES, spriteCanvas } from "./pixelArt";
 import { asset, actorId } from "../art/manifest";
@@ -20,7 +21,7 @@ export interface SpriteTextures {
 
 /** Only the current composition is resident. Late loads cannot replace a disposed scene. */
 export class TextureBank {
-  private scope = new ArtScope(finishEnemy);
+  private scope = new ArtScope<MonsterVariant>(finishEnemy);
   private textures = new Map<string, SpriteTextures>();
   private pending = new Set<string>();
   private owned = new Set<Texture>();
@@ -37,26 +38,31 @@ export class TextureBank {
     this.frameBytes += canvas.width * canvas.height * 4;
     return t;
   }
-  get(name: string): SpriteTextures {
+  get(name: string, variant?: MonsterVariant): SpriteTextures {
     const id = actorId(name);
-    let tex = this.textures.get(id);
+    const key = variant ? id + "#" + variant : id;
+    let tex = this.textures.get(key);
     if (!tex) {
       const def = SPRITES[name] ?? SPRITES.slime!;
       const normal = this.texture(spriteCanvas(def));
       const flash = this.texture(spriteCanvas(def, "#ffffff"));
       tex = { normal, flash, width: def.rows[0]!.length, height: def.rows.length, anchorX: def.anchorX, anchorY: def.rows.length, scale: 1, facing: "right", frames: [{ normal, flash }] };
-      this.textures.set(id, tex);
+      this.textures.set(key, tex);
     }
-    this.request(id);
-    return this.textures.get(id)!;
+    this.request(id, key, variant);
+    return this.textures.get(key)!;
   }
-  optional(id: ArtId): SpriteTextures | undefined { this.request(id); return this.textures.get(id); }
-  private request(id: ArtId): void {
+  optional(id: ArtId, variant?: MonsterVariant): SpriteTextures | undefined {
+    const key = variant ? id + "#" + variant : id;
+    this.request(id, key, variant);
+    return this.textures.get(key);
+  }
+  private request(id: ArtId, key: string, variant?: MonsterVariant): void {
     const base = this.resolveAsset(id);
-    if (!base || this.pending.has(id) || this.disposed) return;
+    if (!base || this.pending.has(key) || this.disposed) return;
     const regionalId = regionalEnemyId(id, this.region);
     const a = regionalId === id ? base : this.resolveAsset(regionalId) ?? base;
-    this.pending.add(id);
+    this.pending.add(key);
     const name = id.split("/")[1]!;
     if (id.startsWith("characters/") && isHeroClass(name) && this.resolveAsset === asset) {
       const publish = (notify = true) => {
@@ -72,7 +78,7 @@ export class TextureBank {
           this.views.add(normal); return { normal, flash: normal };
         });
         const first = frames[a.clips.idle.frames[0]!]!;
-        this.textures.set(id, { ...first, width: visual.width, height: visual.height, anchorX: visual.anchor.x, anchorY: visual.anchor.y,
+        this.textures.set(key, { ...first, width: visual.width, height: visual.height, anchorX: visual.anchor.x, anchorY: visual.anchor.y,
           scale: 1, facing: a.facing, frames, asset: visual });
         if (notify) this.changed();
       };
@@ -95,11 +101,12 @@ export class TextureBank {
       } else {
         const resolution = nativeEnemy ? a.pixelsPerUnit : 1;
         // All poses and effects cut from one file share one GPU upload.
-        let atlas = this.atlases.get(source.file);
+        const file = variant ? source.file + "#" + variant : source.file;
+        let atlas = this.atlases.get(file);
         if (!atlas) {
           atlas = Texture.from({ resource: image, scaleMode: "nearest", resolution });
           this.owned.add(atlas); // The image bytes are already counted by ArtScope.
-          this.atlases.set(source.file, atlas);
+          this.atlases.set(file, atlas);
         }
         frames = a.frames.map(f => {
           const normal = new Texture({ source: atlas.source, frame: new Rectangle(f.x / resolution, f.y / resolution, a.width / resolution, a.height / resolution) });
@@ -109,12 +116,12 @@ export class TextureBank {
       }
       const first = frames[a.clips.idle.frames[0]!]!;
       const unit = nativeEnemy ? a.pixelsPerUnit : 1;
-      this.textures.set(id, { ...first, width: a.width / unit, height: a.height / unit, anchorX: a.anchor.x / unit, anchorY: a.anchor.y / unit, scale: nativeEnemy ? 1 : 1 / a.pixelsPerUnit, facing: a.facing, frames, asset: source });
+      this.textures.set(key, { ...first, width: a.width / unit, height: a.height / unit, anchorX: a.anchor.x / unit, anchorY: a.anchor.y / unit, scale: nativeEnemy ? 1 : 1 / a.pixelsPerUnit, facing: a.facing, frames, asset: source });
       this.changed();
     };
-    void this.scope.load(a).then(image => publishAtlas(a, image), () => {
+    void this.scope.load(a, variant).then(image => publishAtlas(a, image), () => {
       if (a === base || this.disposed) return;
-      return this.scope.load(base).then(image => publishAtlas(base, image));
+      return this.scope.load(base, variant).then(image => publishAtlas(base, image));
     }).catch(() => { /* Keep the available silhouette if both packaged atlases fail. */ });
   }
   dispose(): void {

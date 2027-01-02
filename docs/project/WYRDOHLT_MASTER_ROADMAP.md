@@ -20,7 +20,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
 | 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | 30 projekter med 150 niveauer og seks kombinationer testet |
 | 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Begge testet i browser og simulation. Android-kandidater under kontrol |
-| 9 | Living Bestiary og Monster Research | 3 og 8 | Planlagt |
+| 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni regioner og 24 klasseprojekter testet |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Planlagt |
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Planlagt |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Planlagt |
@@ -142,7 +142,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 
 **Accept** kræver samme resultat opdelt og samlet over 1, 8, 24 og mere end 24 timer, også når en tidsbonus udløber midt i et projekt, Gold netop slipper op, eller næste projekt ændrer hastighed eller pris.
 
-### Forskningskatalog på 104 planlagte linjer
+### Forskningskatalog på 104 linjer, heraf 78 implementeret
 
 De 15 første navne og de ni angivne økonomivåbenlinjer følger opdraget. Øvrige engelske arbejdsnavne er **forslag**. Fastlæg virkning, opnåelighed, loft, Gold, varighed, ikon og test for hver linje før udgivelse. Introducér kun virksomme projekter sammen med deres system.
 
@@ -154,8 +154,8 @@ De 15 første navne og de ni angivne økonomivåbenlinjer følger opdraget. Øvr
 | Economy Research | 8 | **Adventure XP**, **Class Mastery**, **Equipment Discovery**, **Forge Efficiency**, Salvage Sorting, Cache Appraisal, Expedition Stores, Village Trade |
 | Class Research · Warrior | 6 | Bleeding Edge, Shield Discipline, Tempered Stance, Breaker Rhythm, Riposte, Battle Scars |
 | Class Research · Mage | 6 | Ember Memory, Mirror Facets, Charged Staff, Frost Runes, Ward Renewal, Twin Cinders |
-| Class Research · Ranger | 6 | Forked Flight, Venom Reserves, Deadeye Focus, Trail Signs, Nock Speed, Quarry Mark |
-| Class Research · Monk | 6 | Gale Steps, Stone Breathing, Dawn Reach, Hollow Resonance, Quiet Guard, Rhythm of Renewal |
+| Class Research · Ranger | 6 | Venom Reserves, Forked Flight, Deadeye Focus, Trail Signs, Nock Speed, Quarry Mark |
+| Class Research · Monk | 6 | Stone Breathing, Dawn Reach, Gale Steps, Quiet Guard, Hollow Resonance, Rhythm of Renewal |
 | Monster Research | 9 | Root Anatomy, Brood Patterns, Drake Scales, Lantern Lore, Basalt Hearts, Ice Tracks, Tidal Signs, Veil Sight, First Bark |
 | Challenge Research | 9 | Trail Reading, Altar Lore, Campcraft, Thorn Guard, Endurance, Guardian Studies, Smelting, Curse Reading, Hidden Chambers |
 | Elder Arms Research · fase 7 | 30 | Tre linjer pr. våben i tabellen i fase 7 |
@@ -275,8 +275,8 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 9 · Living Bestiary og Monster Research
 
-- [ ] Giv varig viden ved 1, 10, 50, 250, 1.000 og 5.000 besejrede almindelige modstandere. Afprøv reducerede tærskler for bosser. Medregn verificerbare eksisterende data og dokumentér manglende historik uden at gætte.
-- [ ] Giv Ancient, Corrupted, Ethereal, Gilded og Albino individuelle visuelle kendetegn. Kombinér illustrative opslag og konkrete opdagelser med Monster Research fra fase 3.
+- [x] Giv varig viden ved 1, 10, 50, 250, 1.000 og 5.000 besejrede almindelige modstandere. Afprøv reducerede tærskler for bosser. Medregn verificerbare eksisterende data og dokumentér manglende historik uden at gætte.
+- [x] Giv Ancient, Corrupted, Ethereal, Gilded og Albino individuelle visuelle kendetegn. Kombinér illustrative opslag og konkrete opdagelser med Monster Research fra fase 3.
 
 **Accept** kræver, at spilleren kan skelne varianter ved mobilstørrelse og se næste videnstrin. Genafspilning, Build Lab og ny indlæsning må ikke øge tællere.
 
@@ -470,3 +470,12 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Tid og save.** Schema 19 starter ved første afregnede Adventure- eller Farm-kamp med de nye regler, inklusive nederlag og offlinekampe. Ingen optjening i hvileperioder eller parallelle sideaktiviteter. Tidligere optjening efterbetales ikke. Hver tolvte kamptime med op til to timers forskydning i begge retninger giver intervaller på 8–16 timer. Kun kamptid og ét tegn pr. beslutning gemmes. Køen beregnes efter genstart, og første valg kræver det aktuelle indeks. Realms v30 validerer worldVersion 1 og journalens worldRules pr. tidsinterval. Ældre intervaller bevarer deres regler.
 - **Test.** 100 seeds ved otte tidshorisonter op til 1.825 døgn, kamp i korte og lange trin, offlinegrænse, ældre journaler, kø, gendannelse, manipuleret betaling og gentagelse af mistet svar. 2.508 af 2.511 tests bestod i første gennemløb. De to testfiler med tre fejl brugte ældre klientmarkører. Alle 11 tests i filerne bestod efter opdatering. Typecheck, purity, grafik og webbuild bestod. tools/visual/legends-check.mjs åbnede alle otte fund på fire klasser ved 320/360/390/412 px og afprøvede dobbelttryk. Billeder i artifacts/legends/screens. Næste fase er Living Bestiary.
 - **Android.** Hentet [The Buried Forge 165](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.126-165) har SHA-256 `e7dd806001f5837a829a9ae53e608c6ee6b3e0fbb4f9a560011dbeed9c5947f1`, svarende til checksumfilen. [Kandidat 164](https://github.com/xariib/Wyrdholt/actions/runs/53229062395) blev installeret i første fjernprøve, men genåbning af UpdateFixture fik timeout. Nyt forsøg er bestilt på samme binærfil. Stabil kanal serverer fortsat 153. Ingen fysisk Android-test eller menneskelig spiltest.
+
+### 2027-01-02 · Fase 9 · Living Bestiary, Monster Research og Class Research
+
+- **Save og cloud.** Schema 20 med worldVersion 2 fra Realms v31. Tidligere journaldele afvikles med deres egne regler. Første nye kamp eller klasseprojekt overfører dokumenterede sejre fra gennemførte regioner og senest vundne Unique. Normale drab og varianter starter fra nul, da historikken ikke beviser deres antal. Hvert faktisk nedlagt mål tæller ved afregning. Ingen kreditering ved genafspilning eller fra Build Lab. Tærskler for boss og Unique er 1/3/10/25/50/100. Serverprøve dækker gamle og nye tidsintervaller i samme batch, genforsøg, gendannelse, ukendt fjende og afvisning af ældre regler.
+- **Forskning.** 33 illustrerede projekter med fem trin, også i Build Lab. Klasseprojekt ved Mastery 1/5/10/15/20/25. Regionstudier giver 2 % ekstra stage Gold pr. niveau med rest i hundrededele, ingen bonus på andre kilder. Fuld lokal forskning øger samlede variantchancer med 50 % relativt. I 100.000 forsøg gik antallet fra 3.910 til 5.822. Albino går fra 0,10 % til 0,15 %. Ved nuværende priser tjener studier i Ashen Mountains, Greenfields og Worldtree sig ind efter ca. 103, 295 og 461 gennemførsler uden øvrige bonusser.
+- **Balance.** To lærte klassers og ni regioners 105 trin koster 2.095.600 Gold og 192,875 forskningsdøgn på én plads inden hastighed og rabatter. 3.600 isolerede kampe. Ved Worldtree 20, level 40, Mastery 25, Legendary-udstyr og seks fulde grundprojekter vandt alle klasser 100/100. Fuld klasseforskning øgede DPS med 12,6 % Warrior, 9,4 % Mage, 20,6 % Ranger og 13,1 % Monk. Hold øje med Rangers forspring. Uden de seks grundprojekter vandt kun Mage og Monk i den prøve.
+- **Visuel kontrol.** tools/visual/living-bestiary-check.mjs, field-studies-check.mjs og monster-variants-check.mjs afprøvede fire klasser og fire mobilbredder. Alle fem varianter fik egen palette og mærke. Flyttede mærker væk fra slime-silhuetten i galleriet og fra heltens HP i kamp. Største målte mængde afkodet kampgrafik var 12.745.304 byte. Skærmbilleder i artifacts/paths/field-guide/screens, artifacts/field-studies/screens og tools/smoke/out/monster-variants.
+- **Android.** [164](https://github.com/xariib/Wyrdholt/actions/runs/53229062395) og [165](https://github.com/xariib/Wyrdholt/actions/runs/53231277356) bestod hver især en ny fjernprøve fra stabil 153 med samme APK og bevaret UpdateFixture. Første forsøg havde timeout ved aflæsning efter installation. Ved 165 forbedrede vi logning og genforsøg ved en blokeret UI-dump inden for samme tidsfrist. Fysisk test og menneskelig spiltest udestår. Næste fase er The Ancient Forge.
+- **Automatisk kontrol.** 2.526/2.526 tests i 143 filer bestod sammen med typekontrol, purity, grafik og webbuild. Offlineafregning og 126 genindlæsninger gav samme kampe, Gold, loot, kø og Bestiary som den samlede simulation.

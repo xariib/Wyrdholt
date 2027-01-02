@@ -2,6 +2,7 @@ import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemEffectDef, ty
 import type { ContentIndex } from "../content";
 import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { researchEffects } from "../library/research";
+import { applyClassStudies } from "../library/classes";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
@@ -94,6 +95,7 @@ export function resolveHeroStats(
       activeEffects.push({name:"Quickened technique",source:"item"});
     }
   }
+  const classStudy = applyClassStudies(build, mechanics, activeEffects);
   const selected = talentsForBuild(content,build);
   const conversion = selected.some(t=>t.mechanic?.kind==="path_release" && t.mechanic.alternate);
   for (const talent of selected) {
@@ -169,11 +171,15 @@ export function resolveHeroStats(
   let maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
   // Shrine and research are additive. Round once after all flat gear bonuses.
   const study = build.research && researchEffects({ levels: build.research });
-  if (build.shrine?.oak || study?.hpBp) maxHp100 = applyBp(maxHp100, BP + 100 * (build.shrine?.oak ?? 0) + (study?.hpBp ?? 0));
+  const healthBp = 100 * (build.shrine?.oak ?? 0) + (study?.hpBp ?? 0) + (classStudy?.hpBp ?? 0);
+  const armorBp = 100 * (build.shrine?.roots ?? 0) + (study?.armorBp ?? 0) + (classStudy?.armorBp ?? 0);
+  const speedBp = (study?.attackSpeedBp ?? 0) + (classStudy?.hasteBp ?? 0);
+  const criticalBp = (study?.criticalBp ?? 0) + (classStudy?.criticalBp ?? 0);
+  if (healthBp) maxHp100 = applyBp(maxHp100, BP + healthBp);
   if (build.shrine?.edge || study?.attackBp) attack100 = applyBp(attack100, BP + 50 * (build.shrine?.edge ?? 0) + (study?.attackBp ?? 0));
-  if (build.shrine?.roots || study?.armorBp) armor = applyBp(armor, BP + 100 * (build.shrine?.roots ?? 0) + (study?.armorBp ?? 0));
-  if (study?.attackSpeedBp) attackRateMilli = applyBp(attackRateMilli, BP + study.attackSpeedBp);
-  if (study?.criticalBp) critBp = Math.min(BP, critBp + study.criticalBp);
+  if (armorBp) armor = applyBp(armor, BP + armorBp);
+  if (speedBp) attackRateMilli = applyBp(attackRateMilli, BP + speedBp);
+  if (criticalBp) critBp = Math.min(BP, critBp + criticalBp);
   return {
     ...(study?.healingBp ? { healingBp: study.healingBp } : {}),
     classId: cls.id,

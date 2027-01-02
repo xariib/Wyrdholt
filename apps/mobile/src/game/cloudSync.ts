@@ -89,7 +89,7 @@ export class CloudSync {
 
   /** Stamp new input only. Stored entries may already be part of a pending request hash. */
   private markCatalog(step: Step) {
-    if(step.kind==="live"||step.kind==="offline")step.worldRules=1;
+    if(step.kind==="live"||step.kind==="offline")step.worldRules=2;
     const version = this.game.content.snapshot.contentVersion;
     if (version === LEGACY_CATALOG_MARKERS.catalog26) step.catalog26 = true;
     else if (version === LEGACY_CATALOG_MARKERS.catalog27) step.catalog27 = true;
@@ -220,7 +220,7 @@ export class CloudSync {
       this.persist(j);
       const steps = j.steps.slice(0, pending.end - j.start);
       const receipt = await request<Receipt>(account, "cloud/sync", {
-        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 1,
+        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 2,
       });
       if (j !== this.journal || receipt.profileId !== j.receipt.profileId || receipt.cursor !== pending.requestId) {
         throw new Error("Save changed during sync.");

@@ -60,7 +60,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   if (!definition) throw new ReplayMismatchError("Unknown party encounter");
   const [lead, ...companions] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
-    if (member.build.research !== undefined && !validResearchRanks(member.build.research)) throw new ReplayMismatchError("Invalid party research ranks");
+    if (member.build.research !== undefined && !validResearchRanks(member.build.research, member.build)) throw new ReplayMismatchError("Invalid party research ranks");
     if (member.build.shrine !== undefined && !validShrine(member.build.shrine)) throw new ReplayMismatchError("Invalid party Shrine ranks");
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");
     if (member.build.talentIds && content.talentTrees.get(member.build.classId)?.branches[0]?.hunt &&

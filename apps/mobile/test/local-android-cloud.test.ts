@@ -91,7 +91,7 @@ it.each(["true", "false"])("local Android keeps the linked journal without conta
     // Replay the original batch, then the offline append, against a disposable
     // in-memory authority as a subsequent connected build would do.
     const id = "login-" + sha256Hex(account.username);
-    const flags = { historyVersion: 1, workshopVersion: 1, worldVersion: 1 };
+    const flags = { historyVersion: 1, workshopVersion: 1, worldVersion: 2 };
     expect(await cloud.sync(id, { ...flags, cursor: receipt.cursor, requestId: pending.requestId, checksum, steps }))
       .toMatchObject({ ok: true, cursor: pending.requestId });
     expect(await cloud.sync(id, { ...flags, cursor: pending.requestId, requestId: "after",

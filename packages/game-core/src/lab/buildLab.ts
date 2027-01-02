@@ -11,6 +11,8 @@ import type { ContentIndex } from "../content";
 import { ELDER_IDS, nextElderCost, type ElderState } from "../elder/arms";
 import { canUseItem, createInstance, findInstance } from "../items/inventory";
 import { elderProject, type ElderResearchId } from "../elder/research";
+import { monsterProject } from "../bestiary/research";
+import { CLASS_RESEARCH, classProject, meetsClassGate, type ClassResearchId, type StudyClassId } from "../library/classes";
 import { validResearchRanks } from "../library/bonuses";
 import { createLibrary } from "../library/research";
 import { BP, mulDivRound } from "../math/fixed";
@@ -186,6 +188,10 @@ function project(profile: Profile, content: ContentIndex, request: LabRequest) {
     rift.equipped[id] = { id: art.id, rank };
   }
   if (!applyArms(copy, build)) owned = false;
+  // A planned lower Mastery cannot inherit the original hero's advanced studies.
+  if (copy.library) for (const project of CLASS_RESEARCH[id as StudyClassId] ?? []) {
+    if (!meetsClassGate(project, c.masteryXp[id])) delete copy.library.levels[project];
+  }
   if (build.research) {
     const library = copy.library ??= createLibrary(request.atMs);
     for (const id of Object.keys(build.research) as (keyof ResearchRanks | ElderResearchId)[]) {
@@ -194,6 +200,10 @@ function project(profile: Profile, content: ContentIndex, request: LabRequest) {
       check(rank !== undefined && (arm ? numberIn(rank, 0, 5) : validResearchRanks({ [id]: rank === 0 ? 1 : rank })),
         "Invalid research rank.");
       if (arm && rank) check(copy.elder?.owned[arm], "Add the matching Elder Arm to this build.");
+      const owner = classProject(id);
+      if (rank && owner) check(owner === c.activeClassId && meetsClassGate(id as ClassResearchId, c.masteryXp[owner]),
+        "Choose the matching class and required Mastery rank.");
+      if (rank && monsterProject(id)) copy.bestiary ??= { entries: {}, surveyed: [], goldRemainder: 0 };
       if ((library.levels[id] ?? 0) !== rank) owned = false;
       if (rank) library.levels[id] = rank;
       else delete library.levels[id];

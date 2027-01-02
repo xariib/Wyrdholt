@@ -44,6 +44,8 @@ function provenance(file) {
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file.startsWith('art/four-paths/')) return 'tools/art/wandering-map.py';
   if (/^art\/library\/(codex|codex-light|elder-research)\.png$/.test(file)) return 'tools/art/synergy-codex.py';
+  if (file === 'art/library/field-studies.png') return 'tools/art/field-studies.py';
+  if (file.startsWith('art/bestiary/')) return 'tools/art/bestiary.py';
   if (file.startsWith('art/library/')) return 'tools/art/library.py';
   if (file.startsWith('art/rewards/')) return 'tools/art/event-rewards.py';
   if (file.startsWith('art/refined-pixel/enemies/brood-')) return 'tools/art/matron-brood.mjs';
@@ -114,6 +116,7 @@ const sections = [
     heroFallback: 'apps/mobile/src/art/gearArt.ts',
     enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
     enemyFinish: 'apps/mobile/src/art/enemyFinish.ts',
+    enemyVariants: 'apps/mobile/src/art/monsterVariants.ts',
     heroFinish: ['apps/mobile/src/art/heroDetails.ts', 'apps/mobile/src/art/refinedPixelArt.ts'],
     classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts', 'apps/mobile/src/art/thornbound.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
@@ -128,7 +131,7 @@ const sections = [
       'apps/mobile/src/ui/screens/BuildLab.tsx', 'apps/mobile/src/ui/components/LabEditor.tsx', 'apps/mobile/src/ui/screens/Library.tsx',
       'apps/mobile/src/ui/components/SynergyCodex.tsx', 'apps/mobile/src/ui/components/StudyIcon.tsx',
       'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx',
-      'apps/mobile/src/ui/screens/Legends.tsx'],
+      'apps/mobile/src/ui/screens/Legends.tsx', 'apps/mobile/src/ui/collection/Bestiary.tsx'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
     atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],

@@ -241,7 +241,7 @@ export function currentBuild(profile: Profile, shrine = profile.paths?.shrine, l
   const crown = profile.ashenKing && ashenCrownAt(profile.ashenKing.highestClearedTier);
   const talentIds = profile.character.talents?.[classId];
   const riftArt = profile.rift?.equipped[classId];
-  const research = fightResearch(levels);
+  const research = fightResearch(levels, classId);
   return {
     ...(research ? { research } : {}),
     ...(shrine && Object.keys(shrine).length ? { shrine: { ...shrine } } : {}),

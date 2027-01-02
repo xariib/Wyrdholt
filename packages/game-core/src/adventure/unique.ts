@@ -7,6 +7,7 @@ import { setItemLock } from "../items/locks";
 import { recordDesign } from "../items/gearHistory";
 import { Prng, deriveSeed } from "../math/prng";
 import type { Profile, RunState, UniqueEncounterAttempt, UniqueEncounterPreparation, UniqueEncounterResult } from "../profile/types";
+import { beginBestiary, recordUniqueDefeat } from "../bestiary/knowledge";
 import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
 import { UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION, UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION } from "../rules/version";
@@ -186,7 +187,10 @@ export function advanceUniqueEncounter(
   options.onTime?.(run.mode, run.zoneId, step);
   if (attempt.elapsedMs >= end) {
     remainingShield(profile,attempt.record.build.elder,end,fight.summary.guardianLeft100);
+    // Read the previous receipt first, so a first-time unique victory is credited once.
+    const book = options.worldRules === 2 ? beginBestiary(profile, content) : undefined;
     const result = finish(profile, attempt, fight.summary.outcome, !!content.snapshot.previousSharedUniqueCatalog);
+    if (book && result.outcome === "victory") recordUniqueDefeat(book, result.uniqueId);
     options.onEvent?.({ type: "uniqueSettled", result });
   }
   return step;

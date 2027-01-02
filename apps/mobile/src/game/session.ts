@@ -24,7 +24,7 @@ import {
   serializeSave,
   cloneProfile,
   upgradeClassGearIfSafe,
-  uniqueEncounterContentValid,
+  bestiaryContentValid, uniqueEncounterContentValid,
   type AdventureEvent,
   type BossFightCache,
   type Command,
@@ -303,7 +303,7 @@ export class GameSession {
       || !zone?.stages.length || !profile.equipment || typeof profile.equipment !== "object" || Array.isArray(profile.equipment)) return false;
     const run = adventure.run;
     if (run && (run.zoneId !== zone.id || !zone.stages[run.stageIndex])) return false;
-    if (!uniqueEncounterContentValid(profile, this.content)) return false;
+    if (!uniqueEncounterContentValid(profile, this.content) || !bestiaryContentValid(profile,this.content)) return false;
     if (profile.inventory.instances.some(item => !this.content.items.has(item.baseId))) return false;
     for (const slot of SLOT_ORDER) {
       const id = profile.equipment[slot];
@@ -648,7 +648,7 @@ export class GameSession {
 
   private advanceLive(profile: Profile, step: number, wallNow: number, events: AdventureEvent[]): void {
     advanceGame(profile, this.content, step, {
-      worldRules:1,
+      worldRules:2,
       offline: false,
       contentTimeMs: wallNow,
       recordEvents: true,
@@ -1303,6 +1303,7 @@ export class GameSession {
       const candidate = cloneProfile(parsed.profile);
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
+      if (!bestiaryContentValid(candidate,this.content)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Bestiary entry."};
       if (!pathsContentValid(candidate,this.content,now)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Path or timestamp."};
       const failed = candidate.adventure.lastResult;
       startGearHistory(candidate, this.content);
