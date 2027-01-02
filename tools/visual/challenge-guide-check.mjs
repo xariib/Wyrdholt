@@ -25,7 +25,7 @@ try {
     await page.route(/^https?:/,r => new URL(r.request().url()).origin === site.base ? r.continue() : r.abort());
     const shot = async label => {
       await page.waitForTimeout(100);
-      await page.screenshot({path:resolve(out,width+"-"+label+".png")});
+      await page.screenshot({timeout:20000,path:resolve(out,width+"-"+label+".png")});
       assert(await page.locator("main.screen:visible, .sheet:visible, .challenge-sections button, .currency-list summary").evaluateAll(
         items=>items.every(e=>e.scrollWidth<=e.clientWidth+1)),label+" overflow");
     };

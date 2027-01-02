@@ -9,7 +9,12 @@ Denne ændring erstatter kravet om en spillerrettet Build Lab i fase 6 og de sen
 - [x] Fjern Build Lab fra Gear, Challenges, Elder Arms, Synergy Codex og Library samt den separate skærm, worker og grafik. Bevar gemte udstyrssæt, Sync Timeline, opgraderingsplaner og kompatibilitet med tidligere cloudkommandoer. Simulationer i udviklingsværktøjerne bevares.
 - [x] Giv alle syv Challenge-kategorier en kort forklaring og en guide med mål og belønninger. Forklar de fire ruter, Journal, Shrine, Ancient Forge og Maps. Vis den garanterede Wyrdsteel-chance ved 19 missede rul.
 - [x] Åbn Wallet fra alle kategorier. Vis saldo og formål for otte valutaer med kilder ved et tryk. Brug samme Spark-saldo som Elder Arms. Forklar personlige Clan Tokens og fælles marks i Clan. Ingen ændring af køb, priser, dropchancer eller saveformat.
-- [ ] Kontrollér mobilvisning, kampe og køb, lukning uden saveændringer, signeret Android-kandidat og opdatering fra 187.
+- [x] Browser på isoleret testside ved 320, 360, 390 og 412 CSS-pixels. Alle fire klasser. Kontrollerede hver kategori, rute og valuta med uændret save efter læsning. Spillede kampe og sammenlignede Wallet med gemte saldi efter Shrine-køb og Forge-belønning. Kontrollerede Spark-kredit før Ascension. Flyttede guiden under Shrine-køb for at holde alle seks valg over navigationen. Wallet ruller den åbnede forklaring ind i billedet på korte skærme.
+- [x] 2.661 automatiserede tests, typecheck, purity, grafik, assetinventar, webbyg og opdateringstest i browseren bestod. Supplerende browsertest dækkede Challenge Journal, skjulte kampe, Ancient Forge, Synergy Codex, Library, Crucible, Elder Arms, klanbutik og en lokal server med disponible konti.
+- [x] [Signeret kandidat 0.17.150 (189)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.150-189) fra `8499d8f`. APK 35.612.472 bytes. Kontrolleret filindhold og SHA-256 `8f4c3684bc1c22c6a4d4daf972d1646b5b6ab0c0433d6e0f381b5cad39a6c9cb`.
+
+- [x] [Fjernprøve på Android API 35](https://github.com/xariib/Wyrdholt/actions/runs/53308507832). Fra 187 med cachede kandidatoplysninger hentede og verificerede spillet den rigtige APK. Android installerede 189, og UpdateFixture blev indlæst igen. Ingen fysisk enhed eller menneskelig spiltest.
+- [ ] Stabilt feed viser fortsat 187. Afvent fysisk prøve eller særskilt accept af fjernprøven for 189. Verificér efter udgivelse samme APK og checksum fra det stabile feed samt installation med offentlige opdateringsoplysninger.
 
 ## Opfølgning efter de 16 faser · 2. januar 2027
 

@@ -66,6 +66,16 @@ try {
     };
     try {
       await openFixtureSave(page,site.base,p,now);
+      await btn(navigation,"Challenges").tap();
+      await btn(page,"Wallet").tap();
+      const wallet = page.getByRole("dialog",{name:"Wallet"});
+      const sparks = wallet.locator("details").filter({hasText:"Elder Sparks"});
+      const quoted = temperedOffer(p).elderSparks;
+      await expect(sparks.locator("b")).toHaveText(quoted.toLocaleString("en-US"));
+      await sparks.locator("summary").tap();
+      if (quoted > p.elderSparks) await expect(sparks).toContainText("price adjustment");
+      await btn(wallet,"Back").tap();
+      assert.equal((await save()).elderSparks,p.elderSparks);
       await open();
       const animation = await elder.locator("header").evaluate(e => getComputedStyle(e,"::after").animationName);
       assert.equal(animation,width === 320 ? "none" : "elder-gleam");

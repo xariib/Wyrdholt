@@ -97,6 +97,15 @@ try {
       await expect(screen.getByRole("status")).toContainText("Wyrdsteel");
       const gear=(await save()).paths.receipt.item;
       assert.equal(content.item(gear).slot,"ring");
+      const balances = (await save()).paths;
+      await page.getByRole("button",{name:"Wallet",exact:true}).tap();
+      const wallet = page.getByRole("dialog",{name:"Wallet"});
+      for (const [name,value] of [["Waystones",balances.waystones],["Wyrdsteel",balances.wyrdsteel]]) {
+        const currency = wallet.locator("details").filter({has:page.getByText(name,{exact:true})});
+        await expect(currency.locator("b")).toHaveText(String(value));
+      }
+      await wallet.getByRole("button",{name:"Back"}).tap();
+      assert.deepEqual((await save()).paths,balances);
       console.log(width,cls,"passed",gear);
     } catch (e) {
       console.log(width,errors,(await page.locator("body").innerText()).slice(-900));
