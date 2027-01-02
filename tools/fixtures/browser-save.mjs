@@ -19,7 +19,11 @@ export async function adventureTestSite(outDir = 'dist') {
 
 /** Install a generated character in the caller's disposable browser context before the app starts. */
 export async function openFixtureSave(page, base, profile, now, liveClock = false) {
-  if (liveClock) await page.clock.install({ time: now });
+  if (liveClock === "paused") {
+    // Fixture and bundle loading are not elapsed gameplay, even on a busy test machine.
+    await page.clock.install({time:now-60000});
+    await page.clock.pauseAt(now);
+  } else if (liveClock) await page.clock.install({ time: now });
   else await page.clock.setFixedTime(now);
   const access = process.env.WYRDHOLT_ADVENTURE_SITE_ACCESS;
   if (access && process.env.WYRDHOLT_ADVENTURE_TEST_SITE && new URL(process.env.WYRDHOLT_ADVENTURE_TEST_SITE).origin === base) {

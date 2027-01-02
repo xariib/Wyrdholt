@@ -1,3 +1,4 @@
+import { RESOLVE_TRAINING, resolveRank, creditPractice, recordSetback } from "./resolve";
 import { roadGearFor, rollRoadGear } from "../loot/roadGear";
 import { handleLootDrop } from "../items/lootRules";
 import { beginBestiary, monsterStageGold, recordDefeats } from "../bestiary/knowledge";
@@ -135,8 +136,11 @@ export function prepareFight(
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
+  const aid=zone.resolve && stage.role!=="normal" ? profile.adventure.zones[zone.id]?.resolve : undefined;
+  const rank=aid && aid.stage===run.stageIndex+1 ? resolveRank(aid) : 0;
   const fire = stage.role !== "normal" && !profile.adventure.zones[zone.id]?.cleared
-    && zone.watchfires?.some(w=>w.stage===run.stageIndex+1);
+    && zone.watchfires?.some(w=>w.stage===run.stageIndex+1 && (!w.hpPressureBp || (profile.adventure.zones[zone.id]?.milestone??0)<w.stage));
+  const training=fire && rank===5 && aid?.practice===RESOLVE_TRAINING;
   const build = currentBuild(profile, run.shrine, run.research);
   const clocks=run.elder??elderClocks(profile,profile.clock.simulatedMs-(run.elapsedMs??0));
   if (clocks.length) build.elder=clocks;
@@ -149,7 +153,7 @@ export function prepareFight(
   // Offline catch-up passes `reuseFights: false`: every fight is new, so skip the fight-cache key.
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
-    ? `${content.hash}|${fire?"fire":""}|${seed}|${buildKey(build)}${gear}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
+    ? `${content.hash}|${fire?"fire":""}:${rank}:${training?1:0}|${seed}|${buildKey(build)}${gear}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
       + (run.surgeAtMs === undefined ? "" : `|surge@${run.surgeAtMs}`)
     : "";
   if (useFightCache) {
@@ -158,7 +162,7 @@ export function prepareFight(
   }
 
   const hero = resolveCachedHero(content, build, instances, options.cache, gear);
-  const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index, ...(fire && {watchfire:true as const}) },
+  const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index, ...(fire && {watchfire:true as const}), ...(rank && {resolveRank:rank}), ...(training && {resolveTraining:true as const}) },
     run.hp100, ruleIds, seed, run.surgeAtMs, instances);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
@@ -492,6 +496,7 @@ function settleFight(
 
   if (summary.outcome === "victory") {
     profile.stats.victories += 1;
+    if(zp.resolve?.stage===stage.index+1 && run.mode==="push") delete zp.resolve;
     const lateXp = cfg.lateAdventureXp;
     const level = fight.record.build.characterLevel;
     const rates = roadRates(zone, level);
@@ -661,6 +666,7 @@ function settleFight(
         }
       }
       zp.completions += 1;
+      if(run.mode==="farm")creditPractice(profile,zone);
       zp.checkpoint = null;
       profile.stats.runsCompleted += 1;
       const result: RunResult = {
@@ -731,6 +737,7 @@ function settleFight(
   const buildChanged = applyPendingBuild(profile, content);
   const alive = summary.enemies.filter((e) => e.alive);
   const stageNumber = run.stageIndex + 1;
+  if(run.mode==="push" && stage.role!=="normal")recordSetback(zp,zone,stageNumber);
   const result: RunResult = {
     kind: summary.outcome === "timeout" ? "timeout" : "defeat",
     zoneId: zone.id,

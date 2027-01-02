@@ -50,7 +50,7 @@ export function executeRecord(
   const effects = combineRuleEffects(content, record.activeRuleIds);
   const setup = record.format === "emberbound-boss-fight-record/1"
     ? buildBossEncounter(content, record.encounter, effects, record.build.characterLevel)
-    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed, record.build.classId, record.encounter.watchfire);
+    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed, record.build.classId, record.encounter.watchfire, record.encounter.resolveRank, record.encounter.resolveTraining);
   const sink = options.recordEvents ? new ArraySink() : NULL_SINK;
   const summary = simulateFight(
     {
@@ -96,6 +96,14 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
   }
   const boss = record.format === "emberbound-boss-fight-record/1";
   const bossId = boss ? record.encounter.bossId : undefined;
+  if(!boss && record.encounter.resolveTraining!==undefined && (record.encounter.resolveTraining!==true ||
+    !record.encounter.watchfire || record.encounter.resolveRank!==5)) throw new ReplayMismatchError("Invalid Resolve training");
+  if(!boss && record.encounter.resolveRank!==undefined){
+    const ref=record.encounter, zone=content.zone(ref.zoneId);
+    const rank=record.encounter.resolveRank;
+    if(!Number.isInteger(rank) || rank<1 || rank>5 || !zone.resolve || ref.uniqueId!==undefined ||
+      !["elite","boss"].includes(zone.stages[ref.stageIndex]?.role??"")) throw new ReplayMismatchError("Invalid Resolve rank");
+  }
   if (!boss && record.encounter.watchfire !== undefined && (record.encounter.watchfire !== true ||
       record.encounter.uniqueId !== undefined || !content.zone(record.encounter.zoneId).watchfires?.some(w=>w.stage===record.encounter.stageIndex+1))) {
     throw new ReplayMismatchError("Invalid watchfire");

@@ -208,3 +208,4 @@ export * from "./village/town";
 export { villageLevel, villageVisit } from "./village";
 
 export { roadGearFor } from "./loot/roadGear";
+export { RESOLVE_TRAINING, resolveRank, feasibleResolve } from "./adventure/resolve";

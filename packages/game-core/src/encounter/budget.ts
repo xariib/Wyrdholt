@@ -119,6 +119,8 @@ export function buildEncounter(
   seed = 0,
   classId?: string,
   watchfire?: boolean,
+  resolveRank = 0,
+  resolveTraining = false,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const base = zone.stages[stageIndex];
@@ -126,7 +128,9 @@ export function buildEncounter(
   if (!stage) throw new Error(`Zone ${zoneId} has no stage ${stageIndex}`);
   const fire=watchfire && zone.watchfires?.find(w=>w.stage===stageIndex+1);
   if (fire && characterLevel !== undefined) {
-    const bonus = Math.max(0,fire.level-characterLevel)*fire.pressureBp;
+    const missing=Math.max(0,fire.level-characterLevel-(resolveTraining?2:0));
+    if(fire.hpPressureBp) effects={...effects,enemyHpBp:mulDivRound(effects.enemyHpBp,BP+missing*fire.hpPressureBp,BP)};
+    const bonus = missing*fire.pressureBp;
     effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp,BP+bonus,BP) };
   } else if (stage.levelPressure && characterLevel !== undefined) {
     const bonus = bossLevelDamageBonusBp(stage, characterLevel);
@@ -138,6 +142,10 @@ export function buildEncounter(
   // Scale direct hits before armor. Never weaken a Unique Encounter borrowing the budget.
   const guard = stage.role === "boss" && !uniqueId && classId ? zone.bossGuardBp?.[classId] : undefined;
   if (guard) effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP - guard, BP) };
+  if(resolveRank && zone.resolve && !uniqueId && stage.role!=="normal"){
+    effects={...effects, enemyDamageBp:mulDivRound(effects.enemyDamageBp,BP-600*resolveRank,BP),
+      enemyHpBp:mulDivRound(effects.enemyHpBp,BP-300*resolveRank,BP)};
+  }
   const normal = buildWaveEnemies(content, stage, effects);
   if (fire && stage.role==="elite" && normal[0]) {
     const lead=normal[0];

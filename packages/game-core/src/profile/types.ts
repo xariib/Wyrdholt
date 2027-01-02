@@ -11,6 +11,7 @@ export interface RewardTotals {
 }
 
 export interface ZoneProgress {
+  resolve?: {version:1; stage:number; defeats:number; practice:number};
   milestone?: number;
   unlocked: boolean;
   cleared: boolean;

@@ -1,4 +1,4 @@
-import { ASHEN_KING_ID, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
+import { RESOLVE_TRAINING, resolveRank, ASHEN_KING_ID, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
 import { useMemo, useState } from "react";
 import { session, type OfflineView } from "../../game/session";
 import { Bar, Modal, ProgressSeal } from "../components/Common";
@@ -143,7 +143,19 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const farmLabel = farming ? `Keep farming ${farmName}` : `Farm ${farmName}`;
   const failedStage = zone.stages[Math.max(0, result.stage - 1)];
   const guide = bossGuide(content, zone.id, result.stage - 1);
-  const targetLevel = zone.watchfires?.find(w=>w.stage===result.stage)?.level ?? failedStage?.levelPressure?.level;
+  const resolve=profile.adventure.zones[zone.id]?.resolve;
+  const help=resolve?.stage===result.stage ? resolve : undefined;
+  const rank=resolveRank(help);
+  const practice=content.snapshot.zones.find(z=>z.unlocks.includes(zone.id));
+  const classTip: Record<string,string>={
+    warrior:"Train Armor and equip a stronger chest piece.",
+    mage:"Train HP and try a ward against heavy hits.",
+    ranger:"Train Attack and compare your bow in Gear.",
+    monk:"Train HP and try a healing skill.",
+  };
+  const fire=zone.watchfires?.find(w=>w.stage===result.stage);
+  const relief=rank===5 && help?.practice===RESOLVE_TRAINING;
+  const targetLevel = fire ? fire.level-(relief?2:0) : failedStage?.levelPressure?.level;
   const [training, setTraining] = useState<TreeSection | null>(null);
   const tree = content.talentTrees.get(profile.character.activeClassId);
   const points = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));
@@ -193,7 +205,15 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
         </div>
         <div className="stack retry-options">
           {trained && <div className="small gold" role="status">{profile.pending ? "Queued" : "Next try"} · {next.slice(0, 2).join(" · ")}</div>}
-          {!trained && farming && <div className="small muted">{train
+          {help && <details className="guide-note small">
+            <summary>Resolve {rank}/5 · {rank===5?"Full strength":(3-help.defeats%3)+(help.defeats%3===2?" loss to next rank":" losses to next rank")}</summary>
+            <p>Stage {result.stage} only · −{rank*6}% enemy damage · −{rank*3}% enemy HP. Clears on victory.</p>
+            <Bar value={rank} max={5} kind="mastery" label="Resolve" />
+            <p>One rank per 3 defeats.{practice && " Farm "+practice.name+" · "+number(help.practice)+" clears (+1 at 30 and 60)."}</p>
+            {fire && practice && <p>{relief?"Trained · counts as 2 levels higher against this fire.":"At rank 5 and "+number(RESOLVE_TRAINING)+" clears, lower this target by 2 levels."}</p>}
+            <p>{result.kind==="timeout"?"Time ran out. Upgrade your weapon in Forge.":classTip[profile.character.activeClassId]}</p>
+          </details>}
+          {!help && !trained && farming && <div className="small muted">{train
             ? "Farm is running. Train before your next Push."
             : newCount ? "Farm is running. Check your drops before retrying."
             : "Farm for gear or choose a beacon to light."}</div>}

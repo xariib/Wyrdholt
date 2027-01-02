@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.42.0-watchfires";
+export const CONTENT_VERSION = "emberbound-content/0.43.0-resolve";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -282,7 +282,7 @@ const journeyCurve = {...journeyXp,rates:[
   17500,17300,17100,16800,16500,16000,15500,14900,14200,13400,
   12300,11000,9500,8200,6900,
 ]};
-export const CONTENT = revise(wardens, CONTENT_VERSION, wardens.zones.map(base=>{
+const watchfires = revise(wardens, "emberbound-content/0.42.0-watchfires", wardens.zones.map(base=>{
   const z=base.journeyXp ? {...base,journeyXp:journeyCurve} : base;
   const levels=passes[z.id];
   if(!levels) return z;
@@ -291,3 +291,11 @@ export const CONTENT = revise(wardens, CONTENT_VERSION, wardens.zones.map(base=>
     gold:z.order*(i+1)*500,mastery:z.order*(i+1)*100,
   }))};
 }));
+
+export const CONTENT = revise(watchfires, CONTENT_VERSION, watchfires.zones.map(z=>
+  !z.hidden && z.stages.length===20 ? {
+    ...z, resolve:true as const,
+    ...(z.watchfires && ["cinder_spire","frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"].includes(z.id) && {
+      watchfires:z.watchfires.map(f=>f.stage===20 ? f : {...f,pressureBp:25000,hpPressureBp:10000}),
+    }),
+  } : z));

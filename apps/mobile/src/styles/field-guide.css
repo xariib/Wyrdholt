@@ -108,6 +108,7 @@
 .rematch .kept-rewards svg, .rematch .btn svg { width:18px; height:18px; flex:none; }
 .rematch-actions { display:grid; grid-template-columns:1.15fr 1fr; gap:8px; }
 .rematch .btn { min-height:46px; padding:6px; }
+.rematch .retry-options .guide-note p, .rematch-hp p { margin:4px 0; }
 .rematch .guide-note summary { padding:8px 0; min-height:40px; }
 @media(max-height:650px) {
   .rematch { gap:8px; }

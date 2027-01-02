@@ -1,8 +1,16 @@
 # Gameplay systems
 
+## Resolve
+
+Content 0.43 adds optional version 1 Resolve counters to each uncleared main Adventure region. Missing counters start at zero. No retroactive rewards. Defeats and timeouts on Push stages 5, 10, 15 and 20 count on settlement, never on abandon. The furthest unresolved gate takes precedence. A victory at that gate removes its assistance. A later defeat on another attempt starts fresh.
+
+Every three losses on that gate grant one rank. From the first loss, finishing the preceding region in Farm grants another rank at 30 and 60 completions, including offline. Five ranks maximum. Each rank lowers enemy direct attack damage before armor by 6% and HP by 3% on that gate only. At rank five and 1,800 training completions a Watchfire's pressure counts the hero two levels higher. This changes neither hero stats nor XP. Training uses completed Farm runs, so stronger builds can earn it faster. There is no preceding region for Greenfields. The defeat panel shows the counters, the affected stage and class advice. Watchfires shows training during Farm.
+
+The replay and cache key carry the applied rank and extended training. Earlier snapshots retain their original rules. Cloud import bounds defeats by lifetime defeats and practice by completions after the first clear. Normal commands settle in authoritative game time.
+
 ## Watchfires
 
-From Ashen Mountains, the first Push through a region has four fires at stages 5, 10, 15 and 20. Tap Watchfires to inspect a region's thresholds, earnings and guard. Elite leaders gain 15% attack speed, 5 armor or 20% HP respectively. Each missing level adds 150% damage at an elite or 240% at a guardian. Pressure replaces the regular level modifier on those encounters. Gear and builds can overcome it early. The four fires pay extra Gold (500 × region order × fire number) and Mastery (100 × order × number), once. Cleared regions retain their ordinary Farm fights. Old clears count and do not pay twice. Replays record the encounter variant.
+From Ashen Mountains, the first Push through a region has four fires at stages 5, 10, 15 and 20. Tap Watchfires to inspect a region's thresholds, earnings and guard. Elite leaders gain 15% attack speed, 5 armor or 20% HP respectively. Each missing level adds 150% damage at an elite or 240% at a guardian in 0.42. Starting in 0.43 the three unlit elite fires from Cinder Spire onward instead add 250% damage and 100% HP per missing level. Once lit, those patrols return to their ordinary encounters on subsequent runs. Pressure replaces the regular level modifier on those encounters. Gear and builds can overcome it early. The four fires pay extra Gold (500 × region order × fire number) and Mastery (100 × order × number), once. Cleared regions retain their ordinary Farm fights. Old clears count and do not pay twice. Replays record the encounter variant.
 
 | Region | Levels at the four fires |
 |---|---|

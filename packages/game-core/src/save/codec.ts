@@ -1,3 +1,4 @@
+import { RESOLVE_TRAINING } from "../adventure/resolve";
 import { SLOT_ORDER, type ItemInstance, type BuildSnapshot } from "@emberbound/shared-types";
 import { ASHEN_KING_ID, bossFightSeed } from "../boss/attempt";
 import { uniqueEncounterSeed } from "../adventure/unique";
@@ -240,6 +241,14 @@ function profileStateProblem(value: unknown): string | null {
       ["bestStage", "counter"], ["completions", "counter"],
     ]);
     if (problem) return problem;
+    // Additive extension. Absence means no recorded defeats on pre-Resolve saves.
+    if(zone.resolve!==undefined){
+      const r=zone.resolve;
+      if(!isRecord(r) || r.version!==1 || zone.cleared || !zone.unlocked ||
+          typeof r.stage!=="number" || ![5,10,15,20].includes(r.stage) || r.stage>Number(zone.bestStage) ||
+          typeof r.defeats!=="number" || !Number.isInteger(r.defeats) || r.defeats<1 || r.defeats>15 || r.defeats>Number(stats.defeats) ||
+          typeof r.practice!=="number" || !Number.isInteger(r.practice) || r.practice<0 || r.practice>RESOLVE_TRAINING) return path+".resolve";
+    }
     if (zone.milestone !== undefined && (typeof zone.milestone !== "number" || ![0,5,10,15].includes(zone.milestone))) return `${path}.milestone`;
     if (zone.checkpoint !== null) {
       if (!isRecord(zone.checkpoint)) return `${path}.checkpoint`;
