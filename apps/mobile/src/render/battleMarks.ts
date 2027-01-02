@@ -4,6 +4,12 @@ import type { HeroAppearance } from "../art/gearSkins";
 
 // All marks are local to the animated root. No clocks, emitters or texture allocations per hit.
 const species = {
+  reed_toad: "ooze",
+  veil_moth: "silk",
+  fen_lancer: "root",
+  mire_knight: "tide",
+  mire_queen: "soul",
+  moon_heron: "tide",
   forgotten_watch_scout: "root", forgotten_watch_guard: "stone", forgotten_watch_boss: "root",
   silent_kiln_scout: "coal", silent_kiln_guard: "coal", silent_kiln_boss: "bell",
   drowned_lanterns_scout: "soul", drowned_lanterns_guard: "tide", drowned_lanterns_boss: "soul",
@@ -65,6 +71,7 @@ const pigments: Record<Style, number> = {
   bell: 0xffdf83,
 };
 const crests: Record<string, number> = {
+  mire_queen: 0x99fbe2, moon_heron: 0xffe6a4,
   forgotten_watch_boss: 0xb5ca65, silent_kiln_boss: 0xffa838, drowned_lanterns_boss: 0x79cfab,
   broken_crown_boss: 0xed8b41, white_silence_boss: 0x9de4ee, city_below_boss: 0x6cd4db,
   mirror_kingdom_boss: 0xfc9bdf, first_root_boss: 0xe6ae4b,

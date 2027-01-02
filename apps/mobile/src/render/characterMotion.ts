@@ -15,6 +15,12 @@ export const UNARMED_ATTACK: ProductionClip = {
 const heavy=[-3,4,6,0], pounce=[-4,10,6,0], channel=[-1,1,1,0];
 const strike=[-1,-3,6,5,0], leap=[-2,-4,9,6,0], focus=[0,-1,1,1,0];
 const strides:Record<string,number[]> = {
+  reed_toad:pounce,
+  veil_moth:channel,
+  fen_lancer:pounce,
+  mire_knight:heavy,
+  mire_queen:channel,
+  moon_heron:pounce,
   forgotten_watch_scout:focus, forgotten_watch_guard:strike, forgotten_watch_boss:strike,
   silent_kiln_scout:focus, silent_kiln_guard:strike, silent_kiln_boss:focus,
   drowned_lanterns_scout:focus, drowned_lanterns_guard:strike, drowned_lanterns_boss:focus,

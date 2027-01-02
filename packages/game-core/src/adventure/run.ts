@@ -1,3 +1,4 @@
+import { roadGearFor, rollRoadGear } from "../loot/roadGear";
 import { handleLootDrop } from "../items/lootRules";
 import { beginBestiary, monsterStageGold, recordDefeats } from "../bestiary/knowledge";
 import { createInstance } from "../items/inventory";
@@ -513,7 +514,7 @@ function settleFight(
         run.totals.items++; profile.stats.itemsFound++;
       }
       reward.xp += zone.road?.eliteXp ?? 0;
-      reward.gold += zoneMilestoneGold(zone.order, zp.milestone);
+      reward.gold += zoneMilestoneGold(zone.rewardOrder ?? zone.order, zp.milestone);
     }
     const firstZoneCache = !zp.cleared && run.mode !== "trail" && stage.role === "boss" && !!selectedTarget(profile, fightContent, zone.id, fightClassId);
     const promised = firstZoneCache ? firstZoneSignature(profile, fightContent, zone.id, fightClassId) : undefined;
@@ -552,18 +553,33 @@ function settleFight(
       profile.stats.itemsFound += 1;
     }
 
+    if (stage.role === "boss" && run.mode !== "trail") {
+      const boots = !zp.cleared && roadGearFor(fightContent, zone.id, fightClassId, "boots");
+      if (boots && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
+        itemIds.push(createInstance(profile, boots.id, {isNew:true, provenance:{source:"road-gear",zoneId:zone.id,stageIndex:stage.index}}).id);
+        run.totals.items++; profile.stats.itemsFound++;
+      }
+      const extra = rollRoadGear(profile, fightContent, zone.id, fightClassId,
+        lootSeed(profile.masterSeed, run.runIndex, stage.index, "set"), stage.index, 1000);
+      if (extra) {
+        const handled = handleLootDrop(profile,content,extra.id,fightClassId);
+        if (handled) options.onEvent?.(handled);
+        itemIds.push(extra.id); run.totals.items++; profile.stats.itemsFound++;
+      }
+    }
+
     // A ten-stage encounter can finish after the update has been installed.
     // Grant precisely the elite credits that this just-settled fight establishes.
     if (zone.stages.length === 10 && content.zone(zone.id).stages.length === 20 && !zp.cleared && run.mode !== "trail") {
       const credit = stage.role === "boss" ? 15 : stage.role === "elite" ? 5 : 0;
       for (const n of [5, 10, 15]) {
         if (n <= (zp.milestone ?? 0) || n > credit) continue;
-        const gear = milestoneGear(content, zone.order, n, fightClassId);
+        const gear = milestoneGear(content, content.zone(zone.id).order, n, fightClassId);
         if (gear && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
           itemIds.push(createInstance(profile, gear.id, {isNew:true, provenance:{source:"milestone",zoneId:zone.id,stageIndex:n-1}}).id);
           run.totals.items++; profile.stats.itemsFound++;
         }
-        grantRewards(profile, content, {xp:0,mastery:0,gold:zoneMilestoneGold(zone.order,n)}, fightClassId,run.totals);
+        grantRewards(profile, content, {xp:0,mastery:0,gold:zoneMilestoneGold(zone.rewardOrder ?? zone.order,n)}, fightClassId,run.totals);
         zp.milestone=n;
       }
       if (credit === 15) zp.bestStage = 20;

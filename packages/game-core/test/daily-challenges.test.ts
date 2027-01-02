@@ -10,7 +10,7 @@ describe("daily challenge calendar", () => {
     for (let d = 0; d < 4; d++) {
       const current = dailyHuntsAt(content, origin + d * day);
       const next = dailyHuntsAt(content, origin + (d + 1) * day);
-      expect(current).toHaveLength(4);
+      expect(current).toHaveLength(5);
       for (const hunt of current) {
         seen.add(hunt.boss.id);
         expect(next.some(h => h.boss.id === hunt.boss.id)).toBe(false);
@@ -18,7 +18,7 @@ describe("daily challenge calendar", () => {
         expect(content.item(hunt.rewards.mage!)).toMatchObject({ classId: "mage", huntId: hunt.boss.id });
       }
     }
-    expect(seen.size).toBe(10);
+    expect(seen.size).toBe(12);
   });
 
   it("finishes a pre-update Hunt at its old payout and migrates to daily payouts on the next entry", () => {

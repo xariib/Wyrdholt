@@ -347,6 +347,8 @@ export interface ItemDef {
   weaponForm?: WeaponForm;
   /** Exclusive Four Paths reward. Never joins ordinary discovery or fusion pools. */
   pathId?: "stand";
+  /** Separate campaign rewards, outside standard loot, market and fusion pools. */
+  roadZoneId?: Id;
   /** Permanent purchase, excluded from all ordinary gear pools. */
   ancient?: true;
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
@@ -543,6 +545,8 @@ export interface UniqueZoneEncounterDef {
 }
 
 export interface ZoneDef {
+  /** Keep original milestone tiers when a crossing is inserted. */
+  rewardOrder?: number;
   uniqueEncounter?: UniqueZoneEncounterDef;
   id: Id;
   name: string;
@@ -666,6 +670,7 @@ export const LEGACY_CATALOG_MARKERS = {
 
 /** Encounter revisions share rotations. A regional expansion also pins the former campaign and items. */
 export interface EnemyCatalog {
+  hunts?: HuntDef[];
   contentVersion: string;
   gearSets?: GearSetDef[];
   zones?: ZoneDef[];

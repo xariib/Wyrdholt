@@ -230,7 +230,14 @@ export function FindSources({ item, profile }: Props) {
       {profile.pending?.activeClassId === classId ? "Queued class" : "Play as"} {content.classDef(classId).name}.
     </p>}
     {promoted && <p>Promote <strong>{base.name}</strong>. Chances below are for the base piece.</p>}
-    {kind === "ordinary" && <AdventureOdds item={item} profile={profile}/>}
+    {base.roadZoneId && <>
+      <p>Every boss win has a 10% chance to drop one of six set pieces. Each piece has a 1 in 60 chance.</p>
+      {base.slot === "boots" && <strong>Guaranteed on first clear</strong>}
+      {base.huntId && <><strong>Guaranteed on the first rewarded Hunt win each day</strong>
+        <HuntWindow hunt={content.hunts.get(base.huntId)!} profile={profile} target={false}/></>}
+      {["weapon","chest","ring"].includes(base.slot) && <strong>First clear of stage {base.slot==="weapon"?5:base.slot==="chest"?10:15}</strong>}
+    </>}
+    {kind === "ordinary" && !base.roadZoneId && <AdventureOdds item={item} profile={profile}/>}
     {kind === "signature" && <Signature key={base.id} item={base} profile={profile}/>}
     {kind === "unique" && <Unique item={base} profile={profile}/>}
     {kind === "ancient" && <>

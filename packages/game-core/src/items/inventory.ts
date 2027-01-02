@@ -81,7 +81,7 @@ export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex)
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.ancient && !item.pathId && !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.roadZoneId && !item.ancient && !item.pathId && !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -106,7 +106,7 @@ export function reconcileEquipment(profile: Profile, content: ContentIndex, upgr
     changed = true;
     if (slot === "weapon" && upgrade && !item.uniqueEncounterId) {
       // Preserve the tier of an old equipped weapon and keep the original copy intact.
-      const replacement = content.snapshot.items.find(i => !i.uniqueEncounterId && i.slot === slot && i.rarity === item.rarity && i.classId === classId);
+      const replacement = content.snapshot.items.find(i => !i.roadZoneId && !i.uniqueEncounterId && i.slot === slot && i.rarity === item.rarity && i.classId === classId);
       if (!replacement) continue;
       const owned = profile.inventory.instances.find(i => i.baseId === replacement.id);
       if (owned) profile.equipment.weapon = owned.id;
@@ -193,7 +193,7 @@ export function upgradeClassGear(profile: Profile, content: ContentIndex): boole
       old.milestone = credit;
       if (old.cleared) old.bestStage = zone.stages.length;
       for (const stage of [5, 10, 15]) if (stage <= credit) {
-        profile.gold = Math.min(Number.MAX_SAFE_INTEGER, profile.gold + zoneMilestoneGold(zone.order, stage));
+        profile.gold = Math.min(Number.MAX_SAFE_INTEGER, profile.gold + zoneMilestoneGold(zone.rewardOrder ?? zone.order, stage));
         const gear = milestoneGear(content, zone.order, stage, profile.character.activeClassId);
         if (gear && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
           createInstance(profile, gear.id, { isNew: true, provenance: { source: "milestone", zoneId: zone.id, stageIndex: stage - 1 } });

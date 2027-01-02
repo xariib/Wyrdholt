@@ -106,6 +106,15 @@ const scores = new Map<string, Score>([
       [[.5,5,1.8],[3.5,3,1.3],[5,0,2.5]]
     ], air: [560,1140,1.3,.039],
   }],
+  ["moonveil_marsh", {
+    tonic: 174.61, pulse: .76, voice: "harp", bass: [0,7,10,5,0,3,7,0],
+    phrases: [
+      [[0,12,2],[2.5,15,1],[4,7,3]],
+      [[1,10,2],[3,12,1],[5,5,2]],
+      [[0,7,1],[1.5,14,2],[4,15,1],[6,10,1.5]],
+      [[.5,12,2],[3,5,1.5],[5,0,3]]
+    ], air: [640,1290,1.2,.032],
+  }],
   ["ashen_mountains", {
     // Stonewake. Long, open horn intervals and gusts through a pass.
     tonic: 146.83, pulse: .68, voice: "horn", bass: [0,0,10,5,0,3,10,0],

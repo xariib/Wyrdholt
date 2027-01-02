@@ -1,5 +1,7 @@
 // A 12-unit cut in a brass bezel. Keep silhouettes distinct in grayscale.
 const crests: Record<string, { trait: string; color: string; path: string }> = {
+  moonveil: { trait: "Haste & magic", color: "#9ceff7", path: "M5 0h3L4 3v5l3 2h3l-2 2H4L1 9V3zM9 2l2 3-2 2-2-2z" },
+  ironroot: { trait: "Armor & ward", color: "#efb669", path: "M5 0h2v3L10 1h2L8 5H7v2h3l2 3v2l-3-3H7v3H5V9H3l-3 3v-2l2-3h3V5H4L0 1h2l3 2z" },
   wayfarer: { trait: "Haste & healing", color: "#99e4f4", path: "M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM6 3l2 3-2 3-2-3zM0 0h2v2H0zM10 10h2v2h-2z" },
   thornbound: { trait: "Block & Ward", color: "#becf67", path: "M0 1l4 4L3 0l3 4 3-4-1 5 4-4-1 5H9L6 9 3 6H1zM2 8l4 2 4-2v2l-4 2-4-2z" },
   molten: { trait: "Cinder & burst", color: "#ff963d", path: "M5 0l4 4v2l2-3 1 4-2 4-4 1-4-1-2-4 2-4 1 3 2-2zM6 5L4 9l2 2 2-2z" },

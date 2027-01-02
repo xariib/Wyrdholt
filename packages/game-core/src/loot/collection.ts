@@ -16,6 +16,7 @@ export function collectionSource(content: ContentIndex, item: ItemDef): {
 } {
   const base = item.promotionBase ? content.item(item.promotionBase) : item;
   const prefix = item.promotionBase ? "Forge · " : "";
+  if (base.roadZoneId) return {kind:"ordinary",label:content.zones.get(base.roadZoneId)?.name ?? base.tags[0]!,base};
   if (base.pathId === "stand") return { kind: "path", label: "The Last Stand", base };
   if (base.ancient) return { kind: "ancient", label: "The Ancient Forge", base };
   if (base.dungeonId) return { kind: "vault", label: content.dungeons.get(base.dungeonId)!.name, base };
@@ -108,6 +109,7 @@ const regionCache = new WeakMap<ContentIndex, { levels: number[]; lists: Map<str
 
 export function collectionRegions(content: ContentIndex, item: ItemDef, classId: string, characterLevel: number): string[] {
   if (!canUseItem(item, classId)) return [];
+  if (item.roadZoneId) return content.zones.has(item.roadZoneId) ? [item.roadZoneId] : [];
   let cache = regionCache.get(content);
   if (!cache) {
     const levels = [...new Set(content.snapshot.items.map(i => i.minFindLevel ?? 1))].sort((a, b) => b - a);

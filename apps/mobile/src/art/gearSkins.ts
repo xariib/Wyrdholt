@@ -2,6 +2,7 @@ import { activeRegalia, canUseItem, findInstance, type ContentIndex, type Profil
 import type { ItemDef, ItemInstance, SlotId, WeaponForm } from "@emberbound/shared-types";
 import { darkwoodIllustration } from "./darkwoodBenchmark";
 import { ancientCut } from "./ancientGear";
+import { roadCut } from "./roadGear";
 import { namedGearDesign, WARDROBE_DYES, type GearDesign } from "./gearDesigns";
 
 /** Cosmetic data only: never stored in a save or used by the simulation. */
@@ -17,6 +18,7 @@ export interface GearSkin {
   family: string;
   illustration: string;
   ancientTile?: number;
+  roadTile?: number;
   classWeapon?: true;
   aurora?: true;
   nativeOverride?: string;
@@ -62,16 +64,18 @@ const quarryMaterials: Record<string, { colors: [string, string, string, string]
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
   const ancient = ancientCut(item, classId);
-  const family = ancient?.cut ?? (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
+  const road = roadCut(item,classId);
+  const family = road?.cut ?? ancient?.cut ?? (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
   const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId ??
     (item.signature?.source === "frostveil_peaks" || item.signature?.source === "sunken_kingdom" || item.signature?.source === "worldtree" || item.signature?.source === "hollow_realm" ? item.signature.source : undefined);
-  const quarry = ancient ?? (source ? quarryMaterials[source] : undefined);
+  const quarry = road ?? ancient ?? (source ? quarryMaterials[source] : undefined);
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
   const nativeOverride = darkwoodIllustration(classId, item.id);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, nativeOverride,
     ...(ancient ? { ancientTile: ancient.tile } : {}),
+    ...(road ? { roadTile: road.tile } : {}),
     ...(ancient && item.slot === "weapon" && !item.gearSetId ? { classWeapon:true } : {}),
     ...(item.weaponForm ? { weaponForm: item.weaponForm } : {}), ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
     base: design.base, shade: design.shade, light: design.light, trim: design.trim };

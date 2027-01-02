@@ -10,7 +10,7 @@ import { guardianLight, variantTrim, type EnemyMaterial } from "../art/monsterVa
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
-import { formationArt } from "../art/regionalArt";
+import { formationArt, REGIONAL_ENEMY_CUTS } from "../art/regionalArt";
 import { buriedActors, delveScene } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
 import { combatPulses, type PulseCut } from "../art/combatPulses";
@@ -651,6 +651,9 @@ export class CombatRenderer {
       // Only transparent atlas padding may cross the canvas. All hero poses have
       // 64 native pixels left of the pivot, all brood poses fit in 26 to the right.
       if ((this.brood || this.backgroundId === "buried_forge" || delveScene(this.backgroundId)) && isHero) minX = 32;
+      const rank = REGIONAL_ENEMY_CUTS[this.backgroundId + "_rank"];
+      if (rank && this.enemyCount > 1 && isHero) minX = 32;
+      if (rank?.includes(spriteName) && this.enemyCount === 3) maxX = this.W - 18;
       if (this.brood && !isHero && spriteName !== "matron") maxX = this.W - 14;
       if (buriedActors[spriteName] && spriteName !== "hollow_smith" && !spriteName.endsWith("_boss"))
         maxX = this.W - (delveScene(this.backgroundId) && this.backgroundId !== "broken_crown" ? 20 : 25);
@@ -1842,6 +1845,12 @@ function broodLane(width: number, index: number): number {
 
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
+  if (count === 2 && REGIONAL_ENEMY_CUTS[zone + "_rank"]) return [Math.round(width * .46), width - 34];
+  if (zone.endsWith("_rank") && count === 3) {
+    // The full-size commander leads two narrow three-quarter silhouettes.
+    const first = Math.max(75, Math.round(width * .405)), last = width - 18;
+    return [first, Math.round((first + last) / 2) + 3, last];
+  }
   if (zone === "brood") return [1, 2, 3].map(i => broodLane(width, i));
   if (delveScene(zone) && count > 1) {
     // At 320 CSS pixels fit the full guard, banner, and all three health bars.

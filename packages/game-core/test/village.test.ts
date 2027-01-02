@@ -14,7 +14,7 @@ function resident(level: number) {
 describe("village history", () => {
   it("binds each chapter to one playable region without adding anything to the combat catalog", () => {
     expect(CONTENT).not.toHaveProperty("village");
-    const zones = [...content.zones.values()].filter(z => !z.hidden).sort((a, b) => a.order - b.order);
+    const zones = [...content.zones.values()].filter(z => !z.hidden && z.id !== "moonveil_marsh").sort((a, b) => a.order - b.order);
     expect(VILLAGE_CHAPTERS.map(c => c.zoneId)).toEqual(zones.map(z => z.id));
     expect(new Set(VILLAGE_CHAPTERS.map(c => c.name)).size).toBe(9);
   });

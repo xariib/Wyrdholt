@@ -28,11 +28,14 @@ export const standingsSql = `
     SELECT account_id, profileId, displayName, title, position, zoneId, stages,
       json_extract(zones, '$.' || zoneId || '.cleared') IS 1 AS cleared,
       json_extract(zones, '$.' || zoneId || '.bestStage') AS best
+    -- A pre-expansion save can already own the exit beyond a new crossing.
+    -- Such a gap counts for ordering only, never as a clear or a stage.
+    , (zoneId IN ('moonveil_marsh','ironroot_pass') AND json_extract(zones, '$.ashen_mountains.unlocked') IS 1) AS bypass
     FROM heroes CROSS JOIN catalog
-    WHERE json_extract(zones, '$.' || zoneId || '.unlocked') IS 1
+    WHERE json_extract(zones, '$.' || zoneId || '.unlocked') IS 1 OR bypass
   ), reached AS (
     SELECT *, CASE WHEN cleared THEN stages ELSE best END AS stage,
-      sum(cleared) OVER (PARTITION BY profileId ORDER BY position) - cleared AS previousClears
+      sum(cleared OR bypass) OVER (PARTITION BY profileId ORDER BY position) - (cleared OR bypass) AS previousClears
     FROM progress
   ), bestZone AS (
     SELECT *, row_number() OVER (PARTITION BY profileId ORDER BY position DESC) AS priority

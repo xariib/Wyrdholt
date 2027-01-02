@@ -35,6 +35,9 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (/^art\/(?:scenery|trails)\/moonveil_marsh(?:-combat)?\.png$/.test(file) ||
+      /^art\/refined-pixel\/enemies\/(?:reed_toad|veil_moth|fen_lancer|mire_knight|mire_queen|moon_heron)-v1\.png$/.test(file)) return 'tools/art/road-art.py';
+  if (file.startsWith('art/refined-pixel/enemies/moonveil_marsh_rank-')) return 'tools/art/road-art.py';
   if (file === 'art/refined-pixel/vfx/combat-reactions.png') return 'tools/art/combat-reactions.mjs';
   if (/^art\/four-paths\/(wandering_path|last_stand|forge_(anvil|furnace|foundry)|cursed_vault)(-motion)?\.png$/.test(file))
     return 'tools/art/path-scenes.py';

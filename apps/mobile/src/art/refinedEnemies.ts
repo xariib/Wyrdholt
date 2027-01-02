@@ -11,6 +11,13 @@ export const ENEMY_SOURCES = {
   uniques: { file: "art/refined-pixel/enemies/zone-uniques-source-v1.png", width: 1024, height: 1536, columns: 2, rows: 5 },
 } as const;
 export const ENEMY_DESIGNS = [
+  // Native frames from tools/art/road-art.py.
+  { name: "reed_toad", zone: "moonveil_marsh", cell: [0, 0], height: 67 },
+  { name: "veil_moth", zone: "moonveil_marsh", cell: [1, 0], height: 85 },
+  { name: "fen_lancer", zone: "moonveil_marsh", cell: [2, 0], height: 93 },
+  { name: "mire_knight", zone: "moonveil_marsh", cell: [0, 1], height: 110 },
+  { name: "mire_queen", zone: "moonveil_marsh", cell: [1, 1], height: 113 },
+  { name: "moon_heron", zone: "moonveil_marsh", cell: [2, 1], height: 110 },
   // Native frames from tools/art/draw-worldtree.mjs.
   { name: "thorn_rat", zone: "worldtree", cell: [0, 0], height: 72 },
   { name: "wake_crow", zone: "worldtree", cell: [1, 0], height: 80 },
@@ -70,6 +77,12 @@ const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [
 // Native frame coordinates for silhouettes that leave the frame centre exposed.
 // One solid patch per creature keeps the impact steady through attack, recoil and the lethal hit.
 const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
+  reed_toad: { x: 64, y: 86 },
+  veil_moth: { x: 66, y: 78 },
+  fen_lancer: { x: 64, y: 74 },
+  mire_knight: { x: 64, y: 64 },
+  mire_queen: { x: 64, y: 62 },
+  moon_heron: { x: 64, y: 64 },
   thorn_rat: { x: 64, y: 90 }, golden_hare: { x: 64, y: 90 }, briar_squire: { x: 64, y: 78 },
   glass_fox: { x: 60, y: 90 }, veil_knight: { x: 64, y: 72 },
   reef_crab: { x: 64, y: 84 },
@@ -82,6 +95,12 @@ const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
 };
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
+  reed_toad: [210,120,110,180],
+  veil_moth: [155,120,138,150],
+  fen_lancer: [188,101,129,160],
+  mire_knight: [295,140,165,220],
+  mire_queen: [310,175,155,242],
+  moon_heron: [228,105,95,206],
   firn_wolf: [165,90,90,175], rime_light: [185,165,155,185], icebound: [290,205,170,215],
   thorn_rat: [153,97,128,165], wake_crow: [190,148,174,128], briar_squire: [205,152,134,182],
   gallows_knight: [261,128,166,224], aldren: [335,202,165,258], golden_hare: [215,96,113,216],

@@ -8,6 +8,7 @@ import { ArtScope } from "../art/load";
 import { ART_BUDGET } from "../art/types";
 
 const weather = {
+  moonveil_marsh: { count: 7, tint: 0x97e9ba, dx: 19, dy: -9, period: 6500 },
   greenfields: { count: 5, tint: 0xd7cf9f, dx: 26, dy: 8, period: 6800 },
   darkwood: { count: 5, tint: 0xb58a55, dx: 22, dy: 35, period: 5300 },
   buried_forge: { count: 8, tint: 0xffc763, dx: -10, dy: -45, period: 3800 },

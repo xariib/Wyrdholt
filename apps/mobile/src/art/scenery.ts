@@ -4,6 +4,7 @@ import type { ArtAsset } from "./types";
 // Each anchor marks the landmark's horizontal position and the walkable trail row.
 const anchors = {
   greenfields: { x: 115, y: 214 },
+  moonveil_marsh: { x: 192, y: 214 },
   darkwood: { x: 252, y: 207 },
   ashen: { x: 112, y: 206 },
   wisp_fen: { x: 137, y: 216 },
@@ -34,6 +35,7 @@ export const sceneryAssets: ArtAsset[] = sceneryIds.map(id => ({
 // X selects the landmark crop. Y is the walkable row in the authored combat plate.
 const combatGrounds: Record<SceneryId, ArtAsset["anchor"]> = {
   greenfields: { x: 112, y: 330 },
+  moonveil_marsh: { x: 192, y: 330 },
   darkwood: { x: 192, y: 342 },
   ashen: { x: 102, y: 330 },
   wisp_fen: { x: 119, y: 330 },

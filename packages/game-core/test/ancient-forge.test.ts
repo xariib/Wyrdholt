@@ -75,7 +75,7 @@ describe("The Ancient Forge", () => {
     expect(previous.bossHash).toBe("0f58e5bf3fc8874531ee079490bf538c96f388ef4e3352d7367870a5006cea36");
     expect(previous.socialHash).toBe("8e2045289d063bf922092c92ffb6d74f98bc27b1a12ad101b940bbb3b3cfe5f1");
     expect(previous.gearSets.size).toBe(7);
-    expect(content.gearSets.size).toBe(11);
+    expect(content.forFightVersion("emberbound-content/0.34.0-ancient-forge").gearSets.size).toBe(11);
     const p = newProfile(11, "warrior", "mage");
     p.contentVersion = previous.snapshot.contentVersion;
     p.equipment.ring = createInstance(p, "thornbound_ring_warrior", { isNew: false }).id;

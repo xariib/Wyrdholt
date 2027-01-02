@@ -281,7 +281,7 @@ def main():
     out = args.proof or Path(tempfile.mkdtemp(dir=folder, prefix="study-"))
     print(out)
     subprocess.run(["node", str(ROOT / "tools/art/trail-water.mjs"), str(out / "lamps")], check=True)
-    atlases = {zone: render(zone, out) for zone in SITES}
+    atlases = {zone: render(zone, out) for zone in GROUND}
     proof(atlases, out)
     for zone, atlas in atlases.items():
         target = PUBLIC / "trails" / (zone + ".png")

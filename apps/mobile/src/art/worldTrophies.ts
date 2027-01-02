@@ -12,6 +12,12 @@ const emblems = {
  * The short shaft enters the back 23 px left and 28 px below this point.
  * Leave the front of the silhouette free for melee, projectiles and tells. */
 export const crestSockets = {
+  reed_toad: [36,-84],
+  veil_moth: [30,-102],
+  fen_lancer: [34,-90],
+  mire_knight: [36,-90],
+  mire_queen: [38,-90],
+  moon_heron: [36,-86],
   thorn_rat: [34,-68], wake_crow: [23,-87], briar_squire: [30,-72],
   gallows_knight: [33,-109], aldren: [44,-116], golden_hare: [31,-68],
   shardling: [25,-69], glass_fox: [29,-62], mirror_echo: [32,-80],

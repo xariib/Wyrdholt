@@ -1,3 +1,4 @@
+import { moonveil } from "./mountainRoad";
 import { FORGE_V1 } from "./forge";
 import { worldtree } from "./worldtree";
 import { withThornbound } from "./thornbound";
@@ -49,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.35.0-ashen-road";
+export const CONTENT_VERSION = "emberbound-content/0.36.0-moonveil";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -201,8 +202,8 @@ const tree = worldtree(hollow, "emberbound-content/0.32.0-worldtree");
 const paths = withThornbound(tree, "emberbound-content/0.33.0-four-paths");
 const ancient = withAncientForge(paths, "emberbound-content/0.34.0-ancient-forge");
 
-export const CONTENT: ContentSnapshot = {
-  ...ancient, contentVersion: CONTENT_VERSION,
+const road: ContentSnapshot = {
+  ...ancient, contentVersion: "emberbound-content/0.35.0-ashen-road",
   previousEnemyCatalog: {
     contentVersion: ancient.contentVersion, zones: ancient.zones, enemies: ancient.enemies,
     previousEnemyCatalog: ancient.previousEnemyCatalog,
@@ -221,3 +222,5 @@ export const CONTENT: ContentSnapshot = {
     };
   }),
 };
+
+export const CONTENT = moonveil(road, CONTENT_VERSION);

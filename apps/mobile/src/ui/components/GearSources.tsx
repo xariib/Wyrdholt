@@ -57,7 +57,7 @@ export function SourceActions({ item, profile, onFarm, region, onLeave }: Props 
   const zoneId = region && regions.includes(region) ? region :
     regions.find(id => profile.adventure.zones[id]?.cleared) ??
     regions.find(id => profile.adventure.zones[id]?.unlocked) ?? regions[0];
-  const sourceId = zoneId ?? base.uniqueZoneId ?? base.signature?.source;
+  const sourceId = zoneId ?? base.roadZoneId ?? base.uniqueZoneId ?? base.signature?.source;
   const zone = sourceId ? content.zones.get(sourceId) : undefined;
   const zoneState = zone && profile.adventure.zones[zone.id];
   const challenge = base.ancient || base.pathId || base.huntId || (base.signature && content.soloBosses.has(base.signature.source));

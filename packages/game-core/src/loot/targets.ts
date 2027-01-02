@@ -1,3 +1,4 @@
+import { roadGearFor } from "./roadGear";
 import type { ItemDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
@@ -55,7 +56,8 @@ export function grantSignature(profile: Profile, item: ItemDef) {
 export function zoneMilestoneGold(order: number, stage: number) { return order * stage * 10; }
 
 export function milestoneGear(content: ContentIndex, order: number, stage: number, classId: string) {
-  const rarity = ["uncommon", "rare", "epic", "legendary"][Math.min(3, order - 1)];
+  const zone = content.snapshot.zones.find(z=>z.order===order);
+  const rarity = ["uncommon", "rare", "epic", "legendary"][Math.min(3, (zone?.rewardOrder ?? order) - 1)];
   const slot = stage === 5 ? "weapon" : stage === 10 ? "chest" : "ring";
-  return content.snapshot.items.find(i => i.classId === classId && i.rarity === rarity && i.slot === slot && !i.ancient && !i.pathId && !i.dungeonId && !i.uniqueEncounterId && !i.huntId && !i.signature && !i.promotionBase);
+  return (zone && roadGearFor(content,zone.id,classId,slot)) ?? content.snapshot.items.find(i => !i.roadZoneId && i.classId === classId && i.rarity === rarity && i.slot === slot && !i.ancient && !i.pathId && !i.dungeonId && !i.uniqueEncounterId && !i.huntId && !i.signature && !i.promotionBase);
 }

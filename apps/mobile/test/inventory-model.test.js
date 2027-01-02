@@ -56,7 +56,7 @@ describe("combined inventory view", () => {
   it("offers unowned class sets and counts each slot once across copies and rarities", () => {
     const p = createProfile(content, { name: "Oak", activeClassId: "monk", alternateClassId: "mage", masterSeed: 52, nowWallMs: 0 });
     const sets = inventorySets(content, "monk");
-    expect(sets.map(set => set.id).sort()).toEqual(["bulwark", "crimson", "molten", "precision", "stillbell", "tempo", "thornbound", "wayfarer"]);
+    expect(sets.map(set => set.id).sort()).toEqual(["bulwark", "crimson", "molten", "moonveil", "precision", "stillbell", "tempo", "thornbound", "wayfarer"]);
     expect(setCoverage([], "stillbell").every(slot => !slot.owned)).toBe(true);
     const pieces = sets.find(set => set.id === "tempo").pieces;
     const weapons = pieces.filter(item => item.slot === "weapon");

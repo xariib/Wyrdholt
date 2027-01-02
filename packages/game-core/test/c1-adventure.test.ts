@@ -238,7 +238,7 @@ describe("C1 completion caches", () => {
 });
 
 describe("C1 zone chain", () => {
-  it("Darkwood unlocks Ashen Mountains; the next zone always needs an explicit Push", () => {
+  it("Darkwood unlocks Moonveil; the next zone always needs an explicit Push", () => {
     const p = hero(content, 70, 19, 12, RARE_SET, ["greenfields"]);
     expect(applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 })).toEqual({
       ok: false,
@@ -247,13 +247,13 @@ describe("C1 zone chain", () => {
     expect(applyCommand(p, content, { type: "startPush", zoneId: "darkwood" }, { contentTimeMs: 0 }).ok).toBe(true);
     const events = advanceUntil(content, p, (ev) => cleared(ev).length > 0);
     const first = cleared(events)[0]!;
-    expect(first).toMatchObject({ zoneId: "darkwood", firstClear: true, unlockedZoneIds: ["ashen_mountains"] });
+    expect(first).toMatchObject({ zoneId: "darkwood", firstClear: true, unlockedZoneIds: ["moonveil_marsh"] });
     expect(p.adventure.run).toMatchObject({ zoneId: "darkwood", mode: "farm" });
-    expect(applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 }).ok).toBe(true);
+    expect(applyCommand(p, content, { type: "startPush", zoneId: "moonveil_marsh" }, { contentTimeMs: 0 }).ok).toBe(true);
   });
 
   it("clearing Ashen unlocks Wisp Fen and continues farming Ashen", () => {
-    const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood"]);
+    const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood", "moonveil_marsh"]);
     const skills = content.talentTrees.get("monk")!.branches[1]!.nodes.slice(0, 3).map(node => node.id);
     expect(applyCommand(p, content, { type: "setTalents", classId: "monk", talentIds: skills }, { contentTimeMs: 0 }).ok).toBe(true);
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });
@@ -274,6 +274,7 @@ describe("C1 zone chain", () => {
 describe("C1 offline step-down", () => {
   it("a failed Push in Ashen farms the strongest cleared zone", () => {
     const p = hero(content, 80, 19, 12, RARE_SET, ["greenfields", "darkwood"]);
+    p.adventure.zones.ashen_mountains!.unlocked=true; // existing player before the crossing
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });
     p.adventure.run!.stageIndex = 9;
     p.adventure.run!.hp100 = 100;
