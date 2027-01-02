@@ -17,6 +17,9 @@ import { validResearchRanks } from "../library/bonuses";
 import { createLibrary } from "../library/research";
 import { BP, mulDivRound } from "../math/fixed";
 import { deriveSeed } from "../math/prng";
+import { preparePathBattle, type PathBattleInput, type PathCurse } from "../paths/battle";
+import { isPathCommand, type PathId, type Difficulty } from "../paths/catalog";
+import { lastPathStep, pathBattleInput, type PathRun } from "../paths/paths";
 import { cloneProfile } from "../profile/clone";
 import type { Profile } from "../profile/types";
 import { checkLabSelection, labSelection } from "./loadout";
@@ -38,6 +41,14 @@ export interface LabBuild {
   /** Start all enabled cooldowns together. Otherwise preserve current phases. */
   align?: boolean;
 }
+export interface LabChallenge {
+  id: PathId;
+  difficulty: Difficulty;
+  hidden?: boolean;
+  curses?: readonly PathCurse[];
+  room?: 0|1|2;
+  guardian?: "wolf" | "boar";
+}
 export interface LabRequest {
   mode: LabMode;
   zoneId: string;
@@ -46,6 +57,8 @@ export interface LabRequest {
   seed: number;
   atMs: number;
   build?: LabBuild;
+  /** Full HP, no transient boons, final encounter only. Never grants rewards. */
+  challenge?: LabChallenge;
 }
 export interface LabResult {
   mode: LabMode;
@@ -56,7 +69,8 @@ export interface LabResult {
   owned: boolean;
   /** Only this fully materialized, owned selection may be saved or applied. */
   selection?: LabBuild;
-  fight?: PreparedFight;
+  pathInput?: PathBattleInput;
+  fight?: PreparedFight & { pathInput?: PathBattleInput };
   stats: LabStats;
 }
 export interface LabStats {
@@ -250,6 +264,17 @@ class LabCache extends FightCache {
   }
 }
 
+function challengeTrial(choice: LabChallenge): PathBattleInput {
+  const { id, difficulty, hidden, room = 0, curses = [], guardian = "wolf" } = choice;
+  check((hidden === undefined || typeof hidden === "boolean") && ["wolf", "boar"].includes(guardian)
+    && isPathCommand({ revision: 0, action: "start", id, difficulty, room, curses, ...(hidden && {hidden}) }),
+    "Choose a valid Challenge. The Mirror Cell needs four or more curses.");
+  const run: PathRun = { id, difficulty, room, curses: [...curses], visited: [], step: 0,
+    hp: 0, maxHp: 0, attack: 0, armor: 0, ...(hidden && { hidden: true }) };
+  run.step = lastPathStep(run) - 1;
+  return pathBattleInput(run, 0, hidden ? "widow" : guardian);
+}
+
 export function runBuildLab(profile: Profile, content: ContentIndex, request: LabRequest): LabResult {
   const { mode, seed, atMs, zoneId } = request;
   const zone = content.zone(zoneId);
@@ -257,7 +282,9 @@ export function runBuildLab(profile: Profile, content: ContentIndex, request: La
   check(numberIn(seed, 0, 0xffffffff) && numberIn(atMs, 0, Number.MAX_SAFE_INTEGER - 28800000), "Invalid simulation seed or time.");
   check(["fight", "hundred", "farm", "offline"].includes(mode), "Choose a simulation mode.");
   const single = mode === "fight" || mode === "hundred";
-  const stage = single ? request.stageIndex ?? 0 : 0;
+  check(!request.challenge || (single && zoneId === "greenfields"), "Choose a single fight or 100 battles for Challenges.");
+  const target = request.challenge ? challengeTrial(request.challenge) : undefined;
+  const stage = single && !target ? request.stageIndex ?? 0 : 0;
   check(numberIn(stage, 0, zone.stages.length - 1), "Choose a valid stage.");
   const { copy, owned } = project(profile, content, request);
   const proposed = owned ? labSelection(copy) : undefined;
@@ -272,14 +299,10 @@ export function runBuildLab(profile: Profile, content: ContentIndex, request: La
   const window = offline ? Math.min(requested, content.snapshot.config.offlineCapMs) : requested;
   stats.capped = offline && window < requested;
   const contentTimeMs = single ? atMs : atMs + requested;
-  let first: PreparedFight | undefined;
+  let first: LabResult["fight"];
   let hp = 0, fraction = 0;
   const cache = new LabCache();
-  function observe(event: AdventureEvent) {
-    if (event.type === "fallback") stats.fallbackZones.push(event.zoneId);
-    if (event.type === "stopped" && !single) stats.stopped = true;
-    if (event.type !== "fightSettled" && event.type !== "uniqueSettled") return;
-    const { summary } = cache.last!;
+  function countFight({ summary }: PreparedFight) {
     const { counters } = summary;
     stats.fights++;
     if (summary.outcome === "victory") stats.wins++;
@@ -294,11 +317,25 @@ export function runBuildLab(profile: Profile, content: ContentIndex, request: La
     hp += summary.hero.hp100;
     fraction += mulDivRound(summary.hero.hp100, BP, summary.hero.maxHp100);
     for (const [id, count] of Object.entries(counters.procs)) stats.procs[id] = (stats.procs[id] ?? 0) + count;
+  }
+  function observe(event: AdventureEvent) {
+    if (event.type === "fallback") stats.fallbackZones.push(event.zoneId);
+    if (event.type === "stopped" && !single) stats.stopped = true;
+    if (event.type !== "fightSettled" && event.type !== "uniqueSettled") return;
+    countFight(cache.last!);
     if (event.type === "fightSettled") {
       stats.loot += event.itemIds.length;
     } else if (event.result.reward) stats.loot++;
   }
   for (let trial = 0; trial < (mode === "hundred" ? 100 : 1); trial++) {
+    if (target) {
+      const input = { ...target, seed: deriveSeed(copy.masterSeed, "challenge/1/" + target.path + "/" + trial) };
+      const fight = preparePathBattle(copy, content, input, mode === "fight");
+      first ??= fight;
+      countFight(fight);
+      stats.elapsedMs += fight.summary.durationMs;
+      continue;
+    }
     // Separate run indices keep fight and loot seeds paired across comparisons.
     // The hundred battles all start from the same unadvanced character.
     const p = mode === "hundred" ? cloneProfile(copy) : copy;
@@ -326,5 +363,6 @@ export function runBuildLab(profile: Profile, content: ContentIndex, request: La
   stats.meanHp100 = mulDivRound(hp, 1, stats.fights);
   stats.meanHpBp = mulDivRound(fraction, 1, stats.fights);
   return { mode, owned: !!selection, ...(selection && { selection }), stats, snapshot: first.record, effects: first.hero.activeEffects,
+    ...(first.pathInput && { pathInput: first.pathInput }),
     ...(mode === "fight" ? { fight: first } : {}) };
 }

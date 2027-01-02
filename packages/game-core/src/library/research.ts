@@ -2,6 +2,8 @@ import type { ElderId } from "@emberbound/shared-types";
 import { elderProject, ELDER_PROJECTS } from "../elder/research";
 import { monsterProject, MONSTER_PROJECTS } from "../bestiary/research";
 import { CLASS_PROJECTS, classProject, meetsClassGate, type ClassResearchId } from "./classes";
+import { CHALLENGE_PROJECTS, challengeProject } from "../paths/studies";
+import type { PathId } from "../paths/catalog";
 import { applyBp, BP, mulDivRound } from "../math/fixed";
 
 const HOUR = 3_600_000;
@@ -49,6 +51,7 @@ export const RESEARCH = {
   ...ELDER_PROJECTS,
   ...MONSTER_PROJECTS,
   ...CLASS_PROJECTS,
+  ...CHALLENGE_PROJECTS,
 } as const;
 export type ResearchId = keyof typeof RESEARCH;
 export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[];
@@ -66,6 +69,7 @@ export interface LibraryProgress {
   /** A learned weapon stays researchable while disabled. */
   elderArms?: readonly ElderId[];
   surveyed?: readonly string[];
+  challenges?: readonly PathId[];
   /** Only the two learned classes have a Mastery entry. */
   masteryXp?: Readonly<Record<string, number>>;
 }
@@ -101,7 +105,7 @@ export interface LibraryState {
   slots: ResearchSlot[];
   levels: Partial<Record<ResearchId, number>>;
   favorites: ResearchId[];
-  /** Newest first. The finite level caps bound the full log to 599 entries. */
+  /** Newest first. The finite level caps bound the full log to 644 entries. */
   history: ResearchCompletion[];
 }
 export type ResearchCommand = { revision: number } & (
@@ -172,7 +176,9 @@ function rate(state: LibraryState, level: number, factor = 10) {
 const ELDER_HOURS = [6, 24, 72, 168, 336];
 const MONSTER_HOURS = [1, 4, 12, 36, 96];
 const CLASS_HOURS = [2, 8, 24, 72, 168];
+const CHALLENGE_HOURS = [1, 6, 24, 72, 168];
 function required(id: ResearchId, level: number): number {
+  if (challengeProject(id)) return CHALLENGE_HOURS[level - 1]! * HOUR;
   if (elderProject(id)) return ELDER_HOURS[level - 1]! * HOUR;
   if (monsterProject(id)) return MONSTER_HOURS[level - 1]! * HOUR;
   if (classProject(id)) return CLASS_HOURS[level - 1]! * HOUR;
@@ -180,6 +186,8 @@ function required(id: ResearchId, level: number): number {
 }
 
 export function researchUnlocked(progress: LibraryProgress, id: ResearchId) {
+  const path = challengeProject(id);
+  if (path) return Array.isArray(progress.challenges) && progress.challenges.includes(path);
   const cls = classProject(id);
   if (cls) return meetsClassGate(id as ClassResearchId, progress.masteryXp?.[cls]);
   const zone = monsterProject(id);
@@ -263,7 +271,7 @@ export function advanceLibrary(
       if (elderProject(id)) {
         beforeElderCompletion?.();
         state.revision++;
-      } else if (monsterProject(id) || classProject(id)) state.revision++;
+      } else if (monsterProject(id) || classProject(id) || challengeProject(id)) state.revision++;
       state.levels[id] = level;
       state.history.unshift({ id, level, gold, slot: index, atMs: state.updatedAtMs });
       delete slot.job;
@@ -279,6 +287,8 @@ function reserved(slot: ResearchSlot, id: ResearchId): number {
 
 function change(state: LibraryState, wallet: LibraryWallet, progress: LibraryProgress, c: ResearchCommand) {
   if ("id" in c && !researchUnlocked(progress, c.id)) {
+    if (challengeProject(c.id) === "stand") return "Survive wave 5 of the Last Stand first.";
+    if (challengeProject(c.id)) return "Win this Challenge first.";
     if (classProject(c.id)) return "Learn this class and reach the required Mastery rank first.";
     if (monsterProject(c.id)) return "Win an Adventure stage in this region first.";
     return "Unlock this Elder Arm before studying it.";

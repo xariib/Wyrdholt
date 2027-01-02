@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ELDER_ARMS, ELDER_IDS, ELDER_RESEARCH, elderProject, researchUnlocked, CLASS_RESEARCH, type StudyClassId,
+  ELDER_ARMS, ELDER_IDS, ELDER_RESEARCH, elderProject, researchUnlocked, PATHS, CLASS_RESEARCH, type StudyClassId,
   canUnlockResearchSlot, createLibrary, DUST_AWARDS, DUST_PRICES, libraryProgress, LIBRARY_SLOTS, RESEARCH, RESEARCH_IDS,
   researchEffects, researchProgress, researchQuote, type DustFactor, type DustHours,
   type LibraryState, type Profile, type ResearchCommand, type ResearchId,
@@ -189,6 +189,8 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
         <button aria-pressed={favorite} className="library-favorite" aria-label={"Favorite " + project.name}
           disabled={busy || locked} onClick={() => void send({ action:"favorite", id })}><Initial id="star" /></button>
       </div>
+      {project.category==="Challenge" && <small>{PATHS[project.path].name}
+        {locked && (project.path==="stand"?" · Survive wave 5":" · Win once to unlock")}</small>}
       {project.category==="Class" && <small>{locked?"Requires ":""}{session.content.classes.get(project.classId)?.name} · Mastery {project.mastery}</small>}
       {project.category==="Monster" && locked && <small>Win an Adventure stage in this region first.</small>}
       {requires && <small>{locked?"Unlock ":""}{ELDER_ARMS[requires].name} · Cooldown unchanged</small>}

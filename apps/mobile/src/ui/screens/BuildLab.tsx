@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  cloneProfile, ELDER_ARMS, LOADOUT_SLOTS, loadoutKey, type LabBuild, type LabMode, type LabRequest, type Profile,
+  PATHS, PATH_DIFFICULTIES, type PathId, cloneProfile, ELDER_ARMS, LOADOUT_SLOTS, loadoutKey, type LabBuild, type LabMode, type LabRequest, type Profile,
 } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
+import { pathBackground } from "../../art/pathBackground";
 import { zoneScenery } from "../../art/scenery";
 import type { LabComparison, LabInput, LabReply } from "../../game/buildLab.worker";
 import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
+import { TrialDifficulty, TrialIcon, TrialOptions, TrialSettings } from "../components/LabChallenge";
 import { CombatView } from "../components/CombatView";
 import { editors, LabEditor, type LabEditorPage } from "../components/LabEditor";
 import { RegionThumbnail } from "../components/icons";
@@ -64,6 +66,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
   const [panel, show] = useState<Panel>("Setup");
   const [mode, setMode] = useState<LabMode>("fight");
   const [zoneId, setZone] = useState("greenfields");
+  const [trial, setTrial] = useState<LabRequest["challenge"]>();
   const [stage, setStage] = useState(0);
   const [seed, setSeed] = useState("42");
   const [slot, setSlot] = useState(1);
@@ -80,6 +83,9 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
   const cls = build.classId ?? source.character.activeClassId;
   const zone = content.zone(zoneId);
   const single = mode === "fight" || mode === "hundred";
+  const challenge=single?trial:undefined;
+  const scenery=challenge?pathBackground(challenge.id,challenge.hidden):zoneScenery(zone);
+  const targetName=challenge?PATHS[challenge.id].name+" · "+PATH_DIFFICULTIES[challenge.difficulty]:zone.name;
   const selection = pair?.[1].selection;
   const key = loadoutKey(cls,slot);
   const valid = /^\d{1,10}$/.test(seed) && Number(seed) <= 0xffffffff;
@@ -90,7 +96,8 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
     progress("Current");
     fail("");
     report("");
-    const request:LabRequest = { build, mode, zoneId, stageIndex:single ? stage : 0,
+    const request:LabRequest = { build, mode, zoneId:challenge?"greenfields":zoneId, stageIndex:single&&!challenge ? stage : 0,
+      ...(challenge&&{challenge}),
       seed:Number(seed), atMs:source.clock.lastSettledWallMs };
     const unavailable = () => { stop(); fail("The simulation could not start. Try again."); };
     try {
@@ -156,14 +163,22 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
           onClick={() => setMode(id)}>{modes[id]}</button>)}
       </div>
       <div className="lab-row lab-region">
-        <RegionThumbnail zone={zone}/>
-        <select aria-label="Region" value={zoneId} onChange={e => { setZone(e.target.value); setStage(0); }}>
+        {challenge?<TrialIcon id={challenge.id}/>:<RegionThumbnail zone={zone}/>}
+        <select aria-label="Region" value={challenge?"path/"+challenge.id:zoneId} onChange={e=>{
+          const value=e.target.value;
+          const path=value.startsWith("path/");
+          setTrial(path?{id:value.slice(5) as PathId,difficulty:trial?.difficulty??0}:undefined);
+          setZone(path?"greenfields":value);
+          setStage(0);
+        }}>
+          {single&&<TrialOptions/>}
           {content.snapshot.zones.filter(z => z.implemented && !z.hidden).map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
         </select>
-        {single && <select aria-label="Stage" value={stage} onChange={e => setStage(Number(e.target.value))}>
+        {challenge?<TrialDifficulty target={challenge} change={setTrial}/>:single && <select aria-label="Stage" value={stage} onChange={e => setStage(Number(e.target.value))}>
           {zone.stages.map((_,i) => <option key={i} value={i}>Stage {i+1}</option>)}
         </select>}
       </div>
+      {challenge&&<TrialSettings target={challenge} change={setTrial}/>}
       <div className="lab-line">
         <strong>Plan · {content.classDef(cls).name} · Lv. {build.level ?? source.character.level}</strong>
         <small>vs. current</small>
@@ -195,7 +210,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
   function body() {
     if (running) return <div className="lab-card">
       <strong role="status">{running === "Current" ? "Testing current build…" : "Testing plan…"}</strong>
-      <small>{modes[mode]} · {zone.name} · Seed {seed}</small>
+      <small>{modes[mode]} · {targetName} · Seed {seed}</small>
       <button onClick={stop}>Cancel</button>
     </div>;
     if (panel === "Setup") return setup();
@@ -208,9 +223,9 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
           <button aria-pressed={!!side} onClick={() => watch(1)}>Plan</button>
           <button className="lab-primary" onClick={() => go("Results")}>Results</button>
         </div>
-        <div className="combat-frame" data-background={zoneScenery(zone)}>
+        <div className="combat-frame" data-background={scenery}>
           <CombatView key={side} active={active} heroSprite={content.classDef(fight.record.build.classId).sprite}
-            background={zoneScenery(zone)} practice={fight} onPracticeEnd={() => go("Results")}/>
+            background={scenery} practice={fight} onPracticeEnd={() => go("Results")}/>
         </div>
       </>;
     }
@@ -220,7 +235,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
         {pair[1].fight && <button onClick={() => go("Combat")}><Token index={7}/> Replay</button>}
         <button onClick={compare} disabled={!active}>Try Again</button>
       </div>
-      <div className="lab-line"><strong>{zone.name}{single && " " + (stage+1)}</strong><small>{modes[mode]} · Seed {seed}</small></div>
+      <div className="lab-line"><strong>{targetName}{single&&!challenge && " " + (stage+1)}</strong><small>{modes[mode]} · Seed {seed}</small></div>
       {pair.some(r => r.stats.stopped || r.stats.capped) && <small>
         Actual time · Current {duration(pair[0].stats.elapsedMs)} · Plan {duration(pair[1].stats.elapsedMs)}
       </small>}

@@ -43,6 +43,9 @@ function provenance(file) {
   if (file.startsWith('art/elder/')) return 'tools/art/elder-shrine.py';
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file === 'art/four-paths/ancient.png') return 'tools/art/ancient-gear.py';
+  if (/^art\/four-paths\/(journal|medals|trace)\.png$/.test(file)) return 'tools/art/path-journal.py';
+  if (/^art\/four-paths\/secret(s|_path|_stand|_forge|_vault)\.png$/.test(file) || file === 'art/library/challenge-studies.png')
+    return 'tools/art/secret-chambers.py';
   if (/^art\/four-paths\/(hearth|strike|aurora|wyrdsteel)\.png$/.test(file)) return 'tools/art/ancient-hearth.py';
   if (file.startsWith('art/four-paths/')) return 'tools/art/wandering-map.py';
   if (/^art\/library\/(codex|codex-light|elder-research)\.png$/.test(file)) return 'tools/art/synergy-codex.py';
@@ -135,10 +138,12 @@ const sections = [
       'apps/mobile/src/ui/components/SynergyCodex.tsx', 'apps/mobile/src/ui/components/StudyIcon.tsx',
       'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx',
       'apps/mobile/src/ui/screens/Legends.tsx', 'apps/mobile/src/ui/collection/Bestiary.tsx',
-      'apps/mobile/src/ui/screens/AncientForge.tsx', 'apps/mobile/src/ui/components/SetCrest.tsx'],
+      'apps/mobile/src/ui/screens/AncientForge.tsx', 'apps/mobile/src/ui/components/SetCrest.tsx',
+      'apps/mobile/src/ui/components/ChallengeJournal.tsx', 'apps/mobile/src/ui/components/LabChallenge.tsx'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
-    atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],
+    atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts',
+      'apps/mobile/src/art/pathBackground.ts', 'apps/mobile/src/art/chambers.ts'],
     village: ['apps/mobile/src/art/village/residents.ts', 'apps/mobile/src/art/village/ink.ts', 'apps/mobile/src/art/village/forest.ts',
       'apps/mobile/src/art/village/houses.ts', 'apps/mobile/src/art/village/scene.ts',
       'apps/mobile/src/art/village/beacon.ts', 'apps/mobile/src/ui/screens/Beacons.tsx',

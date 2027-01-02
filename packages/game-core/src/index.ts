@@ -31,6 +31,9 @@ export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsC
   type StudyClassId, type ClassResearchId } from "./library/classes";
 export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
 export * from "./paths/catalog";
+export { CHALLENGE_SAVE_SCHEMA_VERSION, CHALLENGE_RULES_VERSION } from "./rules/version";
+export { CHALLENGE_IDS, CHALLENGE_PROJECTS, challengeProject, type ChallengeResearchId } from "./paths/studies";
+export { challengeJournal, hiddenTrails, JOURNAL_GOLD, type JournalGoal } from "./paths/journal";
 export { BURIED_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { FORGE_ROUTES, FORGE_DEPTH, HAMMER_BLOW, buriedProgress, forgeLantern, replayDelve, type ForgeRoute, type BuriedAction, type BuriedState } from "./paths/forge";
 export { pinResearch, validOwnedResearch, forgeGoldCost, normalDropBonusBp } from "./library/bonuses";

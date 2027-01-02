@@ -3,6 +3,8 @@ import type { Profile } from "../profile/types";
 import { startGearHistory } from "../items/gearHistory";
 import { beginBestiary } from "../bestiary/knowledge";
 import { classProject } from "./classes";
+import { challengeProject, studiedChallenges } from "../paths/studies";
+import { CHALLENGE_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { pinElder } from "../elder/arms";
 import { elderProject } from "../elder/research";
 import { ELDER_RESEARCH_SAVE_SCHEMA_VERSION, LIBRARY_SAVE_SCHEMA_VERSION } from "../rules/version";
@@ -18,7 +20,8 @@ export function libraryProgress(profile:Profile):LibraryProgress {
   for (const cls of [profile.character?.activeClassId, profile.character?.alternateClassId]) {
     if (cls && profile.character?.masteryXp?.[cls] !== undefined) masteryXp[cls] = profile.character.masteryXp[cls]!;
   }
-  return { masteryXp, ...(profile.bestiary && { surveyed: profile.bestiary.surveyed }),
+  return { masteryXp, challenges: studiedChallenges(profile.paths?.progress),
+    ...(profile.bestiary && { surveyed: profile.bestiary.surveyed }),
     ...(profile.elder && { elderArms: profile.elder.order }), greenfieldsStage:Math.max(0,(zones.greenfields?.bestStage??1)-1),
     cleared:Object.keys(zones).filter(id=>zones[id]!.cleared) };
 }
@@ -55,6 +58,7 @@ export function playResearch(p:Profile,content:ContentIndex,command:ResearchComm
   if (run && !alreadyPinned && completed===state.history.length) delete run.research;
   if (error) return error;
   if ("id" in command && classProject(command.id)) beginBestiary(p, content);
+  if ("id" in command && challengeProject(command.id)) p.schema = Math.max(p.schema, CHALLENGE_SAVE_SCHEMA_VERSION);
   startGearHistory(p,content);
   const studiesArm = "id" in command && elderProject(command.id);
   p.schema=Math.max(p.schema,studiesArm ? ELDER_RESEARCH_SAVE_SCHEMA_VERSION : LIBRARY_SAVE_SCHEMA_VERSION);
@@ -86,6 +90,10 @@ export function libraryProblem(p:Profile) {
   if (p.schema < ELDER_RESEARCH_SAVE_SCHEMA_VERSION && (
     Object.keys(p.library.levels).some(elderProject) || p.library.favorites.some(elderProject) ||
     p.library.slots.some(s => s.queue.some(elderProject) || (s.job && elderProject(s.job.id)) || (s.repeat && elderProject(s.repeat)))
+  )) return true;
+  if (p.schema < CHALLENGE_SAVE_SCHEMA_VERSION && (
+    Object.keys(p.library.levels).some(challengeProject) || p.library.favorites.some(challengeProject) ||
+    p.library.slots.some(s => s.queue.some(challengeProject) || (s.job && challengeProject(s.job.id)) || (s.repeat && challengeProject(s.repeat)))
   )) return true;
   return false;
 }

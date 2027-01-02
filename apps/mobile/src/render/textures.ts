@@ -1,4 +1,4 @@
-import type { MonsterVariant } from "@emberbound/game-core";
+import type { EnemyMaterial } from "../art/monsterVariants";
 import { Rectangle, Texture } from "pixi.js";
 import { SPRITES, spriteCanvas } from "./pixelArt";
 import { asset, actorId } from "../art/manifest";
@@ -21,7 +21,7 @@ export interface SpriteTextures {
 
 /** Only the current composition is resident. Late loads cannot replace a disposed scene. */
 export class TextureBank {
-  private scope = new ArtScope<MonsterVariant>(finishEnemy);
+  private scope = new ArtScope<EnemyMaterial>(finishEnemy);
   private textures = new Map<string, SpriteTextures>();
   private pending = new Set<string>();
   private owned = new Set<Texture>();
@@ -38,7 +38,7 @@ export class TextureBank {
     this.frameBytes += canvas.width * canvas.height * 4;
     return t;
   }
-  get(name: string, variant?: MonsterVariant): SpriteTextures {
+  get(name: string, variant?: EnemyMaterial): SpriteTextures {
     const id = actorId(name);
     const key = variant ? id + "#" + variant : id;
     let tex = this.textures.get(key);
@@ -52,12 +52,12 @@ export class TextureBank {
     this.request(id, key, variant);
     return this.textures.get(key)!;
   }
-  optional(id: ArtId, variant?: MonsterVariant): SpriteTextures | undefined {
+  optional(id: ArtId, variant?: EnemyMaterial): SpriteTextures | undefined {
     const key = variant ? id + "#" + variant : id;
     this.request(id, key, variant);
     return this.textures.get(key);
   }
-  private request(id: ArtId, key: string, variant?: MonsterVariant): void {
+  private request(id: ArtId, key: string, variant?: EnemyMaterial): void {
     const base = this.resolveAsset(id);
     if (!base || this.pending.has(key) || this.disposed) return;
     const regionalId = regionalEnemyId(id, this.region);

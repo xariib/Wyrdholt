@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CURSE_DETAILS, fieldMissionBoard, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATH_ROWS, PATHS,
-  pathChoices, pathUnlocked, replayPathBattle, SHRINE, SHRINE_PRICES, STAND_BOONS, STEEL_CHANCES, WORKSHOPS,
-  type Difficulty, type PathCommand, type PathCurse, type PathId, type PathProgress, type Profile, type ShrineId,
+  CURSE_DETAILS, fieldMissionBoard, hiddenTrails, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
+  pathChoices, pathRows, pathUnlocked, replayPathBattle, SHRINE, SHRINE_PRICES, STAND_BOONS, STEEL_CHANCES, WORKSHOPS,
+  type Difficulty, type PathCommand, type PathCurse, type PathId, type Profile, type ShrineId,
 } from "@emberbound/game-core";
 import { session } from "../../game/session";
-import { hp } from "../format";
+import { pathBackground } from "../../art/pathBackground";
+import { compactNumber, hp } from "../format";
+import { ChallengeJournal, HiddenRoute, JournalEntry } from "../components/ChallengeJournal";
 import { CombatView } from "../components/CombatView";
 import { Treasure } from "../components/FieldMissionBoard";
 import { BuriedForge, BuriedGate } from "./BuriedForge";
@@ -19,21 +21,6 @@ const names = { frailty:"Frailty", silence:"Silence", fury:"Fury", ironhide:"Iro
 type WithoutRevision<T> = T extends unknown ? Omit<T,"revision"> : never;
 type Action = WithoutRevision<PathCommand>;
 
-function goals(id:PathId,p?:PathProgress): [string,boolean][] {
-  const has = (key:string)=>!!p?.deeds.includes(key);
-  const extra:Record<PathId,[string,boolean][]> = {
-    path:[["Hunt Briarhowl",has("wolf")],["Hunt Flinttusk",has("boar")],["Find the ford",has("ford")],
-      ["Defeat the raiders",has("raid")],["Defeat the sentinels",has("sentinels")]],
-    stand:[5,10,20,30,40].map(n=>["Survive wave "+n,(p?.best??0)>=n]),
-    forge:[["Win at the Anvil",has("room0")],["Win at the Furnace",has("room1")],["Win at the Foundry",has("room2")],
-      ["Win with both classes",(p?.deeds.filter(d=>!d.startsWith("room")).length??0)>=2],["Collect 7 daily pieces",(p?.dailies??0)>=7]],
-    vault:[["Break Silence",has("silence")],["Face a Swarm",has("swarm")],["Defy Blood Moon",has("bloodMoon")],
-      ["Clear the secret chamber",(p?.best??0)>=3],["Survive all six curses",(p?.best??0)===6]],
-  };
-  return [...PATH_DIFFICULTIES.map((name,i):[string,boolean]=>["Clear "+name,(p?.tiers??0)>i]),
-    ...extra[id],["Win 10 times",(p?.wins??0)>=10],["Win 50 times",(p?.wins??0)>=50]];
-}
-
 function Wallet({profile}:{profile:Profile}) {
   const balance = [
     ["Gold",profile.gold],["Forge Scrap",profile.forgeScrap],["Rift Shards",profile.rift?.shards],
@@ -41,7 +28,8 @@ function Wallet({profile}:{profile:Profile}) {
     ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],["Elder Sparks",profile.elderSparks],
   ] as const;
   return <details className="paths-wallet">
-    <summary>Wallet <b>{balance[4][1]??0} Waystones · {balance[5][1]??0} Wyrdsteel</b></summary>
+    <summary>Wallet <b><Treasure token="lantern" size={16}/>{compactNumber(balance[4][1]??0)}<span className="sr-only"> Waystones </span>
+      <Wyrdsteel/>{compactNumber(balance[5][1]??0)}<span className="sr-only"> Wyrdsteel</span></b></summary>
     <dl>{balance.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{(value??0).toLocaleString("en-US")}</dd></div>)}</dl>
     <p>Wyrdsteel in at most {20-(profile.paths?.misses??0)} more clears. Daily rewards reset at 00:00 UTC.</p>
   </details>;
@@ -54,6 +42,9 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const f=run?.fight;
   const [detail,setDetail]=useState<PathId|"shrine"|"buried"|null>(state?.buried?.fight ? "buried" : null);
   const [ancient,openAncient]=useState(false);
+  const [book,openBook]=useState<PathId>();
+  const [hidden,secret]=useState(false);
+  const routeReward=useRef<HTMLParagraphElement>(null);
   const [difficulty,tier]=useState<Difficulty>(0);
   const [room,workshop]=useState<0|1|2>(0);
   const [curses,curse]=useState<PathCurse[]>([]);
@@ -82,9 +73,23 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   useEffect(()=>{
     if (!active || !fight || !f || busy || error) return;
     const due=f.at+fight.summary.durationMs;
-    const handle=setTimeout(()=>void send({action:"finish"}),Math.max(0,due-Date.now())+16);
+    // A resumed device or corrected wall clock can wake a timer before the
+    // authoritative deadline. Never send an early finish as a save attempt.
+    const finish=()=>{
+      const remaining=due-Date.now();
+      if(remaining>0) handle=setTimeout(finish,Math.min(60000,Math.max(120,remaining+16)));
+      else void send({action:"finish"});
+    };
+    let handle=setTimeout(finish,Math.min(60000,Math.max(0,due-Date.now())+16));
     return ()=>clearTimeout(handle);
   },[active,fight,f?.at,busy,error,send]);
+
+  const needsCurses=hidden && detail==="vault" && curses.length<4;
+  useLayoutEffect(()=>{
+    // Keep the entry action and payout together when a route expands or the
+    // fourth Vault curse enables entry on a small phone.
+    if (active && hidden && !run) routeReward.current?.scrollIntoView({ block:"nearest" });
+  },[active,hidden,needsCurses,run]);
 
   if (!run && state && (state.buried?.fight || detail==="buried")) {
     return <BuriedForge profile={profile} active={active} onClose={()=>setDetail(null)}/>;
@@ -94,25 +99,30 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const receipt=state?.receipt;
   const id=detail && detail!=="shrine" && detail!=="buried" ? detail : null;
   const progress=id ? state?.progress[id] : undefined;
-  const journal=id ? goals(id,progress) : [];
+  const destination=run?.hidden ? hiddenTrails(profile,run.id) : undefined;
+  const background=run ? pathBackground(run.id,run.hidden) : "greenfields";
   const returnToPaths=<button className="btn small" onClick={()=>{setDetail(null);setConfirm(null);}}>All paths</button>;
   const daily=(path:PathId)=>(state?.progress[path]?.paidDay??-1)>=day?"Daily claimed":PATHS[path].daily;
-  const rows=PATH_ROWS.map((row,i)=>i===4 && !run?.visited.some(k=>k==="briar" || k==="thicket")
-    ? row.filter(n=>n.kind!=="secret") : row);
+  const rows=run?.id==="path" ? pathRows(run).map((row,i)=>i===4 && !run.visited.some(k=>k==="briar" || k==="thicket")
+    ? row.filter(n=>n.kind!=="secret") : row) : [];
 
   return <><section className="four-paths" aria-label="The Four Paths">
     {error && <div role="alert">{error} {fight && <button className="btn" onClick={()=>void send({action:"finish"})}>Retry save</button>}</div>}
-    {!run && <Wallet profile={profile}/>}
+    {!run && <div className="paths-ledger">
+      <Wallet profile={profile}/>
+      <JournalEntry profile={profile} path={id??undefined} open={openBook}/>
+    </div>}
     {receipt && !detail && <div className="paths-receipt" role="status">
       <Treasure token="chest"/><div><strong>{receipt.wave===5 && receipt.id==="stand"?"Checkpoint":"Victory"}{receipt.first?" · First clear":""}</strong>
-      <div>{[receipt.daily?"Daily reward":"",receipt.stones?"+"+receipt.stones+" Waystones":"",
+      <div>{[receipt.hidden?hiddenTrails(profile,receipt.id).name:"",receipt.gold?"+"+receipt.gold+" Gold":"",
+        receipt.daily?"Daily reward":"",receipt.stones?"+"+receipt.stones+" Waystones":"",
         receipt.dust?"+"+receipt.dust+" Aether Dust":"",receipt.steel?"+"+receipt.steel+" Wyrdsteel":"",receipt.mastery?"+"+receipt.mastery+" Mastery":"",
         receipt.item?session.content.items.get(receipt.item)?.name:""].filter(Boolean).join(" · ") || "Journal updated"}</div></div>
     </div>}
     {!run && !detail && <>
       {PATH_IDS.map(k=>{
         const ready=pathUnlocked(profile,k);
-        return <button key={k} className="path-gate" disabled={!ready} onClick={()=>{setDetail(k);tier(0);}}>
+        return <button key={k} className="path-gate" disabled={!ready} onClick={()=>{setDetail(k);tier(0);secret(false);}}>
           <Treasure token={pathIcon[k]} size={36}/>
           <span><strong>{PATHS[k].name}</strong><small>{ready?daily(k):"Clear Greenfields stage "+PATHS[k].stage}</small></span>
           {ready && <span aria-hidden="true">›</span>}
@@ -150,21 +160,22 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
       {id==="vault" && <div className="paths-curses">{PATH_CURSES.map(k=>
         <button key={k} className="btn" aria-pressed={curses.includes(k)}
           onClick={()=>curse(curses.includes(k)?curses.filter(c=>c!==k):[...curses,k])}>{names[k]}<small>{CURSE_DETAILS[k]}</small></button>)}</div>}
-      <button className="btn primary" disabled={busy} onClick={()=>void send({action:"start",id,difficulty,
-        room:id==="forge"?room:0,curses:id==="vault"?curses:[]})}>Enter · {PATH_DIFFICULTIES[difficulty]}</button>
-      <p>{daily(id)}{(progress?.tiers??0)===difficulty?" · First clear +5 Waystones":""}
+      <HiddenRoute profile={profile} id={id} chosen={hidden} onToggle={()=>secret(!hidden)}/>
+      <button className="btn primary" disabled={busy || needsCurses} onClick={()=>void send({action:"start",id,difficulty,
+        room:id==="forge"?room:0,curses:id==="vault"?curses:[],...(hidden && {hidden:true as const})})}>
+        {needsCurses ? "Choose at least 4 curses" : (hidden?"Enter hidden route":"Enter")+" · "+PATH_DIFFICULTIES[difficulty]}
+      </button>
+      <p ref={routeReward}>{daily(id)}{(progress?.tiers??0)===difficulty?" · First clear +5 Waystones":""}
         {id==="vault" && curses.length>0?" · +"+curses.length+" pp steel":""}</p>
-      <details><summary>Challenge Journal · {journal.filter(g=>g[1]).length}/12</summary>
-        <ul>{journal.map(([name,done])=><li key={name} className={done?"earned":""}>{done?"✓":"○"} {name}</li>)}</ul>
-      </details>
     </>}
     {run && <>
-      <header><strong>{PATHS[run.id].name}</strong><span>{PATH_DIFFICULTIES[run.difficulty]}</span></header>
-      <p>{run.id==="stand"?"Wave "+(run.step+1)+" / 50":run.id==="forge"?WORKSHOPS[run.room]:run.id==="vault"?(run.step?"Hidden chamber":"Vault keeper"):"Trail "+(1+run.step)+" / 7"}
+      <header><strong>{destination?.name ?? PATHS[run.id].name}</strong><span>{PATH_DIFFICULTIES[run.difficulty]}</span></header>
+      <p>{run.id==="stand"?"Wave "+(run.step+1)+" / 50":run.id==="forge"?(run.step ? destination?.boss : WORKSHOPS[run.room])
+        :run.id==="vault"?(run.step===2 ? destination?.boss : run.step?"Hidden chamber":"Vault keeper"):"Trail "+(1+run.step)+" / 7"}
         {!fight && !run.defeated && run.hp>0?" · "+hp(run.hp)+" / "+hp(run.maxHp)+" HP":""}
         {run.attack>0?" · +"+run.attack/100+"% ATK":""}{run.armor>0?" · +"+run.armor/100+"% ARM":""}</p>
-      {fight && <div className="combat-frame path-battle" data-background="greenfields"><CombatView active={active} practice={fight} practiceStartedAt={f?.at}
-        heroSprite={session.content.classDef(fight.record.build.classId).sprite} background="greenfields"/></div>}
+      {fight && <div className="combat-frame path-battle" data-background={background}><CombatView active={active} practice={fight} practiceStartedAt={f?.at}
+        heroSprite={session.content.classDef(fight.record.build.classId).sprite} background={background}/></div>}
       {run.defeated && <>
         <strong>Defeated · Rewards kept</strong>
         {run.checkpoint && <button className="btn primary" disabled={busy} onClick={()=>void send({action:"retry"})}>Retry from wave {run.checkpoint.step+1}</button>}
@@ -181,5 +192,6 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     </>}
   </section>
     {!run && ancient && <AncientForge profile={profile} onClose={()=>openAncient(false)}/>}
+    {!run && book && <ChallengeJournal profile={profile} path={book} onClose={()=>openBook(undefined)}/>}
   </>;
 }

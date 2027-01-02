@@ -32,7 +32,8 @@ export const PATH_ROWS = [
 export const STAND_BOONS = { attack:"+10% attack", armor:"+20% armor", heal:"Heal 40% HP" };
 export type PathCommand = { revision:number } & (
   | import("./forge").BuriedAction
-  | { action:"start"; id: PathId; difficulty: Difficulty; room: 0|1|2; curses: PathCurse[] }
+  | { action:"start"; id: PathId; difficulty: Difficulty; room: 0|1|2; curses: PathCurse[]; hidden?: true }
+  | { action:"claimJournal"; id: PathId }
   | { action:"choose"; choice:string }
   | { action:"finish"|"leave"|"retry" }
   | { action:"invest"; upgrade: ShrineId }
@@ -49,8 +50,11 @@ export function isPathCommand(value: unknown): value is PathCommand {
   const n = Object.keys(c).length;
   if (!counter(c.revision)) return false;
   switch(c.action) {
-    case "start": return n===6 && PATH_IDS.includes(c.id) && counter(c.difficulty,4)
-      && counter(c.room,c.id==="forge"?2:0) && validCurses(c.curses) && (c.id==="vault" || !c.curses.length);
+    case "start": return (c.hidden === undefined ? n===6 : c.hidden===true && n===7)
+      && PATH_IDS.includes(c.id) && counter(c.difficulty,4)
+      && counter(c.room,c.id==="forge"?2:0) && validCurses(c.curses)
+      && (c.id==="vault" ? !c.hidden || c.curses.length>=4 : !c.curses.length);
+    case "claimJournal": return n===3 && PATH_IDS.includes(c.id);
     case "delve": return n===3 && counter(c.route,1);
     case "leaveDelve": case "resolveDelve": return n===2;
     case "choose": return n===3 && typeof c.choice==="string" && /^[a-z]{2,12}$/.test(c.choice);

@@ -14,7 +14,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
 | 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Matron og seks træfeffekter testet. Øvrige animationsopgaver åbne |
 | 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Opskrifter implementeret i fase 10 |
-| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 78 linjer efter fase 7 og 9 |
+| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 87 linjer efter fase 7, 9 og 11 |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Ti våben, køb og kampregistrering i kandidat 162 |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
@@ -22,7 +22,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Kandidat 165 og 166. Fjernprøver bestået |
 | 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni regioner og 24 klasseprojekter testet |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Fire sæt, fire våben, Dawncoil, Awakening og Aurora testet |
-| 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Planlagt |
+| 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 mål og ni projekter testet |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Planlagt |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Planlagt |
 | 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Planlagt |
@@ -142,7 +142,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 
 **Accept** kræver samme resultat opdelt og samlet over 1, 8, 24 og mere end 24 timer, også når en tidsbonus udløber midt i et projekt, Gold netop slipper op, eller næste projekt ændrer hastighed eller pris.
 
-### Forskningskatalog på 104 linjer, heraf 78 implementeret
+### Forskningskatalog på 104 linjer, heraf 87 implementeret
 
 De 15 første navne og de ni angivne økonomivåbenlinjer følger opdraget. Øvrige engelske arbejdsnavne er **forslag**. Fastlæg virkning, opnåelighed, loft, Gold, varighed, ikon og test for hver linje før udgivelse. Introducér kun virksomme projekter sammen med deres system.
 
@@ -290,8 +290,8 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 11 · Sene udfordringer og Challenge Journal
 
-- [ ] Fuldfør alle fem permanente sværhedsgrader pr. aktivitet med Nightmare og Mythic. Aktivér deres Wyrdsteel-rater. Afprøv alternativer til maksimal skade, herunder forsvar, healing og kontrol.
-- [ ] Udvid hemmelige områder, minibosser og kamre. Giv hver af de fire aktiviteter 12 individuelle Challenge Journal-mål, 48 samlet. Vis spor, nøjagtig fremdrift og førstegangsbelønning.
+- [x] Fuldfør alle fem permanente sværhedsgrader pr. aktivitet med Nightmare og Mythic. Aktivér deres Wyrdsteel-rater. Afprøv alternativer til maksimal skade, herunder forsvar, healing og kontrol.
+- [x] Udvid hemmelige områder, minibosser og kamre. Giv hver af de fire aktiviteter 12 individuelle Challenge Journal-mål, 48 samlet. Vis spor, nøjagtig fremdrift og førstegangsbelønning.
 
 **Accept** kræver adgang på tværs af genstart, opfyldelse af mål efter den daglige betaling, bevaring af checkpoints og ingen betalte eller tidsbegrænsede genforsøg.
 
@@ -489,3 +489,13 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Grafik og brugerflade.** 30 nye gearikoner, fem emaljemærker, fire sætsegl, animeret smedje og våbenglød. Kontrol af køb, dobbelttryk, genåbning, låse, 5/6-dele, opgradering og Lab på 320/360/390/412 med tools/visual/ancient-forge-check.mjs. Fjernede overlappende segl og dublerede tal. tools/visual/aurora-check.mjs viste klassevåben med glød på alle fire helte og op til 14.120.072 byte afkodet kampgrafik. Billeder i artifacts/paths/ancient-ui/screens og tools/smoke/out/aurora. Lokalt overblik i artifacts/Wyrdholt.html.
 - **Android.** [Legendary Encounters 166](https://github.com/xariib/Wyrdholt/actions/runs/53231054376) er signeret som 0.17.127 med SHA-256 `36d367e31576121c5aa61130d5afe1dce23a50a3012e2f402711b7c369e28ed3`. Den hentede fil, checksum og fjerninstallation over 153 med bevaret UpdateFixture er verificeret. Ingen fysisk Android-test eller menneskelig spiltest. Næste fase er udvidede skjulte ruter, Journal og Challenge Research.
 - **Regressioner.** Første suite fandt 13 fejl ved katalogudvidelsen. Rettede sættællinger, kildeindeks, mærker og gamle testfigurer som direkte tildelte købsbeskyttet gear. Der er nu 1.324 aktive design. 2.547/2.547 tests i 145 filer, typekontrol, purity, grafik og webbuild bestod derefter. Mobile browserprøver bestod også efter den visuelle rettelse og med 100 kampes forhåndsvisning pr. klasse i Build Lab.
+
+### 2027-01-02 · Fase 11 · Challenge Journal og skjulte ruter
+
+- **Aktiviteter.** Fem permanente sværhedsgrader og Wyrdsteel-rater fra fase 2 er fortsat gældende. The Silk Hollow, The Black Rampart, The Crucible Pit og The Mirror Cell åbner ved henholdsvis sejr via vadestedet, bølge 25, alle tre værksteder og tre forbandelser. Den sidste kræver mindst fire forbandelser ved indgang. Needle Widow, Gaolkeeper, Ashbinder og Red Reflection har hver sin mekanik, belysning, mærke og rum. Første skjulte sejr giver 5 ekstra Waystones. Hver skjult sejr giver 100 Gold × sværhedstrin. Alle 48 eksisterende mål får eget spor, præcis fremdrift og 500 Gold én gang, også for tidligere optjente mål.
+- **Research og Lab.** Ni projekter med fem niveauer efter en sejr i relevant aktivitet eller bølge 5 i The Last Stand. I Build Lab kan man under Region prøve sidste kamp i alle fire aktiviteter, sætte sværhedsgrad og vælge skjult rute, vogter, værksted eller forbandelser. Én kamp eller 100 forsøg ved fuldt liv uden rutevelsignelser. Ingen reelle præmier, journalmål eller checkpointændringer.
+- **Save og betaling.** Schema 22 ved nye projekter, afhentning eller skjult indgang. Ét bit pr. mål i fast rækkefølge. Realms v33 med challengeVersion 1. Serverprøve for genforsøg, gendannet aktiv Ashbinder og tidligt indsendt resultat. Enheden kontrollerer sluttiden igen, hvis en timer vågner tidligt. Ved tilvalg og fjerde forbandelse rulles til belønning og adgang.
+- **Balance.** I 16.000 isolerede slutkampe vandt ingen med den testede Legendary-opsætning i Mythic Mirror Cell med seks forbandelser. I fulde ruter med overført HP og maks. forskning, Shrine og Awakened Tempo vandt alle klasser 100/100 med fire forbandelser. Med seks klarede Mage og Monk 0/100 med Tempo, men 100/100 med Thornbound eller Crimson Pact. Afprøvede separat Thornbound i 1.600 fulde skjulte Mythic-forløb, 23.200 kampe. Alle klasser vandt 100/100 i hver aktivitet. Slut-HP i Vault var 52/45/45/37 % i rækkefølgen Warrior, Mage, Ranger, Monk. Andre tre ruter endte ved fuldt liv. Undersøg for nemt slutspil ved udvikling af flere effekter.
+- **Browser.** tools/visual/challenge-journal-check.mjs og artifacts/paths/journal-ui/screens dækker alle fire klasser ved 320/360/390/412, dobbeltafhentning, genstart, registrerede kampe, skjulte vogtere, 48 mål, forskning og isolerede Lab-prøver. Rettede for bredt ikon i Lab og gav mere plads til knappen ved 320. Næste fase er Ancient Relics og Runewords.
+- **Android.** Living Bestiary `a6534e2` blev [0.17.129 (168)](https://github.com/xariib/Wyrdholt/actions/runs/53231958230). SHA-256 `c3e81ac3a5987693abf7a1120b5c84dee0a57ced3999122b29b82a08c8c57e83` og fjerninstallation over 153 inklusive genåbning af UpdateFixture er verificeret. Ingen fysisk Android- eller menneskelig spiltest. Stabil kanal serverer fortsat 153.
+- **Automatisk kontrol.** Alle 2.562 tests i 148 filer bestod. Typekontrol, purity, grafik og webbuild bestod også. Den sidste browserkørsel målte fuld synlighed af adgangsknappen og korrekt bossmateriale ved fire bredder.

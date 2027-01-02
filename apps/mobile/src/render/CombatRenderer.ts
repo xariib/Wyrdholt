@@ -3,8 +3,9 @@
 import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Sprite, Texture, TextureSource } from "pixi.js";
 import type { CombatEvent } from "@emberbound/shared-types";
-import { encounterVariant, MANA_SURGE, VARIANTS, type MonsterVariant } from "@emberbound/game-core";
-import { variantTrim } from "../art/monsterVariants";
+import { encounterVariant, MANA_SURGE, VARIANTS } from "@emberbound/game-core";
+import { guardianMaterial } from "../art/chambers";
+import { guardianLight, variantTrim, type EnemyMaterial } from "../art/monsterVariants";
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
@@ -166,7 +167,7 @@ interface ActorView {
   critAt: number;
   healAt: number;
   spriteName: string;
-  variant?: MonsterVariant;
+  variant?: EnemyMaterial;
   attackName: string;
   motion?: ProductionMotion;
   targetId: string;
@@ -499,7 +500,8 @@ export class CombatRenderer {
     // Practice replays use Adventure enemies but have no run or settled fight.
     const variants = (frame.run || !live) && record.format !== "emberbound-boss-fight-record/1"
       ? fight.setup.enemies.map(e => encounterVariant(record, e.index)) : [];
-    const materials = names.map((name, i) => variants[i] ? name + "#" + variants[i] : name);
+    const finishes = fight.setup.enemies.map((e, i) => guardianMaterial(region, e.archetypeId) ?? variants[i]);
+    const materials = names.map((name, i) => finishes[i] ? name + "#" + finishes[i] : name);
     const artScene = sceneAssets(region, this.heroSprite, materials);
     const labels = fight.setup.enemies.map((e, i) => variants[i] ? VARIANTS[variants[i]!].name + " " + e.name : e.name);
     this.app.canvas.setAttribute("aria-label", "Battle against " + labels.join(", "));
@@ -531,7 +533,7 @@ export class CombatRenderer {
       && encounter.tier >= 1 && encounter.tier <= 5;
     const enteredAt = live ? now - (hasEgg || hasEruption || boss?.frostMantle || boss?.tidalSurge || boss?.mirrorGuard || knell || hasForms ? frame.elapsedMs : 0) : now - 10_000;
     fight.setup.enemies.forEach((e, i) => {
-      const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100, variants[i]);
+      const view = this.makeActor(e.id, e.sprite, false, slots[i] ?? this.W * 0.7, e.maxHp100, e.maxHp100, finishes[i]);
       // Re-entering during a warning must not hide the actor underneath it.
       view.spawnAt = enteredAt + i * 60;
       view.phase = i * 1.7;
@@ -572,7 +574,7 @@ export class CombatRenderer {
     return hero;
   }
 
-  private makeActor(id: string, spriteName: string, isHero: boolean, x: number, max100: number, hp100: number, variant?: MonsterVariant): ActorView {
+  private makeActor(id: string, spriteName: string, isHero: boolean, x: number, max100: number, hp100: number, variant?: EnemyMaterial): ActorView {
     const tex = this.sprites.get(spriteName, variant);
     const attackName = isHero ? heroAttackName(this.heroAppearance?.classId === spriteName ? this.heroAppearance : undefined) : spriteName;
     // Enlarge the small placeholder silhouettes where their formation has room.
@@ -633,7 +635,7 @@ export class CombatRenderer {
     const hud = new Container(); hud.addChild(bar, pips); this.uiLayer.addChild(hud);
     root.position.set(x, this.ground());
     this.actorLayer.addChild(root);
-    const marks=new BattleMarks(spriteName,isHero?this.heroAppearance:undefined);
+    const marks = new BattleMarks(spriteName, isHero ? this.heroAppearance : undefined, guardianLight(variant));
     root.addChild(marks.ink);
     const view: ActorView = {
       marks,

@@ -2,6 +2,7 @@ import type { BossFightRecord, BuildSnapshot, FightRecord, ItemInstance } from "
 import { MANA_SURGE } from "../combat/manaSurge";
 import { MONSTER_IDS } from "../bestiary/research";
 import { classProject } from "../library/classes";
+import { challengeProject } from "../paths/studies";
 import type { ContentIndex } from "../content";
 import { adventureBossPhase, kingForms } from "../encounter/budget";
 
@@ -50,6 +51,8 @@ export function adventureRulesVersion(
 
 /** Save schema version for the fresh TypeScript save format (no Godot import). */
 export const SAVE_SCHEMA_VERSION = 1;
+export const CHALLENGE_SAVE_SCHEMA_VERSION = 22;
+export const CHALLENGE_RULES_VERSION = "emberbound-rules/0.4.13-challenge-research";
 export const ANCIENT_SAVE_SCHEMA_VERSION = 21;
 export const ANCIENT_RULES_VERSION = "emberbound-rules/0.4.12-ancient-forge";
 export const BESTIARY_SAVE_SCHEMA_VERSION = 20;
@@ -78,6 +81,7 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.research && Object.keys(build.research).some(challengeProject)) return CHALLENGE_RULES_VERSION;
   let tempered = false;
   for (const item of items) {
     if (item.awakened || item.baseId.startsWith("ancient_")) return ANCIENT_RULES_VERSION;

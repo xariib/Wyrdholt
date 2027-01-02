@@ -1,9 +1,16 @@
 import type { MonsterVariant } from "@emberbound/game-core";
 import type { Graphics } from "pixi.js";
+import type { ChamberId } from "./chambers";
+
+export type EnemyMaterial = MonsterVariant | ChamberId;
 
 // Eight material steps follow the original bevels and shadows. Warm eye,
 // horn and crystal accents get a second pigment instead of a uniform tint.
 const pigments = {
+  secret_path:  [0x23233e, 0x383e66, 0x5c5b88, 0x8176ac, 0xa595d9, 0xcbbded, 0xf2e5fc, 0xffffff],
+  secret_stand: [0x142232, 0x243b53, 0x2a5a72, 0x518493, 0xb88555, 0xffb348, 0xffd883, 0xffedbf],
+  secret_forge: [0x1d192c, 0x3c2a43, 0x42355e, 0xa94445, 0xe26937, 0xff973e, 0xffc859, 0xffeda2],
+  secret_vault: [0x2a1322, 0x531635, 0x88223f, 0xb8334d, 0xe94355, 0xff7181, 0xffb0b0, 0xffede8],
   ancient:   [0x142329, 0x1d3f37, 0x2d594d, 0x417456, 0x65a969, 0x9eca69, 0xe7ee9c, 0xffffce],
   corrupted: [0x200f27, 0x3a1836, 0x672042, 0x9b2844, 0xd33942, 0xf6634a, 0xffaa76, 0xffdf96],
   ethereal:  [0x202449, 0x304276, 0x246e90, 0x2ba6b7, 0x59d5cc, 0x89e9de, 0xbcfcf5, 0xf0ffff],
@@ -11,6 +18,10 @@ const pigments = {
   albino:    [0x34263f, 0x736886, 0x9c92b4, 0xd1c4cf, 0xede0de, 0xf4eae7, 0xfff3e7, 0xfffff8],
 } as const;
 const accents = {
+  secret_path:  [0x358598, 0x60cece, 0x9ffbe9, 0xe5ffef],
+  secret_stand: [0x781f32, 0xee5035, 0xff7b38, 0xffdf8f],
+  secret_forge: [0xf87534, 0xffac38, 0xffec6c, 0xffffce],
+  secret_vault: [0x734987, 0xb390d3, 0xff92ac, 0xffecf6],
   ancient:   [0x905126, 0xd58e3e, 0xffcc5c, 0xffed9c],
   corrupted: [0x832747, 0xda3f69, 0xff8a59, 0xffde9c],
   ethereal:  [0x525593, 0x918ee9, 0xd5bfff, 0xfde9ff],
@@ -19,7 +30,7 @@ const accents = {
 } as const;
 
 /** Remap one prepared pose in place. Do not touch alpha, transparent texels or hit flashes. */
-export function variantPose(variant: MonsterVariant, image: ImageData, origin: number, width: number, height: number) {
+export function variantPose(variant: EnemyMaterial, image: ImageData, origin: number, width: number, height: number) {
   const ramp = pigments[variant], accent = accents[variant], data = image.data;
   for (let y = 0; y < height; y++) {
     let i = origin + y * image.width * 4;
@@ -28,7 +39,7 @@ export function variantPose(variant: MonsterVariant, image: ImageData, origin: n
       const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
       const value = (r * 3 + g * 4 + b) >> 3;
       if (value < 30) continue; // keep the original ink line
-      const vivid = (r > 223 && g < 143 && r > b + 95) || (b > 179 && g > 153 && b > r + 77);
+      const vivid = (variant === "secret_path" && r > 165 && r > b + 5) || (r > 223 && g < 143 && r > b + 95) || (b > 179 && g > 153 && b > r + 77);
       const color = vivid ? accent[value >> 6]! : ramp[value >> 5]!;
       // Leave some of the source's hue and value at every step.
       data[i] = ((color >> 16) * 7 + r) >> 3;
@@ -39,6 +50,10 @@ export function variantPose(variant: MonsterVariant, image: ImageData, origin: n
 }
 
 const marks = {
+  secret_path:  ["x...x", ".xxx.", "xooox", ".xxx.", "x.x.x", "x...x"],
+  secret_stand: [".xxx.", "x.o.x", ".xxx.", "..x..", "..xx.", "..x.."],
+  secret_forge: ["..x..", "..xx.", "x.xxx", "xx.ox", "x.oox", ".xxx."],
+  secret_vault: ["..x..", ".x.x.", "x.o.x", "xo..x", ".x.x.", "..x.."],
   ancient:   ["..x..", ".x.x.", "x.o.x", "x.o.x", "x...x", "xxxxx"],
   corrupted: [".....", ".xxx.", "x.o.x", "x.o.x", ".xxx.", "....."],
   ethereal:  ["...x.", "..xx.", "x.x.x", "xx.ox", "x.oxx", ".xxx."],
@@ -47,11 +62,16 @@ const marks = {
 };
 
 /** A second, shape-based cue at native scale. Drawn with the existing HP trim. */
-export function variantTrim(g: Graphics, id: MonsterVariant, x: number, y: number) {
+export function variantTrim(g: Graphics, id: EnemyMaterial, x: number, y: number) {
   const glyph = marks[id];
   g.rect(x - 1, y - 1, 7, 8).fill(0x171527);
   for (let j = 0; j < glyph.length; j++) for (let i = 0; i < 5; i++) {
     const p = glyph[j]![i];
     if (p !== ".") g.rect(x + i, y + j, 1, 1).fill(p === "x" ? pigments[id][5] : accents[id][2]);
   }
+}
+
+/** Chamber lights also tint the guardian's windup, flanking motes and fragments. */
+export function guardianLight(id?: EnemyMaterial): number | undefined {
+  return id?.startsWith("secret_") ? accents[id][2] : undefined;
 }

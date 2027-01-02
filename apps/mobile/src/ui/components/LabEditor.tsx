@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
+  CHALLENGE_IDS, MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
   canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
 } from "@emberbound/game-core";
@@ -204,17 +204,18 @@ function Arms({ source, build, change }: Props) {
 }
 
 function ResearchEditor({source,build,change}:Props) {
-  type Group=ElderId|""|"monster"|"class";
+  type Group=ElderId|""|"monster"|"class"|"challenge";
   const [group,pick]=useState<Group>("");
   const cls=(build.classId??source.character.activeClassId) as StudyClassId;
-  const arm=group==="monster"||group==="class"?undefined:group;
+  const arm=group==="challenge"||group==="monster"||group==="class"?undefined:group;
   const list:readonly (keyof ResearchRanks|ElderResearchId)[]=arm ? ELDER_RESEARCH[arm] :
-    group==="monster"?MONSTER_IDS:group==="class"?CLASS_RESEARCH[cls]:projects;
+    group==="challenge"?CHALLENGE_IDS:group==="monster"?MONSTER_IDS:group==="class"?CLASS_RESEARCH[cls]:projects;
   return <>
     <select aria-label="Research group" value={group} onChange={event=>pick(event.target.value as Group)}>
       <option value="">Combat & economy</option>
       <option value="class">{session.content.classes.get(cls)?.name} research</option>
       <option value="monster">Monster research</option>
+      <option value="challenge">Challenge research</option>
       {ELDER_IDS.map(id=><option key={id} value={id}>{ELDER_ARMS[id].name}</option>)}
     </select>
     {arm && <small>Changing a level turns on this Arm in your plan. Its cooldown stays the same.</small>}

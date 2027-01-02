@@ -151,3 +151,11 @@
   .build-lab:not([data-panel=Setup]) header::after { top:-16px; }
   .build-lab .lab-card { gap:3px; padding:4px; }
 }
+
+.lab-curses {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.lab-curses button {display:grid;gap:3px;white-space:normal}
+.lab-curses small {font-size:11px;line-height:1.15}
+.build-lab .lab-region > .event-treasure {flex:none}
+@media (max-height:600px) {
+  .build-lab[data-panel="Setup"] header {height:48px}
+}

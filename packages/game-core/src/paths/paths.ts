@@ -7,7 +7,9 @@ import { deriveSeed } from "../math/prng";
 import type { Profile } from "../profile/types";
 import { grantRewards } from "../progression/rewards";
 import { recordFieldWork } from "../progression/fieldMissions";
-import { PATHS_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { CHALLENGE_SAVE_SCHEMA_VERSION, PATHS_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { claimJournal, secretOpen } from "./journal";
+import { challengeRanks } from "./studies";
 import { preparePathBattle, replayPathBattle, type PathBattleInput, type PathCurse } from "./battle";
 import { isPathCommand, PATHS, PATH_ROWS, SHRINE_PRICES, SHRINE, STAND_BOONS, STEEL_CHANCES,
   type Difficulty, type PathCommand, type PathId, type ShrineId } from "./catalog";
@@ -17,6 +19,9 @@ import { grantThornbound } from "./thornbound";
 
 export const PATH_DAY = 86_400_000;
 export interface PathProgress {
+  /** One bit per paid Journal entry. Absent on pre-Journal saves. */
+  claimed?: number;
+  hidden?: true;
   wins: number;
   /** Number of consecutive difficulties conquered, Normal first. */
   tiers: number;
@@ -33,6 +38,7 @@ interface Camp {
   armor: number;
 }
 export interface PathRun extends Camp {
+  hidden?: true;
   id: PathId;
   difficulty: Difficulty;
   room: 0|1|2;
@@ -43,6 +49,8 @@ export interface PathRun extends Camp {
   fight?: { at: number; record: FightRecord; input: PathBattleInput };
 }
 export interface PathReceipt {
+  hidden?: true;
+  gold?: number;
   id: PathId;
   wave: number;
   daily: boolean;
@@ -71,34 +79,43 @@ export function pathUnlocked(profile: Profile, id: PathId) {
   const zone = profile.adventure.zones.greenfields;
   return !!zone && (zone.cleared || zone.bestStage > PATHS[id].stage);
 }
+const SECRET_ROWS = [...PATH_ROWS.slice(0, -1), [{ id:"widow", kind:"boss", label:"Needle Widow · web" }]] as const;
+export function pathRows(run: Pick<PathRun, "hidden">): readonly (readonly {id:string;kind:string;label:string}[])[] {
+  return run.hidden ? SECRET_ROWS : PATH_ROWS;
+}
 export function pathChoices(run: PathRun) {
-  const row: readonly {id:string; kind:string; label:string}[] = PATH_ROWS[run.step] ?? [];
+  const row = pathRows(run)[run.step] ?? [];
   return row.filter(n => n.kind !== "secret" || run.visited.includes("briar") || run.visited.includes("thicket"));
 }
 
-function inputFor(run: PathRun, seed: number, node?: string): PathBattleInput {
+export function lastPathStep(run: Pick<PathRun, "id" | "hidden" | "curses">) {
+  return { path:7, stand:50, forge:run.hidden ? 2 : 1, vault:run.hidden ? 3 : run.curses.length>=3 ? 2 : 1 }[run.id];
+}
+
+/** Route controls the formation. The Lab calls this with the last step and full HP. */
+export function pathBattleInput(run: PathRun, seed: number, node?: string): PathBattleInput {
   let stage: number;
   let role: PathBattleInput["role"];
   const wave = run.step + 1;
   switch (run.id) {
     case "path":
       stage = [1,1,2,2,2,3,3][run.step]!;
-      role = node==="boar" || node==="wolf" ? node : pathChoices(run).some(n => n.id===node && n.kind==="elite") ? "elite" : "normal";
+      role = node==="boar" || node==="wolf" || node==="widow" ? node : pathChoices(run).some(n => n.id===node && n.kind==="elite") ? "elite" : "normal";
       break;
     case "stand":
       stage = 2 + Math.floor(run.step * 17 / 49);
-      role = wave%10===0 ? "boss" : wave%5===0 ? "elite" : "normal";
+      role = wave%10===0 ? run.hidden ? "gaoler" : "boss" : wave%5===0 ? "elite" : "normal";
       break;
     case "forge":
-      stage = run.room===2 ? 9 : 8;
-      role = (["wolf","boar","boss"] as const)[run.room];
+      stage = run.step ? 10 : run.room===2 ? 9 : 8;
+      role = run.step ? "ashbinder" : (["wolf","boar","boss"] as const)[run.room];
       break;
     case "vault":
-      stage = run.step ? 14 : 12;
-      role = run.step ? "elite" : "boss";
+      stage = 12 + run.step * 2;
+      role = run.step === 2 ? "reflection" : run.step ? "elite" : "boss";
       break;
   }
-  return { seed, stage, role, hp100:run.hp || null, difficulty:run.difficulty, attackBp:run.attack, armorBp:run.armor, curses:run.curses };
+  return { path:run.id, seed, stage, role, hp100:run.hp || null, difficulty:run.difficulty, attackBp:run.attack, armorBp:run.armor, curses:run.curses };
 }
 
 // Losses, cancellations and checkpoint retries cannot advance the reward stream.
@@ -107,7 +124,9 @@ function roll(profile: Profile, run: PathRun, wins: number, label: string) {
 }
 function engage(profile: Profile, content: ContentIndex, run: PathRun, wins: number, now: number, node?: string) {
   const seed = roll(profile,run,wins,"fight/"+run.step+"/"+(node ?? run.room));
-  const fight = preparePathBattle(profile,content,inputFor(run,seed,node),false);
+  const input = pathBattleInput(run,seed,node);
+  if (!run.hidden && !challengeRanks(run.id, profile.library?.levels)) delete input.path;
+  const fight = preparePathBattle(profile,content,input,false);
   run.fight = { at:now, record:fight.record, input:fight.pathInput };
 }
 
@@ -150,6 +169,13 @@ function credit(profile: Profile, content: ContentIndex, state: PathsState, run:
   }
   const wins = progress.wins;
   if (complete) {
+    if (run.hidden) {
+      reward.hidden = true;
+      reward.gold = Math.min(Number.MAX_SAFE_INTEGER - profile.gold, 100 * (run.difficulty + 1));
+      profile.gold += reward.gold;
+      if (!progress.hidden) reward.stones += 5;
+      progress.hidden = true;
+    }
     if (first) progress.tiers++;
     progress.wins++;
     if (run.id==="path") {
@@ -202,7 +228,7 @@ function settle(profile: Profile, content: ContentIndex, state: PathsState, run:
   run.step++;
   if (run.id==="path") heal(run,20);
   if (run.id==="stand") p.best=Math.max(p.best,run.step);
-  const last = { path:7, stand:50, forge:1, vault:run.curses.length>=3 ? 2 : 1 }[run.id];
+  const last = lastPathStep(run);
   if (run.step===last) {
     credit(profile,content,state,run,p,f.record.build.classId,now,true,f.record.build.shrine?.wisdom,f.record.build.research?.mastery);
     delete state.active;
@@ -221,6 +247,7 @@ function settle(profile: Profile, content: ContentIndex, state: PathsState, run:
 function change(profile: Profile, content: ContentIndex, s: PathsState, c: PathCommand, now: number) {
   const run = s.active;
   if (c.action==="delve" || c.action==="resolveDelve" || c.action==="leaveDelve") return changeDelve(profile,content,s,c,now);
+  if (c.action==="claimJournal") return claimJournal(profile,c.id);
   if (c.action==="invest") {
     const rank = s.shrine[c.upgrade] ?? 0;
     if (rank>=SHRINE[c.upgrade][3]) return "Fully blessed.";
@@ -235,9 +262,10 @@ function change(profile: Profile, content: ContentIndex, s: PathsState, c: PathC
     if (run || s.buried?.fight || !pathUnlocked(profile,c.id)) return "Path unavailable.";
     const p=s.progress[c.id] ?? { wins:0,tiers:0,dailies:0,paidDay:-1,best:0,deeds:[] };
     if (p.tiers<c.difficulty) return "Clear the previous difficulty first.";
+    if (c.hidden && !secretOpen(c.id,p)) return "Discover this hidden route first.";
     s.progress[c.id]=p;
     const next:PathRun = { id:c.id, difficulty:c.difficulty, step:0, visited:[], hp:0, maxHp:0,
-      attack:0,armor:0,room:c.room,curses:[...c.curses] };
+      attack:0,armor:0,room:c.room,curses:[...c.curses], ...(c.hidden && { hidden:true }) };
     if (c.id!=="path") engage(profile,content,next,p.wins,now);
     s.active=next;
     delete s.receipt;
@@ -281,7 +309,8 @@ export function pathCommand(profile:Profile,content:ContentIndex,c:PathCommand,n
   const error = change(profile,content,state,c,now);
   if (error) return error;
   startGearHistory(profile,content);
-  profile.schema=Math.max(profile.schema,PATHS_SAVE_SCHEMA_VERSION);
+  const expanded = c.action==="claimJournal" || (c.action==="start" && c.hidden);
+  profile.schema=Math.max(profile.schema,expanded ? CHALLENGE_SAVE_SCHEMA_VERSION : PATHS_SAVE_SCHEMA_VERSION);
   state.lastAt=now;
   state.revision++;
   profile.paths=state;

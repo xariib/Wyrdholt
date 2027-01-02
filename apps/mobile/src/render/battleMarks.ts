@@ -93,7 +93,7 @@ export class BattleMarks {
   private readonly style: Style | undefined;
   private readonly tier: number;
   private readonly tint: number;
-  constructor(readonly name: string, look?: HeroAppearance) {
+  constructor(readonly name: string, look?: HeroAppearance, private readonly light?: number) {
     this.style = species[name as keyof typeof species];
     this.tier = Math.max(0, ...Object.values(look?.slots ?? {}).map((item) => item.tier));
     this.tint = this.tier === 5 ? 0x87ffeb : 0xffdf89;
@@ -105,7 +105,7 @@ export class BattleMarks {
     const clock = Math.floor(now / 85);
     const pulse = clock % 32;
     const shine = !style && this.tier >= 4 && pose === "idle" && pulse < 5 && body;
-    const awaken = style && crests[this.name] && pose === "idle";
+    const awaken = style && (this.light ?? crests[this.name]) && pose === "idle";
     const attack = style && pose === "attack" && index <= 2;
     const hit = pose === "hit" && since < 155;
     const crumble = style && pose === "death" && since < 240;
@@ -120,7 +120,7 @@ export class BattleMarks {
     this.previous = key;
     g.clear();
     const dot = (x: number, y: number, c: number, n = 1) => g.rect(Math.round(x), Math.round(y), n, n).fill(c);
-    const color = style ? pigments[style] : this.tint;
+    const color = this.light ?? (style ? pigments[style] : this.tint);
     if (aurora) {
       // One short gold pulse, two quieter motes drifting away from the socket.
       const x = Math.round(aurora[0]), y = Math.round(aurora[1]);
@@ -154,7 +154,7 @@ export class BattleMarks {
       }
     } else if (awaken) {
       // A restrained signature flanking each rare creature and campaign boss.
-      const tint = crests[this.name]!;
+      const tint = this.light ?? crests[this.name]!;
       for (let j = 0; j < 4; j++) {
         const f = (clock + 11 * j) % 27;
         const x = (j % 2 ? 1 : -1) * (20 + 3 * Math.sin(f * 0.14 + j));

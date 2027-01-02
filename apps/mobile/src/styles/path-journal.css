@@ -1,0 +1,149 @@
+.paths-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 5px;
+}
+.paths-ledger .paths-wallet { padding: 0 7px; }
+.paths-ledger .paths-wallet[open] { grid-column: 1 / -1; padding-bottom: 6px; }
+.paths-ledger .paths-wallet summary { min-height: 46px; gap: 1px 5px; }
+.paths-ledger .paths-wallet b { display: flex; align-items: center; gap: 4px; }
+.paths-ledger .paths-wallet .wyrdsteel { margin-left: 2px; }
+.path-medal {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: url('/art/four-paths/medals.png') no-repeat;
+  image-rendering: pixelated;
+}
+.journal-entry, .hidden-trail {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid #827253;
+  border-radius: 4px;
+  background: #28292a;
+  color: #f6e5c4;
+  cursor: pointer;
+  font: 600 13px/1.1 var(--font-body);
+}
+.journal-entry b { color: #f8d48c; }
+.journal-entry[data-due=true] { border-color: #e4b770; }
+.journal-entry span { background: #ffd579; color: #342016; padding: 2px 4px; border-radius: 3px; }
+.hidden-trail { width: 100%; text-align: left; }
+.hidden-trail > i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: url('/art/four-paths/secrets.png') no-repeat;
+  image-rendering: pixelated;
+}
+.hidden-trail span { flex: 1; }
+.hidden-trail strong { color: #ffda92; }
+.hidden-trail small { display: block; font-weight: 400; }
+.hidden-trail:disabled { opacity: 1; background: #1d272c; border-color: #414f50; cursor: default; }
+.hidden-trail:disabled strong, .hidden-trail:disabled b { color: #b6c8c0; }
+.hidden-trail:disabled i { filter: grayscale(1); }
+.hidden-trail[aria-pressed=true] { border-color: #b1db97; background: #2a3c35; }
+.hidden-trail[aria-pressed=true] b, .hidden-trail[aria-pressed=true] small:last-child { color: #b9efae; }
+.immersive .sheet.path-journal { --inset: 10px; padding-inline: var(--inset); gap: 8px; }
+.path-journal .sheet-drag { height: 12px; }
+.journal-book {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #211a24 url('/art/four-paths/journal.png') center / 384px 64px no-repeat;
+  image-rendering: pixelated;
+  margin: -8px calc(0px - var(--inset)) 0;
+  padding-inline: var(--inset);
+}
+.journal-book > i {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 52px);
+  z-index: -1;
+  width: 48px;
+  height: 40px;
+  background: url('/art/four-paths/trace.png') 0 0 / 576px 40px no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .journal-book > i[data-quiet=false] { animation: trace-trail 2040ms steps(12) infinite; }
+}
+@keyframes trace-trail { to { background-position-x: -576px; } }
+.journal-book h2 { font: 700 clamp(15px,4.7vw,21px)/1.16 var(--font-display); margin: 0; }
+.journal-book div { display: grid; text-align: center; min-width: 66px; color: #ffd88c; font-size: 15px; }
+.journal-book button {
+  display: block;
+  min-height: 44px;
+  background: #15151bba;
+  color: #ffe3b2;
+  border: 0;
+  border-radius: 4px;
+  font: 700 14px/1.1 var(--font-body);
+  cursor: pointer;
+}
+.journal-chapters, .journal-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
+.journal-chapters button, .journal-grid button {
+  display: grid;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px;
+  place-items: center;
+  border: 1px solid #485b5b;
+  border-radius: 4px;
+  color: #e5e5dc;
+  background: #19262c;
+  font: 700 clamp(12px,3.55vw,15px)/1.12 var(--font-body);
+  cursor: pointer;
+}
+.journal-chapters button { font-size: 14px; }
+.journal-chapters b { color: #bee2cc; font-size: 12px; }
+.journal-chapters i { color: #ffc96a; font-style: normal; }
+.journal-grid button {
+  grid-template-columns: auto auto;
+  position: relative;
+  gap: 3px;
+  min-height: 60px;
+  padding: 6px 2px;
+}
+.journal-grid button span { grid-column: 1 / -1; grid-row: 2; }
+.journal-grid button b { font-size: 12px; color: #b9c9cd; font-variant-numeric: tabular-nums; }
+.journal-grid button[data-state=Ready] { background: #48362c; border-color: #906943; }
+.journal-grid button[data-state=Collected] { background: #21382f; border-color: #466d5b; }
+.journal-grid button[data-state=Collected] b { color: #a4e490; font-size: 15px; }
+.journal-grid button[data-state="In progress"] .path-medal { filter: saturate(.55); }
+.journal-grid .coin, .journal-note .coin { display: inline-block; vertical-align: middle; }
+.journal-grid button[aria-pressed=true], .journal-chapters button[aria-pressed=true] {
+  color: #ffe39d;
+  border-color: #f0bf6f;
+  background: #404037;
+  box-shadow: inset 0 0 0 1px #e4ba6866;
+}
+.journal-track { position: absolute; inset: auto 4px 2px; display: block; height: 3px; background: #11191f; }
+.journal-track i { display: block; background: #8bd1b4; height: 100%; }
+.journal-grid [data-state=Ready] .journal-track i { background: #e7aa46; }
+.journal-note { padding: 8px; border-left: 3px solid #f0bf6f; background: #213236; font-size: 14px; min-height: 90px; }
+.journal-note div, .journal-note small { display: flex; align-items: center; gap: 5px; color: #f7d092; }
+.journal-note div { justify-content: space-between; }
+.journal-note div b { color: #b5e7cc; }
+.journal-note p { color: #c9dcd4; font-size: 13px; line-height: 1.25; }
+.journal-note small { font-size: 12px; }
+.journal-end { text-align: center; font-size: 14px; color: #c0e0cb; line-height: 44px; }
+@media (max-width: 359px), (max-height: 615px) {
+  .paths-ledger .paths-wallet summary, .hidden-trail, .journal-entry { font-size: 12px; gap: 3px; }
+  .paths-ledger .paths-wallet { padding-inline: 5px; }
+  .journal-entry { padding-inline: 4px; }
+  .paths-ledger .paths-wallet b { gap: 2px; }
+  .immersive .sheet.path-journal { gap: 5px; }
+  .journal-book { margin-top: -5px; }
+  .journal-note { padding: 6px; }
+  .journal-grid button { min-height: 54px; }
+}
