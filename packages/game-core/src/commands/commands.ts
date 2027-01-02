@@ -33,11 +33,14 @@ import type { Profile } from "../profile/types";
  * Player commands. Every state change the player can make goes through here,
  * so a future server can validate a command log by replaying it.
  */
+import { creditSpecial,openDailyChest,submitCrucible } from "../crucible/rewards";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 export type Command =
+  | { type:"submitCrucible";input:import("../crucible").CrucibleSubmission }
+  | { type:"openDailyChest";day:number }
   | { type:"research"; input: import("../library/research").ResearchCommand }
-  | { type:"paths"; input: import("../paths/catalog").PathCommand }
+  | { type:"paths"; specials?:1; input: import("../paths/catalog").PathCommand }
   | FieldCommand
   | { type: "channelMana"; runIndex: number; stageIndex: number }
   | { type: "setLootRule"; rarity: string; action: LootAction }
@@ -84,12 +87,20 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "openDailyChest": case "submitCrucible": {
+      const error=command.type==="openDailyChest" ? openDailyChest(profile,content,command.day,options.contentTimeMs)
+        : submitCrucible(profile,content,command.input,options.contentTimeMs);
+      return error?{ok:false,error}:OK;
+    }
     case "research": {
       const error=playResearch(profile,content,command.input,options.contentTimeMs);
       return error?{ok:false,error}:OK;
     }
     case "paths": {
+      const prior=profile.paths?.receipt;
       const error = pathCommand(profile,content,command.input,options.contentTimeMs);
+      if (!error && command.specials===1 && profile.paths?.receipt?.daily && prior!==profile.paths.receipt)
+        creditSpecial(profile,content,options.contentTimeMs,"path");
       return error ? { ok:false,error } : OK;
     }
     case "craftBramble": return craftBramble(profile,content,command.input);
@@ -102,7 +113,10 @@ export function applyCommand(
     case "wearStyle":
     case "buyFieldOffer": {
       if (fieldTime === undefined) return { ok: false, error: "This catalog has no mission board." };
+      const claims=profile.fieldMissions?.totalDailyClaims??0;
       const error = fieldCommand(profile, command, options.contentTimeMs, options.fieldMissionRules);
+      if (!error && command.type==="claimFieldMission" && command.specials===1 && (profile.fieldMissions?.totalDailyClaims??0)>claims)
+        creditSpecial(profile,content,options.contentTimeMs,"order");
       return error ? { ok: false, error } : OK;
     }
     case "channelMana": {

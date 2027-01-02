@@ -7,6 +7,8 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./crucible";
+export * from "./crucible/rewards";
 export * from "./library/research";
 export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
 export * from "./paths/catalog";

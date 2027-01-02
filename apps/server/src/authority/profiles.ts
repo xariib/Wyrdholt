@@ -7,6 +7,7 @@ import { executeAuthorityCommand, parseCommandEnvelope, type CommandJournalEntry
 import type { GuildDirectoryRecord, SocialState } from "../social/state";
 import type { RosterRow } from "./presence";
 import type { StandingRow } from "./standings";
+import type { CrucibleQuery, CrucibleRow } from "./crucible";
 
 /** The transport supplies the authenticated account id. Requests carry no owner id. */
 export interface AccountIdentity { accountId: string }
@@ -35,6 +36,8 @@ export interface AuthorityProfile {
   lastCommand?: CommandJournalEntry;
   leaderboard: Record<string, LeaderboardEntry>;
   cloud?: {
+    /** Set only after authority replay of the matching saved Crucible transcript. */
+    crucibleWeek?: number;
     salt?: string;
     cursor: string;
     requestHash?: string;
@@ -56,6 +59,7 @@ export interface AuthorityStore {
   commit(expectedRevision: number, record: AuthorityProfile, journal?: CommandJournalEntry): Promise<boolean>;
   rankings(seasonId: string): Promise<LeaderboardEntry[]>;
   standings(zones: string, accountId: string | null, offset: number): Promise<StandingRow[]>;
+  crucible(query: CrucibleQuery): Promise<CrucibleRow[]>;
   readSocial(): Promise<SocialState>;
   readGuildDirectory?(): Promise<GuildDirectoryRecord[]>;
   commitSocial(expectedRevision: number, state: SocialState, profiles: ProfileChange[]): Promise<boolean>;

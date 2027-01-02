@@ -4,6 +4,7 @@ import { liveEvents, type loadLiveConfig } from "./live/config";
 import { SocialAuthority } from "./social/service";
 import { CloudSaves } from "./authority/cloud";
 import { zoneOrder } from "./authority/standings";
+import { crucibleStandings } from "./authority/crucible";
 
 export interface HttpOptions {
   origins: readonly string[];
@@ -114,6 +115,10 @@ export function authorityApi(store: ApiStore, config: ReturnType<typeof loadLive
       const accountId = token ? await store.authenticate(sha256Hex(token)) : null;
       if (!accountId) return respond(401, invalid("A valid account key is required."));
       const identity = { accountId };
+      if (req.method === "GET" && path === "/v1/crucible") {
+        const page = await crucibleStandings(store, accountId, url.searchParams, now());
+        return page ? respond(200, page) : respond(400, invalid("Invalid Crucible scope or offset."));
+      }
       if (req.method === "GET" && path === "/v1/leaderboard/me") {
         const [own] = await store.standings(zoneOrder(config.content), accountId, 0);
         return respond(200, { rank: own?.rank ?? null });

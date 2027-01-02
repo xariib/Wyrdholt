@@ -61,7 +61,8 @@ export function playResearch(p:Profile,content:ContentIndex,command:ResearchComm
 export function libraryProblem(p:Profile) {
   const run=p.adventure?.run;
   if (run?.research!==undefined && (run.phase!=="fight" || !validOwnedResearch(p,run.research))) return true;
-  if (p.library===undefined) return p.aetherDust!==undefined || p.schema>=LIBRARY_SAVE_SCHEMA_VERSION;
+  if (p.library===undefined) return p.schema===LIBRARY_SAVE_SCHEMA_VERSION || (p.aetherDust!==undefined &&
+    (!p.special || !Number.isSafeInteger(p.aetherDust) || p.aetherDust<0 || p.aetherDust>4*p.special.opened));
   if (p.schema<LIBRARY_SAVE_SCHEMA_VERSION || !p.paths || !Number.isSafeInteger(p.aetherDust)
     || p.aetherDust!<0 || !validLibrary(p.library,libraryProgress(p)) || !p.library.slots.length
     || p.library.updatedAtMs<p.createdAtWallMs || p.library.history.some(row=>row.atMs<p.createdAtWallMs)) return true;

@@ -4,6 +4,7 @@ import { hostedBody, type AuthorityProfile, type AuthorityStore, type Leaderboar
 import { emptySocialState, type GuildDirectoryRecord, type SocialState } from "../social/state";
 import { pulseSql, rosterSql, type RosterRow } from "./presence";
 import { standingsSql, type StandingRow } from "./standings";
+import { crucibleQuery, type CrucibleQuery, type CrucibleRow } from "./crucible";
 
 type BoundValue = string | number | null;
 interface Statement {
@@ -105,6 +106,11 @@ export class RealmsStore implements AuthorityStore {
 
   async standings(zones: string, accountId: string | null, offset: number) {
     return (await this.db.prepare(standingsSql).bind(zones, accountId, accountId, offset).all<StandingRow>()).results;
+  }
+
+  async crucible(query: CrucibleQuery) {
+    const { sql, values } = crucibleQuery(query);
+    return (await this.db.prepare(sql).bind(...values).all<CrucibleRow>()).results;
   }
 
   async rankings(seasonId: string) {

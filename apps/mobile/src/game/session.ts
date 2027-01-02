@@ -849,6 +849,10 @@ export class GameSession {
   // --------------------------------------------------------------- commands
 
   private playCommand(profile: Profile, command: Command, options: Parameters<typeof applyCommand>[3]) {
+    if (command.type==="paths" || command.type==="claimFieldMission") {
+      command={...command,specials:1};
+      options={...options,contentTimeMs:Math.max(options.contentTimeMs,profile.clock.lastSettledWallMs)};
+    }
     const result = applyCommand(profile, this.content, command, options);
     if (result.ok) this.cloud.record({ kind: "command", command, at: Math.max(options.contentTimeMs, profile.clock.lastSettledWallMs) });
     return result;
@@ -937,6 +941,18 @@ export class GameSession {
   channelMana(runIndex: number, stageIndex: number): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Channel Mana", preserveLiveTime: true,
       apply: candidate => this.playCommand(candidate, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
+  }
+
+  submitCrucible(input:import("@emberbound/game-core").CrucibleSubmission):Promise<CommandResult> {
+    return this.saveProfileAction({name:"Crucible attempt",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"submitCrucible",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
+  openDailyChest(day:number):Promise<CommandResult> {
+    return this.saveProfileAction({name:"Daily Chest",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"openDailyChest",day},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
   research(input: import("@emberbound/game-core").ResearchCommand): Promise<CommandResult> {
@@ -1078,6 +1094,7 @@ export class GameSession {
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
+    if (command.type==="openDailyChest" || command.type==="submitCrucible") return {ok:false,error:"Save the event first."};
     if (command.type==="research") return {ok:false,error:"Save the research first."};
     if (command.type === "paths") return {ok:false,error:"Save the Path action first."};
     if (command.type === "appearance") return {ok:false,error:"Save the outfit from its preview."};

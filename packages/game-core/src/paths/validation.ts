@@ -46,7 +46,7 @@ export function pathsStateProblem(profile:Profile, buildProblem:(r:Record<string
     stones+=p.tiers*5+((id==="path" || id==="vault")?10*p.dailies:0);
   }
   const spent=Object.values(state.shrine).reduce((sum,n) => sum+SHRINE_PRICES.slice(0,n).reduce((a,b)=>a+b,0),0);
-  if (wins>state.revision || state.misses>wins || state.wyrdsteel>steel || state.waystones+spent+slotSpending(profile)>stones) return true;
+  if (wins>state.revision || state.misses>wins || state.wyrdsteel>steel || state.waystones+spent+slotSpending(profile)>stones+(profile.special?.chestStones??0)) return true;
   const receipt=state.receipt;
   if (receipt!==undefined && (!object(receipt) || !PATH_IDS.includes(receipt.id) || !state.progress[receipt.id] ||
     (receipt.dust!==undefined && receipt.dust!==2) || !counter(receipt.stones,15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)

@@ -5,6 +5,7 @@ import type { AuthorityProfile, AuthorityStore, ProfileChange } from "./profiles
 import { emptySocialState, type SocialState } from "../social/state";
 import { pulseSql, rosterSql, type RosterRow } from "./presence";
 import { standingsSql, type StandingRow } from "./standings";
+import { crucibleQuery, type CrucibleQuery, type CrucibleRow } from "./crucible";
 
 function readJson<T>(row: Record<string, unknown> | undefined): T | null {
   return typeof row?.body === "string" ? JSON.parse(row.body) as T : null;
@@ -104,6 +105,11 @@ export class SqliteAuthorityStore implements AuthorityStore {
 
   async standings(zones: string, accountId: string | null, offset: number) {
     return this.db.prepare(standingsSql).all(zones, accountId, accountId, offset) as unknown as StandingRow[];
+  }
+
+  async crucible(query: CrucibleQuery) {
+    const { sql, values } = crucibleQuery(query);
+    return this.db.prepare(sql).all(...values) as unknown as CrucibleRow[];
   }
 
   async rankings(seasonId: string) {

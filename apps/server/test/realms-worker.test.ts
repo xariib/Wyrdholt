@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyCommand, createInstance, createProfile, parseSave, serializeSave, startGearHistory, upgradeClassGearIfSafe } from "@emberbound/game-core";
+import {
+  applyCommand, createInstance, createProfile, crucibleWeekAt, parseSave, replayCrucible, serializeSave,
+  startGearHistory, upgradeClassGearIfSafe, type CrucibleSubmission,
+} from "@emberbound/game-core";
 import { loadLiveConfig } from "../src/live/config";
 import worker from "../src/realms-worker";
 import { RealmsStore } from "../src/authority/d1";
@@ -53,6 +56,35 @@ describe("hosted clan and rankings service", () => {
   const databases: TestDatabase[] = [];
   function fixture() { const db = new TestDatabase(); databases.push(db); return db; }
   afterEach(() => { for (const db of databases.splice(0)) db.db.close(); });
+
+  it("uses the current verified Crucible score in a compact D1 profile without publishing private fields", async () => {
+    const db = fixture(), { content } = loadLiveConfig();
+    const { token, data } = loginFixture("Moss");
+    const parsed = parseSave(data.save);
+    if (!parsed.ok) throw Error(parsed.reason);
+    const { profile } = parsed;
+    const now = profile.createdAtWallMs, week = crucibleWeekAt(now);
+    const input: CrucibleSubmission = { week, classId: "warrior", choices: [] };
+    for (let i = 0; i < 16; i++) {
+      const attempt = replayCrucible(content, input);
+      if (attempt.status !== "choice") break;
+      input.choices = [...input.choices, attempt.offers[0]!];
+    }
+    expect(applyCommand(profile, content, { type: "submitCrucible", input }, { contentTimeMs: now }).ok).toBe(true);
+    const link = await worker.fetch(new Request("https://wyrdholt.test/v1/cloud/link", {
+      method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, save: serializeSave(profile, now) }),
+    }), { DB: db });
+    expect(link.status).toBe(201);
+    const response = await worker.fetch(new Request("https://wyrdholt.test/v1/crucible?scope=global", {
+      headers: { Authorization: "Bearer " + token },
+    }), { DB: db });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      week, myRank: 1, nextOffset: null,
+      entries: [{ rank: 1, me: true, displayName: "Moss", classId: "warrior", ...profile.crucible!.score }],
+    });
+  });
 
   it("upgrades an existing collection through the Android journal and refuses old writes after a rune edit", async () => {
     const db = fixture();

@@ -36,7 +36,7 @@ function Wallet({profile}:{profile:Profile}) {
   const balance = [
     ["Gold",profile.gold],["Forge Scrap",profile.forgeScrap],["Rift Shards",profile.rift?.shards],
     ["Vigil Seals",fieldMissionBoard(profile,Date.now()).state.seals],["Waystones",profile.paths?.waystones],
-    ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],
+    ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],["Elder Sparks",profile.elderSparks],
   ] as const;
   return <details className="paths-wallet">
     <summary>Wallet <b>{balance[4][1]??0} Waystones · {balance[5][1]??0} Wyrdsteel</b></summary>

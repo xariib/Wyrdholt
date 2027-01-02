@@ -191,6 +191,9 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  crucible?: import("../crucible").CrucibleBest;
+  elderSparks?:number;
+  special?:import("../crucible/rewards").SpecialState;
   library?: import("../library/research").LibraryState;
   aetherDust?: number;
   paths?: import("../paths/paths").PathsState;

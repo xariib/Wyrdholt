@@ -3,7 +3,8 @@ import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type FieldCommand, typ
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
-import { RESEARCH, researchProgress } from "@emberbound/game-core";
+import { RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
+import { EventRewards } from "./EventRewards";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
 import { Sheet } from "./Common";
@@ -154,8 +155,9 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
 
   return <Sheet label="Daily adventures" className="daily-sheet" onClose={close} onBack={back} scrollKey={practice ? "practice" : tab}>
     <div className="daily-heading">
-      {practice && <SheetBack label="Back to Today" onBack={back}/>}
-      <h2>{practice ? practice.name : "Daily adventures"}</h2>
+      {practice ? <><SheetBack label="Back to Today" onBack={back}/><h2>{practice.name}</h2></> :
+        <div className="daily-tabs">{(["Today", "Goals"] as const).map(t =>
+          <button key={t} aria-pressed={t === tab} onClick={() => switchTab(t)}>{t}</button>)}</div>}
       <button className="sheet-close" aria-label="Close daily adventures" onClick={close}>×</button>
     </div>
     {notice && <span role="alert">{notice}</span>}
@@ -174,12 +176,12 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
         <button className="btn primary" onClick={back}>Done</button>
       </div>
     </> : <>
-      <div className="daily-tabs">{(["Today", "Goals"] as const).map(t =>
-        <button key={t} aria-pressed={t === tab} onClick={() => switchTab(t)}>{t}</button>)}</div>
       {tab === "Goals" ? <Goals goals={goals} select={goal => {
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>
+        <EventRewards profile={profile} at={at} />
+        {profile.crucible?.submission.week===crucibleWeekAt(at) && <div className="small">The Crucible · Wave {profile.crucible.score.completed} / 50</div>}
         {profile.library && <button className="today-research" onClick={()=>go(onLibrary)}>
           <b>Grand Library ›</b>
           {profile.library.slots.every(row=>!row.job) && <span>Choose research</span>}

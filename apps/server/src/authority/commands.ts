@@ -1,7 +1,7 @@
 import { FORGE_V1 } from "@emberbound/game-content";
 import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
-import { validTempering, isResearchCommand, isPathCommand } from "@emberbound/game-core";
+import { validTempering, validSubmission, isResearchCommand, isPathCommand } from "@emberbound/game-core";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
 
@@ -17,8 +17,10 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
+    case "submitCrucible": return Object.keys(value).length===2 && validSubmission(input);
+    case "openDailyChest": return Object.keys(value).length===2 && count(value.day);
     case "research": return Object.keys(value).length===2 && isResearchCommand(input);
-    case "paths": return Object.keys(value).length===2 && isPathCommand(input);
+    case "paths": return (value.specials===1?Object.keys(value).length===3:Object.keys(value).length===2) && isPathCommand(input);
     case "appearance": return record(input) && id(input.classId) && slot(input.slot) && Object.keys(input).length===4 &&
       (input.from===null || id(input.from)) && (input.to===null || id(input.to));
     case "temper": return record(input) && positive(input.id) && id(input.baseId) && Object.keys(input).length===4 &&
@@ -27,7 +29,7 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
       positive(input.keepId) && id(input.output) && Object.keys(input).length === 4;
     case "setLootRule": return id(value.rarity) && typeof value.action === "string" && ["keep", "merge", "salvage"].includes(value.action);
     case "applyLootCleanup": return id(value.key);
-    case "claimFieldMission": return id(value.id) && (value.tier === undefined || (positive(value.tier) && value.tier <= 3));
+    case "claimFieldMission": return (value.specials===undefined || value.specials===1) && id(value.id) && (value.tier === undefined || (positive(value.tier) && value.tier <= 3));
     case "claimFieldRewards": return count(value.event) && count(value.earned);
     case "supplyFieldCamp": return id(value.id) && count(value.progress);
     case "claimFieldChest": return count(value.week) && count(value.index);

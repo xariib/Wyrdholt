@@ -29,7 +29,7 @@ async function readJson(request: Request) {
 export default {
   async fetch(request: Request, env: { DB: RealmsDatabase }): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/") return Response.json({ name: "Wyrdholt Realms", pathsVersion: 1, libraryVersion: 1, guilds: "/v1/guilds", events: "/v1/events" });
+    if (url.pathname === "/") return Response.json({ name: "Wyrdholt Realms", pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, guilds: "/v1/guilds", events: "/v1/events" });
     config ??= loadLiveConfig();
     const handle = authorityApi(new RealmsStore(env.DB), config, {
       origins: [url.origin, "https://localhost", "capacitor://localhost"], allowRegistration: true,

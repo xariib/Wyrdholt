@@ -1,5 +1,5 @@
-.immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(6,minmax(0,1fr))}
-.immersive .challenge-sections .btn {font-size:clamp(10px,2.95vw,12px); letter-spacing:0}
+.immersive .menu-sections.challenge-sections[role] {grid-template-columns:.88fr 1.12fr 1.17fr .96fr .85fr .9fr 1.12fr; gap:2px}
+.immersive .menu-sections.challenge-sections[role] .btn {font-size:clamp(10px,2.75vw,12px); padding-inline:1px; letter-spacing:0}
 .four-paths {display:grid; gap:7px; color:#f8ebc7; min-width:0; grid-template-columns:minmax(0,1fr); font-size:14px}
 .four-paths header, .paths-level, .paths-wallet summary, .paths-wallet dl div, .path-gate, .paths-receipt {
   display:flex; align-items:center; gap:8px; justify-content:space-between;
@@ -40,7 +40,8 @@
   .four-paths .paths-wallet {padding-block:3px}
 }
 @media(max-width:350px) {
-  .immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .immersive .menu-sections.challenge-sections[role] .btn {flex-direction:row; min-height:40px; font-size:11px}
+  .immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(12,minmax(0,1fr))}
+  .immersive .menu-sections.challenge-sections[role] .btn {grid-column:span 3; gap:3px; flex-direction:row; min-height:40px; font-size:11px}
+  .immersive .menu-sections.challenge-sections[role] .btn:nth-child(-n+3) {grid-column:span 4}
   .four-paths .paths-options .btn {font-size:12px}
 }

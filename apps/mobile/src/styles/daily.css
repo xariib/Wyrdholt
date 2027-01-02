@@ -29,6 +29,7 @@
 .daily-sheet .sheet-drag { height:14px; background:#132a31; }
 .daily-heading,.daily-caption { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 .daily-heading h2 { font-size:21px; flex:1; }
+.daily-heading .daily-tabs { flex:1; }
 .daily-heading .sheet-close { background:transparent; color:var(--gold); border:none; min-height:44px; width:44px; }
 .daily-sheet small,.daily-sheet details p,.daily-sheet span:not(.hunt-figure) { font-size:13px; color:#c0d0cc; }
 .daily-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; }

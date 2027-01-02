@@ -8,9 +8,10 @@ import { BOSS_SAVE_SCHEMA_VERSION, GEAR_HISTORY_SAVE_SCHEMA_VERSION, LONG_TERM_S
 import { TALENT_POINT_LEVELS, MAX_TALENT_POINTS } from "../character/talents";
 import { ITEM_LOCK_SAVE_SCHEMA_VERSION } from "../items/locks";
 import { pathsStateProblem, validOwnedShrine } from "../paths/validation";
+import { specialProblem } from "../crucible/rewards";
 import { libraryProblem } from "../library/profile";
 import { validOwnedResearch } from "../library/bonuses";
-import { WORKSHOP_SAVE_SCHEMA_VERSION, PATHS_SAVE_SCHEMA_VERSION, LIBRARY_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { WORKSHOP_SAVE_SCHEMA_VERSION, PATHS_SAVE_SCHEMA_VERSION, LIBRARY_SAVE_SCHEMA_VERSION, SPECIAL_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { validTempering } from "../items/tempering";
 import { findInstance } from "../items/inventory";
 import { LOADOUT_SLOTS, loadoutKey, validLoadoutName } from "../items/loadouts";
@@ -281,7 +282,7 @@ export function parseSave(text: string): ParseResult {
   const envelope = rawEnvelope as unknown as SaveEnvelope;
   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
-  if (envelope.schema > LIBRARY_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+  if (envelope.schema > SPECIAL_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
   let encoded: unknown;
   try {
     encoded = JSON.parse(envelope.payload);
@@ -344,7 +345,7 @@ function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null
     || schema === BOSS_SAVE_SCHEMA_VERSION || schema === LONG_TERM_SAVE_SCHEMA_VERSION || schema === TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION
     || schema === RIFT_SAVE_SCHEMA_VERSION || schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION
     || schema === UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION || schema === GEAR_HISTORY_SAVE_SCHEMA_VERSION
-    || schema === WORKSHOP_SAVE_SCHEMA_VERSION || schema === PATHS_SAVE_SCHEMA_VERSION || schema === LIBRARY_SAVE_SCHEMA_VERSION) return encoded;
+    || schema === WORKSHOP_SAVE_SCHEMA_VERSION || schema === PATHS_SAVE_SCHEMA_VERSION || schema === LIBRARY_SAVE_SCHEMA_VERSION || schema === SPECIAL_SAVE_SCHEMA_VERSION) return encoded;
   return null;
 }
 
@@ -555,7 +556,7 @@ function uniqueEncounterProblem(profile: Profile): string | null {
   const state: unknown = profile.uniqueEncounters;
   if (state === undefined) return profile.schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION ||
     profile.schema === UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION ? "unique-encounter-schema" : null;
-  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > LIBRARY_SAVE_SCHEMA_VERSION || !isRecord(state)
+  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > SPECIAL_SAVE_SCHEMA_VERSION || !isRecord(state)
     || stateFieldsProblem(state, "unique", [["rollIndex", "counter"], ["eligibleMs", "counter"]])) return "unique-encounter-state";
   const { active, preparation, lastResult } = state;
   const run = profile.adventure.run;
@@ -603,6 +604,7 @@ function uniqueEncounterProblem(profile: Profile): string | null {
 }
 
 export function validateProfile(profile: Profile): string | null {
+  if (specialProblem(profile)) return "special";
   if (libraryProblem(profile)) return "library";
   if (pathsStateProblem(profile, fightBuildProblem)) return "paths";
   const history = profile.gearHistory;
@@ -668,7 +670,7 @@ export function validateProfile(profile: Profile): string | null {
   }
   if (profile.itemLocks !== undefined) {
     const locks: unknown = profile.itemLocks;
-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > LIBRARY_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > SPECIAL_SAVE_SCHEMA_VERSION) return "item-locks-schema";
     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
     let previous = 0;
     const owned = new Set(profile.inventory.instances.map(i => i.id));

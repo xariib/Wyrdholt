@@ -66,7 +66,7 @@ export interface FieldMissionState {
 }
 
 export type FieldCommand =
-  | { type: "claimFieldMission"; id: string; tier?: number }
+  | { type: "claimFieldMission"; specials?:1; id: string; tier?: number }
   | { type: "claimFieldRewards"; event: number; earned: number }
   | { type: "claimFieldChest"; week: number; index: number }
   | { type: "buyFieldOffer"; event: number; offer: string; purchases: number; quantity?: 1; price?: number }

@@ -19,8 +19,10 @@ import { Rifts } from "./Rifts";
 import { BeaconLink } from "../components/BeaconLink";
 
 import { FourPaths } from "./FourPaths";
+import { Crucible, CrucibleMark } from "./Crucible";
 
-const SECTIONS = [["paths", "Paths", "compass"], ["boss", "Solo boss", "blade"], ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
+const SECTIONS = [["paths", "Paths", "compass"], ["crucible", "Crucible", "crucible"], ["boss", "Solo boss", "blade"],
+  ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
 export function sectionForBoss(id: string): ChallengeSection {
   const { content } = session;
@@ -108,7 +110,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       <div ref={categoryBar} className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
         {SECTIONS.map(([id, label, icon]) =>
           <button key={id} className="btn" aria-pressed={section === id} onClick={() => selectSection(id)}>
-            <Treasure token={icon} size={24} />{label}
+            {icon === "crucible" ? <CrucibleMark/> : <Treasure token={icon} size={24} />}{label}
           </button>)}
       </div>
       {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
@@ -193,6 +195,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
       </section>
       </>}
       {section === "paths" && <FourPaths profile={profile} active={active} />}
+      {sections.includes("crucible") && <Crucible profile={profile} active={active && section === "crucible"} />}
       {section === "hunts" && fightingSection !== "hunts" && <Hunts profile={profile} />}
       {section === "rifts" && <Rifts profile={profile} />}
       {(section === "trials" || section === "seasons") && <LongTermChallenges profile={profile} active={active} section={section} />}

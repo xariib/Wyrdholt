@@ -1,0 +1,71 @@
+.crucible {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+  color:#f5e9d1; font-size:14px; line-height:1.35; font-variant-numeric:tabular-nums;
+}
+.crucible :is(h2,p,ol) { margin:0; padding:0 }
+.crucible :is(p,small) { font-size:12px; color:#d5dfd6 }
+.crucible :is(strong,b) { color:#ffda8b }
+.crucible header,.crucible-result {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:1fr auto; align-items:center;
+  padding:12px 10px; min-height:86px; border-block:1px solid #96653c; overflow:hidden; background:#221921;
+}
+.crucible :is(header,.crucible-result) .menu-backdrop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:60% 48%; image-rendering:pixelated; z-index:-2 }
+.crucible header::before,.crucible-result::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#161520eb,#2117268a,transparent) }
+.crucible-result { grid-template-columns:88px 1fr; padding:0; gap:7px; text-shadow:0 1px 3px #090615 }
+.crucible-result .crucible-face { height:104px }
+.crucible header h2 { font-size:23px; letter-spacing:.02em; text-shadow:0 2px #170e15; color:#ffe4a8 }
+.crucible header p { color:#fff6dd; text-shadow:0 1px 2px black }
+.crucible header .btn { grid-column:2; grid-row:1/3; justify-self:end }
+.crucible-honor { display:flex; align-items:center; gap:5px; grid-column:1/-1; font-size:12px; color:#ffeed3; text-shadow:0 1px 2px #170e15 }
+.crucible .btn { min-height:44px; padding:5px 8px; line-height:1.25; white-space:normal; font-size:13px }
+.crucible .btn[aria-pressed=true] { border-color:#ffd28a; background:linear-gradient(#422e35,#774337); color:#ffdf9a }
+.crucible-strip,.crucible-controls { display:flex; gap:5px; align-items:center; justify-content:space-between }
+.crucible-controls .btn { min-width:0; flex:1 }
+.crucible-controls span { flex:auto; text-align:center; font-size:13px }
+.crucible-classes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+.crucible-classes .btn { flex-direction:column; padding:0 0 6px; gap:2px; min-width:0; overflow:hidden }
+.crucible-face { display:block; position:relative; width:100%; height:82px; overflow:hidden }
+.crucible-face img { position:absolute; width:128px; height:128px; left:calc(50% - 64px); top:-12px; max-width:none }
+.crucible-face[data-hero="ranger"] img { margin-left:-13px }
+.crucible-face[data-hero="mage"] img { margin-left:-12px }
+.crucible-face[data-hero="warrior"] img { margin-left:-4px }
+.crucible-trail { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; list-style:none }
+.crucible-trail li { display:grid; justify-items:center; padding:4px 0; background:#28252f; border:1px solid #554650; font-size:12px }
+.crucible-trail b,.crucible-arms summary span,.crucible-arms p { display:flex; align-items:center; gap:3px }
+.crucible-trail li[data-paid=true] { background:#283d34; border-color:#659475; color:#c0efab }
+.crucible details { font-size:13px; padding:0 7px; background:#17252d; border:1px solid #454d52; border-radius:4px }
+.crucible summary { min-height:42px; line-height:42px; cursor:pointer }
+.crucible details p { margin:0 0 9px }
+.crucible-arms summary { display:flex; align-items:center; justify-content:space-evenly; gap:4px }
+.crucible-arms summary small { font-size:12px }
+.crucible-arms summary::after { content:"▾"; color:#f1ce7b }
+.crucible-arms[open] summary::after { content:"▴" }
+.crucible-arms [data-used=true] b { color:#bcffaf }
+.crucible progress { width:100%; height:7px; accent-color:#d6a960 }
+.immersive .crucible .crucible-combat { height:clamp(258px,45vh,390px); min-height:258px; grid-template-columns:minmax(0,1fr); border:1px solid #695541 }
+.crucible .crucible-boon { justify-content:flex-start; text-align:left; padding:10px 12px; gap:12px; color:#ffda8b }
+.crucible small { display:block; font-weight:400 }
+.crucible-ranks { list-style:none }
+.crucible-ranks li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; padding:7px 4px; border-bottom:1px solid #51484a; font-size:13px }
+.crucible-ranks li span:nth-child(2) { overflow-wrap:anywhere }
+.crucible-ranks li span:nth-child(2) small { text-transform:capitalize }
+.crucible-ranks li span:last-child { text-align:right }
+.crucible-ranks li[data-me=true] { background:#353d34; color:#d4fcba }
+@media(max-height:700px) {
+  .crucible { gap:5px }
+  .crucible header { min-height:56px; padding:5px 7px }
+  .crucible header h2 { font-size:19px }
+  .crucible-face { height:58px }
+  .crucible-trail li { padding:2px 0 }
+}
+@media(max-width:350px) {
+  .crucible .btn,.crucible-strip { font-size:12px }
+  .crucible-strip small,.crucible-ranks small { font-size:11px }
+  .crucible header p { font-size:11px }
+}
+@media(max-height:600px) {
+  .crucible { gap:3px }
+  .immersive .crucible .crucible-combat { height:239px; min-height:239px; grid-template-rows:minmax(200px,1fr) auto }
+  .immersive .crucible .combat-host { min-height:200px }
+  .crucible .crucible-combat ~ .crucible-arms summary { min-height:29px; line-height:29px }
+}
