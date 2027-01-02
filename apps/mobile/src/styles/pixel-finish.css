@@ -441,6 +441,17 @@
 .header .portrait::after {
   border-image-width: 9px;
 }
+.header .portrait[data-border]::after {
+  border-image-slice: 7;
+  border-image-width: 7px;
+}
+.header .portrait[data-border="0"]::after { border-image-source: url("/art/regalia/frame-0.png"); }
+.header .portrait[data-border="1"]::after { border-image-source: url("/art/regalia/frame-1.png"); }
+.header .portrait[data-border="2"]::after { border-image-source: url("/art/regalia/frame-2.png"); }
+.header .portrait[data-border="3"]::after { border-image-source: url("/art/regalia/frame-3.png"); }
+.header .portrait[data-border="4"]::after { border-image-source: url("/art/regalia/frame-4.png"); }
+.header .portrait[data-border="5"]::after { border-image-source: url("/art/regalia/frame-5.png"); }
+.header .portrait[data-border="6"]::after { border-image-source: url("/art/regalia/frame-6.png"); }
 .immersive .screen > .panel {
   background-image: linear-gradient(132deg, #637d701c, transparent 53%, #101a2145);
   box-shadow: inset 0 1px #b3b18429, inset 0 -2px #101c20, 0 2px #0d171bcc;

@@ -1,5 +1,11 @@
 # Art progress
 
+## 2027-01-02 — Mantles, class weapons and the seven collections
+
+- Wet Pixels source drawings live in `tools/art/enamel.py`, `forge-strikes.py` and `regalia.py`. Use Python with `-B` and add `--ship` to replace the approved exports. Running the first two without flags compares the generated TypeScript cels. For the third, use `--proof <fresh-directory> --check` to compare each decoded pixel and generate the contact and grayscale proofs.
+- Four cloth and metal finishes connect the portrait, cape, breastplate, headdress and item illustration. The long clasp shifts with the cut. Native sleeve and finger placements give Oathbreaker a two-handed low cut, Starweaver a raised staff and forward thrust, Moonpiercer a draw to the cheek followed by release, and Hands of Eternity a load and extended punch with five new arm cels. The carry key and deterministic hit times stay in place.
+- Seven 16 px frame borders preserve 7 px corners at any portrait height. Nine columns on an enamel sheet provide 1× header marks and 2× store art for the 52 obtainable items. Banner runes vary by collection. The sheet and seven frames occupy 71,680 decoded bytes outside the Pixi combat budget. Keep the equipped frame URLs in the stylesheet so Vite resolves them against the built asset tree.
+
 ## 2027-01-02 — Weekly pins and the Greenfields reference
 
 The owner selected the 390 px Greenfields after-view for further work. Preserve its warm skyline, clear trail and low-contrast foreground. The separate timing checks use the event variant when present. Its art key includes the material suffix.

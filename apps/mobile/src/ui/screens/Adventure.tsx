@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
 import { session, type Toast } from "../../game/session";
 import type { GearFocus } from "./Gear";
@@ -31,6 +33,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   onTrain: () => void;
   onChallenges: (section?: ChallengeSection) => void;
 }) {
+  const quiet = useSyncExternalStore(watchMotion, quietCombat);
   const boss = activeBossAttempt(profile);
 
   if (boss) {
@@ -122,7 +125,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
           </div>
         </div>
         <div className="combat-frame" data-background={scenery} style={equippedStyle(profile,"backdrop") && paint(equippedStyle(profile,"backdrop")!)}>
-          {equippedStyle(profile,"flare") && <span className="victory-sparks" key={profile.stats.victories}><Insignia offer={equippedStyle(profile,"flare")!}/></span>}
+          {equippedStyle(profile,"flare") && <span className="victory-sparks" data-quiet={quiet} key={profile.stats.victories}><Insignia offer={equippedStyle(profile,"flare")!}/></span>}
           <CombatView active={active && !dailyReplay} heroSprite={heroSprite} background={scenery} adventure />
           {milestone ? <div className="adventure-goals first-moment" key={milestone.id} role="status">
             <button type="button" className="goal-primary" onClick={() => {

@@ -17,6 +17,7 @@ export interface GearSkin {
   family: string;
   illustration: string;
   ancientTile?: number;
+  classWeapon?: true;
   aurora?: true;
   nativeOverride?: string;
   weaponForm?: WeaponForm;
@@ -71,6 +72,7 @@ export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const nativeOverride = darkwoodIllustration(classId, item.id);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, nativeOverride,
     ...(ancient ? { ancientTile: ancient.tile } : {}),
+    ...(ancient && item.slot === "weapon" && !item.gearSetId ? { classWeapon:true } : {}),
     ...(item.weaponForm ? { weaponForm: item.weaponForm } : {}), ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
     base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }

@@ -36,10 +36,12 @@ const crossbowAim = [
 ];
 
 /** Place the far fingers nine native pixels up the same haft as the near fingers. */
-export function supportArm(primary: ArmPose, angle: number, attackFrame?: number): ArmPose {
+export function supportArm(primary: ArmPose, angle: number, attackFrame?: number, forged = false): ArmPose {
     const palm: Point = [primary.palm[0] + 9 * Math.sin(angle), primary.palm[1] - 9 * Math.cos(angle)];
     // Keep the rear sleeve below the cheek as the primary hand lifts the weapon.
-    return arm([76, 51], supportElbows[attackFrame ?? 7]!, palm);
+    // Let Oathbreaker's supporting elbow lead the blade through the low cut.
+    const elbow: Point = forged && attackFrame === 4 ? [88,69] : supportElbows[attackFrame ?? 7]!;
+    return arm([76, 51], elbow, palm);
 }
 
 const arms = {
@@ -83,8 +85,27 @@ const arms = {
     },
 } satisfies Record<Exclude<HeroClass, "monk">, { ready: ArmPose; attack: (ArmPose | null)[]; art: ArmArt }>;
 
-export function weaponArm(cls: HeroClass, armed: boolean, attackFrame?: number, form?: WeaponForm): ArmPose | undefined {
+// Native palm and elbow positions, from load to return. A null pose uses the
+// existing extended illustration at the moment of release.
+const forgeArms = {
+    warrior: [
+        swordArm([45,62],[56,56]), swordArm([46,57],[58,51]), swordArm([61,53],[74,55]),
+        swordArm([64,58],[77,62]), swordArm([62,64],[74,69]), swordArm([57,66],[69,71]),
+        swordArm([51,65],[65,68]), heavyReady,
+    ],
+    mage: [
+        staffArm([85,62],[95,65]), staffArm([85,57],[94,52]), null, null,
+        staffArm([85,52],[96,50]), staffArm([82,57],[92,57]), staffArm([80,61],[88,64]), staffReady,
+    ],
+    ranger: [
+        bowArm([85,61],[97,59]), null, null, null, bowArm([87,53],[101,48]),
+        bowArm([85,59],[97,55]), bowArm([83,63],[97,62]), bowReady,
+    ],
+};
+
+export function weaponArm(cls: HeroClass, armed: boolean, attackFrame?: number, form?: WeaponForm, forged = false): ArmPose | undefined {
     if (!armed || cls === "monk") return;
+    if (forged && attackFrame !== undefined) return forgeArms[cls][attackFrame] ?? undefined;
     if (isHeavy(form)) return attackFrame === undefined ? heavyReady : heavySwing[attackFrame];
     if (form === "crossbow") return attackFrame === undefined ? bowReady : crossbowAim[attackFrame];
     return attackFrame === undefined ? arms[cls].ready : arms[cls].attack[attackFrame] ?? undefined;
@@ -141,9 +162,12 @@ export function drawWeaponArm(ctx: CanvasRenderingContext2D, cls: Exclude<HeroCl
     }
 }
 
-// The draw hand moves from in front of the shoulder to the cheek for the
-// nock, with its elbow planted. The release key returns to the painted arm.
-export const bowDrawHand: Point = [62, 42];
+// The near hand pulls to the cheek. Moonpiercer also carries the fingers
+// behind the cheek for two keys as the string springs forward.
+const nock: Point = [62,42];
+const moonpiercerGrip: Partial<Record<number, Point>> = { 1:[60,43], 2:[53,42], 3:[54,46] };
+export const bowDrawHand = (forged?: boolean): Point => forged ? moonpiercerGrip[1]! : nock;
+export const bowHandAt = (frame: number, forged?: boolean) => forged ? moonpiercerGrip[frame] : frame === 1 ? nock : undefined;
 const drawElbow: Point = [46, 47];
 const restingDrawHand: Point = [55, 45];
 const drawForearm: readonly Point[] = [[44,45],[48,44],[51,39],[57,39],[60,43],[57,47],[51,49],[46,51],[44,50]];
@@ -156,6 +180,6 @@ export function eraseBowDrawHand(ctx: CanvasRenderingContext2D) {
     ctx.restore();
 }
 
-export function drawBowDrawHand(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement) {
-    segment(ctx, source, drawForearm, drawElbow, restingDrawHand, drawElbow, bowDrawHand);
+export function drawBowDrawHand(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, hand: Point) {
+    segment(ctx, source, drawForearm, drawElbow, restingDrawHand, drawElbow, hand);
 }

@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2027-01-02 — Class strikes and the wardrobe
+
+- Three rounds of enamel proofs sharpened the lens of the brooch, the light along the hem, the split of Iron and Ashen corners and each banner's crest. The initial QA build resolved the border from the stylesheet folder instead of the application root. The seven static CSS references now point at the built images. `regalia-check.mjs` samples the top right of a screenshot against the corresponding source, checks all 52 owned entries and 44 px controls, removes and re-equips borders, and reloads at 320, 360, 390 and 412 px. Local and system motion preferences both stop the spirit.
+- The eight-key combat strips in `attack-readability-check.mjs` include bare and gloved hands. The regular run covered 432 weapons and 4,008 grips. Run again with `--forge` for the individual weapons. After moving the knuckle plate in front of Oathbreaker's closed grip, all 48 samples, including 16 paired Monk mounts, passed. Peak measured decoded sprite memory in that fixture was 19,059,016 bytes. These are desktop browser results.
+- The first all-equipment check compared the signature strikes to cached regular elbows. The body mask cache now distinguishes both cuts for each class and weapon form. All 26,856 attachment frames passed with the original contact and overlap thresholds. A separate set of proofs across 104 head and chest combinations caught and removed detached pixels in the cloth and one hidden clasp. 52 resting portraits matched their corresponding battle poses.
+
 ## 2027-01-02 — Crucible honors, lab and order receipts
 
 In three Wet Pixels and PixelFX passes the pins acquired a steel hammer bevel, a stronger outline on the far cheek of the helm, distinct brow and muzzle on the stag and a delayed second glint. The two sheets decode to 12,000 bytes. At 320 × 568 the five wave numbers, class choice, free entry and all weekly rewards fit above navigation. The expandable description lists names and ownership. `crucible-check.mjs` checks retry, Monday reset, no extra Sparks or trophy, and the five earned pins. `crucible-honors-check.mjs` submits a second disposable contender to a local authority and checks the current pin and the prior podium separately. Both run at 320, 360, 390 and 412 CSS px.

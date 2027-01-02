@@ -170,7 +170,10 @@ try {
         // Both layers are produced by the real renderer using identical joints.
         for (const pose of ['idle', 'attack', 'hit', 'death']) {
           const a = asset(`characters/${cls}${pose === 'idle' ? '' : '/' + pose}`);
-          const gear = gearAtlas(a, look, slot), bodyKey=cls+'/'+pose+'/'+(look.slots.weapon?.weaponForm ?? 'base');
+          // Class weapons replace the actual arm cels even when the form matches.
+          const weapon = look.slots.weapon;
+          const gear = gearAtlas(a, look, slot);
+          const bodyKey = [cls, pose, weapon?.weaponForm ?? 'base', weapon?.classWeapon ? 'forge' : 'regular'].join('/');
           if(!bodyAtlases.has(bodyKey))bodyAtlases.set(bodyKey,gearAtlas(a,look,'body'));
           const body=bodyAtlases.get(bodyKey), atlasWidth = gear.width;
           const gd = gear.getContext('2d').getImageData(0, 0, atlasWidth, gear.height).data;

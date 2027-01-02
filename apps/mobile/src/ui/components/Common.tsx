@@ -48,9 +48,10 @@ export function Header({ profile, onDebug, onVillage }: { profile: Profile; onDe
   const c = profile.character;
   const progress = curveProgress(content.levelTotals, c.xp);
   const cls = content.classDef(c.activeClassId);
+  const frame = equippedStyle(profile,"frame");
   return (
     <header className="header">
-      <div className="portrait" style={{position:"relative",...(equippedStyle(profile,"frame") ? {...paint(equippedStyle(profile,"frame")!),outline:"2px solid var(--thread)"} : {})}}>
+      <div className="portrait" data-border={frame?.theme} style={{position:"relative"}}>
         <Regalia profile={profile}/>
         <SpriteImage name={cls.sprite} profile={profile} />
       </div>

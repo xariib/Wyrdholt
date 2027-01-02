@@ -8,14 +8,25 @@ import { chromium } from 'playwright';
 import { CONTENT } from '@emberbound/game-content';
 import { bareAppearance, gearSkin } from '../../apps/mobile/src/art/gearSkins.ts';
 
-const out = resolve('tools/smoke/out/attack-readability'); mkdirSync(out, { recursive: true });
+const forge = process.argv.includes('--forge');
+const out = resolve(forge ? 'artifacts/finish/strikes/playback' : 'tools/smoke/out/attack-readability');
+mkdirSync(out, { recursive: true });
+const families = { warrior: 'molten', monk: 'thornbound', mage: 'crimson', ranger: 'wayfarer' };
+const signatureWeapons = CONTENT.items.filter(i => i.ancient && i.slot === 'weapon' && !i.gearSetId);
+if (forge) {
+  assert.deepEqual(new Set(signatureWeapons.map(i => i.artworkBase)),
+    new Set(['oathbreaker', 'starweaver', 'moonpiercer', 'hands_of_eternity']));
+  for (const i of CONTENT.items.filter(i => i.slot === 'weapon' && i.classId))
+    assert.equal(!!gearSkin(i, i.classId).classWeapon, signatureWeapons.includes(i), i.id);
+}
 const dawnRanger = ['precision_venomstring', 'bulwark_cinder_crown_ranger', 'bulwark_last_light_vest_ranger',
   'bulwark_hands_of_the_dawn_ranger', 'ghostwalk_ranger', 'precision_oath_of_embers_ranger'];
 const looks = ['warrior', 'monk', 'mage', 'ranger'].map(cls => {
   const look = bareAppearance(cls);
   for (const slot of ['weapon', 'head', 'chest', 'gloves', 'boots', 'ring']) {
     const item = CONTENT.items.find(i => i.classId === cls && i.slot === slot &&
-      (cls === 'ranger' ? dawnRanger.includes(i.id) : i.rarity === 'common'));
+      (forge ? i.ancient && (slot === 'weapon' ? !i.gearSetId : i.gearSetId === families[cls])
+        : cls === 'ranger' ? dawnRanger.includes(i.id) : i.rarity === 'common'));
     look.slots[slot] = gearSkin(item, cls);
   }
   return look;
@@ -45,6 +56,14 @@ try {
       const a = heroAnimationAsset(asset(`characters/${look.classId}/attack`));
       const title = document.createElement('h2'); title.textContent = look.classId; document.body.append(title);
       const strip = refinedAtlas(a, look); strip.style.cssText = 'display:block;image-rendering:pixelated;background:#20333a'; document.body.append(strip);
+      if (look.slots.weapon.classWeapon) {
+        const standard = { ...look, slots: { ...look.slots, weapon: { ...look.slots.weapon, classWeapon: undefined } } };
+        const sockets = (l, k) => JSON.stringify(['near', 'far'].map(hand => refinedBodySocket(l, 'attack', k, hand)));
+        for (const k of [1, 2, 3, 4, 5]) {
+          if (sockets(look, k) === sockets(standard, k)) throw new Error(`${look.classId} lost its unique grip on key ${k}`);
+        }
+        if (sockets(look, 7) !== sockets(standard, 7)) throw new Error(`${look.classId} did not return to guard`);
+      }
       const legend = document.createElement('p'); legend.textContent = 'Gather → wind-up → release → contact hold → follow-through → settle → return → ready'; document.body.append(legend);
       // Use the glyph's lowest opaque row on each side, independent of its rig.
       // A whole-sprite hop or a sliding ranged stance should fail here even if
@@ -89,6 +108,18 @@ try {
         const dressed = { ...look, slots: { ...look.slots, weapon: gearSkin(item, look.classId) } };
         const atlas = refinedAtlas(a, dressed), weapon = refinedAtlas(a, dressed, 'weapon');
         const twoHands = ['greatsword', 'greataxe', 'quarterstaff'].includes(item.weaponForm);
+        if (look.classId === 'monk' && dressed.slots.weapon.classWeapon) {
+          // Both wraps are painted right on the hands, without a separate shaft.
+          for (const [k, f] of a.frames.entries()) for (const socket of ['near', 'far']) {
+            const [x, y] = refinedBodySocket(dressed, 'attack', k, socket);
+            const left = Math.round((f.x + a.anchor.x + x) * 2) - 2;
+            const top = Math.round((f.y + a.anchor.y + y) * 2) - 2;
+            const plate = weapon.getContext('2d').getImageData(left, top, 5, 5).data;
+            let covered = 0;
+            for (let i = 3; i < plate.length; i += 4) if (plate[i]) covered++;
+            if (covered < 5) throw new Error(`${item.id}/${k}/${socket}: knuckle plate missed the palm`);
+          }
+        }
         if (look.classId !== 'monk' || twoHands) {
           // Read back the actual painted pixels. An icon merely touching the
           // body also overlaps this region, but cannot pass the finger test.
@@ -164,7 +195,7 @@ try {
       const release = refinedReleasePoint(look); if (release) result.releasePoints.push({ classId: look.classId, release });
     }
     return result;
-  }, { looks, items: process.argv.includes('--armory') ? CONTENT.items.filter(item => item.weaponForm) : CONTENT.items });
+  }, { looks, items: forge ? signatureWeapons : process.argv.includes('--armory') ? CONTENT.items.filter(item => item.weaponForm) : CONTENT.items });
   await page.screenshot({ path: resolve(out, 'attack-keys.png'), fullPage: true });
   writeFileSync(resolve(out, 'frames.json'), JSON.stringify(frames, null, 2));
   frames.clipped = [...new Set(frames.clipped)]; frames.faceOverlap = [...new Set(frames.faceOverlap)];
@@ -247,7 +278,7 @@ try {
     assert.equal(p.frames.length, 8, `${p.classId}: missing playback keys`);
     assert(p.decodedBytes < 32 * 1024 * 1024, `${p.classId}: texture memory budget`);
   }
-  const designs = CONTENT.items.filter(item => item.weaponForm && !item.promotionBase);
+  const designs = forge ? [] : CONTENT.items.filter(item => item.weaponForm && !item.promotionBase);
   const armory = await movie.evaluate(async items => {
     const { gearSkin } = await import('/src/art/gearSkins.ts');
     const results = [];
@@ -273,7 +304,7 @@ try {
     return results;
   }, designs);
   assert.equal(armory.length, designs.length);
-  assert.deepEqual(new Set(armory.map(item=>item.weapon)),new Set([
+  if (!forge) assert.deepEqual(new Set(armory.map(item=>item.weapon)),new Set([
     "knuckles","quarterstaff","wand","ritualKnife","axe","mace","greataxe","greatsword","crossbow",
   ]), "every distinct attack grip has a playback fixture");
   for (const item of armory) {

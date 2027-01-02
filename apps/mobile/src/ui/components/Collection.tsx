@@ -1,5 +1,6 @@
 import { watchLifecycle } from "../../platform/lifecycle";
-import { useEffect, type CSSProperties } from "react";
+import { quietCombat, watchMotion } from "../../platform/combatMotion";
+import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import { useSoundEnabled } from "./AdventureAudio";
 import { styleFor, type Profile, type Stock, type Style } from "@emberbound/game-core";
 
@@ -15,24 +16,18 @@ export function paint(offer:Stock) {
   return {"--thread":pigments[offer.theme!]} as CSSProperties;
 }
 
-const shapes:Record<Style,string> = {
-  familiar:"M4 1h2v1H4zM3 3h4v1h1v4H2V4h1zM4 9h2v1H4z",
-  frame:"M0 0h10v10H0zM2 2v6h6V2z",
-  banner:"M1 0h8v9H7V8H6V7H4v1H3v1H1z",
-  outfit:"M2 1h2v2h2V1h2v1h2v3H8v4H2V5H0V2h2z",
-  music:"M3 1h6v7H6V6h2V3H4v6H1V7h2z",
-  backdrop:"M0 8h1V6h1V4h2V2h2v2h1v2h2v2h1v2H0z",
-  title:"M0 2h2v2h2V1h2v3h2V2h2v6H0z",
-  archive:"M4 0h2v2h2v2h2v2H8v2H6v2H4V8H2V6H0V4h2V2h2z",
-  flare:"M4 0h2v4h4v2H6v4H4V6H0V4h4zM1 1h1v1H1zM8 8h1v1H8z",
+// The art uses stock order across seven rows, at 1x in the header or 2x in stores.
+const columns: Record<Style, number> = {
+  flare:0, archive:1, outfit:2, backdrop:3, frame:4, title:5, music:6, familiar:7, banner:8,
 };
-export function Insignia({offer,size=32}:{offer:Stock;size?:number}) {
-  if (!offer.style) return null;
-  return <svg width={size} height={size} viewBox="0 0 10 10" role="img" aria-label={offer.name} shapeRendering="crispEdges">
-    <path d={shapes[offer.style]} fillRule="evenodd" fill={pigments[offer.theme!]}/>
-    <path d="M3 3h2v1H3zM4 4h1v2H4z" fill="#ffefd4"/>
-    <path d="M2 7h6v1H2z" fill="#514257"/>
-  </svg>;
+export function Insignia({offer,size=32}:{offer:Stock;size?:16|32}) {
+  if (!offer.style || offer.theme === undefined) return null;
+  return <i role="img" aria-label={offer.name} className="collection-enamel" style={{
+    display:"block", width:size, height:size, imageRendering:"pixelated",
+    backgroundImage:"url("+import.meta.env.BASE_URL+"art/regalia/enamel.png)",
+    backgroundSize:size*9+"px "+size*7+"px",
+    backgroundPosition:-size*columns[offer.style]+"px "+-size*offer.theme+"px",
+  }}/>;
 }
 
 // The latest preview temporarily takes the audio channel from the equipped track.
@@ -101,10 +96,11 @@ export function CampMusic({theme}:{theme:number}) {
 }
 
 export function Regalia({profile}:{profile:Profile}) {
+  const quiet = useSyncExternalStore(watchMotion, quietCombat);
   const music = equippedStyle(profile,"music");
   return <>{music && <CampMusic theme={music.theme!}/>}
     {(["familiar","archive","banner"] as const).map(slot=>{
       const offer = equippedStyle(profile,slot);
-      return offer && <span className={"regalia "+slot} key={slot}><Insignia offer={offer} size={16}/></span>;
+      return offer && <span data-quiet={quiet} className={"regalia "+slot} key={slot}><Insignia offer={offer} size={16}/></span>;
     })}</>;
 }
