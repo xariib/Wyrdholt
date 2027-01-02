@@ -37,7 +37,7 @@ function fixture(cls, count) {
   return { p, now };
 }
 try {
-  for (const [width, height, cls, count] of [[320,568,"warrior",0],[360,640,"monk",2],[390,844,"ranger",3],[412,915,"mage",10]]) {
+  for (const [width, height, cls, count] of [[320,568,"warrior",0],[320,568,"warrior",3],[360,640,"monk",2],[390,844,"ranger",3],[412,915,"mage",10]]) {
     const page = await browser.newPage({ viewport:{ width,height }, hasTouch:true, isMobile:true,
       reducedMotion:width === 320 ? "reduce" : "no-preference" });
     page.setDefaultTimeout(15000);
@@ -52,6 +52,8 @@ try {
       await expect(elder).toBeVisible();
     };
     const btn = name => elder.getByRole("button", { name, exact:typeof name === "string" });
+    const forecast = label => elder.getByRole("combobox",{name:"Forecast window"}).selectOption({label:"Next "+label});
+    const report = elder.locator(".elder-chart dd");
     const tap = async name => {
       await btn(name).tap();
       await expect(elder).toHaveAttribute("aria-busy","false");
@@ -73,7 +75,7 @@ try {
       await open();
       const animation = await elder.locator("header").evaluate(e => getComputedStyle(e,"::after").animationName);
       assert.equal(animation === "none",width === 320);
-      await photo("entry");
+      await photo(width===320 && count ? "owned" : "entry");
       if (!count) {
         await expect(elder.locator(".elder-offer")).toHaveCount(3);
         await tap(/^Worldtree/);
@@ -94,6 +96,9 @@ try {
         await tap("Sync");
         await expect(elder).toContainText("3m → 17m");
         await photo("sync");
+        await forecast("1h");
+        await expect(report).toHaveText(["3m → 17m", "3m → 17m", "20 → 3", "2m 32s → 51s"]);
+        await forecast("15m");
         await tap(/^Review/);
         await expect(elder).toContainText("3m → 17m");
         await expect(btn("Spend 15 Sparks")).toBeDisabled();
@@ -113,8 +118,34 @@ try {
         assert.equal(after.elderSparks,p.elderSparks-60);
       } else if (count === 3) {
         await tap("Sync");
-        await expect(elder).toContainText("15m");
+        await expect(report).toHaveText(["15m", "15m", "1", "0s"]);
         await photo("baseline");
+        await forecast("3m");
+        await expect(report).toHaveText(["15m", "15m", "0", "0s"]);
+        await elder.locator(".elder-chart summary").last().tap();
+        await expect(elder.locator(".elder-chart details[open]")).toContainText("6s mark");
+        await photo("mark");
+        await elder.locator(".elder-chart summary").last().tap();
+        if (width === 320) {
+          await forecast("8h");
+          await expect(report).toHaveText(["15m", "15m", "32", "3m 6s"]);
+          await photo("long");
+          const lastLane = await elder.locator(".elder-chart summary").last().boundingBox();
+          const bottom = await navigation.boundingBox();
+          assert(lastLane.y + lastLane.height <= bottom.y, "Sync lanes extend below navigation");
+          assert.deepEqual((await save()).elder,p.elder);
+          await btn(/^Starfall ·/).tap();
+          await tap("Preview restart");
+          await btn("Build Lab").tap();
+          const lab = page.getByRole("region", {name:"Build Lab"});
+          await expect(lab).toContainText("Restart preview · Worldtree's Blessing, Treasure Rift");
+          await lab.getByRole("button",{name:"Elder Arms",exact:true}).tap();
+          await expect(lab.getByRole("checkbox",{name:"Restart selected Arms"})).toBeChecked();
+          await expect(lab.getByRole("checkbox",{name:"Restart all cooldowns together"})).not.toBeChecked();
+          assert.deepEqual((await save()).elder,p.elder);
+          console.log("PASS",cls,width,"long forecast and selected restart in Lab");
+          continue;
+        }
         await tap("Arms");
         for (let i=0; i<6; i++) await tap(/^Plan Cooldown/);
         await tap(/^Starfall ·/);
@@ -123,6 +154,15 @@ try {
         await tap("Sync");
         await expect(elder).toContainText("15m → 1m");
         await photo("preview");
+        await forecast("8h");
+        const totals = ["15m → 1m", "15m → 1m", "32 → 480", "3m 6s → 47m 54s"];
+        await expect(report).toHaveText(totals);
+        const slider = elder.getByRole("slider",{name:"Visible section"});
+        await slider.press("End");
+        await expect(slider).toHaveAttribute("aria-valuetext", "7h 45m – 8h");
+        await expect(elder.locator(".elder-chart summary b")).toHaveText(["480×","480×","480×"]);
+        await expect(report).toHaveText(totals);
+        await photo("long");
         assert.deepEqual((await save()).elder,p.elder);
         await tap(/^Review/);
         await photo("review");
@@ -152,6 +192,16 @@ try {
           if (await button.getAttribute("aria-pressed") === "false") await button.tap();
         await expect(elder.locator(".elder-chart summary")).toHaveCount(10);
         await photo("all");
+        await tap("Arms");
+        await tap(/^Stormcaller ·/);
+        for(let i=0;i<14;i++) await tap(/^Plan Cooldown/);
+        await tap("Sync");
+        await forecast("8h");
+        const paths = elder.locator(".elder-chart svg path");
+        await expect(paths).toHaveCount(20);
+        await expect(elder.locator(".elder-chart summary b")).toContainText(["7,200×"]);
+        assert(await paths.evaluateAll(nodes => nodes.every(node => (node.getAttribute("d").match(/M/g) ?? []).length <= 46)));
+        await photo("fastest");
       }
       console.log("PASS",cls,width);
     } catch (e) {

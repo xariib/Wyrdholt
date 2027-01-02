@@ -14,6 +14,7 @@ import {
   canUseItem,
   canonicalJson,
   createProfile,
+  dailyChestPlan,
   startGearHistory,
   findInstance,
   grantPartyGold, grantDelivery, type WorldDelivery,
@@ -953,10 +954,25 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
-  openDailyChest(day:number):Promise<CommandResult> {
-    return this.saveProfileAction({name:"Daily Chest",preserveLiveTime:true,
-      apply:candidate=>this.playCommand(candidate,{type:"openDailyChest",day},
-        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  openDailyChest(day: number, expectedOrders: readonly string[]): Promise<CommandResult> {
+    const journal: Step[] = [];
+    return this.saveProfileAction({ name: "Daily Chest", preserveLiveTime: true, journal,
+      apply: candidate => {
+        const at = Math.max(Date.now(), candidate.clock.lastSettledWallMs);
+        const { ready, orderIds, view } = dailyChestPlan(candidate, at);
+        if (!ready || view.day !== day || expectedOrders.length !== orderIds.length ||
+            orderIds.some((id, i) => expectedOrders[i] !== id))
+          return { ok:false, error:"Orders changed. Check the Daily Chest again." };
+        const commands: Command[] = orderIds.map(id => ({ type:"claimFieldMission", specials:1, id }));
+        commands.push({ type:"openDailyChest", day });
+        for (const command of commands) {
+          const result = applyCommand(candidate, this.content, command, { contentTimeMs:at });
+          if (!result.ok) return result;
+          journal.push({ kind:"command", command, at });
+        }
+        return {ok:true, queued:false};
+      },
+    });
   }
 
   town(input:import("@emberbound/game-core").TownOrder):Promise<CommandResult> {
@@ -1086,6 +1102,8 @@ export class GameSession {
     busy?: string;
     preserveLiveTime: boolean;
     apply: (candidate: Profile) => CommandResult;
+    /** Stage multi-command transactions until all steps and local readback succeed. */
+    journal?: Step[];
     onSaved?: (candidate: Profile) => void;
   }): Promise<CommandResult> {
     if (this.updateRequired) return Promise.resolve({ ok: false, error: "Update Wyrdholt to continue." });
@@ -1106,6 +1124,7 @@ export class GameSession {
         if (receipt.status !== "saved" || epoch !== this.ownerEpoch || this.profile !== profile) {
           return { ok: false, error: `${action.name} was not confirmed saved. Use save recovery before retrying.` };
         }
+        if (action.journal) for (const step of action.journal) this.cloud.record(step);
         this.cloud.checkpoint()?.(this.guard.observed("main"));
         this.acknowledge(receipt);
         if (epoch !== this.ownerEpoch || this.profile !== profile) return { ok: false, error: "The save owner changed. Reload your saved adventure." };

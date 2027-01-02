@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium,expect } from "playwright/test";
-import { applyCommand,createProfile,crucibleResetAt,crucibleWeekAt,replayCrucible,serializeSave,sha256Hex } from "@emberbound/game-core";
+import { applyCommand,createProfile,cruciblePin,crucibleOffers,crucibleResetAt,crucibleWeekAt,replayCrucible,serializeSave,sha256Hex } from "@emberbound/game-core";
 import { content } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite,openFixtureSave } from "../fixtures/browser-save.mjs";
 import { SqliteAuthorityStore } from "../../apps/server/src/authority/sqlite.ts";
@@ -30,6 +30,22 @@ try {
   const save=serializeSave(p,start);
   const receipt=await new CloudSaves(content,store,()=>start).link({username,salt:"a".repeat(32),save},key);
   assert(receipt.ok,receipt.error);
+  // A new contender's pin comes from this week's server-verified replay.
+  // Last week's title must still belong to Rowan.
+  const second=createProfile(content,{name:"Thistle",masterSeed:7,activeClassId:"mage",alternateClassId:"monk",nowWallMs:now});
+  const trial={week:week+1,classId:"warrior",choices:[]};
+  const policy=["edge","renewal","heart","hunt","roots","feast"];
+  for(let n=1;n<=16;n++){
+    if(replayCrucible(content,trial).status!=="choice")break;
+    const offers=crucibleOffers(trial.week,n*3);
+    trial.choices.push(policy.find(id=>offers.includes(id)));
+  }
+  assert(applyCommand(second,content,{type:"submitCrucible",input:trial},{contentTimeMs:now}).ok);
+  const pin=cruciblePin(second.crucible.score.completed);
+  assert(pin);
+  const linked=await new CloudSaves(content,store,()=>now).link({username:"thistle",salt:"c".repeat(32),
+    save:serializeSave(second,now)},"s".repeat(43));
+  assert(linked.ok,linked.error);
   for(const [width,height] of [[320,568],[360,640],[390,844],[412,915]]){
     const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
     page.setDefaultTimeout(7500);
@@ -64,8 +80,10 @@ try {
     await nav.getByRole("button",{name:"Challenges"}).tap();
     await page.getByRole("button",{name:"Crucible",exact:true}).tap();
     await page.getByRole("button",{name:"Rankings",exact:true}).tap();
-    await capture("rank");
     await expect(page.getByText("Crown of Cinders")).toBeVisible();
+    const row=page.locator(".crucible-ranks li").filter({hasText:"Thistle"});
+    await expect(row.getByRole("img",{name:pin.name})).toBeVisible();
+    assert(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await capture("rank");
     assert.equal(errors.length,0);
     await page.close();

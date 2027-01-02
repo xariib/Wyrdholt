@@ -44,8 +44,10 @@ try {
     // frame publishes the loaded textures to the actors.
     await expect.poll(() => page.evaluate(before => {
       const r = window.__emberRenderer;
-      const enemy = r?.actors.get('e0')?.spriteName;
-      return !!r?.sprites.textures.get('characters/warrior')?.asset && !!r.sprites.textures.get('enemies/' + enemy)?.asset
+      const enemy = r?.actors.get('e0');
+      // World events and Bestiary variants load the material-specific atlas.
+      const key = 'enemies/' + enemy?.spriteName + (enemy?.variant ? '#' + enemy.variant : '');
+      return !!r?.sprites.textures.get('characters/warrior')?.asset && !!r.sprites.textures.get(key)?.asset
         && (before || (!!r.environment.sails && r.sprites.textures.has('vfx/greenfields/slash')));
     }, before), { timeout: 30000 }).toBe(true);
     await page.evaluate(() => document.fonts.ready);

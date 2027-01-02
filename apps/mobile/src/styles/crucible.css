@@ -76,3 +76,30 @@
 .crucible-laurel[data-rank="3"] {color:#f5ae86; background:#372627}
 .crucible-laurel[data-rank="3"] > :first-child {filter:hue-rotate(-22deg) brightness(.9)}
 .crucible-laurel small {display:block; color:#e7d8c5}
+
+.crucible-pin {
+  display:inline-block; position:relative; flex:none; width:20px; height:20px;
+  background:no-repeat url("/art/rewards/pins.png"); image-rendering:pixelated;
+}
+.crucible-pin[data-lit=true]::after {
+  content:""; position:absolute; inset:0; background:url("/art/rewards/pin-light.png") no-repeat;
+  animation:crucible-pin-shine .7s steps(10) forwards;
+}
+@keyframes crucible-pin-shine { to { background-position-x:-200px } }
+.crucible-ranks .crucible-pin { float:left; margin-right:4px }
+.crucible-pins summary {
+  display:grid; grid-template-columns:repeat(5,1fr) auto; align-items:center;
+  gap:4px; font-size:12px; min-height:44px;
+}
+.crucible-pins summary::-webkit-details-marker { display:none }
+.crucible-pins summary::after { content:"▾"; color:#ffda8b }
+.crucible-pins[open] summary::after { content:"▴" }
+.crucible-pins summary span,.crucible-pins li { display:flex; align-items:center; gap:4px }
+.crucible-pins summary span { justify-content:center; border-bottom:2px solid #485666; line-height:31px }
+.crucible-pins [data-earned=false] .crucible-pin { filter:grayscale(1); opacity:.72 }
+.crucible-pins [data-earned=true] { border-color:#ffcd75; color:#ffdf94; font-weight:700 }
+.crucible-pins li { margin-bottom:5px }
+.crucible-pins li b { margin-left:auto; font-size:12px }
+@media (max-height:620px) {
+  .crucible .crucible-classes .crucible-face { height:54px }
+}

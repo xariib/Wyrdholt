@@ -66,6 +66,7 @@ function provenance(file) {
   if (file === 'art/library/field-studies.png') return 'tools/art/field-studies.py';
   if (file.startsWith('art/bestiary/')) return 'tools/art/bestiary.py';
   if (file.startsWith('art/library/')) return 'tools/art/library.py';
+  if (file === 'art/rewards/pins.png' || file === 'art/rewards/pin-light.png') return 'tools/art/crucible-pins.py';
   if (file.startsWith('art/rewards/')) return 'tools/art/event-rewards.py';
   if (file.startsWith('art/refined-pixel/enemies/brood-')) return 'tools/art/matron-brood.mjs';
   if (file === 'art/greenfields-reference/effects.png') return 'tools/art/greenfields-effects.mjs';

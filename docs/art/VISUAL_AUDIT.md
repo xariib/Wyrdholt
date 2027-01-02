@@ -1,5 +1,11 @@
 # Visual audit
 
+## 2027-01-02 — Crucible honors, lab and order receipts
+
+In three Wet Pixels and PixelFX passes the pins acquired a steel hammer bevel, a stronger outline on the far cheek of the helm, distinct brow and muzzle on the stag and a delayed second glint. The two sheets decode to 12,000 bytes. At 320 × 568 the five wave numbers, class choice, free entry and all weekly rewards fit above navigation. The expandable description lists names and ownership. `crucible-check.mjs` checks retry, Monday reset, no extra Sparks or trophy, and the five earned pins. `crucible-honors-check.mjs` submits a second disposable contender to a local authority and checks the current pin and the prior podium separately. Both run at 320, 360, 390 and 412 CSS px.
+
+Build Lab separates change in percentage points from the absolute plan. Activations count only finished fights. Daily Chest shows which ready orders and milestone rewards will be included. Browser fixture results and the approval record are in the [roadmap](../project/WYRDOHLT_MASTER_ROADMAP.md).
+
 ## 2027-01-02 — Phone checks after Today
 
 The expanded weekly chest initially overflowed a 320 × 568 phone by 23 px after the first practice win. The optional rematch now sits beside the standard duel. The entire routine fits with three selected goals, a partially owned set, three new pieces and a ready weekly chest on the four portrait profiles. Opening secondary details can scroll. The spare gear count and nearest set also match the four-class Inventory tests.

@@ -29,6 +29,11 @@
 .rewards-chest li b { margin-left:auto; }
 .rewards-receipt,.rewards-receipt span { display:flex; gap:2px 6px; flex-wrap:wrap; align-items:center; }
 .rewards-receipt span { gap:2px; }
+.rewards-bundle {
+  order:2; grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:space-between; gap:3px; padding:3px 6px; background:#0c1c24; font-size:12px;
+}
+.rewards-bundle b { display:flex; align-items:center; gap:2px; }
 .rewards-coffer { flex:none; width:44px; height:44px; background:url("/art/rewards/chest.png") no-repeat 0 0/352px 44px; }
 .rewards-chest[data-ready=true] .rewards-coffer { background-position-x:-44px; }
 .rewards-coffer[data-open=true] { background-position-x:-308px; }

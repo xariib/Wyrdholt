@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fieldMissionBoard, FIRST_FIELD_EVENT, specialRewards, type Profile } from "@emberbound/game-core";
+import { dailyChestPlan, fieldMissionBoard, FIRST_FIELD_EVENT, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { dailyOrders, deviceKey, personalGoals, readLocal, writeLocal, type Goal } from "../dailyModel";
 import { compactNumber, number } from "../format";
@@ -40,8 +40,8 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
   const goals = personalGoals(profile, session.content, pin);
   const pinned = goals.filter(g => g.pinned);
   const goal = pinned[0];
-  const daily = profile.special && specialRewards(profile,at);
-  const ready = (orders?.available ?? 0) + (daily && !daily.chest && daily.dayClaims >= 3 ? 1 : 0);
+  const plan = useMemo(() => dailyChestPlan(profile, at, board ?? undefined), [board, minute, profile.special]);
+  const ready = (orders?.available ?? 0) + (plan.ready ? 1 : 0);
   useEffect(() => {
     const update = () => refresh(Date.now());
     const clock = setTimeout(update, Math.max(1, 60000 - Date.now() % 60000));
@@ -74,7 +74,7 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
       {ready > 0 && <i>{ready}</i>}
     </button>
     {open && (module ? <module.DailySheet {...routes} profile={profile} goals={goals} choose={choose}
-      board={board} orders={orders} at={at} close={close} /> :
+      board={board} orders={orders} plan={plan} at={at} close={close} /> :
       <Sheet label="Loading daily adventures" onClose={close}>
         <p role="status">{failed ? "Unable to open daily adventures. Try again." : "Opening daily adventures…"}</p>
         <button className="btn" onClick={close}>Close</button>

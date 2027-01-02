@@ -1,5 +1,11 @@
 # Art progress
 
+## 2027-01-02 — Weekly pins and the Greenfields reference
+
+The owner selected the 390 px Greenfields after-view for further work. Preserve its warm skyline, clear trail and low-contrast foreground. The separate timing checks use the event variant when present. Its art key includes the material suffix.
+
+Five original 20 × 20 pins mark weekly Crucible waves 30 to 50. The Kiln Hammer, Ember Wings, Silver Helm, Verdant Stag and Cinder Crown use hand-placed clusters in Wet Pixels. The same insignia appears in the trial, receipt and standings. PixelFX draws a ten-frame double glint, 70 ms per frame, once on the newly worn pin. The last cel is blank and the still image remains in reduced motion. Neither strip enters the combat texture bank. Run `python -B tools/art/crucible-pins.py --check --proof artifacts/finish/pins-check` for the native sheets, grayscale check, enlarged contact sheet and WebP loop. Use `--ship` to rebuild from source.
+
 ## 2027-01-02 — Greenfields reference
 
 The ochre sunset and lanterns silhouette blue-green hedges, a fieldstone mill and a clear fighting lane. Run `python -B tools/art/greenfields-scenery.py --check` and `python -B tools/art/greenfields-beasts.py` to reproduce the Wet Pixels checks. Each script accepts `--ship` to regenerate the PNGs. The meadow uses a 384 × 416 plate with pivot (112,330). Sixteen hand-plotted sail positions turn around (132,246), 150 ms each. Grounded cuts based on the existing boar, Thornback and Elder Root keep their original 144 × 128 cells, pivot (64,120) and pose timing. Copper bristles, a verdigris brow plate and a moss crown distinguish the three. These changes apply in Greenfields. The armed Warrior's eight grip poses, blade angle, forward step and cloth follow-through also apply in other regions.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  ASCENSIONS, ASCENSION_COSTS,
+  ASCENSIONS, ASCENSION_COSTS, CLASS_PROJECT_IDS, CLASS_PROJECTS,
   GENERAL_BUILD_IDS, CHALLENGE_IDS, MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
   socketCapacity, canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
@@ -218,16 +218,33 @@ function Arms({ source, build, change }: Props) {
         onChange={ascension => edit({ascension})}/>
     </label>
     <small>Per rank · {ASCENSIONS[id].effect}</small>
+    {Array.isArray(build.align) && <label className="lab-row">
+      <span>Restart selected Arms<small>{build.align.map(key => ELDER_ARMS[key].name).join(", ")}</small></span>
+      <input aria-label="Restart selected Arms" type="checkbox" checked onChange={() => change({align:false})}/>
+    </label>}
     <label className="lab-row">Restart all cooldowns together
-      <input type="checkbox" checked={!!build.align} onChange={e => change({align:e.target.checked})}/>
+      <input type="checkbox" checked={build.align === true} onChange={e => change({align:e.target.checked})}/>
     </label>
   </>;
+}
+
+// A class change clears only the old class's overrides. The underlying library
+// is untouched, so owned ranks reappear if the player switches back.
+function eligibleResearch(build:LabBuild, cls:string, mastery:number) {
+  if (!build.research) return;
+  const research = {...build.research};
+  for (const id of CLASS_PROJECT_IDS) {
+    const project = CLASS_PROJECTS[id];
+    if (project.classId !== cls || project.mastery > mastery) delete research[id];
+  }
+  return research;
 }
 
 function ResearchEditor({source,build,change}:Props) {
   type Group=ElderId|""|"general"|"monster"|"class"|"challenge";
   const [group,pick]=useState<Group>("");
   const cls=(build.classId??source.character.activeClassId) as StudyClassId;
+  const mastery=build.masteryRank ?? masteryRank(session.content,cls,source.character.masteryXp[cls] ?? 0);
   const arm=group==="general"||group==="challenge"||group==="monster"||group==="class"?undefined:group;
   const list:readonly (keyof ResearchRanks|ElderResearchId)[]=arm ? ELDER_RESEARCH[arm] :
     group==="general"?GENERAL_BUILD_IDS:group==="challenge"?CHALLENGE_IDS:group==="monster"?MONSTER_IDS:group==="class"?CLASS_RESEARCH[cls]:projects;
@@ -241,17 +258,21 @@ function ResearchEditor({source,build,change}:Props) {
       {ELDER_IDS.map(id=><option key={id} value={id}>{ELDER_ARMS[id].name}</option>)}
     </select>
     {arm && <small>Changing a level turns on this Arm in your plan. Its cooldown stays the same.</small>}
+    {group==="class" && <small>Mastery {mastery} · Try higher ranks in this plan.</small>}
     {list.map(key=>{
       const def=RESEARCH[key];
       return <label key={key} className="lab-row">
         {group ? <StudyIcon id={key as IllustratedStudy} small/> :
           <i className="lab-project" style={{ backgroundPositionX:-16*RESEARCH_IDS.indexOf(key) }}/>}
         <span>{def.name}<small>{def.effect} per level</small></span>
-        <Rank label={def.name} max={def.maxLevel} value={build.research?.[key] ?? source.library?.levels[key] ?? 0}
+        {def.category==="Class" && def.mastery>mastery
+          ? <button aria-label={"Try Mastery "+def.mastery+" for "+def.name}
+              onClick={()=>change({masteryRank:def.mastery})}>Try M{def.mastery}</button>
+          : <Rank label={def.name} max={def.maxLevel} value={build.research?.[key] ?? source.library?.levels[key] ?? 0}
           onChange={value => change({
             research:{...build.research,[key]:value},
             ...(arm&&{arms:{...build.arms,[arm]:{...build.arms?.[arm],enabled:true}}}),
-          })}/>
+          })}/>}
       </label>;
     })}
   </>;
@@ -267,7 +288,11 @@ export function LabEditor(props: Props) {
     <div className="lab-classes">
       {[...content.classes.values()].filter(c => c.implemented && c.tier === 1).map(c =>
         <button key={c.id} aria-label={c.name} aria-pressed={cls === c.id} onClick={() => {
-          if (c.id !== cls) change({classId:c.id, masteryRank:undefined, gear:undefined, awakened:undefined, relic:undefined, runes:undefined, talentIds:undefined, riftArt:undefined});
+          if (c.id !== cls) change({
+            classId:c.id, masteryRank:undefined, gear:undefined, awakened:undefined, relic:undefined,
+            runes:undefined, talentIds:level < character.level ? [] : undefined, riftArt:undefined,
+            research:eligibleResearch(build,c.id,masteryRank(content,c.id,character.masteryXp[c.id] ?? 0)),
+          });
         }}><SpriteImage name={c.sprite} portrait/>{c.name}</button>)}
     </div>
     <label className="lab-row">Level
@@ -277,9 +302,9 @@ export function LabEditor(props: Props) {
     <label className="lab-row">Mastery
       <Rank label="Mastery" min={1} max={content.masteryTotals(content.classDef(cls).masteryTrackId).length}
         value={build.masteryRank ?? masteryRank(content,cls,character.masteryXp[cls] ?? 0)}
-        onChange={value => change({masteryRank:value})}/>
+        onChange={value => change({masteryRank:value, research:eligibleResearch(build,cls,value)})}/>
     </label>
-    <p>Changing class resets planned gear, skills and Rift Art. Lowering the level clears the plan’s skill and stat points.</p>
+    <small>Changing class resets gear, skills, Rift Art and class studies in this plan. Lower Mastery clears unavailable studies. Lower levels clear skill and stat points.</small>
   </>;
   if (page === "Gear") return <Gear {...props}/>;
   if (page === "Skills & stats") return <Training {...props}/>;

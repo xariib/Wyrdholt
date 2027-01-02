@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type FieldCommand, type Profile } from "@emberbound/game-core";
+import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type dailyChestPlan, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
@@ -24,6 +24,7 @@ interface Props extends DailyRoutes {
   profile: Profile;
   board: Board | null;
   orders: ReturnType<typeof dailyOrders> | null;
+  plan: ReturnType<typeof dailyChestPlan>;
   at: number;
   goals: Goal[];
   choose: (pin: string | null) => boolean;
@@ -124,7 +125,7 @@ function Activities({profile, at, onLibrary, onChallenges}: Pick<Props,"profile"
 type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnType<typeof zoneScenery>; name: string; improved: boolean; rule?: string };
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
-export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay, onChallenges }: Props) {
+export function DailySheet({ profile, board, orders, plan, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay, onChallenges }: Props) {
   const [tab, switchTab] = useState<"Today" | "Goals">("Today");
   const [practice, watch] = useState<Practice>();
   const [finished, finish] = useState(false);
@@ -220,7 +221,7 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>
-        <EventRewards profile={profile} at={at} />
+        <EventRewards profile={profile} at={at} plan={plan} />
         {board && orders && <>
           <div className="daily-caption"><strong>Orders</strong><span>Next pair in {remaining(board.waveEnd - at)}</span></div>
           {orders.rows.map(({ order: o, ready, count, outstanding }) => <div className="daily-row" key={o.work} data-highlight={ready > 0}>

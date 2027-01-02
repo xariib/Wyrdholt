@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import {
-  applyCommand, beginSpecials, createInstance, createProfile, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave,
+  applyCommand, beginSpecials, createInstance, createProfile, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave, runBuildLab,
 } from "@emberbound/game-core";
 import { content } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
@@ -38,6 +38,8 @@ try {
         { contentTimeMs:now }).ok);
     }
     const lab = page.getByRole("region", { name:"Build Lab" });
+    const results = lab.getByRole("table", { name:"Build results" });
+    const counts = lab.getByRole("table", { name:"Effect activations" });
     const nav = page.getByRole("navigation", { name:"Game navigation" });
     const btn = name => lab.getByRole("button", { name,exact:true });
     const tap = async name => btn(name).tap();
@@ -73,6 +75,56 @@ try {
       await shot("setup");
       const before = await save();
       if (width === 320) {
+        // A lower Mastery drops only the unavailable class ranks. Switching
+        // class then drops the rest, preserving all non-class research.
+        await tap("Research");
+        await pick("Weapon Mastery","4");
+        await pick("Research group","class");
+        await pick("Bleeding Edge","1");
+        await tap("Try Mastery 5 for Shield Discipline");
+        await pick("Shield Discipline","3");
+        await tap("Done");
+        await tap("Class");
+        await expect(lab.getByLabel("Mastery",{exact:true})).toHaveValue("5");
+        await pick("Mastery","1");
+        await tap("Done");
+        await tap("Research");
+        await pick("Research group","class");
+        await expect(lab.getByLabel("Bleeding Edge",{exact:true})).toHaveValue("1");
+        await expect(btn("Try Mastery 5 for Shield Discipline")).toBeVisible();
+        await shot("mastery");
+        await tap("Done");
+        await tap("100 fights");
+        await compare();
+        await tap("Edit plan");
+        await tap("Class");
+        await tap("Monk");
+        await tap("Done");
+        await tap("Research");
+        await expect(lab.getByLabel("Weapon Mastery",{exact:true})).toHaveValue("4");
+        await tap("Done");
+        await compare();
+        const request = { mode:"hundred", zoneId:"greenfields", seed:42, atMs:now };
+        const current = runBuildLab(before,content,request).stats;
+        const plan = runBuildLab(before,content,{ ...request,build:{classId:"monk",research:{weapon:4}} }).stats;
+        assert(current.procs.bleeding_strikes>0 && plan.procs.restoring_rhythm>0);
+        await tap("Show changes from current build");
+        const diff = plan.dps100-current.dps100;
+        const signed = (diff>0?"+":diff<0?"−":"") + (Math.abs(diff)/100).toLocaleString("en-US");
+        await expect(results.getByRole("row",{name:/^DPS/}).getByRole("cell").last()).toHaveText(signed);
+        await shot("changes");
+        await lab.locator("summary",{hasText:"Effect activations"}).tap();
+        await expect(counts.getByRole("row",{name:/Bleeding Strikes/}).getByRole("cell"))
+          .toHaveText([current.procs.bleeding_strikes.toLocaleString("en-US"),"↓ 0"]);
+        await expect(counts.getByRole("row",{name:/Restoring Rhythm/}).getByRole("cell"))
+          .toHaveText(["0","↑ "+plan.procs.restoring_rhythm.toLocaleString("en-US")]);
+        await counts.scrollIntoViewIfNeeded();
+        await shot("activations");
+        assert.deepEqual(await save(),before);
+        await tap("Edit plan");
+        await lab.locator("summary",{hasText:"Loadouts & reset"}).tap();
+        await tap("Reset to current");
+        await tap("Battle");
         await tap("Gear");
         await pick("Weapon",weapon.id);
         await shot("gear-plan");
@@ -141,12 +193,19 @@ try {
         await compare();
         await shot("results");
         await expect(btn("Apply Build")).toHaveCount(0);
-        await expect(lab.locator("table tbody tr")).toHaveCount(12);
+        await expect(results.locator("tbody tr")).toHaveCount(12);
         if (width === 360) {
-          const first = await lab.locator("table").innerText();
+          const first = await results.innerText();
           await compare(true);
-          assert.equal(await lab.locator("table").innerText(),first);
+          assert.equal(await results.innerText(),first);
         }
+        await lab.locator("summary",{hasText:"Effect activations"}).tap();
+        await counts.scrollIntoViewIfNeeded();
+        if (width === 412) {
+          await expect(counts.getByRole("row",{name:/Stormcaller/}).getByRole("cell").last()).toHaveText(/^↑ [1-9]/);
+          await expect(counts).toContainText("Worldtree's Blessing");
+        }
+        await shot("activations");
         assert.deepEqual(await save(),before);
       }
       console.log("PASS",cls,width);

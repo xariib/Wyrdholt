@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   CRUCIBLE_ARMS, CRUCIBLE_BOONS, CRUCIBLE_CLASSES, CRUCIBLE_LEVEL, CRUCIBLE_MASTERY, CRUCIBLE_MILESTONES,
-  CRUCIBLE_WAVES, crucibleWeekAt, crucibleResetAt, prepareCrucibleWave, replayCrucible,
+  CRUCIBLE_WAVES, CRUCIBLE_PINS, cruciblePin, crucibleWeekAt, crucibleResetAt, prepareCrucibleWave, replayCrucible,
   type CrucibleArm, type CrucibleBoon, type CrucibleClass, type CrucibleScore, type CrucibleSubmission, type Profile,
 } from "@emberbound/game-core";
 import { gearSkin, type HeroAppearance } from "../../art/gearSkins";
 import { session } from "../../game/session";
+import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { registerBackAction } from "../../platform/backNavigation";
 import { authorityRequest } from "../../platform/onlineAccount";
 import { onlinePlayEnabled } from "../../platform/onlineMode";
@@ -72,6 +73,36 @@ function SparkTrail({ cleared }: { cleared: number }) {
       <b><Sigil id="spark"/>+{amount}</b>
     </li>)}
   </ol>;
+}
+
+type Pin = typeof CRUCIBLE_PINS[number];
+
+function Insignia({ pin, lit = false }: { pin: Pin; lit?: boolean }) {
+  return <i className="crucible-pin" style={{ backgroundPositionX: -20 * CRUCIBLE_PINS.indexOf(pin) }}
+    data-lit={lit} role="img" aria-label={pin.name}/>;
+}
+
+function WeeklyPins({ cleared, prior }: { cleared: number; prior?: number }) {
+  const best = cruciblePin(cleared);
+  const quiet = useSyncExternalStore(watchMotion, quietCombat);
+  return <details className="crucible-pins">
+    <summary aria-label={"Weekly pins · " + (best ? "Wearing " + best.name : "Unlock at wave 30")}>
+      {CRUCIBLE_PINS.map(pin => <span key={pin.wave} data-earned={cleared >= pin.wave}>
+        <Insignia pin={pin} lit={!quiet && prior !== undefined && prior < pin.wave && best === pin}/>
+        {pin.wave}
+      </span>)}
+    </summary>
+    <p>{best ? <strong>Wearing {best.name}</strong> : <strong>Weekly pins</strong>} · Your highest pin appears beside your name in Rankings until Monday at 00:00 UTC.</p>
+    <ol>{CRUCIBLE_PINS.map(pin => <li key={pin.wave}>
+      <Insignia pin={pin}/>Wave {pin.wave} · {pin.name}
+      {cleared >= pin.wave && <b>{pin === best ? "Worn" : "Earned"}</b>}
+    </li>)}</ol>
+  </details>;
+}
+
+function RankingPin({ completed }: { completed: number }) {
+  const pin = cruciblePin(completed);
+  return pin ? <Insignia pin={pin}/> : null;
 }
 
 function TrialArms({ at, used, children }: { at?: number; used?: CrucibleArm[]; children?: ReactNode }) {
@@ -157,7 +188,7 @@ function Standings({ week }: { week: number }) {
         <ol className="crucible-ranks">
           {list.entries.map((entry, i) => <li key={i} data-me={entry.me}>
             <strong>#{entry.rank}</strong>
-            <span>{entry.displayName}{entry.me && " · You"}<small>{entry.classId}</small></span>
+            <span><RankingPin completed={entry.completed}/>{entry.displayName}{entry.me && " · You"}<small>{entry.classId}</small></span>
             <span>Wave {entry.completed}<small>{(entry.enemyHp100 / 100).toFixed(2)} HP left · {clock(entry.durationMs)}</small></span>
           </li>)}
         </ol>
@@ -246,6 +277,7 @@ export function Crucible({ profile, active }: { profile: Profile; active: boolea
       <button className="btn gold" onClick={enter}>Enter as {session.content.classDef(selected).name} · Free</button>
       <div className="crucible-strip"><strong>Elder Sparks</strong><small>Resets Monday · 00:00 UTC</small></div>
       <SparkTrail cleared={cleared}/>
+      <WeeklyPins cleared={cleared}/>
       <TrialArms>
         <p>Everyone gets the same gear, choices and enemies. Try as often as you like. Earn Sparks once per milestone each week. Leaving Challenges ends your attempt.</p>
         <p>Choose a boon after every three wins. Elites appear every fifth wave and bosses every tenth. Carry HP forward and recover 1% after each win.</p>
@@ -304,6 +336,7 @@ export function Crucible({ profile, active }: { profile: Profile; active: boolea
             <button className="btn" onClick={() => pause(true)}>Leave</button>
           </div>
         </> : save !== "saved" ? <p role="status">Saving score…</p> : <>
+          <WeeklyPins cleared={cleared} prior={prior}/>
           {run.status === "victory" && <Trophy wins={profile.special?.fullClears}/>}
           <p role="status">{earned > 0 && <strong>+{earned} Elder Sparks · </strong>}Weekly best · {cleared} waves{best && " · " + clock(best.score.durationMs)}</p>
           <div className="crucible-controls">

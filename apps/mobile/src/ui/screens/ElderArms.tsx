@@ -23,8 +23,12 @@ const name = (id: ElderId) => ELDER_ARMS[id].name;
 const label = (id: ElderId, b: Branch) =>
   b === "power" ? ELDER_ARMS[id].powerLabel : b === "secondary" ? ELDER_ARMS[id].secondaryLabel : "Cooldown";
 const seconds = (ms: number) => ms / 1000 + "s";
-function time(ms: number | null) {
+const minute = 60_000;
+const windows = [3, 15, 60, 480].map(n => n * minute);
+function time(ms: number | null): string {
   if (ms === null) return "Never";
+  if (ms >= 60 * minute) return number(Math.floor(ms / (60 * minute))) + "h" +
+    (ms % (60 * minute) ? " " + time(ms % (60 * minute)) : "");
   if (ms < 60000) return seconds(ms);
   return number(Math.floor(ms / 60000)) + "m" + (ms % 60000 ? " " + seconds(ms % 60000) : "");
 }
@@ -34,10 +38,8 @@ function stat(c: ElderClock, branch: Branch) {
   return ["starfall", "storm", "pack"].includes(c.id) ? String(c.count) : seconds(c.durationMs);
 }
 function Sigil({ id, small }: { id: ElderId; small?: boolean }) {
-  const size = small ? 16 : 32;
-  return <i className="elder-sigil" aria-hidden="true" style={{
-    width:size, height:size, backgroundSize:size * 10 + "px " + size + "px", backgroundPositionX:-size * elderOrder.indexOf(id),
-  }}/>;
+  return <i className="elder-sigil" data-small={small} aria-hidden="true"
+    style={{ backgroundPositionX:"calc(var(--sigil-size) * " + -elderOrder.indexOf(id) + ")" }}/>;
 }
 const Spark = () => <i className="elder-spark" role="img" aria-label="Elder Sparks"/>;
 function Effect({ c }: { c: ElderClock }) {
@@ -61,37 +63,69 @@ function SyncWarning({ live, planned }: { live: ElderClock[]; planned: ElderCloc
   return null;
 }
 
-function Timeline({ live, planned, restart }: { live: ElderClock[]; planned: ElderClock[]; restart: boolean }) {
-  const before = syncPreview(live);
+function Timeline({ live, planned, restart, simulate, hasPlan }: {
+  live: ElderClock[]; planned: ElderClock[]; restart: boolean; simulate: (restart: boolean) => void; hasPlan: boolean;
+}) {
+  const [windowMs, setWindow] = useState(15 * minute);
+  const [offsetMs, setOffset] = useState(0);
   const clocks = restart ? planned.map(c => ({ ...c, nextMs:c.periodMs, fresh:true as const })) : planned;
-  const after = syncPreview(clocks);
+  const before = syncPreview(live, windowMs);
+  const after = restart || hasPlan ? syncPreview(clocks, windowMs) : before;
   const compare = (a: number | null, b: number | null) => a === b ? time(b) : time(a) + " → " + time(b);
-  // Two paths per lane, independent of activation count. All times come from the deterministic preview.
+  const count = (a: number, b: number) => a === b ? number(b) : number(a) + " → " + number(b);
+  // Keep the ticks distinct on small screens. All lanes share the same slice.
+  // At 4s minimum cooldown even the fastest Arm draws at most 46 ticks.
+  const span = Math.min(windowMs, (clocks.some(c => c.periodMs < 15_000) ? 3 : 15) * minute);
+  const last = windowMs / span - 1;
+  const page = Math.floor(offsetMs / span);
+  const start = page * span;
+  const range = time(start) + " – " + time(start + span);
+  const single = clocks.length === 1;
   return <div className="elder-chart">
-    <div className="elder-line"><strong>Sync Timeline</strong><small>Next 15 minutes</small></div>
+    <div className="elder-line">
+      <strong>Sync Timeline</strong>
+      <small>{restart ? "Current → restarted" : hasPlan ? "Current → planned" : "Tap Arms to compare"}</small>
+    </div>
+    <div className="elder-actions">
+      <select aria-label="Forecast window" value={windowMs}
+        onChange={event => { setWindow(Number(event.target.value)); setOffset(0); }}>
+        {windows.map(ms => <option key={ms} value={ms}>Next {time(ms)}</option>)}
+      </select>
+      <button aria-pressed={restart} onClick={() => simulate(!restart)}>Preview restart</button>
+    </div>
+    <dl>
+      <div><dt>{single ? "Next activation" : "First together"}</dt><dd>{compare(before.firstMs, after.firstMs)}</dd></div>
+      <div><dt>{after.firstMs === null ? "Cycle length" : "Repeat interval"}</dt><dd>{compare(before.intervalMs, after.intervalMs)}</dd></div>
+      <div><dt>{single ? "Starts" : "Joint starts"} in {time(windowMs)}</dt><dd>{count(before.jointStarts, after.jointStarts)}</dd></div>
+      <div><dt>{single ? "Active" : "Overlap"} in {time(windowMs)}</dt><dd>{compare(before.overlapMs, after.overlapMs)}</dd></div>
+    </dl>
+    {last > 0 && <label className="elder-window">
+      <small>{range}</small>
+      <input type="range" min={0} max={last} step={1} value={page}
+        aria-label="Visible section" aria-valuetext={range} onChange={event => setOffset(Number(event.target.value) * span)}/>
+    </label>}
     {after.timeline.map(({id,times}) => {
       const clock = effectiveElderClock(clocks.find(c => c.id === id)!);
-      const starts = clock.fresh ? times : [clock.nextMs - clock.periodMs, ...times];
+      const visible = times.filter(ms => ms >= start && ms <= start + span);
+      const preceding = visible[0] !== undefined ? visible[0] - clock.periodMs : clock.nextMs - clock.periodMs;
+      const carry = (!clock.fresh || preceding >= clock.nextMs) && preceding + clock.durationMs > start;
+      const starts = carry ? [preceding, ...visible] : visible;
       return <details key={id}>
-        <summary aria-label={name(id) + " · " + times.length + " activations · Show times"}>
+        <summary aria-label={name(id) + " · " + times.length + " activations in " + time(windowMs) + " · Show times"}>
           <Sigil id={id} small/>
-          <svg aria-hidden="true" viewBox="0 0 900 14" preserveAspectRatio="none">
+          <svg aria-hidden="true" viewBox={"0 0 " + span/1000 + " 14"} preserveAspectRatio="none">
             <path fill="none" stroke="#55a896" strokeWidth="10"
-              d={starts.map(ms => "M" + ms/1000 + " 7h" + clock.durationMs/1000).join("")}/>
+              d={clock.durationMs ? starts.map(ms => "M" + (ms-start)/1000 + " 7h" + clock.durationMs/1000).join("") : ""}/>
             <path fill="none" stroke="#ffcf77" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
-              d={times.map(ms => "M" + ms/1000 + " 1v12").join("")}/>
+              d={visible.map(ms => "M" + (ms-start)/1000 + " 1v12").join("")}/>
           </svg>
-          <b>{times.length}×</b>
+          <b>{number(times.length)}×</b>
         </summary>
-        <p>{name(id)} · {seconds(clock.periodMs)} cooldown</p>
-        <p>{times.slice(0, 6).map(time).join(" · ")}{times.length > 6 && " …"}</p>
+        <p>{name(id)} · {seconds(clock.periodMs)} cooldown · {clock.durationMs ?
+          seconds(clock.durationMs) + (id === "starfall" ? " mark" : " active") : "Instant"}</p>
+        <p>{visible.map(ms => time(ms).replaceAll(" ", "\u00a0")).join(" · ")}</p>
       </details>;
     })}
-    <dl>
-      <div><dt>First together</dt><dd>{compare(before.firstMs, after.firstMs)}</dd></div>
-      <div><dt>{after.firstMs === null ? "Cycle length" : "Repeat interval"}</dt><dd>{compare(before.intervalMs, after.intervalMs)}</dd></div>
-      <div><dt>Overlap in 15m</dt><dd>{compare(before.overlapMs, after.overlapMs)}</dd></div>
-    </dl>
   </div>;
 }
 
@@ -257,13 +291,9 @@ export function ElderArms({ profile, active, onLab }: {
       {grid(true)}
       {!chosen.length ? <p>Tap the Arms you want to compare.</p> : <>
         <div className="elder-card">
-          <Timeline live={selected(now.clocks)} planned={selected(preview.clocks)} restart={restart} />
-          <small>{restart ? "Preview with all selected clocks restarted together." : steps.length ?
-            "Current → planned" : "Tap an Arm above to add or remove it."}</small>
-          <div className="elder-actions">
-            <button aria-pressed={restart} onClick={() => simulate(!restart)}>Preview restart</button>
-            {restart && chosen.length >= 2 && !steps.length && <button onClick={() => check({ action:"align", revision, ids:chosen })}>Restart together</button>}
-          </div>
+          <Timeline live={selected(now.clocks)} planned={selected(preview.clocks)} restart={restart} simulate={simulate} hasPlan={!!steps.length}/>
+          {restart && chosen.length >= 2 && !steps.length &&
+            <button onClick={() => check({ action:"align", revision, ids:chosen })}>Restart together</button>}
         </div>
       </>}
     </>;
@@ -402,12 +432,15 @@ export function ElderArms({ profile, active, onLab }: {
         const { enabled, power, secondary, cooldown } = preview.levels[id]!;
         arms[id] = { enabled, power, secondary, cooldown };
       }
-      onLab({ arms });
+      onLab({ arms, ...(panel === "Sync" && restart && chosen.length > 0 ? { align: chosen } : {}) });
     }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button></div>}
     {!review && panel !== "Goal" && <details className="elder-rules">
       <summary>How Elder Arms work</summary>
       <p>Own all ten Arms to unlock five permanent Ascension ranks each. Ranks keep your timers intact.</p>
-      {panel === "Sync" && <p>Gold ticks mark activations. Green bars show duration. Instant hits have no overlap time.</p>}
+      {panel === "Sync" && <>
+        <p>Gold ticks mark activations. Green bars show duration. Slide to inspect longer forecasts. Counts cover the full window.</p>
+        <p>Joint starts count exact matches, including one at the end of the window. Overlap counts time all selected effects are active inside the window. Instant hits add no time.</p>
+      </>}
       <p>Timers run on earned Adventure time, including offline Farm up to its cap. Changes apply from the next fight.</p>
       <p>Cooldown purchases restart the upgraded Arms. Reset selected timers together from Sync.</p>
       <p>Direct hits and burns scale with Attack. Stormcaller hits a repeated target at half power.</p>

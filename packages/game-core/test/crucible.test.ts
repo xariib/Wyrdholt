@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  compareCrucibleScores, CRUCIBLE_ARMS, CRUCIBLE_BOONS, CRUCIBLE_CLASSES, CRUCIBLE_LEVEL, CRUCIBLE_MASTERY,
+  compareCrucibleScores, CRUCIBLE_PINS, cruciblePin, crucibleSparksFor, CRUCIBLE_ARMS, CRUCIBLE_BOONS, CRUCIBLE_CLASSES, CRUCIBLE_LEVEL, CRUCIBLE_MASTERY,
   crucibleOffers, crucibleResetAt, crucibleWeekAt, prepareCrucibleWave, recordCrucibleBest, replayCrucible,
   verifyCrucible, type CrucibleBoon, type CrucibleClass, type CrucibleSubmission,
 } from "../src/crucible";
@@ -21,6 +21,15 @@ function attempt(week: number, classId: CrucibleClass, count = 16, policy = bala
 }
 
 describe("The Crucible", () => {
+  it("wears only the highest current-week pin without granting more Sparks", () => {
+    expect(CRUCIBLE_PINS.map(p => p.wave)).toEqual([30, 35, 40, 45, 50]);
+    expect(cruciblePin(0)).toBeUndefined();
+    for (let completed = 25; completed <= 50; completed++) {
+      expect(cruciblePin(completed)).toBe(CRUCIBLE_PINS[Math.floor((completed - 30) / 5)]);
+      expect(crucibleSparksFor({ completed, durationMs: 1, enemyHp100: 0 })).toBe(8);
+    }
+  });
+
   it("uses the same seed, six fixed items and Mastery for all contenders, with no account input", () => {
     const reference = replayCrucible(content, attempt(2951, "warrior"));
     for (const id of CRUCIBLE_CLASSES) {

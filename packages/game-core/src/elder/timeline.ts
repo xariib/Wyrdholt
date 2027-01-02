@@ -1,52 +1,67 @@
 import type { ElderClock } from "@emberbound/shared-types";
 import { effectiveElderClock } from "./research";
 import { applyBp, BP } from "../math/fixed";
-const WINDOW=900_000;
+const DEFAULT_WINDOW_MS = 15 * 60_000;
+const MAX_WINDOW_MS = 8 * 60 * 60_000;
 
 function gcd(a:number,b:number):number {while(b){const t=a%b;a=b;b=t;}return a;}
 
-/** Each cooldown repeats forever, independently of whether a target exists.
- * Match the next clock against repeats of all previously matched clocks.
- * At most period / gcd repetitions are needed for a compatible offset. */
-export function syncPreview(clocks:readonly ElderClock[]){
+/** Intersect half-open effect windows, including active effects at t=0. Only
+ * the current window per Arm is needed, even for an eight-hour forecast. */
+function overlapDuration(clocks: readonly ElderClock[], until: number) {
+  if (!clocks.length || clocks.some(c => c.durationMs === 0)) return 0;
+  const starts = clocks.map(c => c.fresh ? c.nextMs : c.nextMs - c.periodMs);
+  let total = 0;
+  for (;;) {
+    let start = 0, end = until;
+    for (let i = 0; i < clocks.length; i++) {
+      start = Math.max(start, starts[i]!);
+      end = Math.min(end, starts[i]! + clocks[i]!.durationMs);
+    }
+    if (start >= until) return total;
+    if (start < end) total += end - start;
+    if (end === until) return total;
+    // Drop every expired window at the same instant, including tied ends.
+    for (let i = 0; i < clocks.length; i++) {
+      const clock = clocks[i]!;
+      if (starts[i]! + clock.durationMs === end) starts[i] = starts[i]! + clock.periodMs;
+    }
+  }
+}
+
+/** Match the next clock against repeats of all previously matched clocks.
+ * The first meeting and cycle are unbounded by the forecast. Count starts
+ * through the final millisecond, which contributes no additional duration. */
+export function syncPreview(clocks: readonly ElderClock[], windowMs = DEFAULT_WINDOW_MS) {
+  if (!Number.isSafeInteger(windowMs) || windowMs < 1 || windowMs > MAX_WINDOW_MS || clocks.length > 10) {
+    throw Error("Invalid Elder timeline");
+  }
   clocks = clocks.map(effectiveElderClock);
-  if (clocks.some(c=>!Number.isSafeInteger(c.periodMs)||c.periodMs<1000||!Number.isSafeInteger(c.nextMs)||c.nextMs<0||c.nextMs>c.periodMs)) throw Error("Invalid Elder timeline");
+  if (clocks.some(c => !Number.isSafeInteger(c.periodMs) || c.periodMs < 1000 || c.periodMs > 100_000 ||
+      !Number.isSafeInteger(c.nextMs) || c.nextMs < 0 || c.nextMs > c.periodMs ||
+      !Number.isSafeInteger(c.durationMs) || c.durationMs < 0 || c.durationMs > c.periodMs)) {
+    throw Error("Invalid Elder timeline");
+  }
   const timeline=clocks.map(c=>{
     const times:number[]=[];
-    for(let t=c.nextMs;t<=WINDOW;t+=c.periodMs)times.push(t);
+    for(let t=c.nextMs;t<=windowMs;t+=c.periodMs)times.push(t);
     return {id:c.id,times};
   });
   let firstMs:number|null=clocks[0]?.nextMs??null,intervalMs=clocks[0]?.periodMs??0;
   for(const clock of clocks.slice(1)){
     const factor=gcd(intervalMs,clock.periodMs);
+    const cycle = intervalMs / factor * clock.periodMs;
+    if (!Number.isSafeInteger(cycle)) throw Error("Invalid Elder timeline");
     if(firstMs!==null){
       if((firstMs-clock.nextMs)%factor!==0)firstMs=null;
       else {
         while(firstMs<clock.nextMs || (firstMs-clock.nextMs)%clock.periodMs!==0)firstMs+=intervalMs;
       }
     }
-    intervalMs=intervalMs/factor*clock.periodMs;
+    intervalMs=cycle;
   }
-
-  // Sweep half-open buff windows. A burst has zero duration even when it
-  // activates together with another burst. Count ongoing windows at t=0.
-  let overlapMs=0;
-  if(clocks.length && clocks.every(c=>c.durationMs>0)){
-    const points:{t:number;delta:number}[]=[];
-    for(const c of clocks){
-      for(let t=c.fresh?c.nextMs:c.nextMs-c.periodMs;t<WINDOW;t+=c.periodMs){
-        if(t+c.durationMs<=0)continue;
-        points.push({t:Math.max(t,0),delta:1},{t:Math.min(t+c.durationMs,WINDOW),delta:-1});
-      }
-    }
-    let prev=0,active=0;
-    for(const point of points.sort((a,b)=>a.t-b.t)){
-      if(active===clocks.length)overlapMs+=point.t-prev;
-      prev=point.t;
-      active+=point.delta;
-    }
-  }
-  return {firstMs,intervalMs,overlapMs,timeline};
+  const jointStarts = firstMs === null || firstMs > windowMs ? 0 : 1 + Math.floor((windowMs - firstMs) / intervalMs);
+  return { firstMs, intervalMs, jointStarts, overlapMs: overlapDuration(clocks, windowMs), timeline };
 }
 
 /** Multipliers on ordinary Adventure rewards only, evaluated at the kill.

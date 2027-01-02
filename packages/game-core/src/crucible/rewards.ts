@@ -5,13 +5,15 @@ import { deriveSeed } from "../math/prng";
 import { PATH_DAY } from "../paths/paths";
 import { counter } from "../paths/catalog";
 import type { Profile } from "../profile/types";
-import { availableDailyOrders, FIRST_FIELD_EVENT, plausibleDailyClaims } from "../progression/fieldMissions";
+import { availableDailyOrders, fieldMissionBoard, FIRST_FIELD_EVENT, plausibleDailyClaims } from "../progression/fieldMissions";
 import { SPECIAL_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { crucibleSparksFor, isCrucibleSubmission, CRUCIBLE_CONTENT, CRUCIBLE_RULES,
   crucibleResetAt, crucibleWeekAt, recordCrucibleBest, verifyCrucible, type CrucibleSubmission } from "./index";
 
 export const SPECIAL_MILESTONES=[[50,2],[150,3],[300,4],[500,5],[750,10]] as const;
 const FORTNIGHT=14*PATH_DAY;
+const ORDER_POINTS = 10;
+const CHEST_ORDERS = 3;
 export interface DailyDrop { gold:number; scrap:number; dust:number; stones:number; sparks:number }
 export interface SpecialState {
   day:number;
@@ -73,7 +75,7 @@ export function creditSpecial(p:Profile,content:ContentIndex,at:number,source:"o
   if (at<FIRST_FIELD_EVENT || (p.special && Math.floor(at/PATH_DAY)<p.special.day)) return;
   const s=specialRewards(p,at);
   if (source==="order") s.dayClaims++;
-  s.points+=source==="order"?10:5;
+  s.points+=source==="order"?ORDER_POINTS:5;
   let amount=0;
   while (s.paid<SPECIAL_MILESTONES.length && s.points>=SPECIAL_MILESTONES[s.paid]![0]) {
     amount+=SPECIAL_MILESTONES[s.paid++]![1];
@@ -82,9 +84,30 @@ export function creditSpecial(p:Profile,content:ContentIndex,at:number,source:"o
   commit(p,content,s,at,amount);
 }
 
+/** Preview only. Active, completed orders still have their original 24-hour
+ * deadline. Collect just enough of them to reach today's chest threshold.
+ * The server replays each regular claim and the opening in one sync batch. */
+export function dailyChestPlan(p: Profile, at: number, board = fieldMissionBoard(p, at)) {
+  const view = specialRewards(p, at);
+  const needed = Math.max(0, CHEST_ORDERS - view.dayClaims);
+  const pending = board.orders.filter(o => o.daily && !o.claimed && o.progress === o.target &&
+    o.issuedAt <= at && at < o.expiresAt);
+  const ready = !view.chest && pending.length >= needed && view.day === Math.floor(at / PATH_DAY) &&
+    at >= FIRST_FIELD_EVENT;
+  const batch = ready ? pending.sort((a,b) => a.expiresAt - b.expiresAt || a.issuedAt - b.issuedAt)
+    .slice(0, needed) : [];
+  const orderIds = batch.map(o => o.id);
+  const gold = batch.reduce((sum, o) => sum + o.reward, 0);
+  const points = batch.length * ORDER_POINTS;
+  const sparks = SPECIAL_MILESTONES.slice(view.paid)
+    .reduce((sum, [gate, n]) => sum + (view.points + points >= gate ? n : 0), 0);
+  const completed = Math.min(CHEST_ORDERS, view.dayClaims + pending.length);
+  return { view, ready, completed, orderIds, gold, points, sparks };
+}
+
 export function openDailyChest(p:Profile,content:ContentIndex,day:number,at:number) {
   const s=specialRewards(p,at);
-  if (s.day!==day || day!==Math.floor(at/PATH_DAY) || s.dayClaims<3 || s.chest || !p.paths) return "Daily Chest unavailable.";
+  if (s.day!==day || day!==Math.floor(at/PATH_DAY) || s.dayClaims<CHEST_ORDERS || s.chest || !p.paths) return "Daily Chest unavailable.";
   const drop=dailyDrop(p.masterSeed,day);
   if (![p.gold+drop.gold,(p.forgeScrap??0)+drop.scrap,(p.aetherDust??0)+drop.dust].every(Number.isSafeInteger))
     return "Wallet full.";

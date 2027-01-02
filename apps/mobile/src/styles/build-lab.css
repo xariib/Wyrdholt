@@ -128,6 +128,20 @@
 .build-lab :is(th,td) { padding:3px 4px; }
 .build-lab thead { color:#ffd585; background:#243739; }
 .build-lab tbody tr:nth-child(even) { background:#1f3138; }
+.build-lab thead button { width:100%; padding-inline:2px; color:#ffda90; }
+.build-lab .lab-triggers { background:#1b3036; border-left:2px solid #6fc1be; }
+.build-lab .lab-triggers summary { min-height:44px; padding:13px 8px; }
+.lab-triggers th:first-child { width:50%; }
+.lab-triggers small { padding:6px; }
+.lab-triggers th i {
+  display:inline-block;
+  vertical-align:middle;
+  width:16px;
+  height:16px;
+  margin-right:4px;
+  image-rendering:pixelated;
+  background:url("/art/refined-pixel/vfx/elder-sigils.png") no-repeat 0 0 / 160px 16px;
+}
 .build-lab [data-change="1"] { color:#86e3cf; }
 .build-lab [data-change="-1"] { color:#f9bf8a; }
 .immersive .build-lab .combat-frame {
@@ -159,6 +173,8 @@
 .build-lab .lab-region > .event-treasure {flex:none}
 @media (max-height:600px) {
   .build-lab[data-panel="Setup"] header {height:48px}
+  .build-lab:is([data-panel=Results],[data-panel=Research]) header {display:none}
+  .build-lab[data-panel=Research] .lab-card {gap:2px}
 }
 
 .build-lab .lab-sockets {padding:4px 6px;border-left:2px solid #6fc1be;background:#152229}

@@ -13,9 +13,10 @@ import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { TrialDifficulty, TrialIcon, TrialOptions, TrialSettings } from "../components/LabChallenge";
 import { CombatView } from "../components/CombatView";
 import { editors, LabEditor, type LabEditorPage } from "../components/LabEditor";
+import { LabActivations } from "../components/LabActivations";
 import { AscensionMark } from "../components/AscensionMark";
 import { RegionThumbnail } from "../components/icons";
-import { duration, number, pct } from "../format";
+import { duration, number } from "../format";
 import "../../styles/build-lab.css";
 
 type Panel = "Setup" | "Combat" | "Results" | "Save" | "Apply" | LabEditorPage;
@@ -27,26 +28,35 @@ function Token({ index, metric }: { index:number; metric?:boolean }) {
 }
 
 function Results({ pair }: { pair:LabComparison }) {
+  const [change, showChange] = useState(false);
   const rows = pair.map(({ stats:s }) => [
-    { value:s.winBp, text:pct(s.winBp) }, { value:s.dps100, text:number(s.dps100/100) },
-    { value:s.meanHpBp, text:pct(s.meanHpBp) },
-    ...[s.damageTaken100,s.healing100,s.absorbed100,s.elderDamage100].map(value => ({ value,text:number(value/100) })),
-    ...[s.xp,s.mastery,s.gold,s.loot].map(value => ({ value,text:number(value) })),
-    { value:s.combatMs, text:duration(s.combatMs) },
+    { value:s.winBp, scale:100, unit:"%" }, { value:s.dps100, scale:100, unit:"" },
+    { value:s.meanHpBp, scale:100, unit:"%" },
+    ...[s.damageTaken100,s.healing100,s.absorbed100,s.elderDamage100].map(value => ({ value,scale:100,unit:"" })),
+    ...[s.xp,s.mastery,s.gold,s.loot].map(value => ({ value,scale:1,unit:"" })),
+    { value:s.combatMs, scale:1000, unit:"s" },
   ]);
   return <>
-    <table>
-      <thead><tr><th>Results</th><th>Current</th><th>Plan</th></tr></thead>
+    <table aria-label="Build results">
+      <thead><tr><th><button aria-pressed={change} aria-label="Show changes from current build"
+        onClick={() => showChange(!change)}>± Change</button></th><th>Current</th><th>{change ? "Change" : "Plan"}</th></tr></thead>
       <tbody>{metrics.map((label,i) => {
         const left = rows[0]![i]!, right = rows[1]![i]!;
+        const diff = right.value-left.value;
+        const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+        const value = (n:number) => left.unit==="s" && n>=60000 ? duration(n) : number(n/left.scale)+left.unit;
+        const difference = number(Math.abs(diff)/left.scale)+(left.unit==="%" ? " pp" : left.unit);
         return <tr key={label}>
           <th scope="row"><Token metric index={i}/> {label}</th>
-          <td>{left.text}</td>
-          <td data-change={Math.sign(right.value-left.value)}>{right.value > left.value ? "↑ " :
-            right.value < left.value ? "↓ " : ""}{right.text}</td>
+          <td>{value(left.value)}</td>
+          <td data-change={label==="Combat time" ? 0 : Math.sign(label==="Damage taken" ? -diff : diff)}>
+            {change ? sign+difference : (diff>0 ? "↑ " : diff<0 ? "↓ " : "")+value(right.value)}
+          </td>
         </tr>;
       })}</tbody>
     </table>
+    {change && <small>Plan minus current. Win rate and HP changes use percentage points (pp).</small>}
+    <LabActivations pair={pair}/>
     {pair.map(({stats:s, effects, snapshot},i) => <details key={i}>
       <summary>{i ? "Plan" : "Current"} · {number(s.wins)}/{number(s.fights)} wins · Effects</summary>
       <p>{number(s.defeats)} defeats · {s.timeouts} timeouts · {s.combatMs/1000}s in combat</p>
@@ -189,6 +199,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
         <strong>Plan · {content.classDef(cls).name} · Lv. {build.level ?? source.character.level}</strong>
         <small>vs. current</small>
       </div>
+      {Array.isArray(build.align) && <small>Restart preview · {build.align.map(id => ELDER_ARMS[id].name).join(", ")}</small>}
       <div className="lab-editors">
         {editors.map((page,i) => <button key={page} onClick={() => go(page)}>
           <Token index={i}/>{page}

@@ -43,8 +43,8 @@ export interface LabBuild extends RelicGear {
   riftArt?: EquippedRiftArt | null;
   research?: ResearchRanks & Partial<Record<ElderResearchId, number>>;
   arms?: Partial<Record<ElderId, LabArm>>;
-  /** Start all enabled cooldowns together. Otherwise preserve current phases. */
-  align?: boolean;
+  /** Restart all enabled Arms, or exactly the preview selection from Sync. */
+  align?: boolean | ElderId[];
 }
 export interface LabChallenge {
   id: PathId;
@@ -149,8 +149,14 @@ function applyArms(copy: Profile, changes: LabBuild): boolean {
     }
   }
   if (changes.align) {
-    for (const level of Object.values(state.owned)) if (level?.enabled) level.startMs = time;
-    delete state.shield;
+    const group = changes.align === true ? ELDER_IDS : changes.align;
+    check(Array.isArray(group) && group.length > 0 && group.length <= ELDER_IDS.length &&
+      group.every(id => ELDER_IDS.includes(id)), "Invalid preview group.");
+    for (const id of group) {
+      const level = state.owned[id];
+      if (level?.enabled) level.startMs = time;
+    }
+    if (group.includes("guardian")) delete state.shield;
   }
   return owned;
 }

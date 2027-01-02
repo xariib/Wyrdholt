@@ -86,6 +86,12 @@
   background-image:url("/art/refined-pixel/vfx/elder-sigils.png");
   background-repeat:no-repeat;
 }
+.elder-sigil {
+  --sigil-size:32px;
+  width:var(--sigil-size); height:var(--sigil-size);
+  background-size:calc(10 * var(--sigil-size)) var(--sigil-size);
+}
+.elder-sigil[data-small=true] { --sigil-size:16px }
 .elder-arms .elder-spark { width:16px; height:16px; background-image:url("/art/rewards/elder-spark.png"); }
 .elder-line,.elder-offer,.elder-actions,.elder-chart dl div,.elder-card label {
   display:flex;
@@ -144,9 +150,30 @@
 .elder-arms .elder-branch button { padding:4px; }
 .elder-branch button:first-of-type { font-size:20px; }
 .elder-chart { display:grid; gap:4px; grid-template-columns:minmax(0,1fr); }
+.elder-chart select {
+  flex:1;
+  min-width:0;
+  min-height:44px;
+  padding:0 6px;
+  background:#13242d;
+  border:1px solid #6c837f;
+  border-radius:4px;
+  color:#ffdf92;
+  font:650 13px var(--font-body);
+}
+.elder-chart select:focus-visible { outline:2px solid #ffdc80; }
+.elder-window small { min-width:90px; }
+.elder-arms .elder-chart input[type=range] {
+  flex:1;
+  margin:0;
+  padding:0;
+  border:none;
+  background:none;
+  accent-color:#ffdc91;
+}
 .elder-chart summary {
   display:grid;
-  grid-template-columns:16px 1fr 36px;
+  grid-template-columns:16px minmax(0,1fr) 46px;
   gap:5px;
   align-items:center;
   text-align:right;
@@ -180,6 +207,7 @@
   .elder-arms[data-panel=Sync] .elder-card { gap:3px; padding:5px; }
   .elder-arms[data-panel=Sync] .elder-chart { gap:1px; }
   .elder-arms[data-panel=Sync] .elder-chart dl { gap:2px; }
+  .elder-arms[data-panel=Sync] .elder-chart .elder-actions { gap:4px; margin-block:1px; }
 }
 .elder-arms[data-panel=Ascend] header {
   background-image:url("/art/elder/bough.png");
@@ -230,6 +258,20 @@
 .elder-prices [aria-current=step] { border-color:#ffda90; color:#ffda90; font-weight:700; }
 .codex-crown { display:flex; gap:5px; margin-block:6px; }
 @media(max-height:600px) {
+  .elder-arms[data-panel=Sync] { gap:3px; }
+  .elder-arms[data-panel=Sync] header {
+    min-height:44px;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    overflow:hidden;
+  }
+  .elder-arms[data-panel=Sync] header h2 { font-size:17px; margin:0; }
+  .elder-arms[data-panel=Sync] header::after { top:-6px; left:calc(50% - 26px); }
+  .elder-arms[data-panel=Sync] .elder-chart dl { gap:0; }
+  .elder-arms[data-panel=Sync] .elder-grid .elder-sigil { --sigil-size:16px; }
+  .elder-arms[data-panel=Sync] .elder-grid button { padding:2px; min-height:44px; }
+  .elder-arms[data-panel=Sync] .elder-card { padding:3px 5px; }
   .elder-arms[data-panel=Ascend] { gap:3px; }
   .elder-arms[data-panel=Ascend] header { min-height:60px; background-position:center top; }
   .elder-arms[data-panel=Ascend] header h2 { font-size:17px; line-height:1; margin:1px 0; }

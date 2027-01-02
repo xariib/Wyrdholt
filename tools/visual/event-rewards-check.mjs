@@ -28,11 +28,24 @@ try {
     p.gold=200;
     p.forgeScrap=7;
     p.stats.victories=8;
+    const yesterday = width===320 ? 2 : 0;
+    if (yesterday) {
+      p.clock.lastSettledWallMs = p.createdAtWallMs;
+      const previous = fieldMissionBoard(p,p.createdAtWallMs);
+      p.fieldMissions = previous.state;
+      for (const o of previous.orders.filter(o=>o.daily)) {
+        p.fieldMissions.orders[o.id]=o.target;
+        assert(applyCommand(p,content,{type:"claimFieldMission",specials:1,id:o.id},{contentTimeMs:p.createdAtWallMs}).ok);
+      }
+      p.clock.lastSettledWallMs = now;
+    }
     const board=fieldMissionBoard(p,now);
     p.fieldMissions={...board.state};
-    for (const o of board.orders.filter(o=>o.daily).slice(0,5)) {
+    const claimed = new Map([[320,2],[360,1],[390,0],[412,5]]).get(width);
+    const collect = Math.max(0, 3-claimed);
+    for (const [i,o] of board.orders.filter(o=>o.daily).slice(0,5).entries()) {
       p.fieldMissions.orders[o.id]=o.target;
-      assert(applyCommand(p,content,{type:"claimFieldMission",specials:1,id:o.id},{contentTimeMs:now}).ok);
+      if (i<claimed) assert(applyCommand(p,content,{type:"claimFieldMission",specials:1,id:o.id},{contentTimeMs:now}).ok);
     }
     if(width!==390) {
       Object.assign(p.adventure.zones.greenfields,{bestStage:20,cleared:true,completions:1});
@@ -61,6 +74,13 @@ try {
       await openFixtureSave(page,site.base,p,now);
       await entry.tap();
       await expect(dialog).toBeVisible();
+      const bundle=dialog.locator(".rewards-bundle");
+      if (collect) {
+        await expect(bundle).toContainText("Also claims "+collect+" order");
+        await expect(bundle).toContainText(30*collect+" Gold");
+        await expect(bundle).toContainText(10*collect+" pts");
+        if (yesterday) await expect(bundle.getByRole("img",{name:"Elder Sparks"})).toBeVisible();
+      } else await expect(bundle).toHaveCount(0);
       await photo("ready");
       await dialog.locator(".rewards-event summary").tap();
       await photo("milestones");
@@ -71,15 +91,18 @@ try {
       const open=dialog.getByRole("button",{name:"Open Daily Chest"});
       await open.evaluate(e=>{e.click();e.click()});
       await expect(open).toHaveCount(0);
+      if (collect) await expect(bundle).toContainText("Collected "+collect+" order");
       await expect(dialog.locator(".rewards-receipt span")).toHaveCount(5);
       await page.waitForTimeout(560);
       await photo("receipt");
       const latest=await save();
-      assert.equal(latest.gold,p.gold+100);
+      assert.equal(latest.gold,p.gold+100+collect*30);
+      assert.equal(latest.fieldMissions.totalDailyClaims,yesterday+claimed+collect);
+      assert.equal(latest.fieldMissions.weekClaims,yesterday+claimed+collect);
       assert.equal(latest.forgeScrap,p.forgeScrap+2);
       assert.equal(latest.aetherDust,4);
       assert.equal(latest.paths.waystones,2);
-      assert.equal(latest.elderSparks,p.elderSparks+2);
+      assert.equal(latest.elderSparks,(p.elderSparks??0)+2+(yesterday?2:0));
       await page.reload();
       await entry.tap();
       await expect(dialog.locator(".rewards-receipt span")).toHaveCount(5);
@@ -87,7 +110,7 @@ try {
       await page.clock.setFixedTime(now+86400000);
       await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
       await expect(dialog.locator(".rewards-chest")).toContainText("0/3 orders");
-      await expect(dialog.locator(".rewards-event")).toContainText("50/150 pts");
+      await expect(dialog.locator(".rewards-event")).toContainText(yesterday+claimed+collect===5?"50/150 pts":"30/50 pts");
       await page.close();
     }catch(error){console.error(errors);await page.screenshot({path:resolve(out,"error.png")});throw error}
   }

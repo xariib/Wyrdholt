@@ -1,6 +1,6 @@
 import { expect,it } from "vitest";
 import {
-  applyCommand, cloneProfile, crucibleWeekAt, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave, PATH_DAY,
+  applyCommand, cloneProfile, crucibleWeekAt, dailyChestPlan, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave, PATH_DAY,
   replayCrucible, serializeSave, specialRewards, verifiedCompetition,
   type Command, type CrucibleSubmission, type Profile,
 } from "@emberbound/game-core";
@@ -20,6 +20,33 @@ function orders(p:Profile,time=at,n=6,specials?:1) {
   return limits.length;
 }
 const chest=(p:Profile,time=at)=>apply(p,{type:"openDailyChest",day:Math.floor(time/PATH_DAY)},time);
+
+it("offers the chest at completion and quotes just the missing claims in deadline order", () => {
+  const p = newProfile(19);
+  recordFieldWork(p, at, "supply");
+  expect(dailyChestPlan(p,at)).toMatchObject({ready:false, completed:2, orderIds:[]});
+  recordFieldWork(p, at, "channel", 2);
+  const before = serializeSave(p,at);
+  const plan = dailyChestPlan(p,at);
+  expect(plan).toMatchObject({ready:true, completed:3, gold:90, points:30, sparks:0, orderIds:["d0_0","d0_1","d1_1"]});
+  expect(serializeSave(p,at)).toBe(before);
+  expect(apply(p, { type:"claimFieldMission", id:"d1_1", specials:1 }).ok).toBe(true);
+  expect(dailyChestPlan(p,at)).toMatchObject({ready:true, gold:60, points:20, orderIds:["d0_0","d0_1"]});
+});
+
+it("drops paid credit at UTC midnight and retains only unexpired orders through their own deadlines", () => {
+  const p = newProfile(42), midnight = FIRST_FIELD_EVENT + PATH_DAY;
+  for (const work of ["supply", "channel", "salvage"] as const) recordFieldWork(p,at,work,2);
+  for (const id of ["d0_0","d0_1"]) expect(apply(p,{type:"claimFieldMission", id, specials:1}).ok).toBe(true);
+  expect(dailyChestPlan(p, midnight - 1)).toMatchObject({ready:true, orderIds:["d1_0"]});
+  const next = dailyChestPlan(p,midnight);
+  expect(next).toMatchObject({ready:true, gold:90, points:30, sparks:2, orderIds:["d1_0","d1_1","d2_0"]});
+  expect(dailyChestPlan(p,midnight + PATH_DAY / 3)).toMatchObject({ready:false, completed:2});
+  const reset = FIRST_FIELD_EVENT + 7 * PATH_DAY;
+  for (const work of ["supply", "channel", "salvage"] as const) recordFieldWork(p,reset-1,work,2);
+  expect(dailyChestPlan(p,reset-1).ready).toBe(true);
+  expect(dailyChestPlan(p,reset)).toMatchObject({ready:false, completed:0});
+});
 
 it("preserves old journals, then rolls once on the third collected order with no UTC carry",()=>{
   const legacy=newProfile();

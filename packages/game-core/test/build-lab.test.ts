@@ -16,6 +16,21 @@ function profile() {
 }
 
 describe("Build Lab isolated trials", () => {
+  it("restarts only the Arms selected in Sync without making the preview applicable", () => {
+    const p = profile();
+    p.clock.simulatedMs = 62_000;
+    const base = { power: 0, cooldown: 0, secondary: 0, startMs: 0, enabled: true };
+    p.elder = { revision: 1, order: ["worldtree", "treasure", "starfall"], owned: {
+      worldtree: { ...base, cooldown: 6 }, treasure: { ...base, startMs: 2_000 }, starfall: { ...base },
+    }};
+    const before = serializeSave(p, request.atMs);
+    const plan = runBuildLab(p, content, { ...request, build: { align: ["worldtree", "treasure"] } });
+    expect(plan.snapshot.build.elder!.map(arm => arm.nextMs)).toEqual([60_000, 60_000, 38_000]);
+    expect(plan.owned).toBe(false);
+    expect(plan.selection).toBeUndefined();
+    expect(serializeSave(p, request.atMs)).toBe(before);
+  });
+
   it("replays the visible fight, pairs seeds with the hundred trials and leaves live state untouched", () => {
     const p = profile();
     const run = startRun(p, content, "greenfields", "push", 0);

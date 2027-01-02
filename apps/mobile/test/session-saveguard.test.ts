@@ -4,7 +4,7 @@ import {
 } from "@emberbound/game-content";
 import {
   ContentIndex, MemorySaveFs, DEFAULT_SAVE_PATHS as paths, applyCommand, cloneProfile, createProfile,
-  parseSave, serializeSave, sha256Hex, simulateOffline, type Profile,
+  fieldMissionBoard, parseSave, PATH_DAY, serializeSave, sha256Hex, simulateOffline, type Profile,
 } from "@emberbound/game-core";
 const bridge = vi.hoisted(() => ({
   files: new Map<string, string>(), operations: [] as string[], readError: null as string | null,
@@ -95,6 +95,57 @@ beforeEach(() => {
 afterEach(async () => {
   for (const s of sessions.splice(0)) { s.handleBackground(); await privateApi(s).saveChain; }
   vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals();
+});
+
+function completedOrders() {
+  const fs = new ProbeFs(), p = profile();
+  p.createdAtWallMs = NOW - PATH_DAY;
+  const board = fieldMissionBoard(p, NOW);
+  const orders = board.orders.filter(o => o.daily).sort((a,b) => a.expiresAt - b.expiresAt).slice(0, 3);
+  p.fieldMissions = board.state;
+  for (const o of orders) p.fieldMissions.orders[o.id] = o.target;
+  fs.files.set(paths.main, serializeSave(p, NOW));
+  return { fs, ids: orders.map(o => o.id), day: Math.floor(NOW / PATH_DAY) };
+}
+
+it("saves three completed orders and the Daily Chest in one verified write before journalling", async () => {
+  const {fs, ids, day} = completedOrders();
+  const s = session(fs);
+  await s.init();
+  const gold = s.profile!.gold;
+  const record = vi.spyOn(s.cloud, "record");
+  fs.mutations.length = 0;
+  const first = s.openDailyChest(day, ids);
+  expect((await s.openDailyChest(day, ids)).ok).toBe(false);
+  expect(await first).toEqual({ ok: true, queued: false });
+  expect(fs.mutations.filter(m => m === "rename:" + paths.temp)).toHaveLength(1);
+  expect(record.mock.calls.map(([step]) => step)).toEqual([
+    ...ids.map(id => ({kind:"command", at:NOW, command:{type:"claimFieldMission", specials:1, id}})),
+    {kind:"command", at:NOW, command:{type:"openDailyChest", day}},
+  ]);
+  const parsed = parseSave(fs.files.get(paths.main)!);
+  if (!parsed.ok) throw Error(parsed.reason);
+  expect(parsed.profile).toMatchObject({ gold:gold+190, fieldMissions:{ weekClaims:3, totalDailyClaims:3 },
+    special:{ opened:1, dayClaims:3, points:30 } });
+  expect((await s.openDailyChest(day, [])).ok).toBe(false);
+  expect(record).toHaveBeenCalledTimes(4);
+});
+
+it("discards the whole Daily Chest batch on stale input, wallet overflow or a failed write", async () => {
+  const {fs, ids, day} = completedOrders();
+  const s = session(fs);
+  await s.init();
+  const before = cloneProfile(s.profile!);
+  const record = vi.spyOn(s.cloud, "record");
+  expect((await s.openDailyChest(day, ids.slice(1))).ok).toBe(false);
+  expect((await s.openDailyChest(day - 1, ids)).ok).toBe(false);
+  s.profile!.gold = Number.MAX_SAFE_INTEGER - 100;
+  expect(await s.openDailyChest(day, ids)).toMatchObject({ok:false, error:"Wallet full."});
+  s.profile!.gold = before.gold;
+  fs.mutateHook = () => { throw Error("offline storage failure"); };
+  expect((await s.openDailyChest(day, ids)).ok).toBe(false);
+  expect(s.profile).toEqual(before);
+  expect(record).not.toHaveBeenCalled();
 });
 
 it("keeps the save writable while a required update pauses both command paths", async () => {

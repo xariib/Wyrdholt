@@ -388,6 +388,8 @@
     ["art/rewards/chest.png","active",[176,22],1433,"a827ce61b361d36e080e2748456e0b2ebdb505ae86f681d05e19012d7650b895",[],"tools/art/event-rewards.py"],
     ["art/rewards/elder-spark.png","active",[16,16],256,"2e45e63a7b3c7ef88d30839bcd5ca3e38101c1ad3f251640738f87e39c7474a2",[],"tools/art/event-rewards.py"],
     ["art/rewards/insight.png","active",[240,20],1318,"605812567dacbf6a66ebb840671429122a0f2453a5643bdb54266037b96677a9",[],"tools/art/event-rewards.py"],
+    ["art/rewards/pin-light.png","active",[200,20],179,"f0d6943b2b67eac9757cfeac65a6e58bf4a4204311f1569d8b0d5d7283756aa7",[],"tools/art/crucible-pins.py"],
+    ["art/rewards/pins.png","active",[100,20],1708,"01c773e351549d02c4e71857d1a9d9b148779127f170e218f652aef7344ce7e3",[],"tools/art/crucible-pins.py"],
     ["art/rewards/rise.png","active",[240,20],1607,"81733ad1bff65d3c188f0d50348fe3167d6ace50d9334761497e880c62592d46",[],"tools/art/event-rewards.py"],
     ["art/rewards/scrap.png","active",[16,16],313,"5883ed598983d16f39b72b1f9c4b69f1ad2b8bbfe14b0f086676530d286ceb6f",[],"tools/art/event-rewards.py"],
     ["art/scenery/ashen-combat.png","active",[384,416],60247,"483df8cf9cdddc9fd12d464ecdc67b79c9f7f7707d7497b6d7c0f8c231374e90",["backgrounds/ashen_combat_plate"],"tools/art/draw-regional-art.py"],

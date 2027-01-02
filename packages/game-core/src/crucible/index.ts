@@ -170,6 +170,20 @@ export function compareCrucibleScores(a: CrucibleScore, b: CrucibleScore): numbe
 }
 
 export const CRUCIBLE_MILESTONES = [[5, 1], [10, 1], [15, 2], [20, 2], [25, 2]] as const;
+// Pins are worn on this week's board. Derive them from the verified best so
+// old results qualify without another payout, migration or client-owned flag.
+export const CRUCIBLE_PINS = [
+  { wave: 30, name: "Kiln Hammer" },
+  { wave: 35, name: "Ember Wings" },
+  { wave: 40, name: "Silver Helm" },
+  { wave: 45, name: "Verdant Stag" },
+  { wave: 50, name: "Cinder Crown" },
+] as const;
+
+export function cruciblePin(completed: number) {
+  return CRUCIBLE_PINS.filter(pin => completed >= pin.wave).at(-1);
+}
+
 export function crucibleSparksFor(score: CrucibleScore) {
   return CRUCIBLE_MILESTONES.reduce((sum, [stage, amount]) => sum + (score.completed >= stage ? amount : 0), 0);
 }

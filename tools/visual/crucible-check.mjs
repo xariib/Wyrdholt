@@ -77,6 +77,9 @@ try {
     try {
       await openFixtureSave(page, site.base, p, now);
       await open();
+      const pins = screen.locator(".crucible-pins");
+      await expect(pins.locator("summary span")).toHaveCount(5);
+      await expect(pins.locator("[data-earned=true]")).toHaveCount(0);
       await shot("start");
       const trophy = screen.getByRole("img", { name: /Keeper of the Flame/ });
       await expect(trophy).toHaveCount(0);
@@ -105,12 +108,22 @@ try {
         const won = await play("warrior", policy, 16);
         assert.equal(won.completed, 50);
         await expect(trophy).toHaveAccessibleName("Keeper of the Flame · 1 weekly clear");
+        await expect(pins.locator("[data-earned=true]")).toHaveCount(5);
+        await expect(pins.locator("[data-lit=true]")).toHaveAccessibleName("Cinder Crown");
         await shot("victory");
         await page.reload();
         await open();
         await expect(trophy).toBeVisible();
+        await expect(pins.locator("summary")).toHaveAccessibleName("Weekly pins · Wearing Cinder Crown");
+        await expect(pins.locator("[data-lit=true]")).toHaveCount(0);
         await shot("best");
+        await pins.locator("summary").tap();
+        await expect(pins).toContainText("Wave 45 · Verdant Stag");
+        await pins.locator("ol").scrollIntoViewIfNeeded();
+        await shot("pins");
+        await pins.locator("summary").tap();
         assert.deepEqual(await play("warrior", policy, 16), won);
+        await expect(pins.locator("[data-lit=true]")).toHaveCount(0);
         const kept = await save();
         assert.equal(kept.character.activeClassId, "monk");
         assert.deepEqual(kept.equipment, p.equipment);
@@ -122,6 +135,7 @@ try {
         await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
         await tap("Return to The Crucible");
         await expect(screen).toContainText("Weekly trial · 50 waves");
+        await expect(pins.locator("[data-earned=true]")).toHaveCount(0);
         await expect(trophy).toHaveAccessibleName("Keeper of the Flame · 1 weekly clear");
       }
       console.log(width, "Crucible passed");
