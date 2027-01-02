@@ -292,12 +292,13 @@ export function equippedKey(instances: ReadonlyMap<number, ItemInstance>): strin
  * Stable string key of a build's choices. Combine with equippedKey for live gear.
  * `masteryPart` lets callers key by rank (stats) or by exact XP (records).
  */
-export function buildKey(build: BuildSnapshot, masteryPart: number = build.masteryXp): string {
+export function buildKey(build: BuildSnapshot, masteryPart?: number): string {
   const e = build.equipment;
   const art = build.riftArt;
   const talents = (build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "")
     + (art ? `|rift:${art.id}/${art.rank}` : "")
     + (build.shrine ? `|shrine:${canonicalJson(build.shrine)}` : "")
-    + (build.research ? `|library:${canonicalJson(build.research)}` : "");
-  return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
+    + (build.research ? `|library:${canonicalJson(build.research)}` : "")
+    + (build.elder && masteryPart===undefined ? `|elder:${canonicalJson(build.elder)}` : "");
+  return `${build.classId}|${build.characterLevel}|${masteryPart ?? build.masteryXp}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
 }

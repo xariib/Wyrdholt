@@ -29,6 +29,7 @@ export function EventRewards({ profile, at }: { profile: Profile; at: number }) 
   const { day, dayClaims, chest, points, paid, endsAt } = specialRewards(profile, at);
   const next = SPECIAL_MILESTONES[paid];
   const sparks = profile.elderSparks ?? 0;
+  const goal = profile.elder?.goal;
   const [chestPanel, showChest] = useState(false);
   const [eventPanel, showEvent] = useState(false);
   const ready = !chest && dayClaims >= 3;
@@ -75,7 +76,7 @@ export function EventRewards({ profile, at }: { profile: Profile; at: number }) 
       <summary>
         <i data-token="sparks" aria-hidden="true"/>
         <div className="rewards-title">
-          <strong>{compactNumber(sparks)} Elder Sparks <i aria-hidden="true">⌄</i></strong>
+          <strong>{compactNumber(sparks)}{goal ? "/" + number(goal) + " Sparks" : " Elder Sparks"} <i aria-hidden="true">⌄</i></strong>
         </div>
         <div className="rewards-goal">
           {next ? <b>{points}/{next[0]} pts · +{next[1]}<i data-token="sparks" role="img" aria-label="Elder Sparks"/></b>
@@ -89,6 +90,8 @@ export function EventRewards({ profile, at }: { profile: Profile; at: number }) 
           </div>
         </div>
       </summary>
+      {goal && <p><b>Elder Sparks · {number(sparks)} / {number(goal)}</b>
+        {sparks >= goal ? "Goal reached ✓" : number(goal - sparks) + " left to save"}</p>}
       <p><b>14-day event · {timeLeft(endsAt - at)} left</b></p>
       <p>Earn 10 points per Daily Order claimed and 5 per daily Path reward. Elder Sparks arrive automatically.</p>
       <div className="rewards-marks">

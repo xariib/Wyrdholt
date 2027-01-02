@@ -1,6 +1,7 @@
 import type { ItemInstance } from "@emberbound/shared-types";
 import { grantDust } from "../library/profile";
 import type { ContentIndex } from "../content";
+import { elderClocks, remainingShield } from "../elder/arms";
 import { currentBuild, equippedInstances, findInstance } from "../items/inventory";
 import { setItemLock } from "../items/locks";
 import { recordDesign } from "../items/gearHistory";
@@ -68,7 +69,10 @@ function enterUniqueEncounter(profile: Profile, content: ContentIndex, reservati
   const { zoneId, uniqueId, occurrenceId, reservedInstanceId, rewardBaseId, classReward } = reservation;
   const zone = content.zone(zoneId);
   const boss = zone.stages.find(stage => stage.role === "boss")!;
-  const record = adventureFightRecord(profile, content, currentBuild(profile),
+  const build = currentBuild(profile);
+  const elder=elderClocks(profile);
+  if(elder.length)build.elder=elder;
+  const record = adventureFightRecord(profile, content, build,
     { zoneId, stageIndex: boss.index, uniqueId }, null,
     resolveActiveRuleIds(content, zone, boss, options.contentTimeMs),
     uniqueEncounterSeed(profile.masterSeed, occurrenceId, "combat"));
@@ -181,6 +185,7 @@ export function advanceUniqueEncounter(
   profile.clock.simulatedMs += step;
   options.onTime?.(run.mode, run.zoneId, step);
   if (attempt.elapsedMs >= end) {
+    remainingShield(profile,attempt.record.build.elder,end,fight.summary.guardianLeft100);
     const result = finish(profile, attempt, fight.summary.outcome, !!content.snapshot.previousSharedUniqueCatalog);
     options.onEvent?.({ type: "uniqueSettled", result });
   }

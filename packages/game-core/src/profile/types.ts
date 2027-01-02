@@ -28,6 +28,7 @@ export interface RunState {
   shrine?: ShrineRanks;
   /** Before a simultaneous Last Stand reward. */
   masteryAtStart?: number;
+  elder?: import("@emberbound/shared-types").ElderClock[];
   zoneId: string;
   mode: RunMode;
   /** Seed stream index (unique per run). */
@@ -191,6 +192,7 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  elder?:import("../elder/arms").ElderState;
   crucible?: import("../crucible").CrucibleBest;
   elderSparks?:number;
   special?:import("../crucible/rewards").SpecialState;
@@ -201,7 +203,7 @@ export interface Profile {
   uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
   /** A missing entry denotes a legacy equipment-only loadout. */
-  loadoutBuilds?: Record<string, { name: string; talentIds: string[]; riftArt: EquippedRiftArt | null }>;
+  loadoutBuilds?: Record<string, { elder?:import("@emberbound/shared-types").ElderId[]; name: string; talentIds: string[]; riftArt: EquippedRiftArt | null }>;
   forgeScrap?: number;
   lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;

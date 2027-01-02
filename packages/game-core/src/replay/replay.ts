@@ -5,6 +5,7 @@ import { temperingOptions } from "../items/tempering";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
 import { talentsForBuild } from "../character/talents";
+import { validClocks } from "../elder/arms";
 import { ArraySink, NULL_SINK, simulateFight, type FightSummary } from "../combat/engine";
 import { buildBossEncounter, buildEncounter, type BossEncounterSetup, type EncounterSetup } from "../encounter/budget";
 import { canonicalJson } from "../hash/canonical";
@@ -53,6 +54,7 @@ export function executeRecord(
   const summary = simulateFight(
     {
       seed: record.seed,
+      elder: record.build.elder,
       hero,
       startHp100: record.startHp100,
       enemies: setup.enemies,
@@ -105,6 +107,7 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Invalid promotion for this fight record");
   }
   const { talentIds, huntTalentPoint, classId } = record.build;
+  if (record.build.elder!==undefined && (!validClocks(record.build.elder) || !record.build.elder.length)) throw new ReplayMismatchError("Invalid Elder Arms");
   if (record.build.research !== undefined && (!validResearchRanks(record.build.research) || !Object.keys(record.build.research).length)) {
     throw new ReplayMismatchError("Invalid Library research ranks");
   }

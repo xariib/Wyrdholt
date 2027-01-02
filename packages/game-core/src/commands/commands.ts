@@ -33,10 +33,12 @@ import type { Profile } from "../profile/types";
  * Player commands. Every state change the player can make goes through here,
  * so a future server can validate a command log by replaying it.
  */
-import { creditSpecial,openDailyChest,submitCrucible } from "../crucible/rewards";
+import { elderCommand, isElderCommand } from "../elder/arms";
+import { beginSpecials, creditSpecial,openDailyChest,submitCrucible } from "../crucible/rewards";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 export type Command =
+  | {type:"elder";input:import("../elder/arms").ElderCommand}
   | { type:"submitCrucible";input:import("../crucible").CrucibleSubmission }
   | { type:"openDailyChest";day:number }
   | { type:"research"; input: import("../library/research").ResearchCommand }
@@ -87,6 +89,12 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "elder": {
+      if (!profile.special && isElderCommand(command.input) && command.input.action==="goal" && !command.input.revision)
+        beginSpecials(profile,content,options.contentTimeMs);
+      const error=elderCommand(profile,command.input);
+      return error?{ok:false,error}:OK;
+    }
     case "openDailyChest": case "submitCrucible": {
       const error=command.type==="openDailyChest" ? openDailyChest(profile,content,command.day,options.contentTimeMs)
         : submitCrucible(profile,content,command.input,options.contentTimeMs);

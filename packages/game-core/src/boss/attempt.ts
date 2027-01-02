@@ -1,5 +1,6 @@
 import type { BossFightRecord } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
+import { elderClocks } from "../elder/arms";
 import { currentBuild, equippedInstances } from "../items/inventory";
 import { deriveSeed } from "../math/prng";
 import type { Profile } from "../profile/types";
@@ -21,6 +22,8 @@ export function createBossFightRecord(
   if (!Number.isSafeInteger(attemptIndex) || attemptIndex < 1) throw new Error("Invalid solo boss attempt index");
 
   const build = currentBuild(profile);
+  const elder=elderClocks(profile);
+  if(elder.length)build.elder=elder;
   const season = content.seasons.get(bossId);
   const cleared = bossProgress(profile, bossId)?.highestClearedTier ?? 0;
   const relicAttackBp = season?.relicAttackBp[Math.min(cleared, tier - 1) - 1];

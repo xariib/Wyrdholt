@@ -7,6 +7,8 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./elder/arms";
+export * from "./elder/timeline";
 export * from "./crucible";
 export * from "./crucible/rewards";
 export * from "./library/research";

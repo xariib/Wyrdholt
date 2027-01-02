@@ -1,8 +1,9 @@
-import type { CombatEvent, ContentConfig, DamageType, FightOutcome, FinisherId, MechanicDef, UniqueEnemyBehavior } from "@emberbound/shared-types";
+import type { CombatEvent, ContentConfig, DamageType, ElderClock, ElderId, FightOutcome, FinisherId, MechanicDef, UniqueEnemyBehavior } from "@emberbound/shared-types";
 import type { HeroStats } from "../character/stats";
 import type { EnemyInit } from "../encounter/budget";
 import { BP, HP_SCALE, mulDivFloor, mulDivRound } from "../math/fixed";
 import { Prng } from "../math/prng";
+import { ElderPlan } from "./elder";
 import { MANA_SURGE } from "./manaSurge";
 import type { RuleEffects } from "../rules/modifiers";
 
@@ -16,7 +17,8 @@ import type { RuleEffects } from "../rules/modifiers";
  * ORDER AT THE SAME MOMENT (documented tie-break rules):
  *   1. DoT ticks        (actors: hero, e0, e1, e2; statuses in application order)
  *   2. Status expiries, then scheduled Brood hatch
- *   3. Attacks (hero and companions with their finishers, then enemies by index)
+ *   3. Elder Arms (all due modifiers, Inferno tick, then canonical burst order)
+ *      Attacks (hero and companions with their finishers, then enemies by index)
  *   4. Surviving boss phases (weave, Sproutling channel or boss pulse)
  *   5. Manual Channel Mana, when a living Adventure hero has submitted it
  * A DoT tick that lands exactly on its expiry time still happens.
@@ -45,6 +47,8 @@ import type { RuleEffects } from "../rules/modifiers";
  */
 
 export interface FightInput {
+  /** Optional clocks relative to t=0, pinned alongside the build. */
+  elder?: readonly ElderClock[];
   surgeAtMs?: number;
   /** Unique fights escape before any event scheduled at this instant. */
   escapeAtMs?: number;
@@ -107,6 +111,10 @@ export interface ActorFinal {
 }
 
 export interface FightSummary {
+  /** Effective damage by Elder Arms, part of damageDealt100. */
+  elderDamage100?: number;
+  /** Remaining Guardian shield to restore if the same window spans fights. */
+  guardianLeft100?: number;
   outcome: FightOutcome;
   durationMs: number;
   hero: ActorFinal;
@@ -117,7 +125,7 @@ export interface FightSummary {
   rngDraws: number;
 }
 
-type SourceKind = "basic" | "class" | "item" | "enemy";
+type SourceKind = "basic" | "class" | "item" | "enemy" | "elder";
 
 interface StatusState {
   statusId: string;
@@ -258,6 +266,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   }
 
   const hero = initializeHero(heroStats, "hero", startHp);
+  const elder = input.elder?.length ? new ElderPlan(input.elder, hero.maxHp100) : undefined;
   const heroes = [hero, ...(input.companions ?? []).map((stats, index) => initializeHero(stats, `hero${index + 1}`, stats.maxHp100))];
 
   const enemies: ActorState[] = input.enemies.map((e) => ({
@@ -468,8 +477,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (pulseRule && actor === pulseBoss) finishPulse("boss_down");
   };
 
-  /** Damage to the hero after the ward has taken its share (the ward is drained first). */
+  /** Guardian absorbs first. It never feeds class ward charges or counterattacks. */
   const absorb = (ally: HeroRuntime, amount: number): number => {
+    if (elder?.shield100 && ally === hero) {
+      const covered = Math.min(amount, elder.shield100);
+      elder.shield100 -= covered;
+      amount -= covered;
+      counters.absorbed100 = (counters.absorbed100 ?? 0) + covered;
+    }
     if (amount <= 0 || ally.ward100 <= 0) return amount;
     const taken = Math.min(ally.ward100, amount);
     ally.ward100 -= taken;
@@ -492,6 +507,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       case "item":
         counters.damageItem100 += amount;
         break;
+      case "elder":
+        elder!.damage100 += amount;
+        break;
       case "enemy":
         break;
     }
@@ -505,8 +523,11 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     via: string,
     kind: SourceKind,
     fixedPower = false,
+    elderId?: ElderId,
   ): number => {
     let dmg = base100;
+    if (elder?.eclipseBp && src === hero) dmg = mulDivRound(dmg, BP + elder.eclipseBp, BP);
+    if (elder?.winterBp && !src.isHero) dmg = mulDivRound(dmg, BP - elder.winterBp, BP);
     if (!fixedPower && cfg.damageVarianceBp > 0) {
       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
       dmg = mulDivRound(dmg, BP - cfg.damageVarianceBp + roll, BP);
@@ -520,7 +541,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     const defense = tgt.armor + (mantle && pulseBoss === tgt && pulseAt !== NEVER ? mantle.armor : 0);
     let armor = damageType === "magic" ? mulDivFloor(defense, 1, 2) : defense;
     const attacker = asHero(src);
-    if (attacker) {
+    if (attacker && !elderId) {
       // Execute checks the target of this hit, before the hit lands.
       for (const m of attacker.executes) {
         if (tgt.hp100 * BP <= m.thresholdBp * tgt.maxHp100) {
@@ -564,7 +585,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       fortress.strikes--;
       counters.absorbed100 = (counters.absorbed100 ?? 0) + blocked;
     }
-    const toHp = defender?.hasWard ? absorb(defender, dmg - blocked) : absorbCocoon(tgt, dmg - blocked);
+    const guardian = defender === hero && elder?.shield100;
+    const toHp = defender && (defender.hasWard || guardian) ? absorb(defender, dmg - blocked) : absorbCocoon(tgt, dmg - blocked);
     if (defender && f?.id === "finisher_mountain_stance") {
       f.bank100 = Math.min(mulDivFloor(defender.attack100, 1200, BP), f.bank100 + Math.max(0, raw - toHp));
     }
@@ -584,13 +606,19 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     if (rec) {
       if (defender?.hasWard || blocked || toHp < dmg) {
-        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender?.ward100 ?? matron!.ward100 });
+        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender?.ward100 ?? matron!.ward100,
+          ...(guardian ? { shield100: elder!.shield100 } : {}), ...(elderId ? { elder: elderId } : {}) });
       } else {
-        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100 });
+        emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100,
+          ...(elderId ? { elder: elderId } : {}) });
       }
     }
     checkKing(tgt);
     if (tgt.hp100 === 0) kill(tgt);
+    if (elder?.bloodBp && src === hero && hero.alive && hero.hp100 < hero.maxHp100 && effective > 0) {
+      const drain = mulDivFloor(effective, elder.bloodBp, BP);
+      if (drain) heal(hero, drain, "elder_blood");
+    }
     if (defender?.alive && f && blocked >= 2 && src.alive) {
       // A pure return can never trigger a second block, hit roll or retaliation.
       dealPureDamage(defender, src, Math.floor(blocked / 2), f.id, "class");
@@ -609,6 +637,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   const heal = (actor: ActorState, amount: number, via: string, cast?: { src: string; pulse: number }): void => {
     if (actor.healingBp) amount = mulDivRound(amount, BP + actor.healingBp, BP);
     const before = actor.hp100;
+    // Lifesteal heals missing HP only. Overhealing it cannot charge a second effect.
+    if (via === "elder_blood") amount = Math.min(amount, actor.maxHp100 - before);
     actor.hp100 = Math.min(actor.maxHp100, before + amount);
     const effective = actor.hp100 - before;
     if (actor.isHero) {
@@ -1199,6 +1229,32 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
   };
 
+  // Use the ordinary armor, mirror, cocoon, phase and death path. A fixed
+  // strike consumes neither RNG nor hero attack counters and cannot start procs.
+  const strikeElder = (arm: ElderClock) => {
+    const { id, powerBp, count } = arm;
+    const magic = id !== "pack";
+    const via = "elder_" + id;
+    const damage = mulDivRound(hero.attack100, powerBp, BP);
+    const targets = enemies.filter(enemy => enemy.alive);
+    if (id === "inferno") {
+      for (const foe of targets) dealDamage(hero, foe, damage, "magic", via, "elder", true, id);
+      return;
+    }
+    // Distribute a volley across the living formation. Stormcaller bounces
+    // back to a previously struck target at half power, even against a lone boss.
+    const enemiesAtStart = targets.length;
+    let cursor = 0;
+    for (let i = 0; i < count && targets.length; i++) {
+      const foe = targets[cursor]!;
+      const amount = id === "storm" && i >= enemiesAtStart ? Math.floor(damage / 2) : damage;
+      dealDamage(hero, foe, amount, magic ? "magic" : "physical", via, "elder", true, id);
+      if (!foe.alive) targets.splice(cursor, 1);
+      else cursor++;
+      if (cursor >= targets.length) cursor = 0;
+    }
+  };
+
   let outcome: FightOutcome;
   let pendingSurge = input.surgeAtMs ?? NEVER;
   for (;;) {
@@ -1213,6 +1269,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
 
     let next = Math.min(pendingSurge, nextRootAt, switchAt, pulseAt, nextHatch, matron?.weaveEndAt ?? NEVER);
+    if (elder && hero.alive) next = Math.min(next, elder.nextAt);
     for (const actor of actors) {
       if (!actor.alive) continue;
       if (!waiting && actor.nextAttackAt < next) next = actor.nextAttackAt;
@@ -1247,7 +1304,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
           mulDivRound(s.perStack100 * s.stacks, effects.dotDamageBp, BP),
         ));
         const defender = asHero(actor);
-        const toHp = defender?.hasWard ? absorb(defender, amount) : absorbCocoon(actor, amount);
+        const guardian = defender === hero && elder?.shield100;
+        const toHp = defender && (defender.hasWard || guardian) ? absorb(defender, amount) : absorbCocoon(actor, amount);
         const before = actor.hp100;
         actor.hp100 = Math.max(0, before - toHp);
         const effective = before - actor.hp100;
@@ -1261,7 +1319,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         s.nextTickAt = t + s.tickMs;
         if (rec) {
           if (defender?.hasWard || toHp < amount) {
-            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender?.ward100 ?? matron!.ward100 });
+            emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, abs: amount - toHp, ward: defender?.ward100 ?? matron!.ward100,
+              ...(guardian ? { shield100: elder!.shield100 } : {}) });
           } else {
             emit({ t, type: "tick", tgt: actor.id, status: s.statusId, amt: amount, eff: effective, stacks: s.stacks, hp: actor.hp100, ...(s.ownerId ? { src: s.ownerId } : {}) });
           }
@@ -1312,7 +1371,19 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       }
     }
 
-    // 3. Attacks
+    // 3. Publish all simultaneous activations before resolving their hits.
+    if (elder && hero.alive && t === elder.nextAt) {
+      const target = firstAliveEnemy()?.id ?? matron?.egg.id ?? hero.id;
+      elder.advance(t, (arm, until, resumed) => {
+        const status = "elder_" + arm.id;
+        if (!resumed) bump(status);
+        if (rec) emit({ t, type: "status", src: hero.id, tgt: hero.id, target, status,
+          elder: arm.id, stacks: 1, count: arm.count, powerBp: arm.powerBp, until,
+          ...(resumed ? { resumed: 1 } : {}), ...(arm.id === "guardian" ? { shield100: elder.shield100 } : {}) });
+      }, id => {
+        if (rec) emit({ t, type: "status_end", src: hero.id, tgt: hero.id, status: "elder_" + id, elder: id });
+      }, strikeElder);
+    }
     for (const ally of heroes) {
       if (ally.alive && ally.nextAttackAt === t) heroAttack(ally);
     }
@@ -1414,6 +1485,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     ...(input.companions ? { party: heroes.map(finalOf) } : {}),
     enemies: enemies.map(finalOf),
     counters,
+    ...(elder ? { elderDamage100: elder.damage100 } : {}),
+    ...(elder && input.elder!.some(arm => arm.id === "guardian") ? { guardianLeft100: elder.shield100 } : {}),
     eventCount,
     rngDraws: rng.draws,
   };

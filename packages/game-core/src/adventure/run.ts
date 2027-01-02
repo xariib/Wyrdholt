@@ -8,6 +8,8 @@ import { resolveHeroStats, type HeroStats } from "../character/stats";
 import type { FightSummary } from "../combat/engine";
 import type { EncounterSetup } from "../encounter/budget";
 import { bindLegacyEncounterGear, buildKey, canUseItem, currentBuild, equippedInstances, equippedKey, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
+import { elderClocks, remainingShield } from "../elder/arms";
+import { economyAt } from "../elder/timeline";
 import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
@@ -122,7 +124,7 @@ function resolveCachedHero(content: ContentIndex, build: ReturnType<typeof curre
 export function prepareFight(
   profile: Profile,
   content: ContentIndex,
-  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "research" | "masteryAtStart">,
+  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "research" | "masteryAtStart" | "elder"> & Partial<Pick<RunState, "elapsedMs">>,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
   content = content.forFightVersion(profile.contentVersion);
@@ -130,6 +132,8 @@ export function prepareFight(
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
   const build = currentBuild(profile, run.shrine, run.research);
+  const clocks=run.elder??elderClocks(profile,profile.clock.simulatedMs-(run.elapsedMs??0));
+  if (clocks.length) build.elder=clocks;
   if (run.masteryAtStart !== undefined) build.masteryXp = run.masteryAtStart;
   const instances = equippedInstances(profile, build);
   const gear = options.cache ? equippedKey(instances) : "";
@@ -407,6 +411,7 @@ export function advanceAdventure(
       }
       run.phase = "fight";
       run.elapsedMs = 0;
+      if(profile.elder?.order.length)run.elder=elderClocks(profile);
       continue;
     }
 
@@ -463,7 +468,10 @@ function settleFight(
   const zp = zoneProgress(profile, zone.id);
   const summary = fight.summary;
   const fightClassId = fight.record.build.classId;
-  const { shrine, research } = fight.record.build;
+  const { shrine, research, elder } = fight.record.build;
+  remainingShield(profile, elder, summary.durationMs, summary.guardianLeft100);
+  const economy=economyAt(elder,summary.durationMs);
+  if (run.elder) delete run.elder;
   if (run.research) delete run.research;
   delete run.surgeAtMs;
   if (run.shrine) delete run.shrine;
@@ -479,6 +487,8 @@ function settleFight(
     applyFieldReward(profile, reward);
     reward.xp = shrineAdventureXp(profile, reward.xp, shrine?.scholar, research?.adventure);
     reward.mastery = shrineMastery(profile, fightClassId, reward.mastery, shrine?.wisdom, research?.mastery);
+    reward.xp = applyBp(reward.xp, economy.xp);
+    reward.mastery = applyBp(reward.mastery, economy.xp);
     const goldBefore = profile.gold;
     const itemIds: number[] = [];
     if (zone.stages.length === 20 && stage.role === "elite" && (zp.milestone ?? 0) < stage.index + 1) {
@@ -517,6 +527,7 @@ function settleFight(
       fightClassId,
       fight.record.build.characterLevel,
       stage.role === "normal" ? normalDropBonusBp(shrine, research) : 0,
+      stage.role === "normal" ? economy.loot : BP,
     );
     if (drop) {
       const handled = handleLootDrop(profile, content, drop.id, fightClassId);
@@ -560,7 +571,7 @@ function settleFight(
       cacheLevels = grantRewards(
         profile,
         content,
-        { xp: cacheXp, gold: cache.gold + (zp.cleared ? 0 : zone.firstClearGold), mastery: cacheMastery },
+        { xp: applyBp(cacheXp, economy.xp), gold: cache.gold + (zp.cleared ? 0 : zone.firstClearGold), mastery: applyBp(cacheMastery, economy.xp) },
         fightClassId,
         run.totals,
       );

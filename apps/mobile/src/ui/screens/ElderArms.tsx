@@ -1,0 +1,334 @@
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ELDER_ARMS, ELDER_IDS, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
+  type ElderCommand, type ElderStep, type Profile,
+} from "@emberbound/game-core";
+import type { ElderClock, ElderId } from "@emberbound/shared-types";
+import { elderOrder } from "../../art/elderFx";
+import { session } from "../../game/session";
+import { registerBackAction } from "../../platform/backNavigation";
+import { quietCombat, watchMotion } from "../../platform/combatMotion";
+import { compactNumber, number, pct } from "../format";
+import "../../styles/elder.css";
+
+type Panel = "Arms" | "Unlock" | "Sync" | "Goal";
+type Branch = ElderStep["branch"];
+type Review = Exclude<ElderCommand, { action:"goal" }>;
+const branches: Branch[] = ["power", "secondary", "cooldown"];
+const economy: ElderId[] = ["worldtree", "treasure", "starfall"];
+const name = (id: ElderId) => ELDER_ARMS[id].name;
+const label = (id: ElderId, b: Branch) =>
+  b === "power" ? ELDER_ARMS[id].powerLabel : b === "secondary" ? ELDER_ARMS[id].secondaryLabel : "Cooldown";
+const seconds = (ms: number) => ms / 1000 + "s";
+function time(ms: number | null) {
+  if (ms === null) return "Never";
+  if (ms < 60000) return seconds(ms);
+  return number(Math.floor(ms / 60000)) + "m" + (ms % 60000 ? " " + seconds(ms % 60000) : "");
+}
+function stat(c: ElderClock, branch: Branch) {
+  if (branch === "cooldown") return seconds(c.periodMs);
+  if (branch === "power") return (["worldtree","treasure","eclipse"].includes(c.id) ? "+" : "") + pct(c.powerBp);
+  return ["starfall", "storm", "pack"].includes(c.id) ? String(c.count) : seconds(c.durationMs);
+}
+function Sigil({ id, small }: { id: ElderId; small?: boolean }) {
+  const size = small ? 16 : 32;
+  return <i className="elder-sigil" aria-hidden="true" style={{
+    width:size, height:size, backgroundSize:size * 10 + "px " + size + "px", backgroundPositionX:-size * elderOrder.indexOf(id),
+  }}/>;
+}
+const Spark = () => <i className="elder-spark" role="img" aria-label="Elder Sparks"/>;
+function Effect({ c }: { c: ElderClock }) {
+  return <small>{label(c.id, "power")} {stat(c, "power")}<br/>
+    {label(c.id, "secondary")} {stat(c, "secondary")} · {seconds(c.periodMs)} cooldown</small>;
+}
+
+// Name an affected pair even when the full set of active Arms never fires together.
+function SyncWarning({ live, planned }: { live: ElderClock[]; planned: ElderClock[] }) {
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      const a = live[i]!, b = live[j]!;
+      const before = syncPreview([a,b]);
+      if (before.firstMs === null) continue;
+      const after = syncPreview([planned[i]!,planned[j]!]);
+      if (after.firstMs !== null && after.intervalMs <= before.intervalMs) continue;
+      return <p className="elder-warning">{name(a.id)} + {name(b.id)} · {time(before.intervalMs)} → {time(after.intervalMs)}
+        {after.firstMs === null && ". Their activations will no longer coincide."}</p>;
+    }
+  }
+  return null;
+}
+
+function Timeline({ live, planned, restart }: { live: ElderClock[]; planned: ElderClock[]; restart: boolean }) {
+  const before = syncPreview(live);
+  const clocks = restart ? planned.map(c => ({ ...c, nextMs:c.periodMs, fresh:true as const })) : planned;
+  const after = syncPreview(clocks);
+  const compare = (a: number | null, b: number | null) => a === b ? time(b) : time(a) + " → " + time(b);
+  // Two paths per lane, independent of activation count. All times come from the deterministic preview.
+  return <div className="elder-chart">
+    <div className="elder-line"><strong>Sync Timeline</strong><small>Next 15 minutes</small></div>
+    {after.timeline.map(({id,times}) => {
+      const clock = clocks.find(c => c.id === id)!;
+      const starts = clock.fresh ? times : [clock.nextMs - clock.periodMs, ...times];
+      return <details key={id}>
+        <summary aria-label={name(id) + " · " + times.length + " activations · Show times"}>
+          <Sigil id={id} small/>
+          <svg aria-hidden="true" viewBox="0 0 900 14" preserveAspectRatio="none">
+            <path fill="none" stroke="#55a896" strokeWidth="10"
+              d={starts.map(ms => "M" + ms/1000 + " 7h" + clock.durationMs/1000).join("")}/>
+            <path fill="none" stroke="#ffcf77" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+              d={times.map(ms => "M" + ms/1000 + " 1v12").join("")}/>
+          </svg>
+          <b>{times.length}×</b>
+        </summary>
+        <p>{name(id)} · {seconds(clock.periodMs)} cooldown</p>
+        <p>{times.slice(0, 6).map(time).join(" · ")}{times.length > 6 && " …"}</p>
+      </details>;
+    })}
+    <dl>
+      <div><dt>First together</dt><dd>{compare(before.firstMs, after.firstMs)}</dd></div>
+      <div><dt>{after.firstMs === null ? "Cycle length" : "Repeat interval"}</dt><dd>{compare(before.intervalMs, after.intervalMs)}</dd></div>
+      <div><dt>Overlap in 15m</dt><dd>{compare(before.overlapMs, after.overlapMs)}</dd></div>
+    </dl>
+  </div>;
+}
+
+export function ElderArms({ profile, active }: { profile: Profile; active: boolean }) {
+  const revision = profile.elder?.revision ?? 0;
+  const levels = profile.elder?.owned ?? {};
+  const owned = ELDER_IDS.filter(id => levels[id]);
+  const enabled = owned.filter(id => levels[id]?.enabled);
+  const offers = elderOffers(profile);
+  const price = unlockCost(profile);
+  const sparks = profile.elderSparks ?? 0;
+  const goal = profile.elder?.goal ?? 0;
+  const [panel, show] = useState<Panel>(owned.length ? "Arms" : "Unlock");
+  const [focus, select] = useState<ElderId>();
+  const current = focus && levels[focus] ? focus : owned[0];
+  const [steps, plan] = useState<ElderStep[]>([]);
+  const [review, check] = useState<Review>();
+  const [accepted, accept] = useState(false);
+  const [target, setTarget] = useState("");
+  const [subset, choose] = useState<ElderId[]>();
+  const [restart, simulate] = useState(false);
+  const [error, fail] = useState("");
+  const [busy, saving] = useState(false);
+  const pending = useRef(false);
+  const quiet = useSyncExternalStore(watchMotion, quietCombat);
+  const [, refresh] = useReducer((tick:number) => tick + 1, 0);
+  const ticking = active && !!enabled.length && (panel === "Arms" || panel === "Sync");
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(timer);
+  }, [ticking]);
+  const reset = () => { check(undefined); accept(false); fail(""); };
+  const go = (to: Panel) => { reset(); show(to); simulate(false); };
+  const home = () => go(owned.length ? "Arms" : "Unlock");
+  useEffect(() => {
+    if (!active) return;
+    return registerBackAction(() => {
+      if (busy) return true;
+      if (review) { reset(); return true; }
+      if (panel === "Goal" || panel === "Sync" || (panel === "Unlock" && owned.length)) { home(); return true; }
+      return false;
+    });
+  }, [active, busy, review, panel, owned.length]);
+  const send = async (input: ElderCommand) => {
+    if (pending.current || !active) return;
+    pending.current = true;
+    saving(true);
+    fail("");
+    try {
+      const result = await session.elder(input);
+      if (!result.ok) fail(result.error);
+      else {
+        if (input.action === "plan") plan([]);
+        if (input.action === "unlock") select(input.id);
+        if (input.action === "toggle") choose(undefined);
+        go(input.action === "align" ? "Sync" : owned.length || input.action === "unlock" ? "Arms" : "Unlock");
+      }
+    } catch { fail("Could not save. Check your Arms before trying again."); }
+    finally { pending.current = false; saving(false); }
+  };
+  const preview = elderPreview(profile, steps);
+  const now = steps.length ? elderPreview(profile) : preview;
+  const edit = (wanted: number) => { setTarget(String(wanted)); go("Goal"); };
+  const chosen = (subset ?? (enabled.some(id => economy.includes(id)) ? economy : enabled.slice(0,3)))
+    .filter(id => enabled.includes(id));
+
+  function savings() {
+    const amount = Number(target);
+    return <div className="elder-card">
+      <strong>Elder Sparks · {number(sparks)} saved</strong>
+      <p>Earn Sparks from the 14-day event, The Crucible and rare Daily Chest drops.</p>
+      <label>Target for Today
+        <input aria-label="Savings goal" inputMode="numeric" value={target} onChange={e => setTarget(e.target.value)}/>
+      </label>
+      <div className="elder-actions">
+        {offers.length > 0 && <button onClick={() => setTarget(String(price))}>Unlock · {price}</button>}
+        {!!steps.length && <button onClick={() => setTarget(String(preview.cost))}>Plan · {number(preview.cost)}</button>}
+        {!!goal && <button disabled={busy} onClick={() => void send({ action:"goal", revision, amount:0 })}>Clear goal</button>}
+      </div>
+      <div className="elder-actions">
+        <button onClick={home}>Back</button>
+        <button className="elder-main" disabled={busy || !/^\d{1,5}$/.test(target) || !amount || amount === goal}
+          onClick={() => void send({ action:"goal", revision, amount })}>Save goal</button>
+      </div>
+    </div>;
+  }
+
+  function unlock() {
+    return <>
+      <div className="elder-line"><strong>Choose one · <Spark/> {number(price)}</strong>
+        <small>{owned.length} / {ELDER_IDS.length} owned</small></div>
+      {offers.map(id => <button key={id} className="elder-offer" disabled={busy}
+        onClick={() => check({ action:"unlock", revision, id })}>
+        <Sigil id={id}/><span><strong>{name(id)}</strong><Effect c={elderClock(id, levels)}/></span><b>›</b>
+      </button>)}
+      <p>These choices stay until you buy. All owned Arms can run together.</p>
+      {sparks < price && <button onClick={() => edit(price)}>Set a savings goal · {price}</button>}
+    </>;
+  }
+
+  function grid(sync: boolean) {
+    return <div className="elder-grid" role="group" aria-label={sync ? "Choose Arms to compare" : "Owned Elder Arms"}>
+      {(sync ? enabled : owned).map(id => {
+        const c = now.clocks.find(clock => id === clock.id);
+        const selected = sync ? chosen.includes(id) : current === id;
+        const value = c ? Math.ceil(c.nextMs/1000) + "s" : "Off";
+        return <button key={id} aria-pressed={selected} aria-label={name(id) + " · " + value}
+          data-pending={steps.some(s => s.id === id)} disabled={busy}
+          onClick={() => sync ? choose(selected ? chosen.filter(k => k !== id) : [...chosen,id]) : select(id)}>
+          <Sigil id={id}/>{value}
+          {c && <progress aria-hidden="true" max={c.periodMs} value={c.periodMs - c.nextMs}/>}
+        </button>;
+      })}
+    </div>;
+  }
+
+  function arm(id: ElderId) {
+    const from = elderClock(id, levels);
+    const to = elderClock(id, preview.levels);
+    const enabled = !!levels[id]?.enabled;
+    return <>
+      {grid(false)}
+      <div className="elder-card">
+        <div className="elder-line">
+          <div><strong>{name(id)}</strong><small>Upgrade Planner</small></div>
+          <button role="switch" aria-label={"Activate " + name(id)} aria-checked={enabled} disabled={busy}
+            onClick={() => check({ action:"toggle", revision, id, enabled:!enabled })}>{enabled ? "On" : "Off"}</button>
+        </div>
+        {branches.map(branch => {
+          const cost = nextElderCost(id, branch, preview.levels);
+          const title = label(id, branch);
+          const index = steps.findIndex(s => s.id === id && s.branch === branch);
+          return <div className="elder-branch" key={branch}>
+            <div>{title}<b>{stat(from,branch)}{index >= 0 && " → " + stat(to,branch)}</b></div>
+            <button disabled={busy || index < 0} aria-label={"Remove one " + title + " level"}
+              onClick={() => plan(steps.filter((_,i) => i !== index))}>−</button>
+            <button aria-label={"Plan " + title + (cost === null ? " · Max" : " · " + cost + " Sparks")}
+              disabled={busy || cost === null || steps.length >= 400}
+              onClick={() => plan([...steps,{ id, branch }])}>{cost === null ? "Max" : <>+ <Spark/>{cost}</>}</button>
+          </div>;
+        })}
+      </div>
+    </>;
+  }
+
+  function sync() {
+    const selected = (list: ElderClock[]) => list.filter(c => chosen.includes(c.id));
+    if (!enabled.length) return <p>Turn on an Arm to see its cooldown.</p>;
+    return <>
+      {grid(true)}
+      {!chosen.length ? <p>Tap the Arms you want to compare.</p> : <>
+        <div className="elder-card">
+          <Timeline live={selected(now.clocks)} planned={selected(preview.clocks)} restart={restart} />
+          <small>{restart ? "Preview with all selected clocks restarted together." : steps.length ?
+            "Current → planned" : "Tap an Arm above to add or remove it."}</small>
+          <div className="elder-actions">
+            <button aria-pressed={restart} onClick={() => simulate(!restart)}>Preview restart</button>
+            {restart && chosen.length >= 2 && !steps.length && <button onClick={() => check({ action:"align", revision, ids:chosen })}>Restart together</button>}
+          </div>
+        </div>
+      </>}
+    </>;
+  }
+
+  function confirmation(action: Review) {
+    const buy = action.action === "plan" || action.action === "unlock";
+    const cost = action.action === "plan" ? preview.cost : price;
+    const warning = action.action === "plan" && preview.breaksSync;
+    const ids = action.action === "plan" ? [...new Set(steps.map(s => s.id))] :
+      action.action === "align" ? action.ids : [action.id];
+    const title = action.action === "plan" ? "Review upgrades" : action.action === "unlock" ? "Unlock Arm" :
+      action.action === "align" ? "Restart together" : action.enabled ? "Activate" : "Deactivate";
+    return <div className="elder-card">
+      <strong>{title}</strong>
+      {ids.map(id => <div key={id} className="elder-offer">
+        <Sigil id={id}/><span>{name(id)}
+          {action.action === "plan" ? branches.map(branch =>
+            steps.some(s => s.id === id && s.branch === branch) && <small key={branch}>{label(id,branch)} · {
+              stat(elderClock(id, levels),branch)} → {stat(elderClock(id,preview.levels),branch)}</small>) :
+            <Effect c={elderClock(id,levels)}/>}
+        </span>
+      </div>)}
+      {buy && <p>Permanent purchase. No refunds. Changes apply from your next fight.</p>}
+      {action.action === "plan" ? <>
+        {steps.some(s => s.branch === "cooldown") && <p>Upgraded cooldowns restart in full. You cannot switch back.</p>}
+        {warning && <>
+          <SyncWarning live={now.clocks} planned={preview.clocks}/>
+          {cost <= sparks && <label className="elder-warning"><input type="checkbox" checked={accepted}
+            onChange={e => accept(e.target.checked)}/>I understand this breaks synchronization.</label>}
+        </>}
+      </> : <p>{action.action === "toggle" && !action.enabled ?
+        "Turning this Arm off removes its effect. Reactivation starts a full cooldown." : action.action === "align" ?
+        "Restart all selected cooldowns in full. Active effects end. Current fights stay unchanged." :
+        "Activation starts a full cooldown."}</p>}
+      {action.revision !== revision && <p role="alert">Your Arms changed. Go back to review them.</p>}
+      <div className="elder-actions">
+        <button onClick={reset} disabled={busy}>Back</button>
+        {buy && cost > sparks ? <button onClick={() => edit(cost)}>Save for {number(cost)}</button> :
+          <button className="elder-main" disabled={busy || action.revision !== revision || (warning && !accepted)}
+            onClick={() => void send(action.action === "plan" ? { ...action, confirmBreak:warning && accepted } : action)}>
+            {buy ? "Spend " + number(cost) + " Sparks" : title}
+          </button>}
+      </div>
+    </div>;
+  }
+
+  return <section className="elder-arms" data-panel={panel} data-quiet={quiet || !active} aria-label="Elder Arms" aria-busy={busy}>
+    <header>
+      <h2>Elder Arms</h2>
+      <button onClick={() => edit(goal || preview.cost || price || 0)} disabled={busy}
+        aria-label={number(sparks) + " Elder Sparks · Set savings goal"}>
+        <Spark/> {compactNumber(sparks)}{goal > 0 && " / " + number(goal)} ›
+      </button>
+    </header>
+    {error && <p role="alert">{error}</p>}
+    {!review && panel !== "Goal" && owned.length > 0 && <div className="elder-actions">
+      {(["Arms","Sync","Unlock"] as const).map(tab => (tab !== "Unlock" || offers.length > 0) &&
+        <button key={tab} disabled={busy} aria-pressed={panel === tab} onClick={() => go(tab)}>{tab}</button>)}
+    </div>}
+    {review ? confirmation(review) : panel === "Goal" ? savings() : panel === "Sync" ? sync() :
+      panel === "Arms" && current ? arm(current) : unlock()}
+    {!review && (panel === "Arms" || panel === "Sync") && !!steps.length && <>
+      {preview.error && <p role="alert">{preview.error}</p>}
+      {preview.breaksSync && <p className="elder-warning">This plan breaks synchronization.</p>}
+      <div className="elder-actions">
+        <button onClick={() => plan([])}>Clear plan · {steps.length}</button>
+        <button className="elder-main" disabled={busy || !!preview.error}
+          onClick={() => check({ revision, action:"plan", steps, confirmBreak:false })}>
+          Review · <Spark/>{number(preview.cost)}
+        </button>
+      </div>
+    </>}
+    {!review && panel !== "Goal" && <details className="elder-rules">
+      <summary>How Elder Arms work</summary>
+      {panel === "Sync" && <p>Gold ticks mark activations. Green bars show duration. Instant hits have no overlap time.</p>}
+      <p>Timers run on earned Adventure time, including offline Farm up to its cap. Changes apply from the next fight.</p>
+      <p>Cooldown purchases restart the upgraded Arms. Reset selected timers together from Sync.</p>
+      <p>Direct hits and burns scale with Attack. Stormcaller hits a repeated target at half power.</p>
+      <p>Starfall marks enemies for 6s. The mark boosts active Worldtree and Treasure bonuses by ×1.25. Rare currencies never multiply.</p>
+    </details>}
+  </section>;
+}

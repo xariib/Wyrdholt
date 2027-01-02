@@ -1,6 +1,7 @@
 import { activeBossAttempt } from "@emberbound/game-core";
 import { BeaconDestination } from "./ui/components/BeaconLink";
 import { Beacons } from "./ui/screens/Beacons";
+import { ElderArms } from "./ui/screens/ElderArms";
 import { Library } from "./ui/screens/Library";
 import { Village } from "./ui/village/Village";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -35,7 +36,7 @@ import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
-type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village" | "library";
+type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village" | "library" | "elder";
 
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
@@ -272,6 +273,7 @@ export function App() {
           scrollPositions.current.delete("challenges");
           setTab("challenges");
         }} />}
+      {tab==="elder" && <main className="screen"><ElderArms profile={profile} active={!ui.offline && !debugOpen && !runResult}/></main>}
       {tab==="library" && <main className="screen"><Library profile={profile} active={!ui.offline && !debugOpen && !runResult}/></main>}
       {tab === "character" && (
         <main className="screen character-screen">
@@ -295,6 +297,9 @@ export function App() {
           <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
           <button className="btn block menu-encyclopedia" onClick={()=>setTab("library")}>
             <MenuBackdrop scene="archive" /><NavIcon name="book" /><b>The Grand Library</b>
+          </button>
+          <button className="btn block menu-encyclopedia" onClick={()=>setTab("elder")}>
+            <MenuBackdrop scene="archive" /><NavIcon name="skills" /><b>Elder Arms</b>
           </button>
           <button className="btn block menu-encyclopedia village-entry" onClick={() => setTab("village")}>
             <MenuBackdrop scene="greenfields" />
@@ -334,7 +339,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "library" || tab === "beacons"));
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "library" || tab === "elder" || tab === "beacons"));
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}

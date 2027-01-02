@@ -955,6 +955,12 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
+  elder(input: import("@emberbound/game-core").ElderCommand): Promise<CommandResult> {
+    return this.saveProfileAction({ name:"Elder Arms",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"elder",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   research(input: import("@emberbound/game-core").ResearchCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name:"Grand Library",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"research",input},
@@ -1095,6 +1101,7 @@ export class GameSession {
       return { ok: false, error: "Developer commands are disabled." };
     }
     if (command.type==="openDailyChest" || command.type==="submitCrucible") return {ok:false,error:"Save the event first."};
+    if (command.type==="elder") return {ok:false,error:"Save the Elder Arm first."};
     if (command.type==="research") return {ok:false,error:"Save the research first."};
     if (command.type === "paths") return {ok:false,error:"Save the Path action first."};
     if (command.type === "appearance") return {ok:false,error:"Save the outfit from its preview."};

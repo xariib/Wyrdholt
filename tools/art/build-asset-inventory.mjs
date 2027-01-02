@@ -34,6 +34,9 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file === 'art/refined-pixel/vfx/elder-arms.png') return 'tools/art/elder-arms.mjs';
+  if (file === 'art/refined-pixel/vfx/elder-sigils.png') return 'tools/art/elder-sigils.mjs';
+  if (file.startsWith('art/elder/')) return 'tools/art/elder-shrine.py';
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file.startsWith('art/four-paths/')) return 'tools/art/wandering-map.py';
   if (file.startsWith('art/library/')) return 'tools/art/library.py';
@@ -113,9 +116,10 @@ const sections = [
       'apps/mobile/src/ui/components/Expedition.tsx', 'apps/mobile/src/ui/components/FieldMissionBoard.tsx'],
     effects: ['apps/mobile/src/render/battleMarks.ts', 'apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
       'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts',
+      'apps/mobile/src/art/elderFx.ts', 'apps/mobile/src/render/elderArms.ts',
       'apps/mobile/src/art/greenfieldsEffects.ts', 'apps/mobile/src/art/heroImpacts.ts', 'apps/mobile/src/render/greenfieldsClips.ts', 'apps/mobile/src/ui/components/BattleEffects.tsx'],
     ui: ['apps/mobile/src/ui/components/GameSymbol.tsx', 'apps/mobile/src/ui/components/TabIcon.tsx', 'apps/mobile/src/ui/components/Outfit.tsx', 'apps/mobile/src/styles/pixel-finish.css', 'apps/mobile/src/styles/field-guide.css', 'apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/masteryArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts',
-      'apps/mobile/src/ui/screens/Crucible.tsx', 'apps/mobile/src/ui/components/EventRewards.tsx'],
+      'apps/mobile/src/ui/screens/Crucible.tsx', 'apps/mobile/src/ui/components/EventRewards.tsx', 'apps/mobile/src/ui/screens/ElderArms.tsx'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
     atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],

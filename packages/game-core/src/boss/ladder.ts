@@ -2,6 +2,9 @@ import { awardTarget, selectedTarget } from "../loot/targets";
 import type { BossFightRecord } from "@emberbound/shared-types";
 import { applyPendingBuild, leaveCurrentRun, offlineFallback, startRun } from "../adventure/run";
 import type { ContentIndex } from "../content";
+import { remainingShield } from "../elder/arms";
+import { economyAt } from "../elder/timeline";
+import { applyBp } from "../math/fixed";
 import { masteryRank } from "../character/progression";
 import type { BossEncounterSetup } from "../encounter/budget";
 import { createInstance } from "../items/inventory";
@@ -146,6 +149,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
     remaining -= elapsed;
     options.onBossTime?.(elapsed);
     if (fight && attempt.elapsedMs < fight.summary.durationMs) break;
+    if (fight) remainingShield(profile,attempt.record.build.elder,fight.summary.durationMs,fight.summary.guardianLeft100);
 
     const tier = attempt.record.encounter.tier;
     const outcome = fight?.summary.outcome ?? "interrupted";
@@ -182,7 +186,8 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
             if (!best || level > best.level || level === best.level && durationMs < best.durationMs) bests[classId] = { level, durationMs };
           }
           const mastery = shrineMastery(profile, classId, hunt.mastery, attempt.record.build.shrine?.wisdom, attempt.record.build.research?.mastery);
-          grantRewards(profile, fightContent, { xp: hunt.xp, gold: hunt.gold, mastery }, classId);
+          const {xp}=economyAt(attempt.record.build.elder,attempt.elapsedMs);
+          grantRewards(profile, fightContent, { xp: applyBp(hunt.xp,xp), gold: hunt.gold, mastery: applyBp(mastery,xp) }, classId);
           result.huntRewardId = createInstance(profile, hunt.rewards[classId]!, { isNew: true, provenance: { source: bossId } }).id;
           if (fightContent.snapshot.previousCatalog) {
             const id = hunt.rewards[classId]!;

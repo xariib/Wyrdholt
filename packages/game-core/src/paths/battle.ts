@@ -7,6 +7,7 @@ import type { ContentIndex } from "../content";
 import { buildWaveEnemies, type EncounterSetup } from "../encounter/budget";
 import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
+import { elderClocks } from "../elder/arms";
 import { currentBuild } from "../items/inventory";
 import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import type { Profile } from "../profile/types";
@@ -121,7 +122,10 @@ export function preparePathBattle(
 ): PreparedPathFight {
   if (!validPathBattleInput(input)) throw new ReplayMismatchError("Invalid Path battle");
   const catalog = content.forFightVersion(profile.contentVersion);
-  const record = adventureFightRecord(profile, catalog, currentBuild(profile),
+  const build = currentBuild(profile);
+  const elder=elderClocks(profile);
+  if(elder.length)build.elder=elder;
+  const record = adventureFightRecord(profile, catalog, build,
     { zoneId: "greenfields", stageIndex: input.stage - 1 }, input.hp100, [], input.seed);
   return runBattle(catalog, record, input, recordEvents);
 }
@@ -161,7 +165,7 @@ function runBattle(
   const sink = recordEvents ? new ArraySink() : NULL_SINK;
   const summary = simulateFight({
     seed: record.seed, hero, startHp100, enemies: setup.enemies,
-    effects, config: catalog.snapshot.config,
+    effects, config: catalog.snapshot.config, elder:record.build.elder,
   }, sink);
   const key = recordEvents ? "path/" + fingerprint : "";
   return { key, record: pinned, pathInput, hero, setup, summary, events: sink instanceof ArraySink ? sink.events : null };

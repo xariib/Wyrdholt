@@ -18,6 +18,7 @@ import { BattleMarks, rankTrim } from "./battleMarks";
 import { CanvasInk, type PixelInk } from "./pixelInk";
 import { EnvironmentArt } from "./environmentArt";
 import { ElderRootArt } from "./elderRoot";
+import { ElderArmArt } from "./elderArms";
 import { HollowMatronArt } from "./hollowMatron";
 import { CalderaDrakeArt } from "./calderaDrake";
 import { MirrorGuardArt } from "./mirrorGuard";
@@ -240,6 +241,7 @@ export class CombatRenderer {
   private lastPlayback = -1;
   private mageCharge: SpellCharge | null = null;
   private roots?: ElderRootArt;
+  private arms?: ElderArmArt;
   private release?: FinisherArt;
   private matron?: HollowMatronArt;
   private drake?: CalderaDrakeArt;
@@ -410,6 +412,7 @@ export class CombatRenderer {
         if (at !== undefined && showing.events && this.lastPlayback <= at && showing.key === this.fightKey + "|surge@" + at) {
           // The input follows all events already shown. Keep the actors and their HP on screen.
           this.events = showing.events;
+          this.setElderArt();
           this.attackSchedule.clear();
           this.fightKey = showing.key;
           this.prerolled.clear();
@@ -444,6 +447,8 @@ export class CombatRenderer {
   }
 
   private clearScene(): void {
+    this.arms?.dispose();
+    this.arms = undefined;
     this.brood = false;
     this.mageCharge = null;
     this.release?.ink.destroy();
@@ -465,6 +470,16 @@ export class CombatRenderer {
     for (const e of this.artEffects) e.node.destroy();
     this.artEffects = [];
     this.prerolled.clear(); this.launched.clear(); this.attackSchedule.clear(); this.lastPlayback = -1;
+  }
+
+  private setElderArt(): void {
+    this.arms?.dispose();
+    this.arms = this.events.some(e => e.type === "status" && e.elder)
+      ? new ElderArmArt(this.events, this.sprites, this.fxLayer, this.uiLayer, (id, feet) => {
+        const a = this.actors.get(id);
+        if (!a) return;
+        return feet ? [a.root.x, this.ground() + a.groundOffset] : this.actorContact(a);
+      }) : undefined;
   }
 
   private loadFight(fight: NonNullable<CombatFrame["fight"]>, frame: CombatFrame, now: number, live: boolean): void {
@@ -526,6 +541,7 @@ export class CombatRenderer {
       this.duel = new AshenKingArt(this.actors.get(boss.id)!);
     }
     if (this.bossArt) this.fxLayer.addChild(this.bossArt.ink);
+    this.setElderArt();
     if (fight.hero.mechanics.some(m => m.kind === "path_finisher")) {
       this.release = new FinisherArt(new Graphics(), id => {
         const actor = this.actors.get(id);
@@ -794,7 +810,7 @@ export class CombatRenderer {
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
         const illustrated = src?.motion && e.via === "basic" && this.events.includes(e)
           ? this.contactArt(src, tgt, now, e.crit === 1) : false;
-        if (src && !(this.drake && e.via === "drake_eruption")
+        if (src && !e.elder && !(this.drake && e.via === "drake_eruption")
           && !(this.tide && e.via === "tidal_surge")
           && !(this.frost && e.via === "frost_mantle")
           && !isFinisher(e.via))
@@ -864,6 +880,7 @@ export class CombatRenderer {
         break;
       }
       case "status": {
+        if (e.elder) break;
         const tgt = this.actors.get(String(e.tgt));
         if (tgt) {
           tgt.statuses.add(String(e.status));
@@ -872,6 +889,7 @@ export class CombatRenderer {
         break;
       }
       case "status_end": {
+        if (e.elder) break;
         const tgt = this.actors.get(String(e.tgt));
         if (tgt) {
           tgt.statuses.delete(String(e.status));
@@ -1045,7 +1063,9 @@ export class CombatRenderer {
       f.node.alpha = p > 0.75 ? (1 - p) / 0.25 : 1;
       return true;
     });
-    placeLabels(this.floaters, this.W, this.labelTop);
+    const labelTop = this.arms?.draw(this.lastPlayback, now, !!this.lastFrame?.fight,
+      this.W, this.labelTop, quiet, ART_BUDGET.maxVfx - this.artEffects.length) ?? this.labelTop;
+    placeLabels(this.floaters, this.W, labelTop);
     this.effects = this.effects.filter((e) => {
       if (e.owner && (quiet || !this.actors.get(e.owner)?.alive || !this.actors.get(e.target!)?.alive)) {
         e.node.destroy();

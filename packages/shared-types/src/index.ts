@@ -765,7 +765,20 @@ export type ShrineRanks = Partial<Record<"oak" | "edge" | "roots" | "scholar" | 
 export type ResearchRanks = Partial<Record<"weapon" | "haste" | "precision" | "vitality" | "armor"
   | "healing" | "adventure" | "mastery" | "discovery", number>>;
 
+export type ElderId = "worldtree"|"treasure"|"starfall"|"storm"|"eclipse"|"inferno"|"guardian"|"winter"|"blood"|"pack";
+export interface ElderClock {
+  id:ElderId;
+  nextMs:number;
+  periodMs:number;
+  powerBp:number;
+  durationMs:number;
+  count:number;
+  fresh?:true;
+  shield100?:number;
+}
+
 export interface BuildSnapshot {
+  elder?:ElderClock[];
   /** Completed combat and stage reward research at the start of this fight. */
   research?: ResearchRanks;
   /** Permanent Waystone Shrine investments at fight start. Absent before the first purchase. */

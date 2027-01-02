@@ -1,4 +1,5 @@
 import { SLOT_ORDER } from "@emberbound/shared-types";
+import { ELDER_IDS,pinElder } from "../elder/arms";
 import { isFightActive } from "../adventure/run";
 import { selectedTalents } from "../character/talents";
 import type { CommandResult } from "../commands/commands";
@@ -24,6 +25,7 @@ export function changeLoadout(profile: Profile, content: ContentIndex, action: "
     const art = profile.rift?.equipped[cls];
     (profile.savedLoadouts ??= {})[key] = { ...profile.equipment };
     (profile.loadoutBuilds ??= {})[key] = {
+      ...(profile.elder && {elder:ELDER_IDS.filter(id=>profile.elder?.owned[id]?.enabled)}),
       name: name ?? settings?.name ?? `Loadout ${slot}`,
       talentIds: [...(profile.character.talents?.[cls] ?? [])],
       riftArt: art ? { ...art } : null,
@@ -50,6 +52,16 @@ export function changeLoadout(profile: Profile, content: ContentIndex, action: "
   const art = settings?.riftArt;
   if (art && (content.riftArts.get(art.id)?.classId !== cls || (profile.rift?.ranks[art.id] ?? 0) < art.rank)) {
     return { ok: false, error: "The saved Rift Art is unavailable." };
+  }
+  if (settings?.elder && profile.elder) {
+    pinElder(profile);
+    for(const id of ELDER_IDS){
+      const level=profile.elder.owned[id];
+      if(!level || level.enabled===settings.elder.includes(id))continue;
+      level.enabled=!level.enabled;
+      level.startMs=profile.clock.simulatedMs;
+      profile.elder.revision++;
+    }
   }
   const queued = isFightActive(profile);
   const changeSkills = ids && (ids.length || profile.character.talents?.[cls] || profile.pending?.talents?.[cls]);

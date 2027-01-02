@@ -40,11 +40,12 @@ export function rollLoot(
   characterLevel = profile.character.level,
   /** Pathfinder adds percentage points before the existing short-fight scaling. */
   bonusChanceBp = 0,
+  multiplierBp = BP,
 ): ItemInstance | null {
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) return null;
   const table = content.lootTable(tableId);
   const rng = new Prng(seed);
-  const chanceBp = Math.min(BP, table.dropChanceBp + bonusChanceBp);
+  const chanceBp = Math.min(BP, mulDivFloor(table.dropChanceBp + bonusChanceBp, multiplierBp, BP));
   if (!rng.rollBp(mulDivFloor(chanceBp, chanceScaleBp, BP))) return null;
   const cap = content.rarity(table.maxRarity).order;
   const rarities = content.raritiesByOrder;

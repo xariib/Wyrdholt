@@ -1,4 +1,5 @@
 import type { ContentIndex } from "../content";
+import { elderSpending } from "../elder/arms";
 import { startGearHistory } from "../items/gearHistory";
 import { deriveSeed } from "../math/prng";
 import { PATH_DAY } from "../paths/paths";
@@ -60,6 +61,10 @@ function commit(p:Profile,content:ContentIndex,view:ReturnType<typeof specialRew
   p.paths??={revision:1,lastAt:at,waystones:0,wyrdsteel:0,progress:{},shrine:{},misses:0};
   p.special=state;
   p.elderSparks=(p.elderSparks??0)+amount;
+}
+
+export function beginSpecials(p:Profile,content:ContentIndex,at:number) {
+  if(!p.special)commit(p,content,specialRewards(p,at),at,0);
 }
 
 // Called only after the underlying order or daily Path payout was committed.
@@ -124,7 +129,7 @@ export function specialProblem(p:Profile) {
     || !counter(s.chestStones,s.opened*2) || !counter(s.chestSparks,s.opened*2)
     || !counter(s.eventSparks,24*(s.event+1)) || !counter(s.crucibleSparks)
     || !counter(s.fullClears,Math.floor(s.crucibleSparks/8))
-    || p.elderSparks!==s.chestSparks+s.crucibleSparks+s.eventSparks) return true;
+    || !counter(p.elderSparks) || p.elderSparks+elderSpending(p)!==s.chestSparks+s.crucibleSparks+s.eventSparks) return true;
   const days=s.day-Math.floor(p.createdAtWallMs/PATH_DAY)+1;
   if (!Array.isArray(s.chestDays) || s.chestDays.length!==s.opened || s.opened>days
     || s.chestDays.some((d,i)=>!counter(d,s.day) || d<Math.floor(p.createdAtWallMs/PATH_DAY) || (i>0 && d<=s.chestDays[i-1]!))
