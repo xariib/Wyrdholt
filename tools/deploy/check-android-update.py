@@ -23,8 +23,12 @@ def find(pattern, timeout=90, installer=False):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
-        dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
-                              capture_output=True, text=True, timeout=40)
+        try:
+            dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
+                                  capture_output=True, text=True, timeout=40)
+        except subprocess.TimeoutExpired:
+            print("Android UI dump stalled, retrying within the original timeout.", flush=True)
+            continue
         if "dumped to:" in dump.stdout:
             nodes = ET.fromstring(adb("shell", "cat", "/sdcard/window.xml")).iter("node")
             labels = []
@@ -134,8 +138,20 @@ def main():
     else:
         raise RuntimeError("Android did not install the expected version.")
     tap("Open", installer=True)
-    find(CHARACTER)
-    find("Gear")
+    try:
+        find(CHARACTER)
+        find("Gear")
+    except Exception:
+        # Only runs on a newly provisioned Actions device with a synthetic hero.
+        # Report failure without exporting app storage, network traffic or full logcat.
+        lines = adb("logcat", "-d", "-t", "2000", "-v", "brief").splitlines()
+        errors = [line[:360] for line in lines if re.search(
+            r"Uncaught |FATAL EXCEPTION|ANR in com\.xariib|OutOfMemoryError|SyntaxError|ReferenceError|TypeError|Render process gone",
+            line)]
+        print("WebView and runtime errors:", errors[-12:], flush=True)
+        print("Current window:", [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
+                                  if "mCurrentFocus" in line][:1], flush=True)
+        raise
     print(f"PASS: confirmed native installation of {tag} and reloaded {CHARACTER}.")
 
 
