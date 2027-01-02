@@ -117,6 +117,7 @@ export function buildEncounter(
   characterLevel?: number,
   uniqueId?: string,
   seed = 0,
+  classId?: string,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const base = zone.stages[stageIndex];
@@ -129,6 +130,9 @@ export function buildEncounter(
     const bonus = Math.min(2, stage.level - characterLevel) * stage.underlevelDamageBpPerLevel;
     effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
   }
+  // Scale direct hits before armor. Never weaken a Unique Encounter borrowing the budget.
+  const guard = stage.role === "boss" && !uniqueId && classId ? zone.bossGuardBp?.[classId] : undefined;
+  if (guard) effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP - guard, BP) };
   const normal = buildWaveEnemies(content, stage, effects);
   if (uniqueId === undefined) {
     // Only the authored Adventure pair channels. A unique encounter borrows

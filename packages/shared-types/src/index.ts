@@ -570,6 +570,7 @@ export interface ZoneDef {
   recoveryBp?: Bp;
   stageRewards: StageRewardsDef;
   /** Early route, also snapshotted for in-flight encounters. */
+  bossGuardBp?: Record<string, Bp>;
   crossingRewards?: { clears: number; slot: SlotId }[];
   journeyXp?: { from: number; rates: Bp[]; classBp: Record<string, Bp> };
   road?: { eliteXp: number; bossXp: number; training?: { xpBase:number; cacheXp:number } };

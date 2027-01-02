@@ -65,6 +65,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const prize = goal && roadGearFor(content, zone.id, profile.character.activeClassId, goal.slot);
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
+  const guard = stage.role==="boss" && !profile.uniqueEncounters?.active ? fightZone.bossGuardBp?.[profile.character.activeClassId] : undefined;
   const nextBoss = run?.mode === "push" && bossGuide(content, zone.id, stageIndex + 1);
   const cache = milestone?.firstCache;
   const victor = cache && bossGuide(content, cache.zoneId, content.zone(cache.zoneId).stages.length - 1);
@@ -174,7 +175,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
           </span>
           <span className="muted"><GameSymbol name="challenges" /><span className="sr-only">Best stage</span>{zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
-        {goal && prize && !pending ? <div className="small symbol-row"><ItemIcon item={prize} icon={prize.icon} size={20} rarityColor={rarityColor(content,prize.rarity)} />{prize.name} · {zp?.completions}/{goal.clears} clears</div> : showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
+        {guard && <div className="small symbol-row"><GameSymbol name="shield" />Class guard · −{guard/100}% boss damage</div>}
+        {goal && prize && !pending ? <div className="small symbol-row"><ItemIcon item={prize} icon={prize.icon} size={20} rarityColor={rarityColor(content,prize.rarity)} />{prize.name} · {zp?.completions}/{goal.clears} clears</div> : !guard && showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
           ? <><GameSymbol name="character" />Train <PushIcon />Push to retry</>
           : <><GameSymbol name="repeat" />Auto <GameSymbol name="shield" />Loot kept on defeat</>}</div>}
         {journey && <span className="small gold symbol-row"><GameSymbol name="star" />Journey · {journey / 100}% stage &amp; cache XP · Lv 25–39</span>}

@@ -50,7 +50,7 @@ export function executeRecord(
   const effects = combineRuleEffects(content, record.activeRuleIds);
   const setup = record.format === "emberbound-boss-fight-record/1"
     ? buildBossEncounter(content, record.encounter, effects, record.build.characterLevel)
-    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed);
+    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed, record.build.classId);
   const sink = options.recordEvents ? new ArraySink() : NULL_SINK;
   const summary = simulateFight(
     {

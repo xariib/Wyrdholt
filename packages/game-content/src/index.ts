@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.40.0-crossings";
+export const CONTENT_VERSION = "emberbound-content/0.41.0-wardens";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -248,7 +248,7 @@ const journeyXp = { from: 25, rates: [
 const journey = revise(firstDays, "emberbound-content/0.39.0-long-road",
   firstDays.zones.map(z => z.hidden || z.id === "greenfields" ? z : { ...z, journeyXp }));
 
-export const CONTENT = revise(journey, CONTENT_VERSION, journey.zones.map(z=>{
+const crossings = revise(journey, "emberbound-content/0.40.0-crossings", journey.zones.map(z=>{
   if(z.id==="darkwood") return { ...z, stages:z.stages.map(s=>s.role!=="boss" ? s :
     {...s,levelPressure:{level:15,damageBpPerLevel:3700}}) };
   const marsh=z.id==="moonveil_marsh";
@@ -262,4 +262,10 @@ export const CONTENT = revise(journey, CONTENT_VERSION, journey.zones.map(z=>{
       return {...s, hpBudget:Math.round(s.hpBudget*(boss?119:108)/100),
         levelPressure:{level,damageBpPerLevel:boss?(marsh?11000:18000):6000}};
     })};
+}));
+
+export const CONTENT = revise(crossings, CONTENT_VERSION, crossings.zones.map(z=>{
+  if(!["frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"].includes(z.id)) return z;
+  const heavy=z.id==="frostveil_peaks" || z.id==="hollow_realm";
+  return {...z, bossGuardBp:{ warrior:heavy?2400:2000, ranger:heavy?1600:1800, mage:500 }};
 }));

@@ -33,6 +33,8 @@ try {
     await openFixtureSave(page,site.base,p,now);
     await expect(page.getByText(/Journey ·/)).toContainText(({warrior:"299",mage:"264.5",monk:"230",ranger:"230"})[cls]+"% stage");
 
+    const guard=content.zone(zone).bossGuardBp?.[cls];
+    if(guard)await expect(page.getByText("Class guard · −"+guard/100+"%")).toBeVisible();
     if(crossing)await expect(page.getByText(/2\/3 clears/)).toBeVisible();
     await page.locator(".combat-host canvas").first().waitFor();
     await page.waitForTimeout(500);

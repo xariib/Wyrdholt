@@ -1,5 +1,8 @@
 # Gameplay systems
 
+## Class guard
+In Frostveil Peaks, Sunken Kingdom, Hollow Realm and Worldtree, Warrior reduces incoming direct Adventure boss damage by 24%, 20%, 24% and 20% respectively. Ranger gains 16%, 18%, 16% and 18%. Mage gains 5% throughout. Monk retains the previous damage curve. Guard applies before armor, after level pressure. Unique Encounters, Hunts and Solo Boss fights are unchanged. Replays use the recorded class and version.
+
 ## The road to Ashen and the first fortnight
 
 Adventure still waits for a manual Push at each new gate. After Darkwood the route goes through Moonveil Marsh and Ironroot Pass before Ashen Mountains. Cleared exits are reconciled at a safe fight boundary. Saves with Ashen already open retain it. The leaderboard respects the old entrance without awarding missing clears. Region order no longer determines the original campaign's milestone tier. The nine Tavern chapters keep their original sequence.
