@@ -14,7 +14,9 @@ Denne ændring erstatter kravet om en spillerrettet Build Lab i fase 6 og de sen
 - [x] [Signeret kandidat 0.17.150 (189)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.150-189) fra `8499d8f`. APK 35.612.472 bytes. Kontrolleret filindhold og SHA-256 `8f4c3684bc1c22c6a4d4daf972d1646b5b6ab0c0433d6e0f381b5cad39a6c9cb`.
 
 - [x] [Fjernprøve på Android API 35](https://github.com/xariib/Wyrdholt/actions/runs/53308507832). Fra 187 med cachede kandidatoplysninger hentede og verificerede spillet den rigtige APK. Android installerede 189, og UpdateFixture blev indlæst igen. Ingen fysisk enhed eller menneskelig spiltest.
-- [ ] Stabilt feed viser fortsat 187. Afvent fysisk prøve eller særskilt accept af fjernprøven for 189. Verificér efter udgivelse samme APK og checksum fra det stabile feed samt installation med offentlige opdateringsoplysninger.
+- [x] **Udgivet i spillet.** Efter ejerens besked om at udgive nu blev den fjernprøvede 189 gjort stabil uden fysisk test. Det offentlige feed viste 0.17.150 (189). APK og checksum blev hentet igen via de stabile downloadlinks. Begge filer var identiske med den testede kandidat. Den normale udgivelsesproces er uændret.
+
+- [x] [Fjerninstallation fra det stabile feed](https://github.com/xariib/Wyrdholt/actions/runs/53312036549) bestod på Android API 35. Version 187 fandt selv opdateringen, Android installerede 189, og spillet genindlæste testkarakteren UpdateFixture.
 
 ## Opfølgning efter de 16 faser · 2. januar 2027
 
