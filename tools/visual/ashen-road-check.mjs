@@ -29,9 +29,15 @@ try {
     const run=startRun(p,content,zone,"push",0);
     run.stageIndex=19;
     await openFixtureSave(page,site.base,p,now);
+    if(content.zone(zone).watchfires) {
+      await page.getByRole("button",{name:/Watchfires/}).click();
+      await expect(page.getByText(/Road bonus/)).toContainText("×3 XP");
+      await page.getByRole("button",{name:"Back to Adventure"}).click();
+    } else {
     await expect(page.getByText(/Road bonus/)).toContainText("×3 XP");
     const bonus=bossLevelDamageBonusBp(content.zone(zone).stages[19],p.character.level);
     await expect(page.getByText("Boss +"+bonus/100+"%")).toBeVisible();
+    }
     await page.locator(".combat-host canvas").first().waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({path:resolve(out,width+".png")});

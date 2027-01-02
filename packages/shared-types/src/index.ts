@@ -570,6 +570,7 @@ export interface ZoneDef {
   recoveryBp?: Bp;
   stageRewards: StageRewardsDef;
   /** Early route, also snapshotted for in-flight encounters. */
+  watchfires?: { stage: number; level: number; pressureBp: number; gold: number; mastery: number }[];
   bossGuardBp?: Record<string, Bp>;
   crossingRewards?: { clears: number; slot: SlotId }[];
   journeyXp?: { from: number; rates: Bp[]; classBp: Record<string, Bp> };
@@ -840,6 +841,7 @@ export interface BuildSnapshot {
 }
 
 export interface EncounterRef {
+  watchfire?: true;
   zoneId: Id;
   stageIndex: number;
   /** Only valid on the source zone's normal boss stage. */

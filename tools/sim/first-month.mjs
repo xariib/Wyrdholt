@@ -149,6 +149,7 @@ function simulate(cls,seed,days=horizon) {
       }
     }
     catchUp(start+(d+1)*day);
+    if((d+1)%7===0)writeFileSync(out+'/'+cls+'-'+seed+'.progress',JSON.stringify([d+1,p.character.level,p.adventure.zoneId]));
     if(seed<=8 && (d+1)%7===0)console.log('progress',cls,seed,d+1,p.character.level,p.adventure.zoneId,claims.length);
     const clear=zones.filter(z=>p.adventure.zones[z.id].cleared).length;
     const next=zones[clear]?.id;

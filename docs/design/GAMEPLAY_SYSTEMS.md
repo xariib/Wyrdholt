@@ -1,5 +1,19 @@
 # Gameplay systems
 
+## Watchfires
+
+From Ashen Mountains, the first Push through a region has four fires at stages 5, 10, 15 and 20. Tap Watchfires to inspect a region's thresholds, earnings and guard. Elite leaders gain 15% attack speed, 5 armor or 20% HP respectively. Each missing level adds 150% damage at an elite or 240% at a guardian. Pressure replaces the regular level modifier on those encounters. Gear and builds can overcome it early. The four fires pay extra Gold (500 × region order × fire number) and Mastery (100 × order × number), once. Cleared regions retain their ordinary Farm fights. Old clears count and do not pay twice. Replays record the encounter variant.
+
+| Region | Levels at the four fires |
+|---|---|
+| Ashen Mountains | 21, 22, 23, 24 |
+| Wisp Fen | 24, 25, 26, 27 |
+| Cinder Spire | 27, 28, 29, 30 |
+| Frostveil Peaks | 29, 30, 31, 32 |
+| Sunken Kingdom | 32, 33, 34, 35 |
+| Hollow Realm | 35, 36, 37, 38 |
+| Worldtree | 37, 38, 39, 40 |
+
 ## Class guard
 In Frostveil Peaks, Sunken Kingdom, Hollow Realm and Worldtree, Warrior reduces incoming direct Adventure boss damage by 24%, 20%, 24% and 20% respectively. Ranger gains 16%, 18%, 16% and 18%. Mage gains 5% throughout. Monk retains the previous damage curve. Guard applies before armor, after level pressure. Unique Encounters, Hunts and Solo Boss fights are unchanged. Replays use the recorded class and version.
 
@@ -9,7 +23,7 @@ Adventure still waits for a manual Push at each new gate. After Darkwood the rou
 
 Both crossings have 20 stages. First victories at stages 5, 10, 15 and 20 grant a class weapon, chest, ring and boots respectively. The two regional Hunts alternate daily between gloves and headgear. The third and tenth clears of each crossing also guarantee gloves and headgear respectively for the class that wins the fight. Existing clear counts carry over. Past milestones do not pay retroactively. The three elite fights now prepare the player for a level 19 or 24 boss respectively. Darkwood pressure ends at level 15. Each Adventure boss win in that region adds one independent 10% roll across the six pieces, including repeat Farm wins. The Moon Heron and Brass Ram encounters each draw from ten separate items per class. These sources stay out of ordinary gear and random Forge pools.
 
-Through level 24, Darkwood through Wisp Fen pay 1.5× Mastery. XP pays 1.5× below level 18, then 3×. The table shows training values before multipliers. Flat milestone awards are separate from XP multipliers. At 25, regular stage and cache bases resume. Darkwood through Worldtree use Journey rates for levels 25–39 (230% at 25, 220% at 30, 165% at 35, 74% at 39). Warrior earns 30% more and Mage 15% more on this rate for slower clears. Those adjustments fade over the last five levels. At 40 the existing 54% late rate resumes. Greenfields keeps its old rates throughout. A fight keeps its original catalog and starting level when it crosses a boundary.
+Through level 24, Darkwood through Wisp Fen pay 1.5× Mastery. XP pays 1.5× below level 18, then 3×. The table shows training values before multipliers. Flat milestone awards are separate from XP multipliers. At 25, regular stage and cache bases resume. Darkwood through Worldtree use Journey rates for levels 25–39 (175% at 25, 160% at 30, 123% at 35, 69% at 39). Warrior earns 30% more and Mage 15% more on this rate for slower clears. Those adjustments fade over the last five levels. At 40 the existing 54% late rate resumes. Greenfields keeps its old rates throughout. A fight keeps its original catalog and starting level when it crosses a boundary.
 
 | Region | Stage base XP | Cache XP | First elite XP each | First boss XP |
 |---|---:|---:|---:|---:|

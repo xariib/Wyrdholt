@@ -1,0 +1,17 @@
+.fire-line{display:flex;align-items:center;width:100%;background:#172128;color:#ffe1a3;font:inherit;font-size:12px;border:1px solid #735b41;border-radius:4px;padding:0 6px 0 0;gap:4px;min-height:36px}
+.fire-line span:last-child{margin-left:auto;color:#f5efd7}
+.ember-bowl{flex:none;display:inline-block;width:32px;height:32px;background:url("./watchfire.png") no-repeat;image-rendering:pixelated}
+@media (prefers-reduced-motion:no-preference){.ember-bowl[data-quiet=false]{animation:watch-embers .96s steps(8) infinite}}
+@keyframes watch-embers{to{background-position-x:-256px}}
+.fire-steps{display:flex;gap:4px;margin-left:4px}
+.fire-steps i{background:#24212b;border:1px solid #a08869;width:7px;height:7px;transform:rotate(45deg)}
+.fire-steps i[data-lit=true]{background:#ffb937;border-color:#ffe698}
+.watch-sheet{max-height:88vh;overflow-y:auto}
+.watch-row{display:flex;align-items:center;gap:12px;background:#151e25;border:1px solid #36434a;padding:6px;color:#c7c7bb;font-size:12px}
+.watch-row[data-current=true]{border-color:#b78342;color:#ffdf98;background:#2c2420}
+.watch-row strong{font-size:19px;text-align:center;min-width:28px}
+.watch-row b,.watch-row span:not(.row){display:block}
+.watch-row .row{gap:5px}
+
+.watch-sheet .fire-close{min-width:40px;margin-left:auto;font-size:20px}
+@media (max-height:680px){.watch-sheet.modal{padding:10px;gap:6px;max-height:94vh}.watch-sheet h2{font-size:18px}.watch-row{padding:4px 6px}.watch-sheet p{margin:0}}

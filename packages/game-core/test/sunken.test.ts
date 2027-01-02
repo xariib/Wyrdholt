@@ -125,7 +125,7 @@ describe("Sunken Kingdom", () => {
     expect(fast.some(e=>e.via==="tidal_surge")).toBe(false);
   });
 
-  it("replays one three-second surge, preserves it on reload and credits 7500 only on first victory", () => {
+  it("replays one three-second surge, preserves it on reload and credits cache and fire only on first victory", () => {
     function complete(repeat:boolean) {
       const p = veteran();
       Object.assign(p.adventure.zones[id]!,{unlocked:true,bestStage:19,milestone:15,cleared:repeat,completions:+repeat});
@@ -155,6 +155,6 @@ describe("Sunken Kingdom", () => {
       expect(q.adventure.zones[id]!.completions).toBe(1+Number(repeat));
       return q.gold;
     }
-    expect(complete(false)-complete(true)).toBe(7500);
+    expect(complete(false)-complete(true)).toBe(7500 + 2000 * content.zone(id).order);
   });
 });

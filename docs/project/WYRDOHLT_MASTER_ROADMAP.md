@@ -12,7 +12,8 @@ Fem opdateringer i rækkefølge efter målingen på 0.17.156. Ejeren har godkend
    - Katalog 0.40. Hollow Matron får 37 % pr. manglende level op til 15. Tre gradvist sværere elitekampe og stærkere bosser i begge overgange. Farm giver klassehandsker på tredje sejr og hjelm på tiende, med synlig fremdrift. Kontrol af særskilte engangsudbetalinger, manuel indgang, gemte kampe og 320–412 px.
 3. [x] Klassebalance. Sammenlign flere talentvalg med samme seeds. Warrior mod Skadiir og i Hollow Realm, Ranger sent, Monk på hurtige gennemløb.
    - Katalog 0.41. Prøve med 100 ens seeds × fire grene × fire klasser × fem bosser ved 27/18 og 30/20, før og efter. 32.000 kampe uden forudgående HP-tab, almindeligt Legendary-sæt. Med level 30 gav de sidste fire bosser ud af 1.600 kampe pr. klasse Warrior 688 → 1.510, Mage 1.330 → 1.470, Ranger 548 → 1.196 og Monk 1.600 → 1.600. Ranger kræver fortsat mere træning på de to første grene. Gælder før næste kampagneændring.
-4. [ ] Længere kampagne med aktive delmål, fjender og belønninger. Afprøv de foreslåede regionstider dag 1/3/5/7/10/14/21/30/45/60 uden kalenderlåse.
+4. [x] Længere kampagne med aktive delmål, fjender og belønninger. Afprøv de foreslåede regionstider dag 1/3/5/7/10/14/21/30/45/60 uden kalenderlåse.
+   - Katalog 0.42. 28 Watchfires og tre elitevarianter med ekstra Gold og Mastery, kun på første gennemspilning. Farm og allerede optjente belønninger er bevaret. Første prøve ved 60 døgn på seeds 1–4 gav level 35–37 dag 30 og Worldtree efter 46–49,5 døgn. Derefter tilpasset Journey-satserne nedad og tilføjet et trin i Wisp Fen og Cinder Spire. Kontrollér det endelige resultat efter pakke 5.
 5. [ ] Bossfremskridt efter nederlag, råd og alternative aktiviteter. Simulér 60 døgn for alle fire klasser. Sammenlign med baseline og dokumentér resterende afvigelser.
 
 ## The Road to Ashen · 2. januar 2027

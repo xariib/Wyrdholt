@@ -8,6 +8,7 @@ import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
 import { DailyEntry } from "../components/DailyEntry";
+import { Watchfires } from "../components/Watchfires";
 import { ProgressSeal } from "../components/Common";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import type { ChallengeSection } from "./Challenges";
@@ -93,6 +94,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   // Character XP and 41% of the Mastery XP per hour of a Greenfields Farm. So once any zone is
   // cleared, Farm means the strongest cleared zone; the trail is only the very first fallback.
   const farmZone = safeFarmZone(profile, content);
+  const fireZone = !cleared && fightZone.watchfires ? fightZone : pushZone?.watchfires ? pushZone : fightZone.watchfires ? fightZone : undefined;
   const farmName = `${farmZone.name}${adv.zones[farmZone.id]?.cleared ? "" : " trail"}`;
   const pending = profile.pending;
   const queuedSkills = Object.keys(pending?.talents ?? {}).length > 0;
@@ -175,13 +177,14 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
           </span>
           <span className="muted"><GameSymbol name="challenges" /><span className="sr-only">Best stage</span>{zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
-        {guard && <div className="small symbol-row"><GameSymbol name="shield" />Class guard · −{guard/100}% boss damage</div>}
+        {fireZone && !pending && <Watchfires key={fireZone.id} zone={fireZone} profile={profile} quiet={quiet} journey={journey} />}
+        {!fireZone && guard && <div className="small symbol-row"><GameSymbol name="shield" />Class guard · −{guard/100}% boss damage</div>}
         {goal && prize && !pending ? <div className="small symbol-row"><ItemIcon item={prize} icon={prize.icon} size={20} rarityColor={rarityColor(content,prize.rarity)} />{prize.name} · {zp?.completions}/{goal.clears} clears</div> : !guard && showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
           ? <><GameSymbol name="character" />Train <PushIcon />Push to retry</>
           : <><GameSymbol name="repeat" />Auto <GameSymbol name="shield" />Loot kept on defeat</>}</div>}
-        {journey && <span className="small gold symbol-row"><GameSymbol name="star" />Journey · {journey / 100}% stage &amp; cache XP · Lv 25–39</span>}
-        {rates && <span className="small gold symbol-row"><GameSymbol name="star" />Road bonus · ×{rates.xp / 10000} XP · ×{rates.mastery / 10000} Mastery</span>}
-        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">{stage.role==="elite"?"Elite":"Boss"} +{bossLevelDamageBonusBp(fightZone.stages[stageIndex] ?? stage,profile.character.level)/100}% damage · Lv {stage.levelPressure.level} removes bonus</p>}
+        {!fireZone && journey && <span className="small gold symbol-row"><GameSymbol name="star" />Journey · {journey / 100}% stage &amp; cache XP · Lv 25–39</span>}
+        {(!fireZone || goal) && rates && <span className="small gold symbol-row"><GameSymbol name="star" />Road bonus · ×{rates.xp / 10000} XP · ×{rates.mastery / 10000} Mastery</span>}
+        {!fightZone.watchfires && !cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">{stage.role==="elite"?"Elite":"Boss"} +{bossLevelDamageBonusBp(fightZone.stages[stageIndex] ?? stage,profile.character.level)/100}% damage · Lv {stage.levelPressure.level} removes bonus</p>}
         {pending && (
           <div className="row spread">
             <span className="tag queued">{queuedSkills ? "Skills · Next fight" : "Build · Next fight"}</span>

@@ -143,7 +143,7 @@ export function RunResultOverlay({ result, profile, newCount, onReview, onRetry 
   const farmLabel = farming ? `Keep farming ${farmName}` : `Farm ${farmName}`;
   const failedStage = zone.stages[Math.max(0, result.stage - 1)];
   const guide = bossGuide(content, zone.id, result.stage - 1);
-  const targetLevel = failedStage?.levelPressure?.level;
+  const targetLevel = zone.watchfires?.find(w=>w.stage===result.stage)?.level ?? failedStage?.levelPressure?.level;
   const [training, setTraining] = useState<TreeSection | null>(null);
   const tree = content.talentTrees.get(profile.character.activeClassId);
   const points = tree && skillTreeProgress(profile, tree, plannedTalentIds(profile, tree));

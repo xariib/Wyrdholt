@@ -7,7 +7,7 @@ const runs = readdirSync(dir).filter(f=>/^(warrior|mage|monk|ranger)-\d+\.json$/
   .map(f=>JSON.parse(readFileSync(dir+"/"+f))).sort((a,b)=>a.seed-b.seed);
 assert(runs.length>0);
 if(expected)assert.equal(runs.length,Number(expected));
-const day=86400000, end=30*day;
+const day=86400000, horizon=runs[0].days, end=horizon*day;
 const classes=["warrior","mage","ranger","monk"];
 const ids=CONTENT.zones.filter(z=>z.implemented && !z.hidden).map(z=>z.id);
 const pct=(items,fraction=.5)=>{
@@ -22,7 +22,7 @@ assert.equal(new Set(runs.map(r=>r.seed)).size,runs.length);
 for(const r of runs) {
   assert.equal(r.model,runs[0].model);assert.equal(r.version,CONTENT.contentVersion);
   assert.equal(r.mode,runs[0].mode);assert.equal(r.active+r.offline+r.lost,end);
-  assert.equal(r.daily.length,30);
+  assert.equal(r.days,horizon);assert.equal(r.daily.length,horizon);
   let prev=0;
   for(const z of Object.values(r.regions)) {
     assert(z.first>=prev && z.first<=end);
@@ -54,7 +54,7 @@ function summarize(group){
       days3:tally(most.map(m=>m.stage)),days7:walls.filter(w=>w.days>=7).length};
   }
   const levels={};
-  for(let i=18;i<=29;i++){
+  for(let i=18;i<=Math.max(...group.map(r=>r.daily.at(-1).level));i++){
     const reached=group.filter(r=>r.levels[i]!==undefined);
     if(!reached.length)continue;
     const through=reached.filter(r=>r.levels[i+1]!==undefined);
@@ -62,7 +62,7 @@ function summarize(group){
       elapsed:range(through.map(r=>days(r.levels[i+1],r.levels[i]))),
       days7:reached.filter(r=>days(r.levels[i+1],r.levels[i])>=7).length};
   }
-  const daily=Array.from({length:30},(_,i)=>{
+  const daily=Array.from({length:horizon},(_,i)=>{
     const rows=group.map(r=>r.daily[i]);
     return {day:i+1,level:range(rows.map(d=>d.level)),zones:range(rows.map(d=>d.clear)),xp:pct(rows.map(d=>d.xp)),
       mastery:pct(rows.map(d=>d.mastery)),claims:tally(rows.map(d=>d.claims)),
@@ -73,9 +73,9 @@ function summarize(group){
     return Math.max(...a.map((v,i)=>i===a.length-1 && r.regions.worldtree?.clear?0:days(a[i+1],v)));
   });
   const quiet=group.map(r=>Math.max(...Object.values(r.levels).map((t,i)=>days(r.levels[i+2],t))));
-  return {n,zones,levels,daily,gaps:range(gaps),stuck72:gaps.filter(d=>d>=3).length,
+  return {n,horizon,version:CONTENT.contentVersion,zones,levels,daily,gaps:range(gaps),stuck72:gaps.filter(d=>d>=3).length,
     stuckWeek:gaps.filter(d=>d>=7).length,slowLevel:range(quiet),
-    levels30:tally(group.map(r=>r.daily[29].level)),cleared30:tally(group.map(r=>r.daily[29].clear)),
+    endLevels:tally(group.map(r=>r.daily.at(-1).level)),endClears:tally(group.map(r=>r.daily.at(-1).clear)),
     lost:group.filter(r=>r.lost).length,fights:group.reduce((n,r)=>n+r.daily.at(-1).fights,0)};
 }
 const result=Object.fromEntries(["all",...classes].map(c=>[c,summarize(runs.filter(r=>c==="all"||r.cls===c))]));
@@ -84,6 +84,6 @@ const rows=[["class","seed","day","level","xp","mastery","regionsCleared","next"
 for(const r of runs)for(const d of r.daily)rows.push([r.cls,r.seed,d.day,d.level,d.xp,d.mastery,d.clear,d.next??"done",d.stage,d.claims,d.fights]);
 writeFileSync(dir+"/daily.csv",rows.map(a=>a.join(",")).join("\n")+"\n");
 for(const [id,s] of Object.entries(result)){
-  console.log(id,s.n,s.levels30,s.cleared30,"3d",s.stuck72,"7d",s.stuckWeek,"post25",s.levels[25]?.elapsed);
+  console.log(id,s.n,s.endLevels,s.endClears,"3d",s.stuck72,"7d",s.stuckWeek,"post25",s.levels[25]?.elapsed);
 }
 for(const [id,z] of Object.entries(result.all.zones))console.log(id,z.clears,z.at[1],z.level,z.elapsed,z.days3,z.days7);

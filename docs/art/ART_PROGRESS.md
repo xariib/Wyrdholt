@@ -1,5 +1,9 @@
 # Art progress
 
+## 2027-01-02 — Watchfires
+
+The Adventure progress button and its detail view share an original bronze brazier. Rebuild with `python -B tools/art/watchfire.py --ship` and compare with `--check`. The Wet Pixels sheet contains eight 32 × 32 frames at 120 ms with a 16,29 pivot, 32 KiB decoded. PixelFX adds ember glints. Reduced motion holds the first frame. Keep the 32 px pitch and nearest-neighbour scaling. This UI sheet is imported by CSS, separate from the public combat inventory.
+
 ## 2027-01-02 — Remaining regional gestures
 
 - Wet Pixels source in tools/art/realm-gestures.py adds 21 campaign cuts and nine unique encounters. The 2× rear plane uses the existing 64,120 pivot and follows the original 14 body frames, splitting the four attack keys in two. The existing regional PixelFX atlas supplies the contact charge. Review with tools/visual/realm-gestures-check.mjs at 320, 360, 390 and 412 CSS pixels.

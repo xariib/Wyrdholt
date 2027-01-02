@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.41.0-wardens";
+export const CONTENT_VERSION = "emberbound-content/0.42.0-watchfires";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -264,8 +264,30 @@ const crossings = revise(journey, "emberbound-content/0.40.0-crossings", journey
     })};
 }));
 
-export const CONTENT = revise(crossings, CONTENT_VERSION, crossings.zones.map(z=>{
+const wardens = revise(crossings, "emberbound-content/0.41.0-wardens", crossings.zones.map(z=>{
   if(!["frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"].includes(z.id)) return z;
   const heavy=z.id==="frostveil_peaks" || z.id==="hollow_realm";
   return {...z, bossGuardBp:{ warrior:heavy?2400:2000, ranger:heavy?1600:1800, mage:500 }};
+}));
+
+// Each tier has three patrols before the last guardian. The old Farm remains safe.
+const passes: Record<string,number[]> = {
+  ashen_mountains:[21,22,23,24], wisp_fen:[24,25,26,27],
+  cinder_spire:[27,28,29,30], frostveil_peaks:[29,30,31,32],
+  sunken_kingdom:[32,33,34,35], hollow_realm:[35,36,37,38],
+  worldtree:[37,38,39,40],
+};
+// Recalibrated against the complete four-class runs. Keep 0.39–0.41 for saved fights.
+const journeyCurve = {...journeyXp,rates:[
+  17500,17300,17100,16800,16500,16000,15500,14900,14200,13400,
+  12300,11000,9500,8200,6900,
+]};
+export const CONTENT = revise(wardens, CONTENT_VERSION, wardens.zones.map(base=>{
+  const z=base.journeyXp ? {...base,journeyXp:journeyCurve} : base;
+  const levels=passes[z.id];
+  if(!levels) return z;
+  return {...z,watchfires:levels.map((level,i)=>({
+    stage:5*(i+1),level,pressureBp:i===3?24000:15000,
+    gold:z.order*(i+1)*500,mastery:z.order*(i+1)*100,
+  }))};
 }));

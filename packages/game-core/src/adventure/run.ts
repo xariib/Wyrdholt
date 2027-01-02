@@ -135,6 +135,8 @@ export function prepareFight(
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
+  const fire = stage.role !== "normal" && !profile.adventure.zones[zone.id]?.cleared
+    && zone.watchfires?.some(w=>w.stage===run.stageIndex+1);
   const build = currentBuild(profile, run.shrine, run.research);
   const clocks=run.elder??elderClocks(profile,profile.clock.simulatedMs-(run.elapsedMs??0));
   if (clocks.length) build.elder=clocks;
@@ -147,7 +149,7 @@ export function prepareFight(
   // Offline catch-up passes `reuseFights: false`: every fight is new, so skip the fight-cache key.
   const useFightCache = options.cache !== undefined && options.reuseFights !== false;
   const key = useFightCache
-    ? `${content.hash}|${seed}|${buildKey(build)}${gear}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
+    ? `${content.hash}|${fire?"fire":""}|${seed}|${buildKey(build)}${gear}|${run.hp100 ?? "full"}|${zone.id}|${stage.index}|${ruleIds.join(",")}`
       + (run.surgeAtMs === undefined ? "" : `|surge@${run.surgeAtMs}`)
     : "";
   if (useFightCache) {
@@ -156,7 +158,7 @@ export function prepareFight(
   }
 
   const hero = resolveCachedHero(content, build, instances, options.cache, gear);
-  const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index },
+  const record = adventureFightRecord(profile, content, build, { zoneId: zone.id, stageIndex: stage.index, ...(fire && {watchfire:true as const}) },
     run.hp100, ruleIds, seed, run.surgeAtMs, instances);
   // Same execution path as the replay tool: live results are replayable by construction.
   const executed = executeRecord(content, record, { recordEvents: options.recordEvents, hero });
@@ -506,6 +508,12 @@ function settleFight(
     reward.mastery = applyBp(reward.mastery, economy.xp);
     const goldBefore = profile.gold;
     const itemIds: number[] = [];
+    if (fight.record.encounter.watchfire && !zp.cleared &&
+        (stage.role==="boss" || (zp.milestone??0)<stage.index+1)) {
+      const fire = zone.watchfires!.find(w=>w.stage===stage.index+1)!;
+      reward.gold += fire.gold;
+      reward.mastery += fire.mastery;
+    }
     if (zone.stages.length === 20 && stage.role === "elite" && (zp.milestone ?? 0) < stage.index + 1) {
       zp.milestone = stage.index + 1;
       const gear = milestoneGear(fightContent, zone.order, zp.milestone, fightClassId);

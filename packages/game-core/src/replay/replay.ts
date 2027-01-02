@@ -50,7 +50,7 @@ export function executeRecord(
   const effects = combineRuleEffects(content, record.activeRuleIds);
   const setup = record.format === "emberbound-boss-fight-record/1"
     ? buildBossEncounter(content, record.encounter, effects, record.build.characterLevel)
-    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed, record.build.classId);
+    : buildEncounter(content, record.encounter.zoneId, record.encounter.stageIndex, effects, record.build.characterLevel, record.encounter.uniqueId, record.seed, record.build.classId, record.encounter.watchfire);
   const sink = options.recordEvents ? new ArraySink() : NULL_SINK;
   const summary = simulateFight(
     {
@@ -96,6 +96,10 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
   }
   const boss = record.format === "emberbound-boss-fight-record/1";
   const bossId = boss ? record.encounter.bossId : undefined;
+  if (!boss && record.encounter.watchfire !== undefined && (record.encounter.watchfire !== true ||
+      record.encounter.uniqueId !== undefined || !content.zone(record.encounter.zoneId).watchfires?.some(w=>w.stage===record.encounter.stageIndex+1))) {
+    throw new ReplayMismatchError("Invalid watchfire");
+  }
   if (!boss && record.encounter.uniqueId !== undefined) {
     const zone = content.zones.get(record.encounter.zoneId);
     if (zone?.uniqueEncounter?.id !== record.encounter.uniqueId || zone?.stages[record.encounter.stageIndex]?.role !== "boss")

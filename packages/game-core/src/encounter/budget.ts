@@ -118,12 +118,17 @@ export function buildEncounter(
   uniqueId?: string,
   seed = 0,
   classId?: string,
+  watchfire?: boolean,
 ): EncounterSetup {
   const zone = content.zone(zoneId);
   const base = zone.stages[stageIndex];
   const stage = base?.floodEnemies ? { ...base, enemies: stageFormation(base, seed) } : base;
   if (!stage) throw new Error(`Zone ${zoneId} has no stage ${stageIndex}`);
-  if (stage.levelPressure && characterLevel !== undefined) {
+  const fire=watchfire && zone.watchfires?.find(w=>w.stage===stageIndex+1);
+  if (fire && characterLevel !== undefined) {
+    const bonus = Math.max(0,fire.level-characterLevel)*fire.pressureBp;
+    effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp,BP+bonus,BP) };
+  } else if (stage.levelPressure && characterLevel !== undefined) {
     const bonus = bossLevelDamageBonusBp(stage, characterLevel);
     effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP + bonus, BP) };
   } else if (stage.underlevelDamageBpPerLevel && characterLevel !== undefined && characterLevel < stage.level) {
@@ -134,6 +139,13 @@ export function buildEncounter(
   const guard = stage.role === "boss" && !uniqueId && classId ? zone.bossGuardBp?.[classId] : undefined;
   if (guard) effects = { ...effects, enemyDamageBp: mulDivRound(effects.enemyDamageBp, BP - guard, BP) };
   const normal = buildWaveEnemies(content, stage, effects);
+  if (fire && stage.role==="elite" && normal[0]) {
+    const lead=normal[0];
+    lead.name=["Ashbound ","Ironbound ","Flamebound "][Math.floor(stageIndex/5)]+lead.name;
+    if(stageIndex===4) lead.attackRateMilli=mulDivRound(lead.attackRateMilli,115,100);
+    if(stageIndex===9) lead.armor+=5;
+    if(stageIndex===14) lead.maxHp100=mulDivRound(lead.maxHp100,120,100);
+  }
   if (uniqueId === undefined) {
     // Only the authored Adventure pair channels. A unique encounter borrows
     // the stage budget but has its own single opponent and behavior.
