@@ -93,6 +93,24 @@ def cache_candidate(release, version, code, digest):
     adb("shell", "restorecon", dest)
 
 
+def enter_character_name():
+    # The first tap can return before WebView has attached its input connection.
+    # Retry only on the creation screen, before starting the game or installer.
+    tap("Adventurer")
+    for attempt in range(3):
+        time.sleep(1)
+        adb("shell", "input", "keyevent", "123", *(["67"] * 16))
+        adb("shell", "input", "text", CHARACTER)
+        try:
+            find(CHARACTER, timeout=15)
+            return
+        except RuntimeError:
+            if attempt == 2:
+                raise
+            find("Begin in Greenfields")
+            print("Character field was not ready. Replacing the test name.", flush=True)
+
+
 def main():
     if os.environ.get("GITHUB_ACTIONS") != "true" or not adb("get-serialno").startswith("emulator-"):
         raise RuntimeError("Run on the disposable GitHub Actions emulator.")
@@ -107,10 +125,7 @@ def main():
     adb("install", "Wyrdholt-Idle.apk")
     network(False)
     launch()
-    tap("Adventurer")
-    adb("shell", "input", "keyevent", "123", *(["67"] * 16))
-    adb("shell", "input", "text", CHARACTER)
-    find(CHARACTER)
+    enter_character_name()
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
     tap(r"ranger Ranger.*")
