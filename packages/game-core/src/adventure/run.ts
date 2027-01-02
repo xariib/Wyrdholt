@@ -16,7 +16,7 @@ import { economyAt } from "../elder/timeline";
 import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
-import { grantRewards, roadRates, stageReward } from "../progression/rewards";
+import { grantRewards, journeyRate, roadRates, stageReward } from "../progression/rewards";
 import { applyFieldReward } from "../progression/fieldMissions";
 import { shrineAdventureXp, shrineMastery } from "../paths/shrine";
 import { restoreRelicGear } from "../items/relicGear";
@@ -493,7 +493,7 @@ function settleFight(
     const lateXp = cfg.lateAdventureXp;
     const level = fight.record.build.characterLevel;
     const rates = roadRates(zone, level);
-    const xpRate = lateXp && level >= lateXp.fromLevel ? lateXp.rateBp : rates?.xp ?? BP;
+    const xpRate = journeyRate(zone, level, fightClassId) ?? (lateXp && level >= lateXp.fromLevel ? lateXp.rateBp : rates?.xp ?? BP);
     const reward = stageReward(fightContent, zone, stage, level);
     reward.xp = applyBp(reward.xp, xpRate);
     if (rates) reward.mastery = applyBp(reward.mastery, rates.mastery);

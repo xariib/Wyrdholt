@@ -2,6 +2,17 @@
 
 Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
 
+## The Long Road · 2. januar 2027
+
+Fem opdateringer i rækkefølge efter målingen på 0.17.156. Ejeren har godkendt udgivelse efter bestået fjernprøve for alle fem. Kontrollér server, opdatering med disponibel karakter og stabile filer. Ingen lokal emulator.
+
+1. [x] XP-overgang ved 25 og mere ensartet progression på de fire klasser. Bevar eksisterende levels, XP og igangværende kampe.
+   - Katalog 0.39. Trinvis sats for stage og cache i Darkwood til Worldtree. Warrior og Mage kompenseres med op til 30 % og 15 % baseret på de målte tider fra level 25 til 26. 54 % fra level 40. Uændrede engangsbelønninger, Mastery, save og eksisterende XP. Tidligere kataloghash fastholdt. Browserkontrol ved 320, 360, 390 og 412 px.
+2. [ ] Første uge. Mildere Darkwood og mere indhold, udstyr og modstand i Moonveil og Ironroot. Kontrollér Ashen.
+3. [ ] Klassebalance. Sammenlign flere talentvalg med samme seeds. Warrior mod Skadiir og i Hollow Realm, Ranger sent, Monk på hurtige gennemløb.
+4. [ ] Længere kampagne med aktive delmål, fjender og belønninger. Afprøv de foreslåede regionstider dag 1/3/5/7/10/14/21/30/45/60 uden kalenderlåse.
+5. [ ] Bossfremskridt efter nederlag, råd og alternative aktiviteter. Simulér 60 døgn for alle fire klasser. Sammenlign med baseline og dokumentér resterende afvigelser.
+
 ## The Road to Ashen · 2. januar 2027
 
 Fire særskilte signerede udgivelser på main i denne rækkefølge. Ejeren har godkendt udgivelse efter bestået fjernprøve for alle fire. Verificér altid stabilt feed og checksum efter udgivelse. Ingen lokal emulator.

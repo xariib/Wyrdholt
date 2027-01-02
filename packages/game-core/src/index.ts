@@ -123,7 +123,7 @@ export {
   type ItemChance, type StageChance,
 } from "./loot/collection";
 export { vaultRoll, grantDelivery, type WorldDelivery } from "./progression/deliveries";
-export { roadRates, stageReward, grantRewards, grantPartyGold, type StageReward } from "./progression/rewards";
+export { journeyRate, roadRates, stageReward, grantRewards, grantPartyGold, type StageReward } from "./progression/rewards";
 export {
   advanceAdventure,
   prepareFight,

@@ -23,6 +23,18 @@ export function roadRates(zone: ZoneDef, level: number) {
   return { xp: level < 18 ? 15000 : 30000, mastery: 15000 };
 }
 
+/** Both stage and cache settle against the class and level locked at fight start. */
+export function journeyRate(zone: ZoneDef, level: number, classId: string): number | undefined {
+  const curve = zone.journeyXp;
+  if (!curve) return undefined;
+  const rank = level - curve.from;
+  const rate = curve.rates[rank];
+  if (rate === undefined) return undefined;
+  const bonus = (curve.classBp[classId] ?? 10000) - 10000;
+  const fade = Math.min(5, curve.rates.length - rank);
+  return mulDivRound(rate, 50000 + bonus * fade, 50000);
+}
+
 export function stageReward(content: ContentIndex, zone: ZoneDef, stage: StageDef, level?: number): StageReward {
   const cfg = content.snapshot.config;
   const r = zone.stageRewards;

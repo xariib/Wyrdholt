@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.38.0-first-days";
+export const CONTENT_VERSION = "emberbound-content/0.39.0-long-road";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -226,8 +226,24 @@ const road: ContentSnapshot = {
 const pass = ironroot(moonveil(road, "emberbound-content/0.36.0-moonveil"), "emberbound-content/0.37.0-ironroot");
 
 // Pin the command boundary for older cloud journals. No encounter values change.
-export const CONTENT: ContentSnapshot = {
-  ...pass, contentVersion: CONTENT_VERSION,
+const firstDays: ContentSnapshot = {
+  ...pass, contentVersion: "emberbound-content/0.38.0-first-days",
   previousEnemyCatalog: { contentVersion:pass.contentVersion, enemies:pass.enemies, zones:pass.zones,
     previousEnemyCatalog:pass.previousEnemyCatalog },
 };
+
+function revise(prior: ContentSnapshot, contentVersion: string, zones: ContentSnapshot["zones"]): ContentSnapshot {
+  return { ...prior, contentVersion, zones, previousEnemyCatalog: {
+    contentVersion: prior.contentVersion, enemies: prior.enemies, zones: prior.zones,
+    previousEnemyCatalog: prior.previousEnemyCatalog,
+  }};
+}
+
+// Levels 25–39. Return to the long-term rate at 40 without repricing earned levels.
+const journeyXp = { from: 25, rates: [
+  23000, 22800, 22600, 22400, 22200, 22000, 21500, 21000, 20000, 18500,
+  16500, 14200, 11900, 9600, 7400,
+], classBp: { warrior: 13000, mage: 11500, ranger: 10000, monk: 10000 } };
+
+export const CONTENT = revise(firstDays, CONTENT_VERSION,
+  firstDays.zones.map(z => z.hidden || z.id === "greenfields" ? z : { ...z, journeyXp }));

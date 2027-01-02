@@ -6,7 +6,7 @@ Adventure still waits for a manual Push at each new gate. After Darkwood the rou
 
 Both crossings have 20 stages. First victories at stages 5, 10, 15 and 20 grant a class weapon, chest, ring and boots respectively. The two regional Hunts alternate daily between gloves and headgear. Each Adventure boss win in that region adds one independent 10% roll across the six pieces, including repeat Farm wins. The Moon Heron and Brass Ram encounters each draw from ten separate items per class. These sources stay out of ordinary gear and random Forge pools.
 
-Through level 24, Darkwood through Wisp Fen pay 1.5× Mastery. XP pays 1.5× below level 18, then 3×. The table shows training values before multipliers. Flat milestone awards are separate from XP multipliers. At 25, regular base rewards and the existing late-game XP rate resume. A fight keeps its original catalog and starting level when it crosses a boundary.
+Through level 24, Darkwood through Wisp Fen pay 1.5× Mastery. XP pays 1.5× below level 18, then 3×. The table shows training values before multipliers. Flat milestone awards are separate from XP multipliers. At 25, regular stage and cache bases resume. Darkwood through Worldtree use Journey rates for levels 25–39 (230% at 25, 220% at 30, 165% at 35, 74% at 39). Warrior earns 30% more and Mage 15% more on this rate for slower clears. Those adjustments fade over the last five levels. At 40 the existing 54% late rate resumes. Greenfields keeps its old rates throughout. A fight keeps its original catalog and starting level when it crosses a boundary.
 
 | Region | Stage base XP | Cache XP | First elite XP each | First boss XP |
 |---|---:|---:|---:|---:|
