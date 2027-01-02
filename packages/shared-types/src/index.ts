@@ -565,6 +565,8 @@ export interface ZoneDef {
   /** Overrides config.recoveryBp when set. */
   recoveryBp?: Bp;
   stageRewards: StageRewardsDef;
+  /** Early route, also snapshotted for in-flight encounters. */
+  road?: { eliteXp: number; bossXp: number };
   cache: {
     xp: number;
     gold: number;

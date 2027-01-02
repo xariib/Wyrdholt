@@ -162,7 +162,7 @@ describe("offline Mastery settles for every source", () => {
     for (const role of ["normal", "elite", "boss"] as const) expect(wins.some((e) => e.role === role)).toBe(true);
     for (const e of wins) {
       const expected = stageReward(content, zone, zone.stages[e.stageIndex]!);
-      expect(e.mastery).toBe(expected.mastery);
+      expect(e.mastery).toBe(Math.round(expected.mastery * 1.5));
       expect(e.mastery).toBeGreaterThan(0);
     }
     const boss = wins.find((e) => e.role === "boss")!;
@@ -174,7 +174,7 @@ describe("offline Mastery settles for every source", () => {
     const completions = events.filter((e) => e.type === "zoneCleared").length;
     expect(completions).toBeGreaterThan(0);
     const fromFights = wins.reduce((sum, e) => sum + e.mastery, 0);
-    expect(summary.mastery).toBe(fromFights + completions * zone.cache.mastery);
+    expect(summary.mastery).toBe(fromFights + completions * Math.round(zone.cache.mastery * 1.5));
     expect(zone.cache.mastery).toBeGreaterThan(0);
   });
 });

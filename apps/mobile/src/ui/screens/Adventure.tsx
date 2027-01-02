@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
-import { ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
+import { roadRates, bossLevelDamageBonusBp, ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
 import { session, type Toast } from "../../game/session";
 import type { GearFocus } from "./Gear";
 import { zoneScenery } from "../../art/scenery";
@@ -55,6 +55,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const adv = profile.adventure;
   const zone = content.zone(adv.zoneId);
   const scenery = zoneScenery(zone);
+  const fightZone = content.forFightVersion(profile.contentVersion).zones.get(zone.id) ?? zone;
+  const rates = roadRates(fightZone, profile.character.level);
   const zp = adv.zones[zone.id];
   const run = adv.run;
   const cleared = zp?.cleared === true;
@@ -172,7 +174,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
         {showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
           ? <><GameSymbol name="character" />Train <PushIcon />Push to retry</>
           : <><GameSymbol name="repeat" />Auto <GameSymbol name="shield" />Loot kept on defeat</>}</div>}
-        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">Recommended · Lv {stage.levelPressure.level}</p>}
+        {rates && <span className="small gold symbol-row"><GameSymbol name="star" />Road bonus · ×{rates.xp / 10000} XP · ×{rates.mastery / 10000} Mastery</span>}
+        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">Boss +{bossLevelDamageBonusBp(fightZone.stages[stageIndex] ?? stage,profile.character.level)/100}% damage · Lv {stage.levelPressure.level} removes bonus</p>}
         {pending && (
           <div className="row spread">
             <span className="tag queued">{queuedSkills ? "Skills · Next fight" : "Build · Next fight"}</span>

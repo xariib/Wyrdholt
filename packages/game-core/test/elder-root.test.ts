@@ -233,11 +233,12 @@ describe("Elder Root encounter integration", () => {
     expect(restored.adventure.zones).toEqual(p.adventure.zones);
   });
 
-  it("leaves all other stage and unique encounter budgets unchanged, including the hidden test arena", () => {
+  it("kept all other budgets through the Ancient Forge catalog, including the hidden test arena", () => {
+    const baseline = content.forFightVersion("emberbound-content/0.34.0-ancient-forge");
     for (const zone of previous.zones.values()) {
       for (const stage of zone.stages) {
         const same = buildEncounter(previous, zone.id, stage.index, effects, 10);
-        const current = buildEncounter(content, zone.id, stage.index, effects, 10);
+        const current = buildEncounter(baseline, zone.id, stage.index, effects, 10);
         if (zone.id === target.zoneId && stage.index === target.stageIndex) {
           expect(current.enemies[1]!.rootHeal).toBeDefined();
           delete current.enemies[1]!.rootHeal;
@@ -254,7 +255,7 @@ describe("Elder Root encounter integration", () => {
         if (stage.role === "boss" && zone.uniqueEncounter) {
           const unique = (catalog: typeof content) =>
             buildEncounter(catalog, zone.id, stage.index, effects, 10, zone.uniqueEncounter!.id, 19).enemies;
-          expect(unique(content)).toEqual(unique(previous));
+          expect(unique(baseline)).toEqual(unique(previous));
         }
       }
     }

@@ -17,6 +17,12 @@ export function grantPartyGold(profile: Profile, gold: number): boolean {
   return true;
 }
 
+/** Applies to stages and caches. Flat, one-time milestones are added after multipliers. */
+export function roadRates(zone: ZoneDef, level: number) {
+  if (!zone.road || level >= 25) return undefined;
+  return { xp: level < 18 ? 15000 : 30000, mastery: 15000 };
+}
+
 export function stageReward(content: ContentIndex, zone: ZoneDef, stage: StageDef): StageReward {
   const cfg = content.snapshot.config;
   const r = zone.stageRewards;

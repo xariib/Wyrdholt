@@ -15,7 +15,7 @@ import { economyAt } from "../elder/timeline";
 import { rollLoot } from "../loot/loot";
 import { BP, applyBp, mulDivFloor } from "../math/fixed";
 import { Prng, deriveSeed } from "../math/prng";
-import { grantRewards, stageReward } from "../progression/rewards";
+import { grantRewards, roadRates, stageReward } from "../progression/rewards";
 import { applyFieldReward } from "../progression/fieldMissions";
 import { shrineAdventureXp, shrineMastery } from "../paths/shrine";
 import { restoreRelicGear } from "../items/relicGear";
@@ -490,9 +490,12 @@ function settleFight(
   if (summary.outcome === "victory") {
     profile.stats.victories += 1;
     const lateXp = cfg.lateAdventureXp;
-    const xpRate = lateXp && fight.record.build.characterLevel >= lateXp.fromLevel ? lateXp.rateBp : BP;
+    const level = fight.record.build.characterLevel;
+    const rates = roadRates(zone, level);
+    const xpRate = lateXp && level >= lateXp.fromLevel ? lateXp.rateBp : rates?.xp ?? BP;
     const reward = stageReward(fightContent, zone, stage);
     reward.xp = applyBp(reward.xp, xpRate);
+    if (rates) reward.mastery = applyBp(reward.mastery, rates.mastery);
     applyFieldReward(profile, reward);
     reward.gold = monsterStageGold(profile, fight.record, reward.gold);
     if (economy.goldBp) reward.gold = applyBp(reward.gold, BP + economy.goldBp);
@@ -509,6 +512,7 @@ function settleFight(
         itemIds.push(createInstance(profile, gear.id, { isNew: true, provenance: { source: "milestone", zoneId: zone.id, stageIndex: stage.index } }).id);
         run.totals.items++; profile.stats.itemsFound++;
       }
+      reward.xp += zone.road?.eliteXp ?? 0;
       reward.gold += zoneMilestoneGold(zone.order, zp.milestone);
     }
     const firstZoneCache = !zp.cleared && run.mode !== "trail" && stage.role === "boss" && !!selectedTarget(profile, fightContent, zone.id, fightClassId);
@@ -577,13 +581,13 @@ function settleFight(
     if (isFinal && !isTrail) {
       const cache = zone.cache;
       const cacheXp = shrineAdventureXp(profile, applyBp(cache.xp, xpRate), shrine?.scholar, research?.adventure);
-      const cacheMastery = shrineMastery(profile, fightClassId, cache.mastery, shrine?.wisdom, research?.mastery);
+      const cacheMastery = shrineMastery(profile, fightClassId, rates ? applyBp(cache.mastery, rates.mastery) : cache.mastery, shrine?.wisdom, research?.mastery);
       const cacheGold = research?.cacheAppraisal ? applyBp(cache.gold,BP + research.cacheAppraisal*400) : cache.gold;
       const beforeGold = profile.gold, beforeXp = profile.character.xp;
       cacheLevels = grantRewards(
         profile,
         content,
-        { xp: applyBp(cacheXp, economy.xp), gold: cacheGold + (zp.cleared ? 0 : zone.firstClearGold), mastery: applyBp(cacheMastery, economy.xp) },
+        { xp: applyBp(cacheXp, economy.xp) + (zp.cleared ? 0 : zone.road?.bossXp ?? 0), gold: cacheGold + (zp.cleared ? 0 : zone.firstClearGold), mastery: applyBp(cacheMastery, economy.xp) },
         fightClassId,
         run.totals,
       );

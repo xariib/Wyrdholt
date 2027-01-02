@@ -2,6 +2,16 @@
 
 Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
 
+## The Road to Ashen · 2. januar 2027
+
+Fire særskilte signerede udgivelser på main i denne rækkefølge. Ejeren har godkendt udgivelse efter bestået fjernprøve for alle fire. Verificér altid stabilt feed og checksum efter udgivelse. Ingen lokal emulator.
+
+1. [ ] **Tidlig progression.** Historisk kampkatalog, XP og Mastery online og offline, første elite- og bossbelønninger, Caldera Drake, Wisp Fen, spillerforklaring. Mål tempo og fire klasser, kontrollér saves, Realms og opdatering fra 189.
+   - Katalog 0.35. Baseline med 100 seeds pr. klasse ved level 23 og 24 gav 0 og 50 sejre ud af 400. Med 15 % levelstraf gav samme startbuild 141 og 393 i den isolerede bossprøve. Darkwood og Ashen giver ×1,5 XP før level 18 og ×3 til og med 24, ×1,5 Mastery før 25. Første eliter og bosser giver flad XP. Wisp Fen har 12 % mindre HP og samme levelstraf som Drake. Ingen ændring af gemte XP eller levelkrav. Browserkontrol af alle fire klasser ved 320–412 px og særskilt test af første sejr, gamle kampe og offline.
+2. [ ] **Moonveil Marsh.** Efter Darkwood, 20 kampe, tre eliter, The Mire Queen, Moonveil Regalia, Hunt, Beacons, Bestiary, egne pixelmiljøer, fjender og musik. Bevar åbne områder i eksisterende saves.
+3. [ ] **Ironroot Pass.** Efter Moonveil, 20 kampe, tre eliter, The Iron Colossus, Ironroot Bastion, Hunt, Beacons, Bestiary, egne pixelmiljøer, fjender og musik. Kontrollér overgangen til Ashen og gamle saves.
+4. [ ] **The First 14 Days.** Vedvarende gameplay-mål og belønninger til nye og eksisterende karakterer. Ingen udløb. Dag 1 Epic, 2 forskning, 3 Companion, 4 kort, 5 valgfrit våben, 7 specialevent med 10 Sparks, 10 relikvie, 12 våbeneffekt, 14 klasse-Legendary. Test UTC, pauser, gentagelser og serverafregning.
+
 ## Challenges og Wallet · 2. januar 2027
 
 Denne ændring erstatter kravet om en spillerrettet Build Lab i fase 6 og de senere henvisninger til den. Tidligere leverancer nedenfor er historik.

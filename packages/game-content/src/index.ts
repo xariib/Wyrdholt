@@ -49,7 +49,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.34.0-ancient-forge";
+export const CONTENT_VERSION = "emberbound-content/0.35.0-ashen-road";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -199,4 +199,25 @@ const kingdom = sunkenKingdom(frostveil(identity, "emberbound-content/0.29.0-fro
 const hollow = hollowRealm(kingdom, "emberbound-content/0.31.0-hollow-realm");
 const tree = worldtree(hollow, "emberbound-content/0.32.0-worldtree");
 const paths = withThornbound(tree, "emberbound-content/0.33.0-four-paths");
-export const CONTENT = withAncientForge(paths, CONTENT_VERSION);
+const ancient = withAncientForge(paths, "emberbound-content/0.34.0-ancient-forge");
+
+export const CONTENT: ContentSnapshot = {
+  ...ancient, contentVersion: CONTENT_VERSION,
+  previousEnemyCatalog: {
+    contentVersion: ancient.contentVersion, zones: ancient.zones, enemies: ancient.enemies,
+    previousEnemyCatalog: ancient.previousEnemyCatalog,
+  },
+  zones: ancient.zones.map(zone => {
+    if (zone.id === "darkwood") return { ...zone, road: { eliteXp: 20000, bossXp: 120000 } };
+    const fen = zone.id === "wisp_fen";
+    if (!fen && zone.id !== "ashen_mountains") return zone;
+    return {
+      ...zone, ...(!fen && { road: { eliteXp: 100000, bossXp: 300000 } }),
+      stages: zone.stages.map(stage => ({
+        ...stage,
+        hpBudget: fen ? Math.round(stage.hpBudget * 88 / 100) : stage.hpBudget,
+        ...(stage.levelPressure && { levelPressure: { level: 25, damageBpPerLevel: 1500 } }),
+      })),
+    };
+  }),
+};
