@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
-import { createProfile, createInstance, startRun } from "@emberbound/game-core";
+import { bossLevelDamageBonusBp, createProfile, createInstance, startRun } from "@emberbound/game-core";
 import { content, setLevel, withLegendaryLadderGear } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 
@@ -30,7 +30,8 @@ try {
     run.stageIndex=19;
     await openFixtureSave(page,site.base,p,now);
     await expect(page.getByText(/Road bonus/)).toContainText("×3 XP");
-    await expect(page.getByText(/Boss \+30%/)).toBeVisible();
+    const bonus=bossLevelDamageBonusBp(content.zone(zone).stages[19],p.character.level);
+    await expect(page.getByText("Boss +"+bonus/100+"%")).toBeVisible();
     await page.locator(".combat-host canvas").first().waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({path:resolve(out,width+".png")});

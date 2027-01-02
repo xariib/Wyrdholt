@@ -1,0 +1,26 @@
+name: Check replay hashes in four engines
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --global bun@1.2.23
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Compare every engine to the same golden hashes
+        run: |
+          npm run parity:node
+          npm run parity:jsc
+          bun build tools/parity/browser-entry.ts --target=browser --format=iife --outfile=tools/parity/out/parity-browser.js
+          node tools/parity/windows-browser.mjs

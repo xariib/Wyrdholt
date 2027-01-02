@@ -1,4 +1,4 @@
-// node --import tsx tools/sim/first-month.mjs [profiles per class] [workers] [active|light] [output label]
+// node --import tsx tools/sim/first-month.mjs [profiles per class] [workers] [active|light] [output label] [days]
 // Model only. No app data, server, fabricated items or level grants.
 import { strict as assert } from "node:assert";
 import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from "node:fs";
@@ -19,8 +19,10 @@ const count=Number(process.argv[2]??25), workers=Number(process.argv[3]??4);
 const mode=process.argv[4]??"active", label=process.argv[5]??"month";
 assert(["active","light"].includes(mode) && /^[a-z0-9-]+$/.test(label));
 assert(Number.isInteger(count) && count>0 && Number.isInteger(workers) && workers>0);
+const horizon=Number(process.argv[6]??30);
+assert(Number.isInteger(horizon) && horizon>0 && horizon<=60);
 const content=new ContentIndex(CONTENT);
-const model=createHash("sha256").update(content.hash).update(readFileSync(new URL(import.meta.url)))
+const model=createHash("sha256").update(content.hash).update(String(horizon)).update(readFileSync(new URL(import.meta.url)))
   .update(readFileSync(new URL("./pace-player.mjs",import.meta.url))).digest("hex").slice(0,12);
 const out="artifacts/"+label+"/"+mode+"-"+model;
 const zones=CONTENT.zones.filter(z=>z.implemented && !z.hidden);
@@ -75,7 +77,7 @@ function plan(p,now,send,visit) {
   }
 }
 
-function simulate(cls,seed,days=30) {
+function simulate(cls,seed,days=horizon) {
   const p=createProfile(content,{name:"Rowan",masterSeed:seed,nowWallMs:start,activeClassId:cls,
     alternateClassId:cls==="mage"?"warrior":"mage"});
   const cache=new FightCache(), bossCache=new WeakMap();
@@ -155,7 +157,7 @@ function simulate(cls,seed,days=30) {
       fights:p.stats.fights,gold:p.gold});
     assert.equal(active+offline+lost,(d+1)*day);
     assert.equal(p.character.activeClassId,cls);
-    if([1,7,14,30].includes(d+1)){
+    if([1,7,14,30,45,60].includes(d+1)){
       assert.equal(validateProfile(p),null,"invalid profile on day "+(d+1)+": "+validateProfile(p));
       const saved=serializeSave(p,now),loaded=parseSave(saved);
       assert(loaded.ok,loaded.reason);

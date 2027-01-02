@@ -8,7 +8,8 @@ Fem opdateringer i rækkefølge efter målingen på 0.17.156. Ejeren har godkend
 
 1. [x] XP-overgang ved 25 og mere ensartet progression på de fire klasser. Bevar eksisterende levels, XP og igangværende kampe.
    - Katalog 0.39. Trinvis sats for stage og cache i Darkwood til Worldtree. Warrior og Mage kompenseres med op til 30 % og 15 % baseret på de målte tider fra level 25 til 26. 54 % fra level 40. Uændrede engangsbelønninger, Mastery, save og eksisterende XP. Tidligere kataloghash fastholdt. Browserkontrol ved 320, 360, 390 og 412 px.
-2. [ ] Første uge. Mildere Darkwood og mere indhold, udstyr og modstand i Moonveil og Ironroot. Kontrollér Ashen.
+2. [x] Første uge. Mildere Darkwood og mere indhold, udstyr og modstand i Moonveil og Ironroot. Kontrollér Ashen.
+   - Katalog 0.40. Hollow Matron får 37 % pr. manglende level op til 15. Tre gradvist sværere elitekampe og stærkere bosser i begge overgange. Farm giver klassehandsker på tredje sejr og hjelm på tiende, med synlig fremdrift. Kontrol af særskilte engangsudbetalinger, manuel indgang, gemte kampe og 320–412 px.
 3. [ ] Klassebalance. Sammenlign flere talentvalg med samme seeds. Warrior mod Skadiir og i Hollow Realm, Ranger sent, Monk på hurtige gennemløb.
 4. [ ] Længere kampagne med aktive delmål, fjender og belønninger. Afprøv de foreslåede regionstider dag 1/3/5/7/10/14/21/30/45/60 uden kalenderlåse.
 5. [ ] Bossfremskridt efter nederlag, råd og alternative aktiviteter. Simulér 60 døgn for alle fire klasser. Sammenlign med baseline og dokumentér resterende afvigelser.

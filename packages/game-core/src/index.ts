@@ -206,3 +206,5 @@ export { targetsFor, selectedTarget, targetOdds, firstZoneSignature, milestoneGe
 export { previewLootCleanup, type LootAction } from "./items/lootRules";
 export * from "./village/town";
 export { villageLevel, villageVisit } from "./village";
+
+export { roadGearFor } from "./loot/roadGear";

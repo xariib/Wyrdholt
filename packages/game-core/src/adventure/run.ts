@@ -554,9 +554,10 @@ function settleFight(
     }
 
     if (stage.role === "boss" && run.mode !== "trail") {
-      const boots = !zp.cleared && roadGearFor(fightContent, zone.id, fightClassId, "boots");
-      if (boots && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
-        itemIds.push(createInstance(profile, boots.id, {isNew:true, provenance:{source:"road-gear",zoneId:zone.id,stageIndex:stage.index}}).id);
+      const slot = !zp.cleared ? "boots" : zone.crossingRewards?.find(r => r.clears === zp.completions + 1)?.slot;
+      const gift = slot && roadGearFor(fightContent, zone.id, fightClassId, slot);
+      if (gift && Number.isSafeInteger(profile.inventory.nextInstanceId + 1)) {
+        itemIds.push(createInstance(profile, gift.id, {isNew:true, provenance:{source:"road-gear",zoneId:zone.id,stageIndex:stage.index}}).id);
         run.totals.items++; profile.stats.itemsFound++;
       }
       const extra = rollRoadGear(profile, fightContent, zone.id, fightClassId,

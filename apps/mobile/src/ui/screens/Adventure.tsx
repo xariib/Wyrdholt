@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
-import { journeyRate, roadRates, bossLevelDamageBonusBp, ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
+import { roadGearFor, journeyRate, roadRates, bossLevelDamageBonusBp, ASHEN_KING_ID, fightSeed, stageFormation, activeBossAttempt, canUseItem, findInstance, type Profile } from "@emberbound/game-core";
 import { session, type Toast } from "../../game/session";
 import type { GearFocus } from "./Gear";
 import { zoneScenery } from "../../art/scenery";
@@ -61,6 +61,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   const zp = adv.zones[zone.id];
   const run = adv.run;
   const cleared = zp?.cleared === true;
+  const goal = cleared && fightZone.crossingRewards?.find(r => r.clears > (zp?.completions ?? 0));
+  const prize = goal && roadGearFor(content, zone.id, profile.character.activeClassId, goal.slot);
   const stageIndex = run ? run.stageIndex : 0;
   const stage = zone.stages[stageIndex]!;
   const nextBoss = run?.mode === "push" && bossGuide(content, zone.id, stageIndex + 1);
@@ -172,12 +174,12 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
           </span>
           <span className="muted"><GameSymbol name="challenges" /><span className="sr-only">Best stage</span>{zp?.bestStage ?? 0}/{zone.stages.length}</span>
         </div>
-        {showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
+        {goal && prize && !pending ? <div className="small symbol-row"><ItemIcon item={prize} icon={prize.icon} size={20} rarityColor={rarityColor(content,prize.rarity)} />{prize.name} · {zp?.completions}/{goal.clears} clears</div> : showHpHint && !pending && <div className="small faint symbol-row">{adv.activity === "farm"
           ? <><GameSymbol name="character" />Train <PushIcon />Push to retry</>
           : <><GameSymbol name="repeat" />Auto <GameSymbol name="shield" />Loot kept on defeat</>}</div>}
         {journey && <span className="small gold symbol-row"><GameSymbol name="star" />Journey · {journey / 100}% stage &amp; cache XP · Lv 25–39</span>}
         {rates && <span className="small gold symbol-row"><GameSymbol name="star" />Road bonus · ×{rates.xp / 10000} XP · ×{rates.mastery / 10000} Mastery</span>}
-        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">Boss +{bossLevelDamageBonusBp(fightZone.stages[stageIndex] ?? stage,profile.character.level)/100}% damage · Lv {stage.levelPressure.level} removes bonus</p>}
+        {!cleared && stage.levelPressure && profile.character.level < stage.levelPressure.level && <p className="small gold">{stage.role==="elite"?"Elite":"Boss"} +{bossLevelDamageBonusBp(fightZone.stages[stageIndex] ?? stage,profile.character.level)/100}% damage · Lv {stage.levelPressure.level} removes bonus</p>}
         {pending && (
           <div className="row spread">
             <span className="tag queued">{queuedSkills ? "Skills · Next fight" : "Build · Next fight"}</span>

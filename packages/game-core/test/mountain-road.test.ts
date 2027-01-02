@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { advanceAdventure, applyCommand, cloneProfile, createProfile, dailyHuntsAt, milestoneGear,
+import { advanceAdventure, applyCommand, cloneProfile, prepareFight, createProfile, dailyHuntsAt, milestoneGear,
   simulateOffline, stageReward, upgradeClassGearIfSafe } from "../src";
 import { content, newProfile, setLevel, withLegendaryLadderGear } from "./helpers";
 
@@ -59,5 +59,27 @@ it("keeps the previous Marsh payout through lock-in and retires training at 25",
   for(const s of ash.stages) {
     expect(stageReward(content,ash,s,25)).toEqual(stageReward(old,old.zone(ash.id),s,25));
     expect(stageReward(content,ash,s,24).xp).toBeGreaterThan(stageReward(content,ash,s,25).xp);
+  }
+});
+
+it.each(["moonveil_marsh","ironroot_pass"])("keeps crossing kit milestones unique and deterministic in %s",id=>{
+  const old=content.forFightVersion("emberbound-content/0.39.0-long-road");
+  expect(old.zone(id).crossingRewards).toBeUndefined();
+  for(const [clears,slot] of [[2,"gloves"],[9,"head"]] as const){
+    const p=withLegendaryLadderGear(newProfile(400,"ranger","monk"));
+    setLevel(p,30);
+    Object.assign(p.adventure.zones[id]!,{unlocked:true,cleared:true,completions:clears,bestStage:20,milestone:15});
+    expect(applyCommand(p,content,{type:"startFarm",zoneId:id},{contentTimeMs:0}).ok).toBe(true);
+    p.adventure.run!.stageIndex=19;
+    const repeat=cloneProfile(p);
+    repeat.adventure.zones[id]!.completions++;
+    const run=p.adventure.run!;
+    const fight=prepareFight(p,content,run,{contentTimeMs:0,recordEvents:false});
+    expect(fight.summary.outcome).toBe("victory");
+    const elapsed=run.restMs+fight.summary.durationMs;
+    for(const save of [p,repeat])simulateOffline(save,content,elapsed,0);
+    expect(p.adventure.zones[id]!.completions).toBe(clears+1);
+    const gear=(save:typeof p)=>save.inventory.instances.filter(i=>content.item(i.baseId).roadZoneId===id && content.item(i.baseId).slot===slot);
+    expect(gear(p)).toHaveLength(gear(repeat).length+1);
   }
 });

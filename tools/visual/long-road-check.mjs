@@ -26,11 +26,14 @@ try {
     }
     for (const {id} of content.snapshot.zones.filter(z=>!z.hidden && z.order<content.zone(zone).order)) Object.assign(p.adventure.zones[id],{cleared:true,unlocked:true,bestStage:20,completions:1});
     p.adventure.zones[zone].unlocked=true;
-    const run=startRun(p,content,zone,"push",0);
+    const crossing=content.zone(zone).crossingRewards;
+    if(crossing)Object.assign(p.adventure.zones[zone],{cleared:true,bestStage:20,completions:2,milestone:15});
+    const run=startRun(p,content,zone,crossing?"farm":"push",0);
     run.stageIndex=19;
     await openFixtureSave(page,site.base,p,now);
     await expect(page.getByText(/Journey ·/)).toContainText(({warrior:"299",mage:"264.5",monk:"230",ranger:"230"})[cls]+"% stage");
 
+    if(crossing)await expect(page.getByText(/2\/3 clears/)).toBeVisible();
     await page.locator(".combat-host canvas").first().waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({path:resolve(out,width+".png")});

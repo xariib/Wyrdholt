@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.39.0-long-road";
+export const CONTENT_VERSION = "emberbound-content/0.40.0-crossings";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -245,5 +245,21 @@ const journeyXp = { from: 25, rates: [
   16500, 14200, 11900, 9600, 7400,
 ], classBp: { warrior: 13000, mage: 11500, ranger: 10000, monk: 10000 } };
 
-export const CONTENT = revise(firstDays, CONTENT_VERSION,
+const journey = revise(firstDays, "emberbound-content/0.39.0-long-road",
   firstDays.zones.map(z => z.hidden || z.id === "greenfields" ? z : { ...z, journeyXp }));
+
+export const CONTENT = revise(journey, CONTENT_VERSION, journey.zones.map(z=>{
+  if(z.id==="darkwood") return { ...z, stages:z.stages.map(s=>s.role!=="boss" ? s :
+    {...s,levelPressure:{level:15,damageBpPerLevel:3700}}) };
+  const marsh=z.id==="moonveil_marsh";
+  if(!marsh && z.id!=="ironroot_pass") return z;
+  const target=marsh?19:24;
+  return { ...z, crossingRewards:[{clears:3,slot:"gloves" as const},{clears:10,slot:"head" as const}],
+    stages:z.stages.map(s=>{
+      const boss=s.role==="boss";
+      if(!boss && s.role!=="elite")return s;
+      const level=boss?target:target-4+Math.floor(s.index/5);
+      return {...s, hpBudget:Math.round(s.hpBudget*(boss?119:108)/100),
+        levelPressure:{level,damageBpPerLevel:boss?(marsh?11000:18000):6000}};
+    })};
+}));
