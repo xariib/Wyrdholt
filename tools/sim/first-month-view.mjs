@@ -4,6 +4,7 @@ const [active, light, file] = process.argv.slice(2);
 const load=dir=>JSON.parse(readFileSync(dir+"/report.json","utf8"));
 const samples={active:load(active),light:load(light)};
 const horizon=samples.active.all.daily.length;
+if(horizon!==samples.light.all.daily.length || samples.active.all.version!==samples.light.all.version)throw Error("Compare matching versions and durations");
 function view(){
   const horizon=samples.active.all.daily.length;
   const $=id=>document.getElementById(id);
@@ -41,6 +42,12 @@ function view(){
     $("lchart").innerHTML=plot("level",Math.max(30,Math.ceil(g.daily.at(-1).level[2]/5)*5),"Level efter hver dag","#96e2bf");
     $("zchart").innerHTML=plot("zones",11,"Gennemførte regioner","#ffca7c");
     $("levels").innerHTML=Object.keys(g.levels).map(Number).filter(l=>l>=21).map(l=>{const stat=g.levels[l];return "<tr><td>"+l+" → "+(l+1)+"</td><td>"+stat.completed+" / "+stat.reached+"</td><td>"+fmt(stat.elapsed[1])+"</td><td>"+fmt(stat.elapsed[2])+"</td><td>"+stat.days7+"</td></tr>";}).join("");
+    $("pauses").innerHTML=(g.longest??[]).map(r=>{
+      const name=names[Object.keys(g.zones).indexOf(r.id)];
+      const time=r.days>=7?dec(r.days):dec(Math.floor(r.days*100)/100);
+      return "<tr><td>"+r.cls[0].toUpperCase()+r.cls.slice(1)+"</td><td>"+r.seed+"</td><td>"+name+"</td><td>"+(r.stage||"Efter sejr")+"</td><td>"+fmt(r.at)+"</td><td class='"+(r.days>=7?"warn":"")+"'>"+time+" d"+(r.unfinished?"*":"")+"</td><td>"+r.losses+"</td></tr>";
+    }).join("");
+    $("byrun").hidden=!g.longest;
     $("regions").innerHTML=Object.values(g.zones).map((z,i)=>{
       const stuck=Object.values(z.days3).reduce((a,b)=>a+b,0);
       return "<tr><td>"+names[i]+"</td><td>"+z.clears+"/"+z.entered+"</td><td>"+fmt(z.at[1])+"</td><td>"+fmt(z.elapsed[1])+"</td><td>"+fmt(z.wait[1])+"</td><td>"+dec(z.failures)+"</td><td class='"+(stuck?"warn":"")+"'>"+stuck+"</td><td>"+z.days7+"</td></tr>";
@@ -76,6 +83,9 @@ header,section{display:flex;flex-wrap:wrap;gap:12px}header label,section div{fle
 <h2>Hvor gik progressionen i stå?</h2><p id="lag"></p>
 <div class="scroll"><table><thead><tr><th>Region</th><th>Klaret / nået</th><th>Fra start</th><th>I region</th><th>Ved boss</th><th>Bossnederlag</th><th>≥ 3 d</th><th>≥ 7 d</th></tr></thead><tbody id="regions"></tbody></table></div>
 <p>Tider og nederlag er medianer for hele perioden. Fra start medtager kun gennemførte regioner. Tid i regionen og ved bossen måles fra første afgjorte forsøg og højst til dag ${horizon}. De sidste kolonner tæller karakterer med en pause i fremgangen på samme trin, også når de fortsætter med Farm.</p>
+<details id="byrun"><summary>Længste ophold på samme trin for hver karakter</summary>
+<p>Sorteret efter varighed i hele perioden. Start viser tid fra spilstart. En stjerne betyder, at karakteren stadig var på trinnet ved målingens slutning. Tider under syv døgn er rundet ned til to decimaler.</p>
+<div class="scroll"><table><thead><tr><th>Klasse</th><th>Seed</th><th>Region</th><th>Trin</th><th>Start</th><th>Varighed</th><th>Nederlag</th></tr></thead><tbody id="pauses"></tbody></table></div></details>
 <details><summary>Vis alle ${horizon} dage</summary><div class="scroll"><table><thead><tr><th>Dag</th><th>Level</th><th>Mastery</th><th>XP</th><th>Regioner</th><th>Worldtree klaret</th><th>14 gaver hentet</th></tr></thead><tbody id="details"></tbody></table></div></details>
 <p>Hver karakter beholder sin startklasse hele vejen og bruger første talentgren, automatisk valg af udstyr, Forge, Hunts og offline Farm. Modellen tager hurtige beslutninger og måler spillets regler. Den måler ikke menneskelige vaner eller fastholdelse.</p>
 <script>const samples=${JSON.stringify(samples)};(${view.toString()})();</script></html>`;

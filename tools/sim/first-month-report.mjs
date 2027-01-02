@@ -72,8 +72,23 @@ function summarize(group){
     const a=Object.values(r.regions).flatMap(z=>[...Object.values(z.stages),...(z.clear?[z.clear]:[])]);
     return Math.max(...a.map((v,i)=>i===a.length-1 && r.regions.worldtree?.clear?0:days(a[i+1],v)));
   });
+  // Keep the stage and timestamp for each stall, including a final unfinished fight.
+  const longest=group.map((r,index)=>{
+    const entries=Object.entries(r.regions).flatMap(([id,z])=>[
+      ...Object.entries(z.stages).map(([stage,time])=>({id,stage:Number(stage),time})),
+      ...(z.clear!==undefined?[{id,stage:0,time:z.clear}]:[])
+    ]);
+    const worst=entries.map((e,i)=>{
+      const next=entries[i+1]?.time;
+      const duration=next===undefined && !e.stage?0:days(next,e.time);
+      return {...e,duration,unfinished:next===undefined && !!e.stage};
+    }).sort((a,b)=>b.duration-a.duration)[0];
+    assert.equal(worst.duration,gaps[index]);
+    return {seed:r.seed,cls:r.cls,id:worst.id,stage:worst.stage,at:worst.time/day,days:worst.duration,
+      unfinished:worst.unfinished,losses:r.regions[worst.id].losses[worst.stage]??0};
+  }).sort((a,b)=>b.days-a.days);
   const quiet=group.map(r=>Math.max(...Object.values(r.levels).map((t,i)=>days(r.levels[i+2],t))));
-  return {n,horizon,version:CONTENT.contentVersion,zones,levels,daily,gaps:range(gaps),stuck72:gaps.filter(d=>d>=3).length,
+  return {n,horizon,longest,version:CONTENT.contentVersion,zones,levels,daily,gaps:range(gaps),stuck72:gaps.filter(d=>d>=3).length,
     stuckWeek:gaps.filter(d=>d>=7).length,slowLevel:range(quiet),
     endLevels:tally(group.map(r=>r.daily.at(-1).level)),endClears:tally(group.map(r=>r.daily.at(-1).clear)),
     lost:group.filter(r=>r.lost).length,fights:group.reduce((n,r)=>n+r.daily.at(-1).fights,0)};

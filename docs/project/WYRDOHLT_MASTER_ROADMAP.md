@@ -16,18 +16,45 @@ Fem opdateringer i rækkefølge efter målingen på 0.17.156. Ejeren har godkend
    - Katalog 0.41. Prøve med 100 ens seeds × fire grene × fire klasser × fem bosser ved 27/18 og 30/20, før og efter. 32.000 kampe uden forudgående HP-tab, almindeligt Legendary-sæt. Med level 30 gav de sidste fire bosser ud af 1.600 kampe pr. klasse Warrior 688 → 1.510, Mage 1.330 → 1.470, Ranger 548 → 1.196 og Monk 1.600 → 1.600. Ranger kræver fortsat mere træning på de to første grene. Gælder før næste kampagneændring.
    - Udgivet 0.17.163 (202), 8a0d3e6, Realms 49. Fjernprøve fra 201 i Actions 53335344898, offentlig installation 53336538352. Stabil SHA-256 7cfa58a01f206d8a2ca9973ed084014c90d69064968a87a8088c58410a4e4302.
 4. [x] Længere kampagne med aktive delmål, fjender og belønninger. Afprøv de foreslåede regionstider dag 1/3/5/7/10/14/21/30/45/60 uden kalenderlåse.
-   - Katalog 0.42. 28 Watchfires og tre elitevarianter med ekstra Gold og Mastery, kun på første gennemspilning. Farm og allerede optjente belønninger er bevaret. Første prøve ved 60 døgn på seeds 1–4 gav level 35–37 dag 30 og Worldtree efter 46–49,5 døgn. Derefter tilpasset Journey-satserne nedad og tilføjet et trin i Wisp Fen og Cinder Spire. Kontrollér det endelige resultat efter pakke 5.
-   - Udgivet 0.17.164 (203), 79c5e41, Realms 50. Fjernprøve fra 202 i Actions 53336579004. Stabil SHA-256 beb78554b5830d1a77ada95802b16a3af6b7506daaaa4f7c000da067e4bfb2f6.
-5. [ ] Bossfremskridt efter nederlag, råd og alternative aktiviteter. Simulér 60 døgn for alle fire klasser. Sammenlign med baseline og dokumentér resterende afvigelser.
-
-   - Katalog 0.43. Resolve hjælper på det konkrete trin efter tre nederlag. Træning ved at klare den foregående region i Farm tæller også offline. Maksimalt fem rangtrin. En tidlig prøve på seks aktive forløb gav 8,5–20 døgn uden nyt trin trods hjælpen. Monk med seed 4 sad længst ved den sidste boss i Hollow Realm. Ny måling med stærkere første elitekampe fra Cinder Spire og ekstra hjælp efter længere træning. Kun de endelige regler må bruges til at vurdere udgivelsen.
-
+   - Katalog 0.42. 28 Watchfires og tre elitevarianter med ekstra Gold og Mastery, kun på første gennemspilning. Farm og allerede optjente belønninger er bevaret. Første prøve ved 60 døgn på seeds 1–4 gav level 35–37 dag 30 og Worldtree efter 46–49,5 døgn. Derefter tilpasset Journey-satserne nedad og tilføjet et trin i Wisp Fen og Cinder Spire. Resultatet efter pakke 5 står nedenfor.
+   - Udgivet 0.17.164 (203), 79c5e41, Realms 50. Fjernprøve fra 202 i Actions 53336579004, offentlig installation 53337710505. Stabil SHA-256 beb78554b5830d1a77ada95802b16a3af6b7506daaaa4f7c000da067e4bfb2f6.
+5. [x] Bossfremskridt efter nederlag, råd og alternative aktiviteter. Simulér 60 døgn for alle fire klasser. Sammenlign med baseline og dokumentér resterende afvigelser.
+   - Katalog 0.43. Resolve hjælper på det konkrete trin efter tre nederlag. Træning ved at klare den foregående region i Farm tæller også offline. Maksimalt fem rangtrin. En tidlig prøve på seks aktive forløb gav 8,5–20 døgn uden nyt trin trods hjælpen. Monk med seed 4 sad længst ved den sidste boss i Hollow Realm. Den endelige måling bruger stærkere første elitekampe fra Cinder Spire og ekstra hjælp efter længere træning.
    - Kontrol ved level 37 og Mastery 25, fire talentgrene, Legendary og fuldt liv. 100 seeds pr. gren og fem bosser, i alt 16.000 kampe. Mod Hollow Realm ændrede Resolve på rang fem uden lang træning antallet af sejre ud af 400 fra 100 til 200 for Warrior, 100 til 165 for Mage, 0 til 174 for Ranger og 0 til 200 for Monk. Alle vandt de tre tidligere bosser hver gang. Ingen vandt Worldtree på det niveau med dette testsæt. De isolerede forsøg giver hverken den ekstra hjælp efter 1.800 træningssejre eller den kombination af udstyr og forskning, der optjenes i længere forløb.
    - Spillerens gemte kamp, tidligere katalog, kredit på præcis den 30. Farm-sejr online og offline, loft, nulstilling, genindlæsning, gyldig servergendannelse og afvist overtræning er dækket af automatiske tests. Browser med disponible karakterer ved 320/360/390/412 px. Ingen lokal emulator, fysisk Android eller menneskelig spiltest.
-
-   - Foreløbig gentagelse af seks 60-dagesforløb med samme seeds 1–6. Samme Monk kom fra 20 døgn foran sidste boss i Hollow Realm til 3. Længste ophold på et trin faldt fra intervallet 8,5–20 døgn til 4,5–6,5. Alle seks klarede Worldtree efter 40–50,5 døgn. 2.751 automatiske tests bestået, webbuild til WebView 97, typekontrol, kontrol af grafik og afhængigheder i game-core bestået. Realms 51.
-
+   - Gentagelse af seks 60-dagesforløb med samme seeds 1–6. Samme Monk kom fra 20 døgn foran sidste boss i Hollow Realm til 3. Længste ophold på et trin faldt fra intervallet 8,5–20 døgn til 4,5–6,5. Alle seks klarede Worldtree efter 40–50,5 døgn. 2.751 automatiske tests bestået, webbuild til WebView 97, typekontrol, kontrol af grafik og afhængigheder i game-core bestået. Realms 51.
    - Gentaget særskilt Warrior 73, som før tabte 96 gange over 15 døgn til Skadiir. Nu 9 nederlag over 1,01 døgn ved Skadiir, level 35 og ni regioner klaret efter 30 døgn, Worldtree efter 38,5 døgn, level 40 ved 60 døgn. Udeladt fra medianerne. Browserprøven pauser nu kun testuret under indlæsning, da langsom opstart kunne udløse Welcome Back før nederlagsskærmen.
+   - Udgivet 0.17.165 (204), 1fca737, Realms 51. Fjernprøve fra 203 i Actions 53338072755. [Offentlig installation 53339269126](https://github.com/xariib/Wyrdholt/actions/runs/53339269126) fandt [0.17.165](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.165-204) i opdateringsfeedet, installerede APK’en og genåbnede testkarakteren. Stabil SHA-256 f45391ad41dbdf7b5c583c5da52e60f233e6e7d47389cdbffe486fc24ca608a6. Den offentlige APK og checksum blev hentet igen efter udgivelsen.
+   - Fire motorer kontrollerede replay i Actions 53332902507, 53335346781, 53336579210 og 53338072124. WebKit på Windows hang ved sideoprettelse. De fire kontroller kørte derfor på Linux i Actions. Alle Android-installationer blev afprøvet automatisk på fjernserver med disponible karakterer. Ingen lokal emulator, fysisk Android eller menneskelig spiltest.
+
+### Resultater på katalog 0.43 · 60 døgn
+
+Simuleret med 1fca737, 12 aktive forløb fra level 1 med seeds 1–12, tre pr. klasse, og fire korte med seeds 1–4. Aktive forløb starter med 30 minutter, derefter fem minutter hver morgen, 30 minutter hver aften fra dag 1. Korte forløb starter med 30 minutter, derefter fem minutter dagligt. Begge bruger samme startklasse hele vejen, første talentgren, optjent udstyr, Forge, Hunts og offline Farm. Kun de aktive bruger også bl.a. udvalgte Challenges, forskning, Shrine og 14 Days. Effekten af antal besøg kan derfor ikke isoleres. 6.542.296 og 1.895.768 kampe ifølge tællerne. Ingen tabt Farm-tid til loftet. Valideret gem/genindlæs på dag 1, 7, 14, 30, 45 og 60. De 16 forløb bruges til at finde problemer, ikke til at forudsige fastholdelse. Små grupper og forskellige seeds pr. klasse.
+
+| Klasse | Level dag 7 / 14 / 30 / 45 / 60 | 25 → 26 | Ashen klaret | Worldtree klaret | Kort spil dag 60 |
+|---|---|---:|---:|---:|---|
+| Warrior | 25 / 29 / 34 / 37 / 39 | 2,07 d | 4,52 d | 45 d | Lv 36, 9 af 11 |
+| Mage | 25 / 29 / 34 / 37 / 40 | 1,97 d | 4,50 d | 40 d | Lv 37, 9 af 11 |
+| Ranger | 26 / 29 / 34 / 37 / 39 | 1,59 d | 3,50 d | 40,5 d | Lv 35, 9 af 11 |
+| Monk | 25 / 28 / 33 / 37 / 39 | 2,25 d | 4,50 d | 50,5 d | Lv 36, 10 af 11 |
+
+De første fire talkolonner er medianer ved aktivt spil. Sidste kolonne er en enkelt karakter pr. klasse. Tider for regioner er døgn fra spilstart. Dag 1 slutter efter 24 timer.
+
+- 0.17.156 havde 7,14–10,05 døgn for 25 → 26 og level 27–28 dag 30 i en større gruppe med 25 pr. klasse. Nu er medianen for 25 → 26 samlet 2,10 døgn. Dag 30 ligger klassernes medianer inden for målet 32–35, og alle 12 har klaret ni regioner. Darkwoods boss tog omkring 12 timer. Efter Darkwood tog de to overgange tilsammen cirka tre døgn til mediansejren i Ironroot. Med korte besøg blev Ashen klaret efter 7–8 døgn.
+- Aktive medianer fra start i døgn. Greenfields 0,008, Darkwood 0,51, Moonveil 2,00, Ironroot 3,50, Ashen 4,50, Wisp 6,50, Cinder 12,50, Frostveil 18,00, Sunken 25,00, Hollow 36,00 og Worldtree 45,00. Alle 12 klarede kampagnen inden dag 60, typisk 15 dage før det oprindelige pejlemærke. Bevar den frie progression. Undgå at strække tiden med kalenderlåse.
+- Alle 12 aktive havde mindst tre døgn på samme trin, ingen nåede syv. Det længste var 6,48 døgn og 43 nederlag ved Sunken Kingdom 20 for Monk. Medianen ved Worldtree 20 var 4,50 døgn. Ved korte besøg gik to af fire i stå mindst en uge. Ranger brugte 7,00 døgn på Frostveil 20 og Monk 10,00 på Sunken 20. Mage lå lige under syv ved Hollow 15. Målingen tæller fra første afgjorte kamp til første afgjorte forsøg på næste trin eller sejr, og slutter ved dag 60. Tid efter Worldtree tæller ikke som stilstand.
+- Næste balanceprøve bør prioritere Monk i Sunken Kingdom, færre nødvendige aktive genforsøg for korte besøg og tempo efter sejr. Seks af 11 aktive, der nåede level 39, tilbragte mindst syv døgn på det level. Kun tre nåede 40. Prøv flere talentgrene og en større stikprøve før en ny ændring. Ingen fysisk eller menneskelig spiltest i denne måling.
+
+Gentag med et nyt mappenavn ved ændringer i motoren. Resultater og HTML bliver i artifacts. Rapporten kontrollerer rækkefølge og tidsregnskab. HTML-kontrollen dækkede 80 kombinationer på 390 og 1100 px.
+
+```sh
+node --import tsx tools/sim/first-month.mjs 3 6 active road60 60
+node --import tsx tools/sim/first-month.mjs 1 2 light road60light 60
+node --import tsx tools/sim/first-month-report.mjs artifacts/road60/active-8cfb04ab46a2 12
+node --import tsx tools/sim/first-month-report.mjs artifacts/road60light/light-8cfb04ab46a2 4
+node tools/sim/first-month-view.mjs artifacts/road60/active-8cfb04ab46a2 artifacts/road60light/light-8cfb04ab46a2 artifacts/road60/Wyrdholt-60-dage.html
+node tools/sim/first-month-check.mjs artifacts/road60/Wyrdholt-60-dage.html 60 3 1
+```
 
 ## The Road to Ashen · 2. januar 2027
 
