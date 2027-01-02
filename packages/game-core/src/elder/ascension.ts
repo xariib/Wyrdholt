@@ -3,6 +3,7 @@ import type { Profile } from "../profile/types";
 
 /** Permanent ranks. All effects describe one rank. Neither an upgrade nor
  * crossing the unlock gate changes a clock's phase or purchased period. */
+export const TEMPERED_COSTS = [10, 15, 20, 25, 30] as const;
 export const ASCENSION_COSTS = [100, 150, 225, 325, 450] as const;
 export const ASCENSIONS = {
   worldtree: { name: "Golden Bough", effect: "+4% Adventure stage Gold during the blessing. Excludes milestones and caches." },
@@ -19,7 +20,7 @@ export const ASCENSIONS = {
 
 export function ascensionQuote(p: Profile, id: ElderId) {
   const rank = p.elder?.owned[id]?.ascension ?? 0;
-  const cost = ASCENSION_COSTS[rank] ?? null;
+  const cost = (p.elder?.tempered ? TEMPERED_COSTS : ASCENSION_COSTS)[rank] ?? null;
   const locked = p.elder?.order.length !== 10 || !p.elder.owned[id];
   const affordable = !locked && cost !== null && (p.elderSparks ?? 0) >= cost;
   return { rank, cost, locked, affordable };

@@ -136,8 +136,8 @@ describe("Elder Ascension", () => {
     const copy = cloneProfile(p);
     const request = { mode: "fight", zoneId: "greenfields", stageIndex: 9, seed: 9, atMs: 0 } as const;
     const trial = runBuildLab(p, content, { ...request, build: { arms: { storm: { ascension: 5 } } } });
-    expect(trial.snapshot.rulesVersion).toBe(ASCENSION_RULES_VERSION);
-    expect(trial.snapshot.build.elder).toMatchObject([{ id: "storm", ascension: 5 }]);
+    expect(trial.snapshot.rulesVersion).toBe("emberbound-rules/0.4.18-root-ward");
+    expect(trial.snapshot.build.elder).toMatchObject([{ id: "storm", ascension: 5, rootWard: true }]);
     expect(trial.owned).toBe(false);
     expect(trial.selection).toBeUndefined();
     expect(isLabCommand({ type: "lab", action: "apply", build: {

@@ -131,6 +131,7 @@ export class CloudSaves {
     if (state.profile.schema>=LEGEND_SAVE_SCHEMA_VERSION && !hasWorld) return invalid("Update the game first.");
     if (state.profile.schema>=BURIED_SAVE_SCHEMA_VERSION && input.delveVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=ELDER_RESEARCH_SAVE_SCHEMA_VERSION && input.studyVersion!==1) return invalid("Update the game first.");
+    if (state.profile.elder?.tempered && input.temperVersion!==1) return invalid("Update the game first.");
     if (state.profile.elder && input.elderVersion!==1) return invalid("Update the game first.");
     if (state.profile.library && input.libraryVersion!==1) return invalid("Update the game first.");
     if (state.profile.paths && input.pathsVersion !== 1) return invalid("Update the game first.");
@@ -234,6 +235,7 @@ export class CloudSaves {
           if (step.command.type==="ancient" && input.ancientVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="legend" && !hasWorld) return invalid("Update the game first.");
           if (step.command.type==="lab" && input.labVersion!==1) return invalid("Update the game first.");
+          if (step.command.type==="elder" && step.command.input.temper && input.temperVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="elder" && input.elderVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="research" && input.libraryVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="paths" && ["delve","resolveDelve","leaveDelve"].includes(step.command.input.action) && input.delveVersion!==1) return invalid("Update the game first.");

@@ -1,6 +1,7 @@
+import { cloneProfile } from "../profile/clone";
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderRanks, validStudy } from "./research";
-import { ASCENSION_COSTS, ascensionQuote, validAscension } from "./ascension";
+import { TEMPERED_COSTS, ASCENSION_COSTS, ascensionQuote, validAscension } from "./ascension";
 import { deriveSeed, Prng } from "../math/prng";
 import type { Profile } from "../profile/types";
 import { ASCENSION_SAVE_SCHEMA_VERSION, ELDER_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
@@ -8,6 +9,10 @@ import { ASCENSION_SAVE_SCHEMA_VERSION, ELDER_SAVE_SCHEMA_VERSION, ELDER_RESEARC
 const joint=[80,105,135,175,225,285];
 const standard=[5,10,15,20,30,40,55,75,95,120,150,185,225,270,325,390,470,565,680,820];
 const unlocks=[10,30,60,100,150,225,325,450,600,800];
+// Legacy rates remain available for saved purchases and queued v1 commands.
+const temperedUnlocks=[10,30,60,80,100,120,140,160,180,200];
+const temperedRanks=[2,3,4,5,6,7,8,9,10,12,14,16,18,20,22,24,26,28,30,32];
+const temperedSync=[10,14,18,22,26,30,34,38];
 const economy:ElderId[]=["worldtree","treasure","starfall"];
 function arm(name:string, powerLabel:string, secondaryLabel:string, start:number, min:number, stride:number,
   power:number, increment:number, duration:number, count=1, prices=standard) {
@@ -31,13 +36,14 @@ export type ElderStep={id:ElderId;branch:"power"|"secondary"|"cooldown"};
 type Level={power:number;secondary:number;cooldown:number;enabled:boolean;startMs:number;ascension?:number};
 type Levels=Partial<Record<ElderId,Level>>;
 export interface ElderState {
+  tempered?:true;
   revision:number;
   owned:Levels;
   order:ElderId[];
   goal?:number;
   shield?:{activation:number;hp100:number};
 }
-export type ElderCommand={revision:number} & (
+export type ElderCommand={revision:number;temper?:true} & (
   | {action:"unlock";id:ElderId}
   | {action:"ascend";id:ElderId}
   | {action:"toggle";id:ElderId;enabled:boolean}
@@ -52,7 +58,8 @@ export const validElderIds=(v:unknown):v is ElderId[]=>Array.isArray(v)&&v.lengt
 const zero=(startMs:number):Level=>({power:0,secondary:0,cooldown:0,enabled:true,startMs});
 export function isElderCommand(value:unknown):value is ElderCommand {
   if(!value || typeof value!=="object" || Array.isArray(value))return false;
-  const c=value as ElderCommand, size=Object.keys(c).length;
+  const c=value as ElderCommand, size=Object.keys(c).length-(c.temper===true?1:0);
+  if ("temper" in c && c.temper!==true)return false;
   if(!count(c.revision))return false;
   switch(c.action){
     case "ascend":case "unlock":return size===3 && known(c.id);
@@ -84,17 +91,22 @@ function offer(seed:number,order:readonly ElderId[]) {
   return row;
 }
 export function elderOffers(p:Profile){return offer(p.masterSeed,p.elder?.order??[])??[];}
-export function unlockCost(p:Profile){return unlocks[p.elder?.order.length??0]??0;}
+export function unlockCost(p:Profile){return (p.elder?.tempered?temperedUnlocks:unlocks)[p.elder?.order.length??0]??0;}
 function cap(id:ElderId,branch:ElderStep["branch"]) {
   const a=ELDER_ARMS[id];
   return branch==="cooldown"?Math.ceil((a.start-a.min)/a.stride):branch==="power"?10:a.count>1?6:Math.min(8,a.min-a.duration);
 }
-function price(id:ElderId,branch:ElderStep["branch"],rank:number){
+function price(id:ElderId,branch:ElderStep["branch"],rank:number,tempered=false){
+  if(tempered){
+    if(branch!=="cooldown" || !economy.includes(id))return temperedRanks[rank]!;
+    const afterSync=rank-(ELDER_ARMS[id].start-60)/5;
+    if(afterSync>=0)return temperedSync[afterSync]!;
+  }
   return branch==="cooldown"?ELDER_ARMS[id].prices[rank]!:standard[rank]!;
 }
-export function nextElderCost(id:ElderId,branch:ElderStep["branch"],levels:Levels){
+export function nextElderCost(id:ElderId,branch:ElderStep["branch"],levels:Levels,tempered=false){
   const rank=levels[id]?.[branch];
-  return rank===undefined || rank>=cap(id,branch)?null:price(id,branch,rank);
+  return rank===undefined || rank>=cap(id,branch)?null:price(id,branch,rank,tempered);
 }
 export function elderClock(id:ElderId,levels:Levels,nowMs=0):ElderClock {
   const level=levels[id]??zero(0), spec=ELDER_ARMS[id];
@@ -110,6 +122,7 @@ export function elderClock(id:ElderId,levels:Levels,nowMs=0):ElderClock {
 function activeClocks(p: Profile, levels: Levels, at: number) {
   return ELDER_IDS.filter(id => levels[id]?.enabled).map(id => {
     const clock = elderClock(id, levels, at);
+    if (clock.ascension && p.elder?.tempered) clock.rootWard=true;
     if (p.library) {
       const ranks = elderRanks(p, id);
       if (ranks.some(Boolean)) clock.study = ranks;
@@ -161,7 +174,7 @@ export function elderPreview(p:Profile,steps:readonly ElderStep[]=[]){
   const previous=activeClocks(p,levels,time);
   let cost=0, error:string|undefined;
   for(const {id,branch} of steps){
-    const amount=nextElderCost(id,branch,levels);
+    const amount=nextElderCost(id,branch,levels,p.elder?.tempered);
     if(amount===null){error="Arm unavailable or fully developed.";break;}
     cost+=amount;
     levels[id]![branch]++;
@@ -171,8 +184,28 @@ export function elderPreview(p:Profile,steps:readonly ElderStep[]=[]){
   return {levels,cost,clocks,breaksSync:breaksAlignment(previous,clocks),error};
 }
 
-export function elderCommand(p:Profile,input:ElderCommand) {
+/** Apply the difference once against the same earned Spark ledger. Do not
+ * move clocks, reset ranks or modify the original profile during a quote. */
+export function temperedOffer(p: Profile) {
+  if (p.elder?.tempered) return p;
+  const quote: Profile = {...p, elder: {...(p.elder ?? {revision:0,owned:{},order:[]}), tempered:true}};
+  quote.elderSparks = (p.elderSparks??0) + elderSpending(p) - elderSpending(quote);
+  return quote;
+}
+
+export function elderCommand(p:Profile,input:ElderCommand):string|undefined {
   if(!p.special || !isElderCommand(input) || (p.elder?.revision??0)!==input.revision)return "Check your Elder Arms and balance.";
+  if(input.temper && !p.elder?.tempered) {
+    // Freeze an in-progress encounter at the pre-upgrade rules. Invalid or
+    // duplicate purchases must not even change its snapshot.
+    const draft=cloneProfile(p);
+    pinElder(draft);
+    const quote=temperedOffer(draft);
+    const {temper:_,...command}=input;
+    const error=elderCommand(quote,command);
+    if(!error)Object.assign(p,quote);
+    return error;
+  }
   const state:ElderState=p.elder??{revision:0,owned:{},order:[]};
   const owned=state.owned,now=p.clock.simulatedMs;
   const balance=p.elderSparks??0;
@@ -232,13 +265,13 @@ export function elderCommand(p:Profile,input:ElderCommand) {
 export function elderSpending(p:Profile){
   const s=p.elder;
   if(!s)return 0;
-  let total=unlocks.slice(0,s.order.length).reduce((sum,n)=>sum+n,0);
+  let total=(s.tempered?temperedUnlocks:unlocks).slice(0,s.order.length).reduce((sum,n)=>sum+n,0);
   for(const id of s.order) {
     const rank=s.owned[id]!.ascension;
-    if(rank)total+=ASCENSION_COSTS.slice(0,rank).reduce((sum,n)=>sum+n,0);
+    if(rank)total+=(s.tempered?TEMPERED_COSTS:ASCENSION_COSTS).slice(0,rank).reduce((sum,n)=>sum+n,0);
   }
   for(const id of s.order)for(const branch of ["power","secondary","cooldown"] as const){
-    for(let i=0;i<s.owned[id]![branch];i++)total+=price(id,branch,i);
+    for(let i=0;i<s.owned[id]![branch];i++)total+=price(id,branch,i,s.tempered);
   }
   return total;
 }
@@ -247,6 +280,7 @@ export function validClocks(clocks:unknown):clocks is ElderClock[] {
     if(!c || !known(c.id) || !count(c.periodMs,100000) || !c.periodMs || !count(c.nextMs,c.periodMs) || !c.nextMs
       || !count(c.count,8) || !c.count || !count(c.powerBp,50_000) || !count(c.durationMs,c.periodMs)
       || (c.study!==undefined && !validStudy(c.study))
+      || (c.rootWard!==undefined && (c.rootWard!==true || !c.ascension))
       || (c.ascension!==undefined && !validAscension(c.ascension))
       || (c.fresh!==undefined && c.fresh!==true) || (c.shield100!==undefined && (c.id!=="guardian" || !count(c.shield100))))return false;
     const a=ELDER_ARMS[c.id];
@@ -262,7 +296,7 @@ export function validClocks(clocks:unknown):clocks is ElderClock[] {
 export function validOwnedClocks(p:Profile,value:unknown) {
   return validClocks(value) && value.every(c=>{
     const owned=p.elder?.owned;
-    if(!owned?.[c.id])return false;
+    if((c.rootWard&&!p.elder?.tempered)||!owned?.[c.id])return false;
     if (c.study) {
       const maximumStudy = elderRanks(p, c.id);
       if (c.study.some((rank, index) => rank > maximumStudy[index]!)) return false;
@@ -276,7 +310,7 @@ export function elderProblem(p:Profile){
   const s=p.elder,run=p.adventure?.run;
   if(run?.elder!==undefined && (!s||run.phase!=="fight"||!validOwnedClocks(p,run.elder)))return true;
   if(s===undefined)return (p.schema>=ELDER_SAVE_SCHEMA_VERSION && p.schema<=ELDER_RESEARCH_SAVE_SCHEMA_VERSION);
-  if(!s || !p.special || p.schema<ELDER_SAVE_SCHEMA_VERSION || !count(s.revision) || !s.revision
+  if(!s || (s.tempered!==undefined && s.tempered!==true) || !p.special || p.schema<ELDER_SAVE_SCHEMA_VERSION || !count(s.revision) || !s.revision
     || !validElderIds(s.order) || !offer(p.masterSeed,s.order) || !s.owned || typeof s.owned!=="object" || Array.isArray(s.owned)
     || Object.keys(s.owned).length!==s.order.length || (s.goal!==undefined&&!count(s.goal,99999))
     || (s.shield!==undefined&&(!s.owned.guardian||!s.shield||!count(s.shield.activation,p.clock.simulatedMs)||!count(s.shield.hp100))))return true;

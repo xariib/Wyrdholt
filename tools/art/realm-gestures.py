@@ -30,6 +30,20 @@ REALMS = {
     "worldtree": [("wake_crow",(50,68),(34,80)), ("gallows_knight",(46,44),(23,76)), ("aldren",(33,41),(17,62))],
 }
 
+# Additional campaign poses and the unique encounters. Coordinates are
+# contacts on attack cells 0 and 1, expressed relative to the 64,120 pivot.
+EXTRA = {'greenfields': [('slime', (36, 102), (27, 97)), ('wolf', (28, 80), (17, 85)), ('sprout', (54, 91), (36, 86)), ('harvest_hart', (43, 79), (13, 84))],
+    'darkwood': [('brute', (31, 77), (15, 72)), ('wisp', (45, 80), (30, 80)), ('shuttlewidow', (44, 92), (54, 92))],
+    'ashen': [('imp', (39, 89), (23, 80)), ('golem', (26, 74), (15, 69)), ('kilnback', (30, 92), (16, 84))],
+    'wisp_fen': [('hound', (24, 88), (12, 86)), ('wisp', (45, 80), (30, 80)), ('golem', (26, 74), (15, 69)), ('warlord', (35, 69), (14, 51)), ('marsh_lantern', (40, 83), (15, 81))],
+    'cinder_spire': [('imp', (39, 89), (23, 80)), ('warlord', (35, 69), (14, 51)), ('bell_keeper', (42, 77), (16, 82))],
+    'frostveil_peaks': [('rime_light', (38, 68), (14, 62)), ('icebound', (44, 82), (18, 80)), ('aurora_stag', (32, 60), (14, 72))],
+    'sunken_kingdom': [('tide_lancer', (56, 66), (34, 72)), ('shoal_ray', (50, 56), (42, 60)), ('pearl_nautilus', (38, 74), (16, 82))],
+    'hollow_realm': [('shardling', (52, 78), (34, 82)), ('mirror_echo', (54, 72), (34, 76)), ('vesper_moth', (28, 66), (36, 74))],
+    'worldtree': [('thorn_rat', (38, 80), (26, 90)), ('briar_squire', (58, 70), (16, 78)), ('golden_hare', (40, 68), (32, 76))]}
+for region, poses in EXTRA.items():
+    REALMS[region].extend(poses)
+
 def ramp(s):
     return ["#"+ink for ink in s.split()]
 
@@ -168,7 +182,151 @@ def paint(b,z,name,role,k):
         dy = min(dy, 10 if role==0 else 16)
     def hand(x,y,d=1):
         return Pen(b,x+forward,y+dy,d)
-    if name=="root_boss":
+    if name=="slime":
+        p=hand(68,99)
+        for j in range(3):
+            p.leaf(LEAF,j*4,1,-17+21*j+pull,-26-j*4+pitch)
+        p.band(BARK,4,(1,0),(2,-21),(10+pull,-33+pitch))
+        p.joint(COPPER,10+pull,-33+pitch,4)
+    elif name=="wolf":
+        p=hand(81,88)
+        for j in range(4):
+            p.blade(DUSK,(0,3+j*3),(29+j*4+pull//2,-36+j*7+pitch),7)
+        p.blade(MOSS,(8,-2),(39+pull//2,-19+pitch),4)
+    elif name=="sprout":
+        for d in (-1,1):
+            p=hand(65,92,d)
+            p.band(BARK,5,(0,0),(22,-3),(32+pull,-21+pitch))
+            for i in range(3):
+                p.leaf(LEAF,26+pull,-14+pitch,6+i*7,-18+i*9)
+    elif name in ("harvest_hart","aurora_stag"):
+        r=COPPER if name=="harvest_hart" else ICE
+        for d in (-1,1):
+            p=hand(51,58,d)
+            p.band(r,6,(0,0),(19,-24),(35+pull//3,-31+pitch))
+            for i in range(3):
+                p.blade(r,(13+9*i,-18-i*5),(11+15*i+pull//2,-39-i*4+pitch),4)
+                p.leaf(LEAF if r==COPPER else GLASS,18+i*8,-23-i*4,12,pitch-8)
+    elif name=="brute":
+        p=hand(78,66)
+        growth(p,31,-44+pitch,pull//2,True)
+        p.chain(COPPER,47,-43+pitch,5,pull)
+    elif name=="wisp":
+        for d in (-1,1):
+            p=hand(65,70,d)
+            r=AMETHYST if z=="darkwood" else SEA
+            for i in range(3):
+                u=34+i*6+pull//2
+                v=-34+i*22+pitch
+                p.band(r,4,(1,3),(18,v//2),(u,v),(u-7,v-11))
+                p.joint(r,u-7,v-11,4-i)
+    elif name=="shuttlewidow":
+        for d in (-1,1):
+            p=hand(71,86,d)
+            for i in range(2):
+                u=34+9*i+pull//3
+                v=-46+i*18+pitch
+                p.band(SILK,6,(0,0),(u-14,v+4),(u,v))
+                p.blade(MOSS,(u,v),(u+8,v+30+reach),5)
+    elif name=="kilnback":
+        p=hand(75,77)
+        for j in range(4):
+            x=-21+j*16
+            p.blade(COAL,(x,2),(x+11+pull,-37+pitch+j*3),10)
+            p.blade(LAVA,(x+3,1),(x+15+pull,-44+pitch+j*3),4)
+    elif name=="marsh_lantern":
+        p=hand(54,73)
+        for d in (-1,1):
+            p=hand(54,73,d)
+            p.band(SEA,5,(0,5),(21,-24),(34+pull//2,-31+pitch))
+            p.chain(MOSS,34+pull//2,-31+pitch,7,reach//2)
+            p.joint(SEA,34+pull//2+reach//2,-1+pitch,6)
+    elif name=="bell_keeper":
+        p=hand(64,68)
+        for j in range(3):
+            x=24+j*11
+            y=-30-j*7+pitch
+            p.band(COPPER,6,(3,6),(x,y+5),(x+3,y))
+            p.chain(COPPER,x+3,y,5,reach//2)
+            p.joint(COPPER,x+3+reach//2,y+22,6)
+    elif name in ("rime_light","shardling"):
+        r=ICE if name=="rime_light" else GLASS
+        for d in (-1,1):
+            p=hand(64,71,d)
+            for j in range(3):
+                p.blade(r,(3,2+j*4),(22+j*11+pull//2,-42+pitch+j*23),7)
+            p.joint(r,38+pull//2,-32+pitch,4)
+    elif name=="icebound":
+        p=hand(67,73)
+        for j in range(5):
+            p.blade(ICE,(j*7,8),(-9+j*14+pull//2,-48+j*4+pitch),9)
+    elif name=="tide_lancer":
+        p=hand(75,70)
+        pennant(p,SEA,46,-28+pitch,pull)
+        p.blade(CORAL,(0,1),(22+pull,-52+pitch),6)
+    elif name=="shoal_ray":
+        for d in (-1,1):
+            p=hand(64,64,d)
+            wing(p,SEA,25,-25+pitch,reach//3)
+    elif name=="pearl_nautilus":
+        p=hand(54,76)
+        for j in range(4):
+            x=-35+j*6+pull
+            y=-24+j*13+pitch//2
+            p.band(CORAL,6,(4,2),(x+9,y-6),(x-4,y),(x-1,y+7))
+            p.joint(SEA,x-1,y+7,3)
+    elif name=="mirror_echo":
+        for d in (-1,1):
+            p=hand(64,74,d)
+            pennant(p,AMETHYST,43,-14+pitch,reach//2)
+            p.blade(GLASS,(4,0),(29+pull,-53+pitch),5)
+    elif name=="vesper_moth":
+        for d in (-1,1):
+            p=hand(62,76,d)
+            for j in range(3):
+                p.blade(AMETHYST,(3,3),(50-j*6+pull//3,-47+j*31+pitch),10)
+                p.joint(GLASS,46-j*6+pull//3,-43+j*31+pitch,4)
+    elif name=="thorn_rat":
+        p=hand(83,86)
+        p.band(RUBY,5,(0,5),(22,-4),(31+pull//2,-19+pitch))
+        for j in range(4):
+            p.blade(RUBY,(j*8,1-j*4),(6+j*10+pull//2,-23-j*5+pitch),4)
+    elif name=="briar_squire":
+        p=hand(68,65)
+        pennant(p,RUBY,49,-18+pitch,reach//2)
+        p.blade(BARK,(8,2),(26+pull,-53+pitch),6)
+        for i in range(3):
+            p.leaf(LEAF,16+i*3,-24-i*7,12+pull,-8+pitch)
+    elif name=="golden_hare":
+        p=hand(79,78)
+        for j in range(4):
+            p.blade(COPPER,(0,3+j*3),(22+j*8+pull//2,-45+j*12+pitch),7)
+        p.joint(LEAF,36+pull//2,-31+pitch,5)
+    elif z=="wisp_fen" and name=="hound":
+        p=hand(78,83)
+        for j in range(4):
+            p.blade(SEA,(j*4,2),(22+j*6+pull//3,-34+j*5+pitch),6)
+            p.leaf(LEAF,16+j*4,-19+j*3,11+pull//3,-11+pitch)
+    elif z=="wisp_fen" and name=="golem":
+        for d in (-1,1):
+            p=hand(65,64,d)
+            p.band(MOSS,10,(5,0),(24,-28),(29+pull//3,-40+pitch))
+            for j in range(3):
+                p.leaf(LEAF,24,-29,6+j*7,-19+j*7+pitch)
+            p.joint(SEA,29+pull//3,-41+pitch,6)
+    elif z=="wisp_fen" and name=="warlord":
+        p=hand(69,60)
+        for j in range(3):
+            u,v=15+j*11+pull//2,-46+j*4+pitch
+            p.band(MOSS,6,(1,6),(u-8,-10),(u,v))
+            p.leaf(LEAF,u,v,13,-12)
+            p.leaf(SEA,u,v,-13,-10)
+            p.chain(SEA,u,v+3,3+j,reach//2)
+    elif z=="cinder_spire" and name in ("imp","warlord"):
+        p=hand(73,71)
+        wing(p,LAVA,28,-34+pitch,reach//3)
+        p.chain(COPPER,37,-12+pitch,6,pull//2)
+    elif name=="root_boss":
         for d in (-1,1):
             p=hand(65,62,d)
             growth(p,33+(reach//2 if d<0 else -pull//3),-40+pitch,reach//4,True)

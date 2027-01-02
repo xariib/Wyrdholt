@@ -34,7 +34,7 @@ export * from "./library/research";
 export { TOWN_SAVE_SCHEMA_VERSION, GENERAL_RULES_VERSION } from "./rules/version";
 export { FORGOTTEN_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { ASCENSION_SAVE_SCHEMA_VERSION, ASCENSION_RULES_VERSION } from "./rules/version";
-export { ASCENSION_COSTS, ASCENSIONS, ascensionQuote } from "./elder/ascension";
+export { TEMPERED_COSTS, ASCENSION_COSTS, ASCENSIONS, ascensionQuote } from "./elder/ascension";
 export { DELVES, DELVE_IDS, delveTokens, forgottenProgress, type DelveId } from "./paths/forgotten";
 export { GENERAL_PROJECTS, GENERAL_IDS, GENERAL_BUILD_IDS, generalProject, type GeneralResearchId, type GeneralBuildId } from "./library/general";
 export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsClassGate,

@@ -89,6 +89,7 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.elder?.some(clock => clock.rootWard)) return "emberbound-rules/0.4.18-root-ward";
   if (build.elder?.some(clock => clock.ascension)) return ASCENSION_RULES_VERSION;
   if (build.research && Object.keys(build.research).some(generalProject)) return GENERAL_RULES_VERSION;
   if (build.relic) return RELIC_RULES_VERSION;

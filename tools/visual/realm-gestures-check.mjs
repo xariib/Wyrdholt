@@ -23,15 +23,13 @@ const looks = ["warrior","mage","monk","ranger"].map(cls => {
 });
 const cases = realmCuts.map(({region,sprite},i) => {
   const zone = CONTENT.zones.find(z => zoneScenery(z) === region);
-  const role = ["normal","elite","boss"][i%3];
-  const enemies = zone.stages.filter(s => s.role === role)
-    .map(s => s.enemies.map(id => CONTENT.enemies.find(e => e.id === id).sprite))
-    .find(group => group.includes(sprite));
-  assert(enemies,`${region}/${sprite} missing from ${role} encounters`);
+  const stage = zone.stages.find(s=>s.enemies.some(id=>CONTENT.enemies.find(e=>e.id===id).sprite===sprite));
+  const role = stage?.role ?? "unique";
+  const enemies = stage ? stage.enemies.map(id=>CONTENT.enemies.find(e=>e.id===id).sprite) : [sprite];
   return { region, sprite, role, enemies };
 });
 assert.equal(new Set(cases.map(c=>c.region)).size,9);
-assert.equal(cases.length,27);
+assert.equal(cases.length,57);
 
 const server = await createServer({ root: resolve("apps/mobile"), cacheDir: resolve(out,".vite"),
   logLevel:"error", server:{ host:"127.0.0.1",port:0,hmr:false,watch:null },
@@ -152,7 +150,7 @@ try {
           image:sheet.toDataURL("image/png").split(",")[1] };
       },{c,width,interval:j%2===0 ? 1000 : 240});
       const {image,...result}=probe;
-      writeFileSync(resolve(out,`${width}-${c.region}-${c.role}.png`),Buffer.from(image,"base64"));
+      writeFileSync(resolve(out,`${width}-${c.region}-${c.sprite}.png`),Buffer.from(image,"base64"));
       all.push({...c,...result});
       if (i===cases.length-1) console.log(width+" CSS px × "+cases.length+" encounters");
     }

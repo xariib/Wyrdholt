@@ -84,5 +84,18 @@ it("replays Ascension costs once, rolls back a failed batch and restores both pa
     expect(parsed.profile.elder!.owned.storm!.ascension).toBe(2);
     expect(elderSpending(parsed.profile)).toBe(3000);
     expect((await cloud.link({ ...login, username: "offline", save: restored.save }, "offline-key")).ok).toBe(true);
+    const third = step(12);
+    const command = { ...third.command, input: { ...third.command.input, temper:true as const } };
+    expect(applyCommand(p,content,command,{contentTimeMs:now}).ok).toBe(true);
+    const temper = { ...request, requestId:"temper", cursor:receipt.cursor, steps:[{...third,command}], checksum:JSON.parse(save()).checksum };
+    expect((await cloud.sync(account,temper)).ok).toBe(false);
+    const migrated = {...temper,temperVersion:1};
+    const ok = await cloud.sync(account,migrated);
+    if (!ok.ok) throw Error(ok.error);
+    expect(await cloud.sync(account,migrated)).toEqual(ok);
+    expect(elderSpending(p)).toBe(1080+10+15+20);
+    expect(p.elderSparks).toBe(1875);
+    expect(await cloud.download(account)).toMatchObject({ok:true,save:save()});
+    expect((await cloud.sync(account,{...request,cursor:ok.cursor,requestId:"old",steps:[]})).ok).toBe(false);
   } finally { store.close(); }
 });

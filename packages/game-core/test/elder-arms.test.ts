@@ -1,5 +1,5 @@
 import {expect, it} from "vitest";
-import {advanceAdventure, applyCommand, beginSpecials, cloneProfile, economyAt, elderClock, elderClocks, elderCommand,
+import {temperedOffer, nextElderCost, advanceAdventure, applyCommand, beginSpecials, cloneProfile, economyAt, elderClock, elderClocks, elderCommand,
   elderOffers, elderPreview, elderSpending, ELDER_IDS, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave, prepareFight,
   replayFight, serializeSave, settleOffline, startRun, syncPreview, validClocks, type ElderStep, type Profile} from "../src";
 import {content, newProfile, setLevel, withLegendaryLadderGear} from "./helpers";
@@ -144,4 +144,28 @@ it("keeps a single cooldown origin over the offline cap without paying for time 
   }
   expect(elderClocks(p)).toEqual(before);
   expect(balance).toBe(periods*24-100);
+});
+
+it("reprices once and keeps the earned balance, cooldowns and acquisition order",()=>{
+  const p=armed(10);
+  const old=cloneProfile(p);
+  expect(temperedOffer(p).elderSparks).toBe(5760-1080);
+  expect(elderCommand(p,{action:"unlock",id:"pack",revision:10,temper:true})).toBeTruthy();
+  expect(p).toEqual(old);
+  const cmd={action:"goal",amount:440,revision:10,temper:true} as const;
+  expect(elderCommand(p,cmd)).toBeUndefined();
+  expect(elderCommand(p,cmd)).toBeTruthy();
+  expect(elderClocks(p)).toEqual(elderClocks(old));
+  expect(reload(p).elderSparks).toBe(5760-1080);
+  expect(elderPreview(p,[...plan("worldtree",6),...plan("starfall",8)]).cost).toBe(440);
+  const steps:ElderStep[]=[];
+  for(const id of ELDER_IDS)for(const branch of ["power","secondary","cooldown"] as const){
+    const l={...p.elder!.owned[id]!};
+    while(nextElderCost(id,branch,{[id]:l},true)!==null){steps.push({id,branch});l[branch]++;}
+  }
+  expect(elderCommand(p,{action:"plan",revision:11,steps,confirmBreak:true,temper:true})).toBeUndefined();
+  for(const id of ELDER_IDS)for(let rank=0;rank<5;rank++)
+    expect(elderCommand(p,{action:"ascend",id,revision:p.elder!.revision,temper:true})).toBeUndefined();
+  expect(elderSpending(reload(p))).toBe(5027);
+  expect(p.elderSparks).toBe(733);
 });

@@ -430,6 +430,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   const mantle = input.enemies[0]?.frostMantle;
   const tide = input.enemies[0]?.tidalSurge;
   const lastRoot = input.enemies[0]?.mirrorGuard?.lastRoot;
+  // Ascended bursts meet a ward while Aldren channels. A clean strike
+  // before the channel or a delayed volley after release bypasses it.
+  const rootWard = lastRoot && input.elder?.some(arm => arm.rootWard);
   const pulseRule = lastRoot ?? tide ?? mantle ?? input.enemies[0]?.drakeEruption;
   const pulseId = lastRoot ? "last_root" : tide ? "tidal_surge" : mantle ? "frost_mantle" : "drake_eruption";
   const pulseBoss = enemies[0]!;
@@ -571,6 +574,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         (!lastRoot || tgt.hp100 * BP > tgt.maxHp100 * lastRoot.thresholdBp)) {
       dmg = mulDivRound(dmg, BP - mirror.reductionBp, BP);
       bump("mirror_" + protectedType);
+    }
+    if (rootWard && tgt === pulseBoss && pulseAt !== NEVER) {
+      dmg = mulDivRound(dmg, elderId ? 2500 : 6000, BP);
+      bump("root_ward");
     }
     const shell = tgt.behavior;
     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {

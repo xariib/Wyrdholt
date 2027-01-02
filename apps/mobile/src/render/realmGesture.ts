@@ -6,7 +6,7 @@ import type { ArtId, Pose } from "../art/types";
 import type { EffectPoint } from "./attackEffects";
 import type { TextureBank, SpriteTextures } from "./textures";
 
-const melee = new Set(["boar", "boar_elite", "hound", "warden", "warlord", "golem", "firn_wolf",
+const melee = new Set(["wolf","brute","icebound","tide_lancer","thorn_rat","briar_squire","harvest_hart","aurora_stag","boar", "boar_elite", "hound", "warden", "warlord", "golem", "firn_wolf",
   "pass_guard", "reef_crab", "reef_warden", "glass_fox", "veil_knight", "wake_crow", "gallows_knight"]);
 
 function mounted(bank: TextureBank, id: ArtId, sprite: Sprite) {

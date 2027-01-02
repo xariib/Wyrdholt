@@ -3,7 +3,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { session, type AdventureReward, type CombatFrame } from "../../game/session";
 import { watchLifecycle } from "../../platform/lifecycle";
 import { bellSignals } from "../../game/bellSignals";
-import { startRegionAudio } from "./regionAudio";
+import { screenMusic, startRegionAudio } from "./regionAudio";
 import { finisherCue, playFinisher, type FinisherCue } from "./finisherSounds";
 
 const preference = "ember.sound";
@@ -11,6 +11,15 @@ const regionPreference = "ember.region-audio";
 const subscribers = new Set<() => void>();
 let enabled = true;
 let regions = true;
+let campTracks = 0;
+export function claimCampTrack() {
+  campTracks++;
+  for (const notify of subscribers) notify();
+  return () => { campTracks--; for (const notify of subscribers) notify(); };
+}
+export function useMusicEnabled() {
+  return useSyncExternalStore(subscribe, () => enabled && regions, () => false);
+}
 try {
   enabled = localStorage.getItem(preference) !== "0";
   regions = localStorage.getItem(regionPreference) !== "0";
@@ -22,12 +31,12 @@ function subscribe(notify: () => void) {
 }
 
 export function useSoundEnabled() {
-  return useSyncExternalStore(subscribe, () => enabled);
+  return useSyncExternalStore(subscribe, () => enabled, () => false);
 }
 
 export function SoundToggle() {
   const on = useSoundEnabled();
-  const regional = useSyncExternalStore(subscribe, () => regions);
+  const regional = useSyncExternalStore(subscribe, () => regions, () => false);
   function toggle(region: boolean) {
     if (region) regions = !regions;
     else enabled = !enabled;
@@ -39,9 +48,9 @@ export function SoundToggle() {
     <button type="button" className="btn" aria-label="Sound" aria-pressed={on} onClick={() => toggle(false)}>
       <GameSymbol name="sound" />Sound<span className="audio-toggle" aria-hidden="true" />
     </button>
-    <button type="button" className="btn" aria-label="Region audio" disabled={!on}
+    <button type="button" className="btn" aria-label="Music and ambience" disabled={!on}
       aria-pressed={regional} onClick={() => toggle(true)}>
-      <GameSymbol name="region" />Region<span className="audio-toggle" aria-hidden="true" />
+      <GameSymbol name="region" />Music<span className="audio-toggle" aria-hidden="true" />
     </button>
   </div>;
 }
@@ -242,7 +251,7 @@ export function listenForAdventureSounds(emit: (cue: Cue) => void) {
   return () => { frames(); rewards(); };
 }
 
-export function useCombatAudio(active: boolean, practice: boolean, zone?: string) {
+export function useCombatAudio(active: boolean, practice: boolean | "screen", zone?: string) {
   const positions = useRef(new Map<string, number>());
   const playback = useRef<((frame: CombatFrame) => void) | null>(null);
   const on = useSoundEnabled();
@@ -273,7 +282,30 @@ export function useCombatAudio(active: boolean, practice: boolean, zone?: string
         if (document.hidden || audio?.state !== "running") return;
         try { play(audio, cue); } catch { close(); }
       }
-      if (practice) {
+      if (practice === "screen") {
+        let last = -Infinity;
+        function tap(event: MouseEvent) {
+          if (!audio || audio.state !== "running" || document.hidden || audio.currentTime-last < .095) return;
+          const control = event.target instanceof Element && event.target.closest("button:enabled, [role=tab], summary");
+          if (!control || control.closest(".audio-settings")) return;
+          last = audio.currentTime;
+          try {
+            const voice = audio.createOscillator(), gain = audio.createGain();
+            const metal = zone === "smithy", rune = zone === "stars" || zone === "scriptorium";
+            voice.type = metal ? "triangle" : "sine";
+            voice.frequency.setValueAtTime(metal ? 990 : rune ? 880 : 364,last);
+            voice.frequency.exponentialRampToValueAtTime(metal ? 438 : rune ? 1174 : 131,last+.055);
+            gain.gain.setValueAtTime(0,last);
+            gain.gain.linearRampToValueAtTime(.026,last+.004);
+            gain.gain.exponentialRampToValueAtTime(.0001,last+(rune ? .23 : .095));
+            voice.connect(gain).connect(audio.destination);
+            voice.start(last);
+            voice.stop(last+.24);
+          } catch { /* Optional tap feedback. */ }
+        }
+        document.addEventListener("click",tap,true);
+        stop = () => document.removeEventListener("click",tap,true);
+      } else if (practice) {
         playback.current = combatSounds(emit).draw;
         stop = () => { playback.current = null; };
       } else stop = listenForAdventureSounds(emit);
@@ -294,7 +326,13 @@ export function useCombatAudio(active: boolean, practice: boolean, zone?: string
 }
 
 export function AdventureAudio({ active, zone }: { active: boolean; zone?: string }) {
-  const regional = useSyncExternalStore(subscribe, () => regions);
+  const regional = useSyncExternalStore(subscribe, () => regions && !campTracks, () => false);
   useCombatAudio(active, false, regional ? zone : undefined);
+  return null;
+}
+
+export function ScreenAudio({screen}: {screen?: keyof typeof screenMusic}) {
+  const music = useSyncExternalStore(subscribe, () => regions && !campTracks, () => false);
+  useCombatAudio(!!screen, "screen", screen && music ? screenMusic[screen] : undefined);
   return null;
 }

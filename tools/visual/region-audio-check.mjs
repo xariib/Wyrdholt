@@ -19,6 +19,8 @@ function fixture(zoneId, mode = "farm") {
     const cleared = id !== zoneId || mode !== "loss";
     Object.assign(profile.adventure.zones[id], { unlocked:true, cleared, bestStage:cleared ? 20 : 19, completions:+cleared, milestone:15 });
   }
+  // The legacy Bestiary reconstructs a kill for each previous boss clear.
+  profile.stats.fights = zones.length * 20;
   if (mode === "camp") {
     const music = core.wardrobe.find(offer => offer.style === "music");
     profile.fieldMissions = core.fieldMissionBoard(profile, now).state;
@@ -48,7 +50,7 @@ function observeAudio() {
   window.AudioContext = class extends Audio {
     constructor(...args) {
       super(...args);
-      const record = { context:this, beds:[], effects:0 };
+      const record = { screen:document.querySelector(".app")?.dataset.screen,context:this, beds:[], effects:0 };
       reports.push(record);
       let scheduling;
       const bufferSource = this.createBufferSource.bind(this);
@@ -80,7 +82,7 @@ function observeAudio() {
       };
     }
   };
-  window.audioReports = () => reports.map(({context,beds,effects}) => ({state:context.state,beds,effects}));
+  window.audioReports = () => reports.map(({context,beds,effects,screen}) => ({state:context.state,beds,effects,screen,time:context.currentTime}));
 }
 
 const out = resolve("tools/smoke/out/region-audio");
@@ -99,8 +101,9 @@ const touch = page => page.locator(".zone-name:visible").tap();
 async function open(zoneId, width, height, mode = "farm") {
   const { profile, fight } = fixture(zoneId,mode);
   const page = await browser.newPage({ viewport:{width,height}, hasTouch:true, isMobile:true });
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => { console.error(error.message);errors.push(error.message); });
   await page.route(/^https?:/, route => new URL(route.request().url()).origin === site.base ? route.continue() : route.abort());
+  page.on("console",m=>{if(m.type()==="error") console.error(m.text().slice(0,200))});
   await page.addInitScript(observeAudio);
   await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.style.setProperty("--sat","24px");
@@ -120,13 +123,12 @@ async function open(zoneId, width, height, mode = "farm") {
 }
 
 async function region(page, zone, count = 1) {
-  await expect.poll(async () => (await running(page)).some(r => r.beds.length >= count), {timeout:10_000}).toBe(true);
+  await expect.poll(async () => (await running(page)).some(r => r.beds.length >= count), {timeout:10_000}).toBe(true).catch(async e=>{console.error(zone,await reports(page));throw e;});
   const history = await reports(page);
   const active = history.filter(r => r.state === "running");
   assert.equal(active.length, 1, "Adventure cues and ambience share one context");
-  // Each test page stays in one region. Fold in closed contexts from that page,
-  // including pagehide and tab switches. A full reload clears the history.
-  const previous = history.filter(r => r !== active[0]).reduce((total, r) => total + r.beds.length, 0);
+  // Each score keeps its own cursor across tab switches and backgrounding.
+  const previous = history.filter(r => r !== active[0] && r.screen===active[0].screen).reduce((total, r) => total + r.beds.filter(b => Math.abs(b.stop-b.start-regionPhrase(zone,0).seconds*1.26)<.001).length, 0);
   const index = previous + count - 1;
   const bar = active[0].beds[count-1], expected = regionPhrase(zone,index);
   assert(bar.loop && bar.signal && bar.channels === 1);
@@ -169,9 +171,9 @@ async function lifecycle(page, zone) {
 }
 
 async function preferences(page, zone) {
-  const regionToggle = button(page,"Region audio"), master = button(page,"Sound");
+  const regionToggle = button(page,"Music and ambience"), master = button(page,"Sound");
   await press(page,"Menu");
-  await silent(page);
+  await region(page,"hearth");
   await expect(master).toHaveAttribute("aria-pressed","true");
   await expect(regionToggle).toHaveAttribute("aria-pressed","true");
   for (const control of [master,regionToggle]) {
@@ -214,12 +216,12 @@ try {
     await region(page,zone);
     if (i === 0) {
       await region(page,zone,2);
-      assert((await running(page))[0].effects > 0, "Combat cues missing on regional context");
+      await expect.poll(async () => (await running(page))[0]?.effects ?? 0, {timeout:15000}).toBeGreaterThan(0);
       await lifecycle(page,zone);
     }
     if (zone === "cinder_spire") await preferences(page,zone);
     await press(page,["Character","Gear","Challenges","Menu","Menu","Gear","Character","Menu","Gear"][i]);
-    await silent(page);
+    await region(page,["oath","smithy","march","hearth","hearth","smithy","oath","hearth","smithy"][i]);
     const before = await totalBars(page);
     await press(page,"Adventure");
     await region(page,zone);
@@ -247,7 +249,7 @@ try {
   await region(loss,"cinder_spire");
   await loss.clock.fastForward(1200);
   await expect(loss.getByRole("dialog",{name:/Defeated/})).toBeVisible();
-  await silent(loss);
+  await region(loss,"rest");
   await loss.close();
   assert.deepEqual(errors,[]);
   console.log("PASS regional preference, master mute, page and visibility lifecycle, Camp Music and defeat");

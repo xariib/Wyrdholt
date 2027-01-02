@@ -308,7 +308,7 @@ export class CombatRenderer {
     const canvas = document.createElement("canvas");
     const software = useSoftwareCanvas();
     // Keep this small surface in CPU memory on a software adapter.
-    if (software) canvas.getContext("2d", { alpha: false, willReadFrequently: true });
+    if (software) canvas.getContext("2d", { alpha: false, willReadFrequently: true, desynchronized: true });
     await app.init({
       canvas,
       preference: software ? "canvas" : "webgl",

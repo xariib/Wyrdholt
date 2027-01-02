@@ -2,7 +2,7 @@
 // node --import tsx tools/sim/ascension-study.mjs [--economy-only | --combat-only | --participation]
 import assert from "node:assert/strict";
 import {
-  ASCENSION_COSTS, ELDER_IDS, FIRST_FIELD_EVENT, RESEARCH, RESEARCH_IDS, ascensionQuote,
+  TEMPERED_COSTS as ASCENSION_COSTS, ELDER_IDS, FIRST_FIELD_EVENT, RESEARCH, RESEARCH_IDS, ascensionQuote,
   beginSpecials, classProject, creditSpecial, crucibleSparksFor, crucibleWeekAt, elderClock,
   elderClocks, elderCommand, elderOffers, elderPreview, elderProject, elderSpending,
   fieldMissionBoard, nextElderCost, openDailyChest, runBuildLab, syncPreview, unlockCost,
@@ -119,7 +119,7 @@ function nextPurchase(p, plan) {
 }
 
 function purchase(p, command) {
-  const error = elderCommand(p, { ...command, revision: p.elder?.revision ?? 0 });
+  const error = elderCommand(p, { ...command, temper:true, revision: p.elder?.revision ?? 0 });
   assert.equal(error, undefined);
 }
 
@@ -192,12 +192,12 @@ function economy(schedule) {
     }
     return { day, income: quantiles(balance.map(b => b[day])), ...accounts };
   });
-  const unlocks = sum(ELDER_IDS.map((_, i) => unlockCost({ elder: { order: ELDER_IDS.slice(0, i) } })));
+  const unlocks = sum(ELDER_IDS.map((_, i) => unlockCost({ elder: { tempered:true, order: ELDER_IDS.slice(0, i) } })));
   const ranks = ELDER_IDS.length * sum(ASCENSION_COSTS);
   const full = armLevels(true, false);
-  const maximum = elderSpending({ elder: full }) + ranks;
-  assert.equal(unlocks, 2750);
-  assert.equal(ranks, 12500);
+  const maximum = elderSpending({ elder: {...full, tempered:true} }) + ranks;
+  assert.equal(unlocks, 1080);
+  assert.equal(ranks, 1000);
   assert.equal(milestones.sync.sync.reached, seeds.length);
   const estimatedYears = +((maximum / monthly) / 12).toFixed(2);
   return {

@@ -162,7 +162,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           if (e.type === "status" && e.status === "last_root") {
             icon = "last_root";
             castAt = e.t;
-            set({ phase: "casting", text: "Last root", detail: "", meter: "Time to magic strike", progress: 0 }, Number(e.until));
+            set({ phase: "casting", text: "Last root", detail: next.record.build.elder?.some(a => a.rootWard) ? "Ward up" : "", meter: "Time to magic strike", progress: 0 }, Number(e.until));
           } else if (e.type === "status_end" && e.status === "last_root") {
             set(null, 0);
           } else if (e.type === "hit" && e.via === "last_root") {

@@ -1,3 +1,7 @@
+## Elder Arms pricing update
+
+Realms accepts temperVersion 1 for the lower permanent prices. Previously recorded commands retain their original price table. A client opts in by submitting temper on an Elder action. The server independently prices all owned ranks, credits the difference on a successful revision and requires support for subsequent batches. The earned Spark invariant remains exact. No D1 migrations. Frozen combat clocks carry the last-root guard flag for new ascended fights.
+
 # Online authority and seasonal configuration
 
 ## Historical saves and first enrollment

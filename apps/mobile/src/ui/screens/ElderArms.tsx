@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ASCENSIONS, ASCENSION_COSTS, ascensionQuote,
+  ASCENSIONS, TEMPERED_COSTS as ASCENSION_COSTS, temperedOffer, ascensionQuote,
   ELDER_ARMS, ELDER_IDS, effectiveElderClock, elderRanks, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
   type ElderCommand, type ElderStep, type LabBuild, type Profile,
 } from "@emberbound/game-core";
@@ -137,8 +137,10 @@ export function ElderArms({ profile, active, onLab }: {
   const owned = ELDER_IDS.filter(id => levels[id]);
   const enabled = owned.filter(id => levels[id]?.enabled);
   const offers = elderOffers(profile);
-  const price = unlockCost(profile);
-  const sparks = profile.elderSparks ?? 0;
+  const quoted = temperedOffer(profile);
+  const credit = (quoted.elderSparks ?? 0) - (profile.elderSparks ?? 0);
+  const price = unlockCost(quoted);
+  const sparks = quoted.elderSparks ?? 0;
   const goal = profile.elder?.goal ?? 0;
   const [panel, show] = useState<Panel>(owned.length ? "Arms" : "Unlock");
   const [focus, select] = useState<ElderId>();
@@ -179,7 +181,7 @@ export function ElderArms({ profile, active, onLab }: {
     saving(true);
     fail("");
     try {
-      const result = await session.elder(input);
+      const result = await session.elder({...input,temper:true});
       if (!result.ok) fail(result.error);
       else {
         if (input.action === "plan") plan([]);
@@ -191,8 +193,8 @@ export function ElderArms({ profile, active, onLab }: {
     } catch { fail("Could not save. Check your Arms before trying again."); }
     finally { pending.current = false; saving(false); }
   };
-  const preview = elderPreview(profile, steps);
-  const now = steps.length ? elderPreview(profile) : preview;
+  const preview = elderPreview(quoted, steps);
+  const now = steps.length ? elderPreview(quoted) : preview;
   const edit = (wanted: number) => { setTarget(String(wanted)); go("Goal"); };
   const chosen = (subset ?? (enabled.some(id => economy.includes(id)) ? economy : enabled.slice(0,3)))
     .filter(id => enabled.includes(id));
@@ -268,7 +270,7 @@ export function ElderArms({ profile, active, onLab }: {
             onClick={() => check({ action:"toggle", revision, id, enabled:!enabled })}>{enabled ? "On" : "Off"}</button>
         </div>
         {branches.map(branch => {
-          const cost = nextElderCost(id, branch, preview.levels);
+          const cost = nextElderCost(id, branch, preview.levels, true);
           const title = label(id, branch);
           const index = steps.findIndex(s => s.id === id && s.branch === branch);
           return <div className="elder-branch" key={branch}>
@@ -300,7 +302,7 @@ export function ElderArms({ profile, active, onLab }: {
   }
 
   function ascend(id:ElderId, order?:Extract<Review, {action:"ascend"}>) {
-    const { rank, cost, locked, affordable } = ascensionQuote(profile,id);
+    const { rank, cost, locked, affordable } = ascensionQuote(quoted,id);
     const next = Math.min(rank + 1, ASCENSION_COSTS.length);
     const changed = !!order && order.revision !== revision;
     return <>
@@ -401,11 +403,16 @@ export function ElderArms({ profile, active, onLab }: {
   return <section className="elder-arms" data-panel={panel} data-quiet={quiet || !active} aria-label="Elder Arms" aria-busy={busy}>
     <header>
       <h2>{panel === "Ascend" ? "Ascension" : "Elder Arms"}</h2>
-      <button onClick={() => edit(goal || (panel === "Ascend" ? ascensionQuote(profile,ascending).cost : 0) || preview.cost || price || 0)} disabled={busy}
+      <button onClick={() => edit(goal || (panel === "Ascend" ? ascensionQuote(quoted,ascending).cost : 0) || preview.cost || price || 0)} disabled={busy}
         aria-label={number(sparks) + " Elder Sparks · Set savings goal"}>
         <Spark/> {compactNumber(sparks)}{goal > 0 && " / " + number(goal)} ›
       </button>
     </header>
+    {(credit > 0 || (panel === "Ascend" && !review)) && <details>
+      <summary>{credit > 0 ? "+" + number(credit) + " Sparks · Price adjustment" : "Aldren’s ward · Last Root"}</summary>
+      {credit > 0 && <small>Your balance includes the difference from lower prices. Your next saved change credits it once.</small>}
+      {panel === "Ascend" && <small>Active ascended Arms awaken Aldren’s ward during Last Root. He resists 75% of direct Arm damage and 40% of other direct hits for 3s.</small>}
+    </details>}
     {error && <p role="alert">{error}</p>}
     {!review && panel !== "Goal" && owned.length > 0 && <div className="elder-actions">
       {(["Arms","Sync","Unlock","Ascend"] as const).map(tab => (tab !== "Unlock" || offers.length > 0) &&

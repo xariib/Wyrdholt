@@ -66,7 +66,7 @@ function armLevels(now,simultaneous) {
   }
   if (simultaneous) for (const id of ELDER_IDS)
     owned[id].startMs = now+100-core.elderClock(id,owned).periodMs;
-  return {order:ELDER_IDS.slice(),owned,revision:11};
+  return {order:ELDER_IDS.slice(),owned,revision:11,...(!process.argv.includes("--legacy") && {tempered:true})};
 }
 
 // Rotate over ten clock offsets, using every decile midpoint once per arm.

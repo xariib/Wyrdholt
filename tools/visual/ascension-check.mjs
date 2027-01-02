@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import {
-  applyCommand, ASCENSION_COSTS, beginSpecials, createProfile, elderOffers, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave,
+  applyCommand, temperedOffer, TEMPERED_COSTS as ASCENSION_COSTS, beginSpecials, createProfile, elderOffers, fieldMissionBoard, FIRST_FIELD_EVENT, parseSave,
 } from "@emberbound/game-core";
 import { content } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
@@ -88,14 +88,14 @@ try {
         await page.reload();
         await open();
         const after = await save();
-        assert.equal(after.elderSparks,p.elderSparks-cost);
+        assert.equal(after.elderSparks,temperedOffer(p).elderSparks-cost);
         assert.equal(after.elder.revision,p.elder.revision+1);
         assert.deepEqual(after.elder.owned.worldtree,{...p.elder.owned.worldtree,ascension:rank+1});
         await photo("bought");
         if (rank===4) {
           await expect(elder).toContainText("Fully ascended");
           await expect(btn(elder,/^Review rank/)).toHaveCount(0);
-        } else await expect(btn(elder,/^Save for rank/)).toHaveCount(1);
+        } else await expect(btn(elder,/^Review rank/)).toHaveCount(1);
         await btn(elder,/^Synergy Codex/).tap();
         await expect(codex).toContainText("+"+4*(rank+1)+"% stage Gold");
         await btn(codex,"Elder Ascension").tap();

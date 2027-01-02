@@ -1,5 +1,10 @@
 # Art progress
 
+## 2027-01-02 — Remaining regional gestures
+
+- Wet Pixels source in tools/art/realm-gestures.py adds 21 campaign cuts and nine unique encounters. The 2× rear plane uses the existing 64,120 pivot and follows the original 14 body frames, splitting the four attack keys in two. The existing regional PixelFX atlas supplies the contact charge. Review with tools/visual/realm-gestures-check.mjs at 320, 360, 390 and 412 CSS pixels.
+- The 320 px pass caught a trailing frond at the edge of the Fen formation. Shifted the shoulder inwards, separated the hound's quills and the golem's paired shoulder growths, and kept the nautilus tendrils above the death baseline. All art is local to the project. No new external sources.
+
 ## 2027-01-02 — Impact timing, field notes, crests and world trophies
 
 - The new PixelFX atlas contains eight 40 × 36 cels per row. Stormcall, Split Arrow, Hammer Fall and Kiln Bloom use the target anchor. Fall uses the last foot position, independent of the fading sprite. Split Arrow runs at 30 ms per frame, the other strikes at 36 ms and the death sparks at 45 ms. The cuts share one 320 × 180 texture, 225 KiB decoded. Compare `node --import tsx tools/art/combat-reactions.mjs --check` and use `--preview` for the grid. These cues and the reduced flash are presentation only.

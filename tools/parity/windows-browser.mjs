@@ -15,7 +15,8 @@ const server = createServer((req, res) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 try {
   for (const [engine, type] of [["chromium-v8", chromium], ["webkit-playwright", webkit]]) {
-    const browser = await type.launch();
+    const executablePath = type === chromium ? process.env.CHROMIUM_EXECUTABLE_PATH : process.env.WEBKIT_EXECUTABLE_PATH;
+    const browser = await type.launch({ executablePath });
     try {
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${server.address().port}`);

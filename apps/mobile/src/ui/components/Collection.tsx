@@ -1,7 +1,7 @@
 import { watchLifecycle } from "../../platform/lifecycle";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
-import { useSoundEnabled } from "./AdventureAudio";
+import { claimCampTrack, useMusicEnabled } from "./AdventureAudio";
 import { styleFor, type Profile, type Stock, type Style } from "@emberbound/game-core";
 
 const pigments = ["#ffba61","#99d482","#9fcedd","#90b58b","#ff8574","#82c9ad","#cdb7ed"];
@@ -33,7 +33,7 @@ export function Insignia({offer,size=32}:{offer:Stock;size?:16|32}) {
 // The latest preview temporarily takes the audio channel from the equipped track.
 const tracks: Array<() => void> = [];
 export function CampMusic({theme}:{theme:number}) {
-  const enabled = useSoundEnabled();
+  const enabled = useMusicEnabled();
   useEffect(()=>{
     if (!enabled || typeof AudioContext === "undefined") return;
     let context: AudioContext | undefined;
@@ -75,6 +75,7 @@ export function CampMusic({theme}:{theme:number}) {
         if (context.state === "suspended") void context.resume().catch(() => {});
       } catch { stop(); }
     }
+    const release = claimCampTrack();
     tracks.push(sync);
     const unwatch = watchLifecycle({
       onForeground: () => { foreground = true; sync(); },
@@ -84,6 +85,7 @@ export function CampMusic({theme}:{theme:number}) {
     document.addEventListener("pointerup",sync);
     document.addEventListener("keydown",sync);
     return () => {
+      release();
       unwatch();
       stop();
       document.removeEventListener("pointerup",sync);

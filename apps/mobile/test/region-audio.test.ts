@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
-import { regionPhrase, startRegionAudio } from "../src/ui/components/regionAudio";
+import { screenMusic, regionPhrase, startRegionAudio } from "../src/ui/components/regionAudio";
 
 const regions = CONTENT.zones.filter(zone => !zone.hidden).map(zone => zone.id);
 
@@ -62,4 +62,16 @@ it("schedules on the audio clock without catch-up bursts or work after close", (
   expect(positions.has("darkwood")).toBe(false);
   again();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("scores the whole hold with eight distinct themes and space for button cues",()=>{
+  const themes=new Set(Object.values(screenMusic));
+  expect(themes.size).toBe(8);
+  expect(new Set([...themes].map(t=>JSON.stringify(regionPhrase(t,0)))).size).toBe(8);
+  for(const theme of themes)for(let i=0;i<32;i++){
+    const bar=regionPhrase(theme,i)!;
+    expect(bar.seconds).toBeGreaterThan(4);
+    expect(bar.tones.length).toBeLessThanOrEqual(16);
+    for(const t of bar.tones)expect(t.at+t.duration).toBeLessThanOrEqual(bar.seconds*1.1);
+  }
 });

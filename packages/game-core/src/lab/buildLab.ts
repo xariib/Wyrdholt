@@ -148,6 +148,8 @@ function applyArms(copy: Profile, changes: LabBuild): boolean {
       level.startMs = time;
     }
   }
+  // Future purchases use current rules. Existing loadouts retain their pinned rate.
+  if (!owned && changes.arms) state.tempered = true;
   if (changes.align) {
     const group = changes.align === true ? ELDER_IDS : changes.align;
     check(Array.isArray(group) && group.length > 0 && group.length <= ELDER_IDS.length &&

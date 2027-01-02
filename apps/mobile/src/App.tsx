@@ -34,7 +34,7 @@ import { OnlineScreen, SocialLinks, type OnlineSection } from "./ui/screens/Onli
 import { CloudMenuButton } from "./ui/screens/CloudSave";
 import { EncyclopediaScreen } from "./ui/screens/Encyclopedia";
 import { AppUpdates } from "./ui/screens/AppUpdates";
-import { AdventureAudio, SoundToggle } from "./ui/components/AdventureAudio";
+import { AdventureAudio, ScreenAudio, SoundToggle } from "./ui/components/AdventureAudio";
 import { BattleEffects } from "./ui/components/BattleEffects";
 import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
@@ -177,7 +177,7 @@ export function App() {
       </div>
     );
   }
-  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className={"app immersive" + (onlineOpen === "clan" ? " clan-shell" : "")}><OnlineScreen section={onlineOpen}
+  if (ONLINE_PLAY_ENABLED && onlineOpen) return <div className={"app immersive" + (onlineOpen === "clan" ? " clan-shell" : "")}><ScreenAudio screen="online"/><OnlineScreen section={onlineOpen}
     onSection={setOnlineOpen} profile={liveProfile ?? undefined} onBack={() => setOnlineOpen(null)}
     onRestored={() => {
       scrollPositions.current.clear();
@@ -192,6 +192,7 @@ export function App() {
     }
     return (
       <div className="app immersive">
+        <ScreenAudio screen="create"/>
         <CreateCharacterScreen onOnline={ONLINE_PLAY_ENABLED ? () => setOnlineOpen("account") : undefined} />
       </div>
     );
@@ -222,6 +223,7 @@ export function App() {
   if ((encounter?.active || tab === "encounter") && (encounter?.active || encounter?.lastResult)) {
     return <div ref={shell} className="app immersive">
       <Header profile={profile} />
+      <ScreenAudio screen="encounter"/>
       <UniqueEncounterScreen profile={profile} onReturn={returnToAdventure} />
       {ui.busy && <Busy text={ui.busy} />}
       <ToastView toast={ui.toast} inEncounter />
@@ -253,6 +255,8 @@ export function App() {
       }
     }}}>
     <div ref={shell} className={`app immersive${tab === "adventure" ? " adventure-active" : ""}`} data-screen={tab}>
+      <ScreenAudio screen={debugOpen ? undefined : ui.offline || runResult ? "rest" :
+        tab === "adventure" ? dailyReplay ? "challenges" : undefined : tab}/>
       <AdventureAudio active={tab === "adventure" && !debugOpen && !ui.offline && !runResult && !dailyReplay}
         zone={equippedStyle(profile,"music") ? undefined : profile.adventure.zoneId} />
       <Header profile={profile} {...(DEV_TOOLS ? { onDebug: () => setDebugOpen(true) } : {})}
@@ -307,6 +311,7 @@ export function App() {
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
+          <SoundToggle />
           <MenuDestinations profile={profile} open={setTab} />
           {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
           <button className="btn block menu-encyclopedia" onClick={() => openBook(false)}>
@@ -327,7 +332,6 @@ export function App() {
             : <p className="small muted">Cloud saves are unavailable.</p>}
           <AppUpdates menuOpen={tab === "menu"} />
         </section>
-        <SoundToggle />
         {tab === "menu" && <BattleEffects />}
         {tab === "menu" && ui.save.gate.canReset && <ResetSave name={profile.character.name} onReset={() => {
           scrollPositions.current.clear();

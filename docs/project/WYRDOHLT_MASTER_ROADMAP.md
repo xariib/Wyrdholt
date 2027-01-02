@@ -2,7 +2,18 @@
 
 Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
 
-## Seneste leverance · 2. januar 2027
+## Opfølgning efter de 16 faser · 2. januar 2027
+
+Ejeren har bedt om kortere progression, bedre slutkamp, ydelse, de øvrige fjender og lyd gennem hele spillet. Den nye udgivelse må gå til stabilt feed efter verificeret fjerninstallation uden fysisk telefon. Godkendelsen gælder denne opdatering. Projektets normale indstillinger bevares.
+
+- [x] **Priser.** 5.027 Sparks for alt, heraf 1.080 til alle oplåsninger og 1.000 til 50 Ascension-køb. De første 440 til økonomisynkroniseringen er uændrede. Hver af de seks senere fælles synkroniseringer koster samlet 30, 42, 54, 66, 78 og 90. Hver spiller beholder våben, niveauer og timere. Den første gennemførte handling i Elder Arms med de nye priser krediterer én gang forskellen mellem den gamle udgift og de nye priser. En uændret karakter eller en ældre kølagt kommando bruges efter de gamle regler. En gemt numerisk opsparing ændres ikke automatisk.
+- [x] **Simulation.** Ved 100 seeds og 1.825 dage, seks ordrer og kiste dagligt og otte ugentlige Crucible Sparks giver 92,96 per måned 4,51 år til alt mod tidligere 34,68. Medianen til første 60 s var dag 237 med 145 dages opsparing efter våbnene. Tre ordrer uden yderligere eventpoint og samme Crucible giver 6,94 år. Forløbene er regneeksempler. Mål faktisk deltagelse og undgå at gøre gennemførelse afhængig af alle køb.
+- [x] **Slutkamp.** Kun med aktiv Ascension efter prisændringen får Aldren modstand mod direkte træffere i de tre sekunder under Last Root. Våben rammer med 25 % og andre direkte træffere med 60 %. Løbende skader fortsætter normalt. Nye kampe gemmer reglen i våbnets starttilstand. Gamle replays følger tidligere regler. Gentag med tools/sim/worldtree-loadouts.mjs med og uden --legacy. Ved forskudte timere steg kampens gennemsnit fra 5,07 til 6,62 s og 346 til 3.572 ud af 4.000 udløste Last Root. Samtidige våben kan stadig afslutte hurtigt. Samme 5.600 sejre i begge prøver med en samtidig åbning, fra 2,87 til 3,50 s.
+- [x] **Kampgrafik.** 30 nye sæt med 18 bevægelsesbilleder pr. sæt, herunder de ni unikke møder. De 57 kombinationer dækker hovedregionerne. Nye lag på de eksisterende kroppe bevarer fødder, angrebstid og grundtegning. Tilføjet kontrol af alle 57 ved fire bredder. Pixi Canvas bruger desynchronized på softwareadaptere. WebGL er uændret.
+- [x] **Lyd.** Otte nye arrangementer med det eksisterende Web Audio-system, ni Adventure-temaer, respons på tryk og separate Sound og Music-indstillinger. Camp Music har forrang. Gamle præferencer bevares. Lyd påvirker hverken simulation eller tilfældighed.
+- [ ] **Udgivelse.** Verificér Realms, Android-kandidat, opdatering med bevaret figur, begge stabile filer og feed. Kontrollér fysisk Android, lytning på telefon og længere menneskelig spiltest særskilt, når de bliver mulige.
+
+## Tidligere leverance · 2. januar 2027
 
 De ti arbejdspakker for fase 0–15 er gennemført på `main` med den aftalte automatiske udgivelsesprøve. De 74 implementeringspunkter er afkrydset. Fysisk telefon og menneskelig spiltest står separat. [0.17.146 (185)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.146-185) fra `4350950` er udgivet på den stabile Android-kanal og afløser **0.17.145 (184)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se de sidste arbejdsnoter for de faktiske kontroller.
 
