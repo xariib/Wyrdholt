@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { ease, flare, ramp, sparkle, star } from "../../.agents/skills/pixelfx/src/core/index.js";
 import { renderFrames } from "../../.agents/skills/pixelfx/tools/lib/fxlib.mjs";
 import { encodePNG } from "../../.agents/skills/pixelfx/tools/lib/png.mjs";
-import { elderClips } from "../../apps/mobile/src/art/elderFx.ts";
+import { ascendedClips, elderClips } from "../../apps/mobile/src/art/elderFx.ts";
 
 const amber = ramp(["#342039","#7c4031","#ca7034","#ffb33f","#ffdf7b","#fffbd6"]);
 const oak = ramp(["#162934","#236047","#41984e","#89d456","#d2f887","#ffffdf"]);
@@ -256,33 +256,170 @@ function pack(p,f) {
 
 const paint = {worldtree:boughs,treasure:portal,starfall,storm:bolt,eclipse,inferno,guardian:aegis,winter:frost,blood:siphon,pack};
 
-const { atlasWidth, atlasHeight, file } = elderClips[0];
-const rgba = Buffer.alloc(atlasWidth*atlasHeight*4);
-assert(rgba.length < 2 * 1024 * 1024);
-for (const { id, width, height, anchor, frames } of elderClips) {
-  const draw = paint[id.split("/").at(-1)];
-  const ms = frames[0].durationMs;
-  const meta = { size:[width,height], origin:[anchor.x,anchor.y], duration:frames.length*ms/1000, fps:1000/ms };
-  const mod = { meta, draw(p,t) {
-    const f = Math.round(t*meta.fps);
-    if (f < frames.length) draw(p,f);
-  }};
-  const margin = 12;
-  const rendered = renderFrames({meta,mod},{margin,actor:false,bg:"none"});
-  assert.equal(rendered.n,frames.length+1);
-  for (const [i,{clear}] of rendered.frames.entries()) {
-    let pixels = 0;
-    for (let k=0;k<clear.length;k+=4) if (clear[k+3]) {
-      const x = (k/4)%rendered.w-margin, y = Math.floor(k/4/rendered.w)-margin;
-      assert.equal(clear[k+3],255);
-      assert(x>0 && x<width-1 && y>0 && y<height-1,id+" cel "+i+" at "+x+","+y);
-      rgba.set(clear.subarray(k,k+4),((frames[i].y+y)*atlasWidth+frames[i].x+x)*4);
-      pixels++;
+// Ascended arms inherit the original contact and anchor. The extra drawing
+// is baked into the plate so the live scene still spends one sprite per lane.
+function ascension(p,f,name) {
+  const size = [1,2,4,6,6,6,5,4,4,3,2,1][f];
+  for (const sign of [-1,1]) {
+    const x = sign*(14+Math.min(11,f*2)), y = -24+Math.round(4*Math.sin(f*.55));
+    switch(name) {
+      case "worldtree": {
+        // Golden Bough. Gilded leaves open in pairs toward the clasp.
+        for(let i=0;i<5;i++) {
+          const u=sign*(6+i*5), v=-51+i*i;
+          if(f<=i||f>=9+i) continue;
+          p.line(u-sign*4,v-1,u,v,amber[2]);
+          p.poly([[u-sign*3,v+1],[u,v-4],[u+sign*3,v-4],[u+sign*2,v]],amber[3]);
+          p.line(u-sign*2,v+1,u+sign*2,v-3,amber[5]);
+        }
+        if(sign===1) gem(p,0,-49,size,Math.min(7,size+1),amber);
+        break;
+      }
+      case "treasure": {
+        // Star Gate. Two keyed arcs rise out of the horizontal rift.
+        if(f>=1&&f<=9) {
+          const k=Math.min(1,f/3,(10-f)/2), u=Math.round(k*21);
+          for(const d of [1,-1,0]) p.polyline([[0,-47+d],[u*sign,-32+d],[u*sign,-18+d],[0,-6+d]],d?amber[1]:amber[4]);
+          gem(p,sign*u,-25,3,5,sea);
+        }
+        if(sign===1) p.poly(star(0,-46,size*.58,size*1.6,4,0),amber[5]);
+        break;
+      }
+      case "starfall": {
+        // Skybreaker. The satellite strikes fan out on either side of the main impact.
+        const g=f-(sign>0 ? 1:0);
+        if(g>=0&&g<=5) {
+          const u=sign*(27-2*g), v=-37+g*7;
+          p.line(sign*29,Math.max(-47,v-15),u,v,amber[3]);
+          gem(p,u,v,3,5,sky);
+        }
+        if(g>=5&&g<10) {
+          const r=10-g;
+          p.poly(star(sign*17,0,r*.62,r*1.65,5,0),amber[4]);
+          sparkle(p,sign*17,0,Math.max(1,r-1),amber[5],sky[3],0);
+        }
+        break;
+      }
+      case "storm": {
+        // Thunderclap. Jagged electric wake splits around the target.
+        const u=(f<2?7+f*3:15+Math.min(9,2*(f-2)))*sign, v=-17+Math.min(16,f*2);
+        const points=[[u-sign*6,v-13],[u,v-5],[u-sign*3,v-5],[u+sign*3,v+2],[u,v+2],[u-sign*5,v+9]];
+        if(f<10) {
+          p.polyline(points.map(([a,b])=>[a,b+1]),sky[1]);
+          p.polyline(points.map(([a,b])=>[a-sign,b]),amber[3]);
+          p.polyline(points,sky[5]);
+        }
+        sparkle(p,u,v,Math.min(3,size),amber[5],amber[3],0);
+        break;
+      }
+      case "eclipse": {
+        // Umbra Mantle. Split feathered wings close around the blade.
+        const k=Math.min(1,(f+1)/4,(12-f)/4);
+        for(let i=0;i<5;i++) {
+          const a=6+sign*(4+4*i), u=a+sign*(7-i*1.25)*k;
+          const b=-44+2*i, v=b+k*(18-i*5);
+          p.poly([[a-sign*5,b-3],[u,v],[a+sign*2,b-2],[a,b-5]],dusk[1]);
+          p.line(a-sign*4,b-3,u,v,dusk[i===4 ? 5 : 3]);
+          p.line(a-sign*3,b-4,u,v-2,dusk[2]);
+          p.px(u,v,dusk[5]);
+        }
+        gem(p,6+sign*7,-45,size*.6,size,amber);
+        break;
+      }
+      case "inferno": {
+        // Funeral Pyre. A pair of forked gold flames jump above the main fire.
+        const u=x-sign*5, v=-6-Math.min(25,4*f), h=size*2+2;
+        p.poly([[u-4,v],[u-sign,v-h],[u+sign*2,v-h+6],[u+sign*6,v-h-2],[u+3,v]],fire[2]);
+        p.tri(u-2,v,u+sign*2,v-h+3,u+2,v,amber[4]);
+        p.line(u,v,u,v-size,fire[5]);
+        break;
+      }
+      case "guardian": {
+        // Thornwall. The outer briar coils upward, thorn by thorn.
+        for(let i=0;i<6;i++) {
+          if(f<i||f>i+7) continue;
+          const u=11 + sign*(10+[0,3,4,4,2,0][i]), v=-3-i*8;
+          p.line(u,v,u-sign*2,v-7,oak[2]);
+          p.tri(u-sign*3,v-5,u+sign*5,v-11,u,v-1,oak[3]);
+          p.line(u,v-5,u+sign*4,v-10,amber[5]);
+        }
+        break;
+      }
+      case "winter": {
+        // Diamond Dust. Mirrored ice stars break into snow.
+        const u=x-sign*2, v=y+f;
+        for(let i=0;i<3;i++) {
+          const a=i*Math.PI/3+f*.08, dx=Math.cos(a)*size, dy=Math.sin(a)*size;
+          p.line(u-dx,v-dy,u+dx,v+dy,ice[i===0 ? 5 : 4]);
+        }
+        gem(p,u,v,Math.max(1,size/2),Math.max(1,size*.7),amber);
+        sparkle(p,u-sign*7,v-8,2,ice[5],ice[2],0);
+        break;
+      }
+      case "blood": {
+        // Red Tithe. Twin droplets rise to the crest on a binding thread.
+        const u=4+sign*(6+Math.round(14*Math.sin(f*.29))), v=-10-f*4;
+        if(f>0) p.line(u,v,u+sign*(f>6?4:-4),v+6,red[2]);
+        if(f<11) {
+          p.tri(u-3,v,u,v-size-2,u+3,v,red[3]);
+          p.ellipse(u,v,3,3,red[3]);
+          p.line(u-1,v-2,u-1,v,red[5]);
+          p.px(u,v+2,amber[4]);
+        }
+        break;
+      }
+      case "pack": {
+        // Pack Leader. Two wolf heads answer the lead wolf's pounce.
+        const u=sign*(f<4?10+2*f:16+Math.min(4,f-4)), v=-21-(f<5?2*f:10-Math.round((f-5)*.8))-sign*3;
+        if(f>0&&f<10) {
+          const paint=(path,c)=>p.poly(path.map(([a,b])=>[u+sign*a,v+b]),c);
+          paint([[-7,-6],[-2,-3],[3,-7],[4,-1],[9,4],[1,6],[-6,3]],sky[1]);
+          paint([[-6,-4],[-1,-1],[2,-5],[4,1],[7,4],[0,4],[-4,2]],sea[3]);
+          p.line(u-sign,v,u+sign*2,v+1,amber[5]);
+          p.line(u-sign*3,v+4,u-sign*8,v+9,sea[2]);
+          p.line(u-sign*4,v+3,u-sign*7,v+6,sea[4]);
+          p.px(u+sign*8,v+4,sea[5]);
+        }
+        sparkle(p,u-sign*7,v+1,size>3?2:1,sea[5],sea[3],0);
+        break;
+      }
     }
-    assert.equal(pixels>0,i<frames.length,id+" cel "+i);
   }
 }
-const path = "apps/mobile/public/" + file;
-const png = encodePNG(atlasWidth,atlasHeight,rgba);
-if (process.argv.includes("--check")) assert.deepEqual(readFileSync(path),png);
-else writeFileSync(path,png);
+
+for (const clips of [elderClips,ascendedClips]) {
+  const { atlasWidth, atlasHeight, file } = clips[0];
+  const rgba = Buffer.alloc(atlasWidth*atlasHeight*4);
+  assert(rgba.length < 2 * 1024 * 1024);
+  for (const { id, width, height, anchor, frames } of clips) {
+    const name = id.split("/").at(-1);
+    const draw = paint[name];
+    const ms = frames[0].durationMs;
+    const meta = { size:[width,height], origin:[anchor.x,anchor.y], duration:frames.length*ms/1000, fps:1000/ms };
+    const mod = { meta, draw(p,t) {
+      const f = Math.round(t*meta.fps);
+      if (f < frames.length) {
+        if (clips === ascendedClips) ascension(p,f,name);
+        draw(p,f);
+      }
+    }};
+    const margin = 12;
+    const rendered = renderFrames({meta,mod},{margin,actor:false,bg:"none"});
+    assert.equal(rendered.n,frames.length+1);
+    for (const [i,{clear}] of rendered.frames.entries()) {
+      let pixels = 0;
+      for (let k=0;k<clear.length;k+=4) if (clear[k+3]) {
+        const x = (k/4)%rendered.w-margin, y = Math.floor(k/4/rendered.w)-margin;
+        assert.equal(clear[k+3],255);
+        assert(x>0 && x<width-1 && y>0 && y<height-1,id+" cel "+i+" at "+x+","+y);
+        rgba.set(clear.subarray(k,k+4),((frames[i].y+y)*atlasWidth+frames[i].x+x)*4);
+        pixels++;
+      }
+      assert.equal(pixels>0,i<frames.length,id+" cel "+i);
+    }
+  }
+  const path = "apps/mobile/public/" + file;
+  const png = encodePNG(atlasWidth,atlasHeight,rgba);
+  if (process.argv.includes("--check")) assert.deepEqual(readFileSync(path),png);
+  else writeFileSync(path,png);
+}

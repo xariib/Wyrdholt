@@ -1,18 +1,20 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ASCENSIONS, ASCENSION_COSTS, ascensionQuote,
   ELDER_ARMS, ELDER_IDS, effectiveElderClock, elderRanks, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
   type ElderCommand, type ElderStep, type LabBuild, type Profile,
 } from "@emberbound/game-core";
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
 import { SynergyCodex } from "../components/SynergyCodex";
+import { AscensionMark } from "../components/AscensionMark";
 import { session } from "../../game/session";
 import { registerBackAction } from "../../platform/backNavigation";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { compactNumber, number, pct } from "../format";
 import "../../styles/elder.css";
 
-type Panel = "Codex" | "Arms" | "Unlock" | "Sync" | "Goal";
+type Panel = "Codex" | "Arms" | "Unlock" | "Sync" | "Goal" | "Ascend";
 type Branch = ElderStep["branch"];
 type Review = Exclude<ElderCommand, { action:"goal" }>;
 const branches: Branch[] = ["power", "secondary", "cooldown"];
@@ -107,6 +109,7 @@ export function ElderArms({ profile, active, onLab }: {
   const [panel, show] = useState<Panel>(owned.length ? "Arms" : "Unlock");
   const [focus, select] = useState<ElderId>();
   const current = focus && levels[focus] ? focus : owned[0];
+  const ascending = focus ?? current ?? ELDER_IDS[0]!;
   const [steps, plan] = useState<ElderStep[]>([]);
   const [review, check] = useState<Review>();
   const [accepted, accept] = useState(false);
@@ -132,7 +135,7 @@ export function ElderArms({ profile, active, onLab }: {
     return registerBackAction(() => {
       if (busy) return true;
       if (review) { reset(); return true; }
-      if (panel === "Codex" || panel === "Goal" || panel === "Sync" || (panel === "Unlock" && owned.length)) { home(); return true; }
+      if (panel === "Ascend" || panel === "Codex" || panel === "Goal" || panel === "Sync" || (panel === "Unlock" && owned.length)) { home(); return true; }
       return false;
     });
   }, [active, busy, review, panel, owned.length]);
@@ -148,7 +151,8 @@ export function ElderArms({ profile, active, onLab }: {
         if (input.action === "plan") plan([]);
         if (input.action === "unlock") select(input.id);
         if (input.action === "toggle") choose(undefined);
-        go(input.action === "align" ? "Sync" : owned.length || input.action === "unlock" ? "Arms" : "Unlock");
+        go(input.action === "ascend" ? "Ascend" : input.action === "align" ? "Sync" :
+          owned.length || input.action === "unlock" ? "Arms" : "Unlock");
       }
     } catch { fail("Could not save. Check your Arms before trying again."); }
     finally { pending.current = false; saving(false); }
@@ -224,7 +228,8 @@ export function ElderArms({ profile, active, onLab }: {
       {grid(false)}
       <div className="elder-card">
         <div className="elder-line">
-          <div><strong>{name(id)}</strong><small>Upgrade Planner</small></div>
+          <div><strong>{name(id)}</strong><small>{levels[id]?.ascension ?
+            <><AscensionMark id={id}/> {ASCENSIONS[id].name} · {levels[id]?.ascension}/5</> : "Upgrade Planner"}</small></div>
           <button role="switch" aria-label={"Activate " + name(id)} aria-checked={enabled} disabled={busy}
             onClick={() => check({ action:"toggle", revision, id, enabled:!enabled })}>{enabled ? "On" : "Off"}</button>
         </div>
@@ -264,7 +269,61 @@ export function ElderArms({ profile, active, onLab }: {
     </>;
   }
 
+  function ascend(id:ElderId, order?:Extract<Review, {action:"ascend"}>) {
+    const { rank, cost, locked, affordable } = ascensionQuote(profile,id);
+    const next = Math.min(rank + 1, ASCENSION_COSTS.length);
+    const changed = !!order && order.revision !== revision;
+    return <>
+      {!order && <div className="elder-grid elder-crowns" role="group" aria-label="Ascension ranks">
+        {ELDER_IDS.map(key => {
+          const value = levels[key]?.ascension ?? 0;
+          return <button key={key} aria-pressed={key === id} disabled={busy}
+            aria-label={name(key) + " · Ascension rank " + value + (levels[key] ? "" : " · Not owned")}
+            onClick={() => select(key)}>
+            <AscensionMark id={key} large/>
+            <span aria-hidden="true">{ASCENSION_COSTS.map((price,i) => <i key={price} data-lit={i < value}/>)}</span>
+          </button>;
+        })}
+      </div>}
+      <div className="elder-card">
+        <div className="elder-offer">
+          {order ? <AscensionMark id={id} large/> : <Sigil id={id}/>}
+          <span><strong>{ASCENSIONS[id].name}</strong><small>{name(id)}</small></span>
+          <strong>{order ? rank + " → " + next : rank + "/" + ASCENSION_COSTS.length}</strong>
+        </div>
+        <p>Per rank · {ASCENSIONS[id].effect}</p>
+        {order ? <>
+          <p>Permanent purchase. No refunds. Applies from the next fight and keeps the current cooldown.</p>
+          {changed && <p role="alert">Your Arms changed. Go back to review them.</p>}
+          <div className="elder-actions">
+            <button onClick={reset} disabled={busy}>Back</button>
+            <button className="elder-main" disabled={busy || changed || !affordable}
+              onClick={() => void send(order)}>Spend {cost} Sparks</button>
+          </div>
+        </> : <>
+          <div className="elder-prices" aria-label="Elder Spark costs per rank" role="group">
+            <Spark/>{ASCENSION_COSTS.map((price,i) =>
+              <span key={price} aria-current={i === rank ? "step" : undefined} data-owned={i < rank}>{price}</span>)}
+          </div>
+          {locked ? <p>Own all ten Elder Arms to ascend · {owned.length}/10</p> :
+            cost === null ? <strong>Fully ascended</strong> :
+            affordable ? <button className="elder-main" disabled={busy}
+              onClick={() => check({action:"ascend",id,revision})}>Review rank {next} · <Spark/> {cost}</button> :
+              <button onClick={() => edit(cost)}>Save for rank {next} · <Spark/> {cost}</button>}
+        </>}
+      </div>
+      {!order && <div className="elder-actions">
+        <button onClick={() => go("Codex")} disabled={busy}>Synergy Codex ›</button>
+        <button disabled={busy} aria-label={"Try rank " + next + " in Build Lab"}
+          onClick={() => onLab({arms:{[id]:{enabled:true,ascension:next}}})}>
+          Rank {next} in Build Lab ›
+        </button>
+      </div>}
+    </>;
+  }
+
   function confirmation(action: Review) {
+    if (action.action === "ascend") return ascend(action.id,action);
     const buy = action.action === "plan" || action.action === "unlock";
     const cost = action.action === "plan" ? preview.cost : price;
     const warning = action.action === "plan" && preview.breaksSync;
@@ -311,19 +370,19 @@ export function ElderArms({ profile, active, onLab }: {
   </div>;
   return <section className="elder-arms" data-panel={panel} data-quiet={quiet || !active} aria-label="Elder Arms" aria-busy={busy}>
     <header>
-      <h2>Elder Arms</h2>
-      <button onClick={() => edit(goal || preview.cost || price || 0)} disabled={busy}
+      <h2>{panel === "Ascend" ? "Ascension" : "Elder Arms"}</h2>
+      <button onClick={() => edit(goal || (panel === "Ascend" ? ascensionQuote(profile,ascending).cost : 0) || preview.cost || price || 0)} disabled={busy}
         aria-label={number(sparks) + " Elder Sparks · Set savings goal"}>
         <Spark/> {compactNumber(sparks)}{goal > 0 && " / " + number(goal)} ›
       </button>
     </header>
     {error && <p role="alert">{error}</p>}
     {!review && panel !== "Goal" && owned.length > 0 && <div className="elder-actions">
-      {(["Arms","Sync","Unlock"] as const).map(tab => (tab !== "Unlock" || offers.length > 0) &&
+      {(["Arms","Sync","Unlock","Ascend"] as const).map(tab => (tab !== "Unlock" || offers.length > 0) &&
         <button key={tab} disabled={busy} aria-pressed={panel === tab} onClick={() => go(tab)}>{tab}</button>)}
     </div>}
     {review ? confirmation(review) : panel === "Goal" ? savings() : panel === "Sync" ? sync() :
-      panel === "Arms" && current ? arm(current) : unlock()}
+      panel === "Ascend" ? ascend(ascending) : panel === "Arms" && current ? arm(current) : unlock()}
     {!review && (panel === "Arms" || panel === "Sync") && !!steps.length && <>
       {preview.error && <p role="alert">{preview.error}</p>}
       {preview.breaksSync && <p className="elder-warning">This plan breaks synchronization.</p>}
@@ -335,7 +394,7 @@ export function ElderArms({ profile, active, onLab }: {
         </button>
       </div>
     </>}
-    {!review && panel !== "Goal" && <div className="elder-actions">
+    {!review && panel !== "Goal" && panel !== "Ascend" && <div className="elder-actions">
       <button onClick={()=>go("Codex")} disabled={busy}>Synergy Codex ›</button>
       <button aria-label="Build Lab" disabled={busy || !!preview.error} onClick={() => {
       const arms: LabBuild["arms"] = {};
@@ -347,6 +406,7 @@ export function ElderArms({ profile, active, onLab }: {
     }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button></div>}
     {!review && panel !== "Goal" && <details className="elder-rules">
       <summary>How Elder Arms work</summary>
+      <p>Own all ten Arms to unlock five permanent Ascension ranks each. Ranks keep your timers intact.</p>
       {panel === "Sync" && <p>Gold ticks mark activations. Green bars show duration. Instant hits have no overlap time.</p>}
       <p>Timers run on earned Adventure time, including offline Farm up to its cap. Changes apply from the next fight.</p>
       <p>Cooldown purchases restart the upgraded Arms. Reset selected timers together from Sync.</p>

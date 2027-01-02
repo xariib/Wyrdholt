@@ -46,7 +46,7 @@ it.each([
   sync.checkpoint()!(save, true);
   await vi.waitFor(() => expect(sync.snapshot().syncing).toBe(false));
   expect(request).toHaveBeenCalledTimes(2);
-  expect(request.mock.calls[0]![2]).toEqual({ cursor: "initial", requestId: "retry", checksum: saved.checksum, steps: saved.steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 2, ancientVersion: 1, challengeVersion: 1, relicVersion: 1, townVersion: 1, forgottenVersion: 1 });
+  expect(request.mock.calls[0]![2]).toEqual({ cursor: "initial", requestId: "retry", checksum: saved.checksum, steps: saved.steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 2, ancientVersion: 1, challengeVersion: 1, relicVersion: 1, townVersion: 1, forgottenVersion: 1, ascensionVersion: 1 });
   expect(request.mock.calls[1]![2]).toMatchObject({ cursor: "retry", steps: [{ kind: "live", at: 6000, ms: 1000, ...marker }] });
   expect(journal().steps).toEqual([]);
 });

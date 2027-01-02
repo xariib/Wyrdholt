@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SLOT_ORDER, type SlotId } from "@emberbound/shared-types";
 import {
   ANCIENT_PRICES, ANCIENT_RULES_VERSION, ANCIENT_SAVE_SCHEMA_VERSION, ANCIENT_SETS,
-  ancientContentValid, ancientPiece, ancientQuote, ancientRing, ancientWeapon, applyCommand,
+  activeRegalia, regaliaView, ancientContentValid, ancientPiece, ancientQuote, ancientRing, ancientWeapon, applyCommand,
   awakenedItem, canAwaken, cloneProfile, collectionForge, collectionRegions, collectionSource,
   createInstance, eligibleForgeIds, findInstance, heroStatsFor, isAncientOrder, isItemLocked, parseSave,
   prepareFight, previewSalvage, replayFight, replayPathBattle, runBuildLab, serializeSave, setItemLock,
@@ -10,7 +10,7 @@ import {
 } from "../src";
 import { canDiscoverItem } from "../src/items/inventory";
 import { eligibleItems } from "../src/loot/loot";
-import { content, newProfile, setLevel, setMastery, withLegendaryLadderGear } from "./helpers";
+import { withMythicTempoGear, content, newProfile, setLevel, setMastery, withLegendaryLadderGear } from "./helpers";
 
 const previous = content.forFightVersion("emberbound-content/0.33.0-four-paths");
 const classes = ["warrior", "mage", "ranger", "monk"];
@@ -45,6 +45,31 @@ function funded(cls = "warrior", seed = 12) {
 }
 
 describe("The Ancient Forge", () => {
+  it.each(classes)("pins the %s transformation to one class and never changes combat",cls=>{
+    const p=funded(cls);
+    expect(ancientQuote(p,content,order(p,{action:"regalia"})).ok).toBe(false);
+    withMythicTempoGear(p);
+    expect(regaliaView(p,content).count).toBe(6);
+    const run=startRun(p,content,"greenfields","push",0);
+    run.phase="fight";
+    run.stageIndex=19;
+    const battle=prepareFight(p,content,run,opts);
+    const first=buy(p,{action:"regalia"});
+    const q=restore(p);
+    expect(activeRegalia(q)).toBe(cls);
+    expect(prepareFight(q,content,q.adventure.run!,opts)).toEqual(battle);
+    expect(ancientQuote(q,content,first).ok).toBe(false);
+    expect(ancientQuote(q,content,order(q,{action:"regalia"})).ok).toBe(false);
+    buy(q,{action:"transform",enabled:false});
+    expect(activeRegalia(restore(q))).toBeUndefined();
+    buy(q,{action:"transform",enabled:true});
+    expect(restore(q).paths!.wyrdsteel).toBe(3960);
+    const fake=cloneProfile(q);
+    fake.ancient!.regalia![q.character.alternateClassId]=true;
+    expect(parseSave(serializeSave(fake,0)).ok).toBe(false);
+    q.character.activeClassId=q.character.alternateClassId;
+    expect(activeRegalia(q)).toBeUndefined();
+  });
   it("preserves prior Adventure, Boss and social hashes and replays the original Last Stand ring", () => {
     expect(previous.hash).toBe("199844cb5d855c5dd8cb63b33ac16c13b56e92a16ca8fd939452cb6b86c9b757");
     expect(previous.bossHash).toBe("0f58e5bf3fc8874531ee079490bf538c96f388ef4e3352d7367870a5006cea36");

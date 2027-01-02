@@ -149,6 +149,7 @@
 @media(max-height:700px) {
   .build-lab:not([data-panel=Setup]) header { height:44px; }
   .build-lab:not([data-panel=Setup]) header::after { top:-16px; }
+  .build-lab[data-panel="Elder Arms"] header { display:none; }
   .build-lab .lab-card { gap:3px; padding:4px; }
 }
 

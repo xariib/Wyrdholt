@@ -1,9 +1,9 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import type { CombatEvent, ElderId } from "@emberbound/shared-types";
-import { elderClips, elderFrameMs, elderFrames, elderLeadMs, elderOrder, elderSigils } from "../art/elderFx";
+import { ascendedClips, elderClips, elderFrameMs, elderFrames, elderLeadMs, elderOrder, elderSigils } from "../art/elderFx";
 import type { TextureBank } from "./textures";
 
-type Cue = { row: number; t: number; until: number; resumed: boolean; target: string };
+type Cue = { row: number; rank: number; t: number; until: number; resumed: boolean; target: string };
 const recoveryMs = elderFrames * elderFrameMs - elderLeadMs;
 const crestMs = 1000;
 
@@ -27,12 +27,13 @@ export class ElderArmArt {
       if (e.type !== "status" || !e.elder) continue;
       const row = elderOrder.indexOf(e.elder as ElderId);
       if (row < 0) continue;
-      const clip = elderClips[row]!;
+      const rank = Number(e.ascension ?? 0);
+      const clip = (rank ? ascendedClips : elderClips)[row]!;
       const resumed = e.resumed === 1;
       if (!resumed) bank.optional(clip.id);
       // An existing window carried over from the previous fight is a still,
       // never a second impact. Offensive plates use the logged target's chest.
-      this.cues.push({ row, t: e.t, resumed, until: resumed ? Math.min(e.t + crestMs, Number(e.until)) : e.t + crestMs,
+      this.cues.push({ row, rank, t: e.t, resumed, until: resumed ? Math.min(e.t + crestMs, Number(e.until)) : e.t + crestMs,
         target: clip.anchor.y === 58 ? "hero" : String(e.target) });
     }
     bank.optional(elderSigils.id);
@@ -62,7 +63,7 @@ export class ElderArmArt {
       const self = cue.target === "hero";
       const plate = self ? this.hero : this.hit;
       if (!quiet && !cue.resumed && age < recoveryMs && !plate.visible && budget > 0) {
-        const tex = this.bank.optional(elderClips[cue.row]!.id);
+        const tex = this.bank.optional((cue.rank ? ascendedClips : elderClips)[cue.row]!.id);
         const point = this.anchor(cue.target, self);
         if (tex && point) {
           plate.texture = tex.frames[Math.floor((age + elderLeadMs) / elderFrameMs)]!.normal;
@@ -78,6 +79,11 @@ export class ElderArmArt {
       mark.texture = sigil.normal;
       mark.visible = true;
       mark.x = 16 * count;
+      // One pip per ascension rank. Keep the rank legible when motion is reduced.
+      if (cue.rank > 0) {
+        for (let k = 0; k < cue.rank; k++) this.links.rect(mark.x + 1 + 3*k, 17, 2, 1);
+        this.links.fill(0xffe6a3);
+      }
       // Gold knots connect simultaneous starts. Resumed windows never count.
       if (!cue.resumed && previous === cue.t) this.links.rect(mark.x - 16, 16, 32, 1).fill(0xffcc66);
       previous = cue.resumed ? -1 : cue.t;

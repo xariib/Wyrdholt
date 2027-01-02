@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ASCENSIONS,
   PATHS, PATH_DIFFICULTIES, type PathId, cloneProfile, ELDER_ARMS, LOADOUT_SLOTS, loadoutKey, type LabBuild, type LabMode, type LabRequest, type Profile,
 } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
@@ -12,6 +13,7 @@ import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { TrialDifficulty, TrialIcon, TrialOptions, TrialSettings } from "../components/LabChallenge";
 import { CombatView } from "../components/CombatView";
 import { editors, LabEditor, type LabEditorPage } from "../components/LabEditor";
+import { AscensionMark } from "../components/AscensionMark";
 import { RegionThumbnail } from "../components/icons";
 import { duration, number, pct } from "../format";
 import "../../styles/build-lab.css";
@@ -50,11 +52,15 @@ function Results({ pair }: { pair:LabComparison }) {
       <p>{number(s.defeats)} defeats · {s.timeouts} timeouts · {s.combatMs/1000}s in combat</p>
       <p>{number(s.meanHp100/100)} mean HP left · {number(s.damageDealt100/100)} damage dealt</p>
       <p>Opening effects · {effects.map(e => e.name).join(", ") || "None"}</p>
-      {snapshot.build.elder?.map(c => <p key={c.id}>{ELDER_ARMS[c.id].name} · {c.periodMs/1000}s cooldown</p>)}
+      {snapshot.build.elder?.map(c => <p key={c.id}>{ELDER_ARMS[c.id].name} · {c.periodMs/1000}s cooldown
+        {c.ascension && <> · <AscensionMark id={c.id}/> {ASCENSIONS[c.id].name} {c.ascension}/5</>}
+      </p>)}
       {s.stopped && <p>Run stopped after {duration(s.elapsedMs)}.</p>}
       {s.capped && <p>Offline limit reached.</p>}
       {!!s.fallbackZones.length && <p>Fell back to {s.fallbackZones.map(id => session.content.zone(id).name).join(", ")}</p>}
     </details>)}
+    {pair[1].mode === "hundred" && pair.some(r => r.snapshot.build.elder?.length) &&
+      <p>Each fight starts with the same timers. Try 30m Farm to carry cooldowns between fights.</p>}
     <p>DPS uses combat time. HP is the average after each fight. Loot includes items salvaged automatically.</p>
   </>;
 }

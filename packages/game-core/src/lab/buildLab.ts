@@ -9,6 +9,7 @@ import { masteryRank } from "../character/progression";
 import { selectedTalents } from "../character/talents";
 import type { ContentIndex } from "../content";
 import { ELDER_IDS, nextElderCost, type ElderState } from "../elder/arms";
+import { ASCENSION_COSTS } from "../elder/ascension";
 import { canUseItem, createInstance, findInstance } from "../items/inventory";
 import { validRelicGear, type RelicGear } from "../items/relicGear";
 import { socketCapacity } from "../items/awakening";
@@ -29,7 +30,7 @@ import type { Profile } from "../profile/types";
 import { checkLabSelection, labSelection } from "./loadout";
 
 export type LabMode = "fight" | "hundred" | "farm" | "offline";
-export type LabArm = Partial<Pick<NonNullable<ElderState["owned"][ElderId]>, "power" | "secondary" | "cooldown" | "enabled">>;
+export type LabArm = Partial<Pick<NonNullable<ElderState["owned"][ElderId]>, "power" | "secondary" | "cooldown" | "enabled" | "ascension">>;
 export interface LabBuild extends RelicGear {
   classId?: string;
   level?: number;
@@ -135,6 +136,12 @@ function applyArms(copy: Profile, changes: LabBuild): boolean {
       owned = false;
       level[branch] = rank;
       if (branch === "cooldown") level.startMs = time;
+    }
+    if (patch.ascension !== undefined && patch.ascension !== (level.ascension ?? 0)) {
+      check(numberIn(patch.ascension, 0, ASCENSION_COSTS.length), "Invalid Elder Ascension rank.");
+      owned = false;
+      if (patch.ascension) level.ascension = patch.ascension;
+      else delete level.ascension;
     }
     if (patch.enabled !== undefined && patch.enabled !== level.enabled) {
       level.enabled = patch.enabled;

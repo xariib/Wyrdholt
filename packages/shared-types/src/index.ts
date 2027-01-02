@@ -787,6 +787,8 @@ export type ResearchRanks = Partial<Record<ClassResearchId | MonsterResearchId |
 
 export type ElderId = "worldtree"|"treasure"|"starfall"|"storm"|"eclipse"|"inferno"|"guardian"|"winter"|"blood"|"pack";
 export interface ElderClock {
+  /** Permanent, 1–5. Absent for unascended and legacy snapshots. */
+  ascension?: number;
   /** Snapshot of the three Library projects in weapon order. Omit at all zeroes. */
   study?: [number, number, number];
   id:ElderId;

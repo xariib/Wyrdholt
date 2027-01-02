@@ -1,5 +1,6 @@
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { effectiveElderClock } from "../elder/research";
+import { validAscension } from "../elder/ascension";
 import { BP, mulDivFloor } from "../math/fixed";
 
 const NEVER = Number.MAX_SAFE_INTEGER;
@@ -32,6 +33,9 @@ export class ElderPlan {
   brittleBp = 0;
   duskBp = 0;
   crimsonBp = 0;
+  umbraMantleBp = 0;
+  thornwallBp = 0;
+  diamondDustBp = 0;
 
   constructor(clocks: readonly ElderClock[], private readonly maxHp100: number) {
     if (clocks.length > ORDER.length) throw Error("Too many Elder Arms");
@@ -41,6 +45,7 @@ export class ElderPlan {
       const { id, nextMs, periodMs, durationMs, powerBp, count, shield100 } = clock;
       // Guard the event queue even when called directly outside the save codec.
       if (!ORDER.includes(id) || seen.has(id)
+        || (clock.ascension !== undefined && !validAscension(clock.ascension))
         || ![nextMs, periodMs, durationMs, powerBp, count].every(Number.isSafeInteger)
         || periodMs < 1000 || periodMs > 86400000 || nextMs < 0 || nextMs > periodMs
         || durationMs < 0 || durationMs > 86400000 || powerBp < 0 || powerBp > 1000000
@@ -73,9 +78,9 @@ export class ElderPlan {
         arm.burn = t + 1000 <= arm.burnUntil ? t + 1000 : NEVER;
       }
       if (arm.until === t) {
-        if (id === "guardian") this.shield100 = 0;
-        if (id === "eclipse") this.eclipseBp = this.duskBp = 0;
-        if (id === "winter") this.winterBp = this.brittleBp = 0;
+        if (id === "guardian") this.shield100 = this.thornwallBp = 0;
+        if (id === "eclipse") this.eclipseBp = this.duskBp = this.umbraMantleBp = 0;
+        if (id === "winter") this.winterBp = this.brittleBp = this.diamondDustBp = 0;
         if (id === "blood") this.bloodBp = this.crimsonBp = 0;
         arm.until = NEVER;
         expire(id);
@@ -91,13 +96,16 @@ export class ElderPlan {
           if (id === "guardian") {
             const full = mulDivFloor(this.maxHp100, powerBp, BP);
             this.shield100 = resumed ? Math.min(full, clock.shield100 ?? full) : full;
+            this.thornwallBp = (clock.ascension ?? 0) * 200;
           }
           if (id === "eclipse") {
             this.eclipseBp = powerBp;
+            this.umbraMantleBp = (clock.ascension ?? 0) * 100;
             this.duskBp = (clock.study?.[2] ?? 0) * 300;
           }
           if (id === "winter") {
             this.winterBp = Math.min(BP, powerBp);
+            this.diamondDustBp = (clock.ascension ?? 0) * 500;
             this.brittleBp = (clock.study?.[1] ?? 0) * 300;
           }
           if (id === "blood") {

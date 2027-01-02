@@ -8,7 +8,7 @@
  */
 
 export * from "./adventure/legends";
-export { ancientQuote, ancientPiece, ancientWeapon, ancientRing, canAwaken, isAncientOrder, ancientContentValid,
+export { activeRegalia, regaliaView, ancientQuote, ancientPiece, ancientWeapon, ancientRing, canAwaken, isAncientOrder, ancientContentValid,
   ANCIENT_PRICES, ANCIENT_SETS, type AncientOrder, type AncientSetId, type AncientState } from "./items/ancient";
 export { awakenedItem, socketCapacity } from "./items/awakening";
 export { RELIC_SAVE_SCHEMA_VERSION, RELIC_RULES_VERSION } from "./rules/version";
@@ -33,6 +33,8 @@ export * from "./crucible/rewards";
 export * from "./library/research";
 export { TOWN_SAVE_SCHEMA_VERSION, GENERAL_RULES_VERSION } from "./rules/version";
 export { FORGOTTEN_SAVE_SCHEMA_VERSION } from "./rules/version";
+export { ASCENSION_SAVE_SCHEMA_VERSION, ASCENSION_RULES_VERSION } from "./rules/version";
+export { ASCENSION_COSTS, ASCENSIONS, ascensionQuote } from "./elder/ascension";
 export { DELVES, DELVE_IDS, delveTokens, forgottenProgress, type DelveId } from "./paths/forgotten";
 export { GENERAL_PROJECTS, GENERAL_IDS, GENERAL_BUILD_IDS, generalProject, type GeneralResearchId, type GeneralBuildId } from "./library/general";
 export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsClassGate,

@@ -495,6 +495,7 @@ function settleFight(
     reward.xp = applyBp(reward.xp, xpRate);
     applyFieldReward(profile, reward);
     reward.gold = monsterStageGold(profile, fight.record, reward.gold);
+    if (economy.goldBp) reward.gold = applyBp(reward.gold, BP + economy.goldBp);
     reward.xp = shrineAdventureXp(profile, reward.xp, shrine?.scholar, research?.adventure);
     reward.mastery = shrineMastery(profile, fightClassId, reward.mastery, shrine?.wisdom, research?.mastery);
     reward.xp = applyBp(reward.xp, economy.xp);

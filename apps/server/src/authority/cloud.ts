@@ -1,7 +1,7 @@
 import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  FORGOTTEN_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION, generalProject, RELIC_SAVE_SCHEMA_VERSION, relicContentValid, CHALLENGE_SAVE_SCHEMA_VERSION, challengeProject, ANCIENT_SAVE_SCHEMA_VERSION, ancientContentValid, classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
+  ASCENSION_SAVE_SCHEMA_VERSION, FORGOTTEN_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION, generalProject, RELIC_SAVE_SCHEMA_VERSION, relicContentValid, CHALLENGE_SAVE_SCHEMA_VERSION, challengeProject, ANCIENT_SAVE_SCHEMA_VERSION, ancientContentValid, classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
   LEGEND_SAVE_SCHEMA_VERSION, BURIED_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
@@ -119,6 +119,7 @@ export class CloudSaves {
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
     if (state.profile.special && input.crucibleVersion!==1) return invalid("Update the game first.");
+    if (state.profile.schema>=ASCENSION_SAVE_SCHEMA_VERSION && input.ascensionVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=FORGOTTEN_SAVE_SCHEMA_VERSION && input.forgottenVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=TOWN_SAVE_SCHEMA_VERSION && input.townVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=RELIC_SAVE_SCHEMA_VERSION && input.relicVersion!==1) return invalid("Update the game first.");
@@ -209,6 +210,11 @@ export class CloudSaves {
               && input.studyVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="research" && "id" in step.command.input && input.worldVersion!==2 &&
             (classProject(step.command.input.id)||monsterProject(step.command.input.id))) return invalid("Update the game first.");
+          if (input.ascensionVersion!==1 && (
+            (step.command.type==="elder" && step.command.input.action==="ascend") ||
+            (step.command.type==="ancient" && ["regalia","transform"].includes(step.command.input.action)) ||
+            (step.command.type==="lab" && Object.values(step.command.build.arms??{}).some(arm=>arm && typeof arm==="object" && "ascension" in arm))))
+            return invalid("Update the game first.");
           if (input.forgottenVersion!==1 && step.command.type==="paths" && step.command.input.action==="delve" &&
             step.command.input.id!==undefined) return invalid("Update the game first.");
           if (input.townVersion!==1 && (step.command.type==="town" ||

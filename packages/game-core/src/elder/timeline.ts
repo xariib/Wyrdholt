@@ -53,21 +53,25 @@ export function syncPreview(clocks:readonly ElderClock[]){
  * Stacks and mark each multiply the active bonus, never the base reward. */
 export function economyAt(clocks: readonly ElderClock[] | undefined, durationMs: number) {
   let xp = 0, loot = 0, markBp = 0, stackBp = 0, discoveryBp = 0;
+  let goldBp = 0, gateBp = 0;
   for (const raw of clocks ?? []) {
     const clock = effectiveElderClock(raw);
     const elapsed = durationMs - clock.nextMs;
     if ((elapsed < 0 && clock.fresh) || (elapsed + clock.periodMs) % clock.periodMs >= clock.durationMs) continue;
     if (clock.id === "worldtree") {
       xp = clock.powerBp;
+      goldBp = (clock.ascension ?? 0) * 400;
       stackBp = (clock.study?.[2] ?? 0) * 300;
     } else if (clock.id === "treasure") {
       loot = clock.powerBp;
+      gateBp = (clock.ascension ?? 0) * 300;
       discoveryBp = (clock.study?.[1] ?? 0) * 50;
     } else if (clock.id === "starfall") {
       markBp = 2500 + (clock.study?.[0] ?? 0) * 200;
     }
   }
   if (stackBp) xp = applyBp(xp, BP + stackBp * (Number(loot > 0) + Number(markBp > 0)));
-  return { xp: BP + applyBp(xp, BP + markBp), loot: BP + applyBp(loot, BP + markBp),
+  return { xp: BP + applyBp(xp, BP + markBp) + (markBp ? gateBp : 0), loot: BP + applyBp(loot, BP + markBp),
+    ...(goldBp ? { goldBp } : {}),
     ...(discoveryBp ? { discoveryBp } : {}) };
 }

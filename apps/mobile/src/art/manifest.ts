@@ -4,7 +4,7 @@ import { refinedEnemyAssets } from "./refinedEnemies";
 import { sceneryAssets, sceneryIds, combatSceneryAssets, windmill } from "./scenery";
 import { greenfieldsEffects } from "./greenfieldsEffects";
 import { heroImpacts } from "./heroImpacts";
-import { elderClips, elderSigils } from "./elderFx";
+import { ascendedClips, elderClips, elderSigils } from "./elderFx";
 import { buriedAssets } from "./buriedForge";
 import { chamberAssets, indoorScenes } from "./chambers";
 import { loreClips } from "./loreFx";
@@ -18,7 +18,7 @@ export const VFX = ["ward", "poison", "bleed", "burn", "crit", "heal", "hit"] as
 export const SLOT_ICONS = { weapon: "blade", head: "hood", chest: "tunic", gloves: "gloves", boots: "boots", ring: "ring" } as const;
 export const ENEMIES = Object.keys(SPRITES).filter(name => !(HEROES as readonly string[]).includes(name));
 export const productionAssets = [...(approved as ArtAsset[]), ...darkwoodAssets.filter(a => !a.id.startsWith("enemies/")), ...refinedEnemyAssets, ...regionalEnemyAssets(refinedEnemyAssets), ...sceneryAssets, ...combatSceneryAssets];
-productionAssets.push(windmill, ...greenfieldsEffects, ...heroImpacts, elderSigils, ...elderClips, ...buriedAssets, ...chamberAssets, ...loreClips);
+productionAssets.push(windmill, ...greenfieldsEffects, ...heroImpacts, elderSigils, ...elderClips, ...ascendedClips, ...buriedAssets, ...chamberAssets, ...loreClips);
 const errors = validateArt(productionAssets);
 if (errors.length) throw new Error(`Invalid art manifest: ${errors.join("; ")}`);
 const byId = new Map(productionAssets.map(a => [a.id, a]));

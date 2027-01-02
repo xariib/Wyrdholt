@@ -132,7 +132,7 @@ export function EquippedSprite({ name, className, portrait, profile, equipment, 
   name: HeroClass; className?: string; portrait: boolean; profile?: Profile; equipment?: Profile["equipment"]; appearance?: HeroAppearance;
 }) {
   const look = appearance ?? (profile ? equippedAppearance(profile, session.content, equipment ?? profile.equipment, name) : starterAppearance(name, session.content));
-  const dressed = !!thread || Object.keys(look.slots).length > 0;
+  const dressed = !!thread || !!look.regalia || Object.keys(look.slots).length > 0;
   const ready = useRefinedHero(name, dressed);
   const images = useMemo(() => {
     if (!dressed || !ready) {

@@ -24,3 +24,5 @@ function cut(id: string, file: string, row: number, anchorY: number, size: numbe
 export const elderSigils = cut("sigils", "sigils", 0, 8, 16, elderOrder.length);
 export const elderClips = elderOrder.map((id, row) =>
   cut(id, "arms", row, ["worldtree", "treasure", "eclipse", "guardian", "blood"].includes(id) ? 58 : 50, 64, elderFrames));
+export const ascendedClips = elderOrder.map((id, row) =>
+  cut("ascended/" + id, "ascended", row, elderClips[row]!.anchor.y, 64, elderFrames));

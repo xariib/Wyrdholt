@@ -2,6 +2,7 @@ import { expect,it } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
 import { applyCommand,ContentIndex,createProfile,startGearHistory,
   parseSave,serializeSave,sha256Hex,type AncientOrder } from "@emberbound/game-core";
+import { withMythicTempoGear } from "../../../packages/game-core/test/helpers";
 import { CloudSaves } from "../src/authority/cloud";
 import { SqliteAuthorityStore } from "../src/authority/sqlite";
 
@@ -13,6 +14,7 @@ it("replays permanent Wyrdsteel purchases without rerolling or double-spending w
     const cloud=new CloudSaves(content,store,()=>now);
     const p=createProfile(content,{name:"Freya",masterSeed:1,activeClassId:"warrior",alternateClassId:"mage",nowWallMs:now});
     p.adventure.zones.greenfields!.bestStage=20;
+    withMythicTempoGear(p);
     startGearHistory(p,content);
     p.schema=13;
     p.paths={lastAt:now,revision:400,misses:0,waystones:0,wyrdsteel:200,shrine:{},
@@ -51,5 +53,15 @@ it("replays permanent Wyrdsteel purchases without rerolling or double-spending w
     if(!parsed.ok)throw Error(parsed.reason);
     expect(parsed.profile.inventory.instances.find(copy=>copy.id===id)).toMatchObject({awakened:true,ancientOrder:"random"});
     expect(restored.save).toBe(save());
+    const transformation=trade({action:"regalia",revision:402,classId:"warrior"});
+    const costume={...pay,challengeVersion:1,relicVersion:1,townVersion:1,forgottenVersion:1,
+      cursor:receipt.cursor,requestId:"suncrest",steps:[transformation],checksum:JSON.parse(save()).checksum};
+    expect((await cloud.sync(account,costume)).ok).toBe(false);
+    const purchase={...costume,ascensionVersion:1};
+    const owned=await cloud.sync(account,purchase);
+    if(!owned.ok)throw Error(owned.error);
+    expect(await cloud.sync(account,purchase)).toEqual(owned);
+    expect(p.paths.wyrdsteel).toBe(50);
+    expect(await cloud.download(account)).toMatchObject({save:save()});
   }finally{store.close();}
 });

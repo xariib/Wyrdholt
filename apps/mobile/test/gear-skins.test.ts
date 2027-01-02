@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "@emberbound/game-content";
 import { ContentIndex, createInstance, createProfile, serializeSave } from "@emberbound/game-core";
-import { equippedAppearance, GEAR_SLOTS, gearSkin, HERO_CLASSES, starterAppearance, heroAttackName } from "../src/art/gearSkins";
+import { equippedAppearance, GEAR_SLOTS, gearSkin, HERO_CLASSES, starterAppearance, heroAttackName, regaliaLook } from "../src/art/gearSkins";
 import { attackStyle } from "../src/render/attackEffects";
 import { characterOffset, unarmedApproach, UNARMED_ATTACK } from "../src/render/characterMotion";
 import { attackDurations } from "../src/art/darkwood";
@@ -11,6 +11,21 @@ const fixture = (classId = "warrior") => createProfile(content, { name: "Skins",
   alternateClassId: classId === "mage" ? "monk" : "mage", masterSeed: 17, nowWallMs: 0 });
 
 describe("equipment-driven appearances", () => {
+  it.each(HERO_CLASSES)("shows earned %s regalia without equipped items and preserves the attack", cls => {
+    const p = fixture(cls);
+    const bare = equippedAppearance(p, content);
+    const preview = regaliaLook(bare);
+    expect(preview.key).not.toBe(bare.key);
+    expect(equippedAppearance(p, content)).toEqual(bare);
+    p.ancient = { spent:40, rolls:0, regalia:{ [cls]:true } };
+    const active = equippedAppearance(p, content);
+    expect(active).toEqual(preview);
+    expect(active.slots).toEqual({});
+    expect(heroAttackName(active)).toBe("unarmed");
+    expect(equippedAppearance(p, content, {}, cls === "mage" ? "monk" : "mage").regalia).toBeUndefined();
+    p.ancient.regalia![cls] = false;
+    expect(equippedAppearance(p, content)).toEqual(bare);
+  });
   it("covers every live class item with a named design independent of rarity", () => {
     const items = CONTENT.items.filter(i => HERO_CLASSES.includes(i.classId as typeof HERO_CLASSES[number]));
     expect(items.filter(item => !item.promotionBase && !item.artworkBase && !item.huntId)).toHaveLength(344);

@@ -1,8 +1,9 @@
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderRanks, validStudy } from "./research";
+import { ASCENSION_COSTS, ascensionQuote, validAscension } from "./ascension";
 import { deriveSeed, Prng } from "../math/prng";
 import type { Profile } from "../profile/types";
-import { ELDER_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { ASCENSION_SAVE_SCHEMA_VERSION, ELDER_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
 
 const joint=[80,105,135,175,225,285];
 const standard=[5,10,15,20,30,40,55,75,95,120,150,185,225,270,325,390,470,565,680,820];
@@ -27,7 +28,7 @@ export const ELDER_ARMS={
 } satisfies Record<ElderId,ReturnType<typeof arm>>;
 export const ELDER_IDS=Object.keys(ELDER_ARMS) as ElderId[];
 export type ElderStep={id:ElderId;branch:"power"|"secondary"|"cooldown"};
-type Level={power:number;secondary:number;cooldown:number;enabled:boolean;startMs:number};
+type Level={power:number;secondary:number;cooldown:number;enabled:boolean;startMs:number;ascension?:number};
 type Levels=Partial<Record<ElderId,Level>>;
 export interface ElderState {
   revision:number;
@@ -38,6 +39,7 @@ export interface ElderState {
 }
 export type ElderCommand={revision:number} & (
   | {action:"unlock";id:ElderId}
+  | {action:"ascend";id:ElderId}
   | {action:"toggle";id:ElderId;enabled:boolean}
   | {action:"align";ids:ElderId[]}
   | {action:"plan";steps:ElderStep[];confirmBreak:boolean}
@@ -53,7 +55,7 @@ export function isElderCommand(value:unknown):value is ElderCommand {
   const c=value as ElderCommand, size=Object.keys(c).length;
   if(!count(c.revision))return false;
   switch(c.action){
-    case "unlock":return size===3 && known(c.id);
+    case "ascend":case "unlock":return size===3 && known(c.id);
     case "goal":return size===3 && count(c.amount,99_999);
     case "toggle":return size===4 && known(c.id) && typeof c.enabled==="boolean";
     case "align":return size===3 && validElderIds(c.ids) && c.ids.length>=2;
@@ -100,6 +102,7 @@ export function elderClock(id:ElderId,levels:Levels,nowMs=0):ElderClock {
   const elapsed=Math.max(0,nowMs-level.startMs);
   const durationMs=Math.min(periodMs,1000*(spec.duration+(spec.count===1?level.secondary:0)));
   return { id,nextMs:periodMs-elapsed%periodMs,periodMs,
+    ...(level.ascension && {ascension:level.ascension}),
     powerBp:spec.power+spec.increment*level.power,durationMs,
     count:spec.count+(spec.count===1?0:level.secondary),...(elapsed<periodMs && {fresh:true as const}) };
 }
@@ -175,6 +178,17 @@ export function elderCommand(p:Profile,input:ElderCommand) {
   const balance=p.elderSparks??0;
   let cost=0;
   switch(input.action){
+    case "ascend":{
+      const {rank,cost:price,locked,affordable}=ascensionQuote(p,input.id);
+      if(locked)return "Unlock all ten Elder Arms to ascend.";
+      if(price===null)return "Already fully ascended.";
+      if(!affordable)return "Not enough Elder Sparks.";
+      pinElder(p);
+      owned[input.id]!.ascension=rank+1;
+      p.schema=Math.max(p.schema,ASCENSION_SAVE_SCHEMA_VERSION);
+      cost=price;
+      break;
+    }
     case "unlock":
       cost=unlockCost(p);
       if(!cost || !elderOffers(p).includes(input.id) || balance<cost)return "Offer unavailable or not enough Elder Sparks.";
@@ -219,6 +233,10 @@ export function elderSpending(p:Profile){
   const s=p.elder;
   if(!s)return 0;
   let total=unlocks.slice(0,s.order.length).reduce((sum,n)=>sum+n,0);
+  for(const id of s.order) {
+    const rank=s.owned[id]!.ascension;
+    if(rank)total+=ASCENSION_COSTS.slice(0,rank).reduce((sum,n)=>sum+n,0);
+  }
   for(const id of s.order)for(const branch of ["power","secondary","cooldown"] as const){
     for(let i=0;i<s.owned[id]![branch];i++)total+=price(id,branch,i);
   }
@@ -229,6 +247,7 @@ export function validClocks(clocks:unknown):clocks is ElderClock[] {
     if(!c || !known(c.id) || !count(c.periodMs,100000) || !c.periodMs || !count(c.nextMs,c.periodMs) || !c.nextMs
       || !count(c.count,8) || !c.count || !count(c.powerBp,50_000) || !count(c.durationMs,c.periodMs)
       || (c.study!==undefined && !validStudy(c.study))
+      || (c.ascension!==undefined && !validAscension(c.ascension))
       || (c.fresh!==undefined && c.fresh!==true) || (c.shield100!==undefined && (c.id!=="guardian" || !count(c.shield100))))return false;
     const a=ELDER_ARMS[c.id];
     const power=(c.powerBp-a.power)/a.increment;
@@ -249,7 +268,7 @@ export function validOwnedClocks(p:Profile,value:unknown) {
       if (c.study.some((rank, index) => rank > maximumStudy[index]!)) return false;
     }
     const maximum=elderClock(c.id,owned);
-    return c.powerBp<=maximum.powerBp && c.durationMs<=maximum.durationMs &&
+    return (c.ascension??0)<=(maximum.ascension??0) && c.powerBp<=maximum.powerBp && c.durationMs<=maximum.durationMs &&
       c.count<=maximum.count && c.periodMs>=maximum.periodMs;
   });
 }
@@ -261,10 +280,16 @@ export function elderProblem(p:Profile){
     || !validElderIds(s.order) || !offer(p.masterSeed,s.order) || !s.owned || typeof s.owned!=="object" || Array.isArray(s.owned)
     || Object.keys(s.owned).length!==s.order.length || (s.goal!==undefined&&!count(s.goal,99999))
     || (s.shield!==undefined&&(!s.owned.guardian||!s.shield||!count(s.shield.activation,p.clock.simulatedMs)||!count(s.shield.hp100))))return true;
-  return s.order.some(id=>{
+  let ascensions=0;
+  const invalid=s.order.some(id=>{
     const level=s.owned[id];
+    if(level?.ascension!==undefined) {
+      if(p.schema<ASCENSION_SAVE_SCHEMA_VERSION || s.order.length!==ELDER_IDS.length || !validAscension(level.ascension))return true;
+      ascensions+=level.ascension;
+    }
     return !level || typeof level.enabled!=="boolean" || !count(level.startMs,p.clock.simulatedMs)
       || !count(level.power,cap(id,"power")) || !count(level.secondary,cap(id,"secondary"))
       || !count(level.cooldown,cap(id,"cooldown"));
   });
+  return invalid || (ascensions>0 && s.revision<s.order.length+ascensions);
 }

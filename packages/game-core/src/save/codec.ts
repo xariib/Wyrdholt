@@ -16,7 +16,7 @@ import { legendProblem } from "../adventure/legends";
 import { bestiaryProblem } from "../bestiary/knowledge";
 import { BESTIARY_SAVE_SCHEMA_VERSION, ANCIENT_SAVE_SCHEMA_VERSION, CHALLENGE_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { ancientProblem } from "../items/ancient";
-import { FORGOTTEN_SAVE_SCHEMA_VERSION, RELIC_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { ASCENSION_SAVE_SCHEMA_VERSION, FORGOTTEN_SAVE_SCHEMA_VERSION, RELIC_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { townProblem } from "../village/town";
 import { relicProblem } from "../items/relics";
 import { validSavedRelics, validWornRelics } from "../items/relicGear";
@@ -294,7 +294,7 @@ export function parseSave(text: string): ParseResult {
   const envelope = rawEnvelope as unknown as SaveEnvelope;
   if (typeof envelope.payload !== "string") return { ok: false, reason: "missing-payload" };
   if (sha256Hex(envelope.payload) !== envelope.checksum) return { ok: false, reason: "checksum-mismatch" };
-  if (envelope.schema > FORGOTTEN_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
+  if (envelope.schema > ASCENSION_SAVE_SCHEMA_VERSION) return { ok: false, reason: "newer-schema" };
   let encoded: unknown;
   try {
     encoded = JSON.parse(envelope.payload);
@@ -360,7 +360,7 @@ function migrate(encoded: EncodedProfile, schema: number): EncodedProfile | null
     || schema === WORKSHOP_SAVE_SCHEMA_VERSION || schema === PATHS_SAVE_SCHEMA_VERSION || schema === LIBRARY_SAVE_SCHEMA_VERSION || schema === SPECIAL_SAVE_SCHEMA_VERSION || schema === ELDER_SAVE_SCHEMA_VERSION || schema === ELDER_RESEARCH_SAVE_SCHEMA_VERSION || schema === BURIED_SAVE_SCHEMA_VERSION || schema === LEGEND_SAVE_SCHEMA_VERSION
     || schema === BESTIARY_SAVE_SCHEMA_VERSION || schema === ANCIENT_SAVE_SCHEMA_VERSION || schema === CHALLENGE_SAVE_SCHEMA_VERSION
     || schema === RELIC_SAVE_SCHEMA_VERSION || schema === TOWN_SAVE_SCHEMA_VERSION
-    || schema === FORGOTTEN_SAVE_SCHEMA_VERSION) return encoded;
+    || schema === FORGOTTEN_SAVE_SCHEMA_VERSION || schema === ASCENSION_SAVE_SCHEMA_VERSION) return encoded;
   return null;
 }
 
@@ -579,7 +579,7 @@ function uniqueEncounterProblem(profile: Profile): string | null {
   const state: unknown = profile.uniqueEncounters;
   if (state === undefined) return profile.schema === UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION ||
     profile.schema === UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION ? "unique-encounter-schema" : null;
-  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > FORGOTTEN_SAVE_SCHEMA_VERSION || !isRecord(state)
+  if (profile.schema < UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION || profile.schema > ASCENSION_SAVE_SCHEMA_VERSION || !isRecord(state)
     || stateFieldsProblem(state, "unique", [["rollIndex", "counter"], ["eligibleMs", "counter"]])) return "unique-encounter-state";
   const { active, preparation, lastResult } = state;
   const run = profile.adventure.run;
@@ -701,7 +701,7 @@ export function validateProfile(profile: Profile): string | null {
   }
   if (profile.itemLocks !== undefined) {
     const locks: unknown = profile.itemLocks;
-    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > FORGOTTEN_SAVE_SCHEMA_VERSION) return "item-locks-schema";
+    if (profile.schema < ITEM_LOCK_SAVE_SCHEMA_VERSION || profile.schema > ASCENSION_SAVE_SCHEMA_VERSION) return "item-locks-schema";
     if (!isRecord(locks) || locks.version !== 1 || !Array.isArray(locks.lockedInstanceIds)) return "item-locks";
     let previous = 0;
     const owned = new Set(profile.inventory.instances.map(i => i.id));

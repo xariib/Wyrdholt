@@ -1,4 +1,4 @@
-import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { activeRegalia, canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
 import type { ItemDef, ItemInstance, SlotId, WeaponForm } from "@emberbound/shared-types";
 import { darkwoodIllustration } from "./darkwoodBenchmark";
 import { ancientCut } from "./ancientGear";
@@ -31,6 +31,7 @@ export interface GearSkin {
 export interface HeroAppearance {
   classId: HeroClass;
   key: string;
+  regalia?: true;
   slots: Partial<Record<SlotId, GearSkin>>;
 }
 
@@ -107,5 +108,11 @@ export function equippedAppearance(profile: Profile, content: ContentIndex,
       slots.weapon!.id += "/aurora";
     }
   }
-  return { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };
+  const look = { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };
+  return activeRegalia(profile) === hero ? regaliaLook(look) : look;
+}
+
+/** The shop preview and the purchased costume use the same atlas cache key. */
+export function regaliaLook(look: HeroAppearance): HeroAppearance {
+  return look.regalia ? look : { ...look, regalia: true, key: look.key + ":regalia" };
 }

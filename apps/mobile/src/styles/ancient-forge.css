@@ -155,3 +155,18 @@
   .forge-title .ancient-gate { font-size: 12px; margin-right: 0; padding-inline: 3px; }
   .forge-sheet .forge-hearth[data-browsing=true] .forge-title h2 { font-size: 20px; }
 }
+
+.ancient-tabs { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px; }
+.ancient-transformation {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(94px, 36%) 1fr;
+  background: linear-gradient(120deg,#13232c,#203943);
+  border: 1px solid #617a79;
+  padding: 6px;
+  min-height: 122px;
+}
+.ancient-transformation .regalia-preview { width: 100%; max-height: 120px; object-fit: contain; }
+.ancient-transformation strong { color: #ffd781; }
+.ancient-transformation p { font-size: 13px; margin: 3px 0; }
+.ancient-transformation small { color: #96e5c4; }

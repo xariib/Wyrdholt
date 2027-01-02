@@ -181,3 +181,56 @@
   .elder-arms[data-panel=Sync] .elder-chart { gap:1px; }
   .elder-arms[data-panel=Sync] .elder-chart dl { gap:2px; }
 }
+.elder-arms[data-panel=Ascend] header {
+  background-image:url("/art/elder/bough.png");
+  overflow:hidden;
+}
+.elder-arms[data-panel=Ascend] header::after {
+  left:calc(50% + 10px);
+  width:128px;
+  height:68px;
+  background:url("/art/elder/gleam.png") no-repeat 0 0 / 1536px 68px;
+}
+@keyframes elder-gleam { to { background-position-x:-1536px; } }
+@media(prefers-reduced-motion:no-preference) {
+  .elder-arms[data-panel=Ascend][data-quiet=false] header::after {
+    animation:elder-gleam 1.68s steps(12) infinite;
+  }
+}
+.elder-crowns button span {
+  display:flex;
+  gap:2px;
+  margin-top:1px;
+}
+.elder-crowns button span i {
+  width:6px;
+  height:4px;
+  background:#101a24;
+  box-shadow:inset 0 0 0 1px #617674;
+}
+.elder-crowns button span i[data-lit=true] {
+  background:#ffc06d;
+  box-shadow:inset 0 1px #fff3ad;
+}
+.elder-prices {
+  display:grid;
+  grid-template-columns:16px repeat(5,minmax(0,1fr));
+  align-items:center;
+  text-align:center;
+  color:#c6d5d4;
+  font-size:12px;
+  gap:2px;
+}
+.elder-prices span {
+  padding:2px;
+  background:#141f26;
+  border-bottom:2px solid #536565;
+}
+.elder-prices [data-owned=true] { border-color:#7ce6bc; color:#7ce6bc; }
+.elder-prices [aria-current=step] { border-color:#ffda90; color:#ffda90; font-weight:700; }
+.codex-crown { display:flex; gap:5px; margin-block:6px; }
+@media(max-height:600px) {
+  .elder-arms[data-panel=Ascend] { gap:3px; }
+  .elder-arms[data-panel=Ascend] header { min-height:60px; background-position:center top; }
+  .elder-arms[data-panel=Ascend] header h2 { font-size:17px; line-height:1; margin:1px 0; }
+}

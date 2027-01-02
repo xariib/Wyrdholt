@@ -5,6 +5,7 @@ import { Pixels, type PixelPoint as Point } from "./pixels";
 import { HERO_ATTACK_KEYS } from "./heroAnimation";
 import { enclosesHair, fitHeadgear } from "./headgear";
 import { mantle, clasp } from "./classMantles";
+import { regaliaClasp, regaliaTrain } from "./regalia";
 import { dressFoundation, drawBackPanel, fitChest, expeditionSash } from "./chestFit";
 import { bowDrawHand, drawBowDrawHand, drawWeaponArm, eraseBowDrawHand, eraseSupportArm, eraseWeaponArm, heavyAngle, isHeavy, supportArm, weaponArm } from "./weaponArms";
 import { armoryBytes, armorySprite, weaponCuts } from "./armory";
@@ -75,7 +76,8 @@ function frameRig(look: HeroAppearance, pose: Pose | "flash", frame: number) {
     if (draw) rig = { ...base, near: logical(bowDrawHand) };
     if (support) rig = { ...rig, far: logical(support.palm), farElbow: logical(support.elbow) };
     const cloakKey = cls === "warrior" && look.slots.weapon && (look.slots.chest?.tier ?? 0) >= 2 ? attackFrame : undefined;
-    return { rig, arm, support, draw, strike, cloakKey, fallen: pose === "death" && frame >= 2 };
+    const train = look.regalia ? (pose === "attack" ? frame : pose === "idle" ? 8 + frame % 4 : 12) : undefined;
+    return { rig, arm, support, draw, strike, cloakKey, train, fallen: pose === "death" && frame >= 2 };
 }
 const staticLayers = new Map<string, PixelRaster>();
 // 48 full-size clothing layers occupy at most 6 MiB. Leave room for the
@@ -454,7 +456,8 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
         const arms = support ? [] : arm ? [r.arms[usesLeftHand(cls) ? 0 : 1]!] : draw ? [r.arms[1]!] : r.arms;
         restore(body, result, look.slots.chest ? [...arms, r.face] : arms);
     }
-    if (coat) clasp(ctx,coat,strike);
+    if (!layer && look.regalia) regaliaClasp(ctx, cls, strike);
+    else if (coat) clasp(ctx,coat,strike);
     if (drawBody && support) drawWeaponArm(ctx, "warrior", support, sleeve);
     if (drawBody && arm && cls === "warrior") drawWeaponArm(ctx, cls, arm, sleeve);
     if (look.slots.head && (!layer || layer === "head"))
@@ -468,7 +471,12 @@ function outfit(look: HeroAppearance, layer: Layer | undefined, posture: ReturnT
     }
     if (look.slots.ring && (!layer || layer === "ring"))
         ctx.drawImage(clothingLayer(look, "ring", posture).canvas, 0, 0);
-    if (coat) {
+    if (!layer && posture.train !== undefined) {
+        const train = raster(128, 128);
+        regaliaTrain(ctxOf(train), cls, posture.train, strike, posture.fallen);
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.drawImage(train.canvas, 0, 0);
+    } else if (coat) {
         ctx.globalCompositeOperation = "destination-over";
         ctx.drawImage(clothingLayer(look, "cape", posture).canvas, 0, 0);
     }
@@ -736,7 +744,7 @@ function held(ctx: CanvasRenderingContext2D, look: HeroAppearance, pose: Pose | 
 export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Layer, thread?: string): HTMLCanvasElement {
     const c = raster(asset.atlasWidth * 2, asset.atlasHeight * 2), ctx = ctxOf(c);
     const pose = (asset.id.split("/")[2] ?? "idle") as Pose | "flash";
-    const outfits = new Map<object | boolean | "draw" | "folded", PixelRaster>();
+    const outfits = new Map<object | boolean | number | "draw" | "folded", PixelRaster>();
     for (const [i, f] of asset.frames.entries()) {
         const visualFrame = pose === "attack" && asset.frames.length === 4 ? i * 2 : i;
         ctx.save();
@@ -753,7 +761,7 @@ export function refinedAtlas(asset: ArtAsset, look: HeroAppearance, layer?: Laye
                 ctx.translate(-i * 4, i * 3);
         }
         const posture = frameRig(look, pose, visualFrame);
-        const key = posture.fallen ? "folded" : posture.arm ?? (posture.draw ? "draw" : posture.strike);
+        const key = posture.fallen ? "folded" : posture.train ?? posture.arm ?? (posture.draw ? "draw" : posture.strike);
         let body = outfits.get(key);
         if (!body) {
             body = outfit(look, layer, posture, thread);

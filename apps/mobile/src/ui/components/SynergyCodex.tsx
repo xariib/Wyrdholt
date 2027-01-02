@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ELDER_ARMS, ELDER_RESEARCH, RESEARCH, economyAt, elderClock, elderRanks, effectiveElderClock,
+import { ASCENSIONS, ASCENSION_COSTS, ELDER_ARMS, ELDER_RESEARCH, RESEARCH, economyAt, elderClock, elderRanks, effectiveElderClock,
   syncPreview, type LabBuild, type Profile, type ElderResearchId } from "@emberbound/game-core";
 import type { ElderId, ElderClock } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
 import { number } from "../format";
 import { StudyIcon } from "./StudyIcon";
+import { AscensionMark } from "./AscensionMark";
 import "../../styles/codex.css";
 
 const entries: {name:string; ids:ElderId[]; research:ElderResearchId; effect:string}[]=[
@@ -49,6 +50,8 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
   const rank=profile.library?.levels[project]??0;
   const {name,effect}=RESEARCH[project];
   const tryStudy=()=>onLab({arms,align:true,research:{[project]:Math.min(5,rank+1)}});
+  const tryAscension=()=>onLab({align:true,arms:Object.fromEntries(entry.ids.map(id=>
+    [id,{enabled:true,ascension:Math.min(ASCENSION_COSTS.length,1+(owned[id]?.ascension??0))}]))});
   return <section className="synergy" aria-label="Synergy Codex">
     <div className="codex-cover">
       <h2>Synergy<br/>Codex</h2>
@@ -69,6 +72,7 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
       <button className="elder-main" onClick={()=>onLab({arms,align:true})}>Try in Build Lab</button>
       <p>{entry.effect}</p>
       {!index && <p className="codex-yield">At full overlap · ×{reward.xp/10000} XP &amp; Mastery · ×{reward.loot/10000} ordinary loot
+        {reward.goldBp ? " · +"+reward.goldBp/100+"% stage Gold" : ""}
         {reward.discoveryBp ? " · +"+reward.discoveryBp/100+" points before the loot roll" : ""}</p>}
       <small>Shared start · First together in {span(result.firstMs!)}
         {clocks.every(c=>c.durationMs>0) && " · "+span(result.overlapMs)+" overlap in 15m"}</small>
@@ -77,6 +81,18 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
         <p>{effect} per level</p>
         <button onClick={tryStudy}>Try level {Math.min(5,rank+1)} in Build Lab</button>
         <small>Study at the Grand Library after unlocking the Arm.</small>
+      </details>
+      <details>
+        <summary><AscensionMark id={entry.ids[0]!}/> Elder Ascension</summary>
+        {entry.ids.map(id=><div className="codex-crown" key={id}>
+          <AscensionMark id={id}/>
+          <div><b>{ASCENSIONS[id].name} · {owned[id]?.ascension??0}/{ASCENSION_COSTS.length}</b>
+            <small>{ELDER_ARMS[id].name} · Per rank</small>
+            <p>{ASCENSIONS[id].effect}</p>
+          </div>
+        </div>)}
+        <button onClick={tryAscension}>Try one more rank each in Build Lab</button>
+        <small>Unlock all ten Arms to ascend. Maxed Arms stay at rank {ASCENSION_COSTS.length}.</small>
       </details>
     </div>
     <button onClick={onBack}>Back to Elder Arms</button>

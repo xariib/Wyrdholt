@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
-  ANCIENT_PRICES, ANCIENT_SETS, ancientPiece, ancientQuote, ancientRing, ancientWeapon, awakenedItem, canAwaken,
+  regaliaView, ANCIENT_PRICES, ANCIENT_SETS, ancientPiece, ancientQuote, ancientRing, ancientWeapon, awakenedItem, canAwaken,
   findInstance, socketCapacity, type AncientOrder, type AncientSetId, type Profile,
 } from "@emberbound/game-core";
 import { SLOT_ORDER, type ItemDef, type SlotId } from "@emberbound/shared-types";
@@ -9,12 +9,13 @@ import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { number, rarityColor, SLOT_LABELS } from "../format";
 import { statRows } from "../gearModel";
 import { Sheet } from "../components/Common";
-import { ItemIcon } from "../components/icons";
+import { regaliaLook, equippedAppearance } from "../../art/gearSkins";
+import { EquippedSprite, ItemIcon } from "../components/icons";
 import { ItemHeading, ItemProperties } from "../components/ItemInspection";
 import { SetCrest } from "../components/SetCrest";
 import "../../styles/ancient-forge.css";
 
-const pages = ["Sets", "Weapon", "Ring", "Awaken", "Aurora"] as const;
+const pages = ["Sets", "Weapon", "Ring", "Awaken", "Aurora", "Mythic"] as const;
 type Page = typeof pages[number];
 type Props = { profile: Profile; onClose: () => void };
 type Receipt = { action: AncientOrder["action"]; item?: ItemDef; id?: number };
@@ -29,6 +30,20 @@ function Price({ value }: { value: number }) {
 
 function Item({ item }: { item: ItemDef }) {
   return <ItemIcon item={item} icon={item.icon} size={40} rarityColor={rarityColor(session.content, item.rarity)}/>;
+}
+
+const names:Record<string,string>={warrior:"Suncrest",mage:"Starmantle",ranger:"Leafwing",monk:"Votive Silk"};
+function Transformation({profile}:{profile:Profile}){
+  const {id,owned,count}=regaliaView(profile,session.content);
+  const look=regaliaLook(equippedAppearance(profile,session.content));
+  return <div className="ancient-transformation">
+    <EquippedSprite name={look.classId} appearance={look} portrait={false} className="regalia-preview"/>
+    <div><strong>{names[id]}</strong>
+      <p>Mythic transformation · {session.content.classDef(id).name}</p>
+      <p>{owned?"Yours to keep with any gear.":"Equip three Mythic or Awakened items. Equipped "+count+"/6."}</p>
+      <small>Cosmetic only · Free to toggle</small>
+    </div>
+  </div>;
 }
 
 function Aurora() {
@@ -85,10 +100,12 @@ export function AncientForge({ profile, onClose }: Props) {
   const selected = order?.action === "awaken" ? order.id : copyId ?? choices.at(-1)?.id;
   const copy = selected === undefined ? undefined : findInstance(profile, selected);
   const glow = profile.ancient?.aurora;
+  const regalia=regaliaView(profile,content);
   const input: AncientOrder = page === "Sets" ? { ...header, action: "piece", set, slot }
     : page === "Weapon" ? { ...header, action: "weapon" }
     : page === "Ring" ? { ...header, action: "ring" }
     : page === "Awaken" ? { ...header, action: "awaken", id: selected ?? 0 }
+    : page === "Mythic" ? regalia.owned ? {...header,action:"transform",enabled:!regalia.active} : {...header,action:"regalia"}
     : glow === undefined ? { ...header, action: "aurora" } : { ...header, action: "glow", enabled: !glow };
   const item = page === "Sets" ? content.item(ancientPiece(set, slot, classId))
     : page === "Weapon" ? content.item(ancientWeapon(classId))
@@ -96,11 +113,12 @@ export function AncientForge({ profile, onClose }: Props) {
     : page === "Awaken" && copy ? content.item(copy.baseId) : undefined;
   const rolled = page === "Sets" ? ancientQuote(profile, content, random) : undefined;
   const quote = !order && rolled && missing.length === 1 ? rolled : ancientQuote(profile, content, order ?? input);
-  const cost = input.action === "glow" ? 0 : ANCIENT_PRICES[input.action];
+  const cost = input.action === "glow" || input.action==="transform" ? 0 : ANCIENT_PRICES[input.action];
   const setName = content.gearSets.get(set)!.name;
+  const receiptForm=receipt?.action==="regalia"||receipt?.action==="transform";
   const receiptGlow = receipt?.action === "aurora" || receipt?.action === "glow";
   const caption = page === "Sets" ? "Choose" : page === "Awaken" ? "Awaken"
-    : page === "Aurora" ? "Unlock Aurora" : "Forge " + page.toLowerCase();
+    : page === "Mythic" ? "Unlock "+names[classId] : page === "Aurora" ? "Unlock Aurora" : "Forge " + page.toLowerCase();
 
   function back() {
     if (lock.current) return;
@@ -130,9 +148,9 @@ export function AncientForge({ profile, onClose }: Props) {
     <Hearth balance={balance} onBack={back}/>
     {error && <p role="alert">{error}</p>}
     {receipt ? <>
-      <strong role="status">{receiptGlow ? "Aurora " + (glow ? "enabled" : "disabled")
+      <strong role="status">{receiptForm ? names[classId]+" "+(regalia.active?"enabled":"disabled") : receiptGlow ? "Aurora " + (glow ? "enabled" : "disabled")
         : (receipt.action === "awaken" ? "Awakened" : "Forged") + " · Copy #" + receipt.id}</strong>
-      {receiptGlow ? <Aurora/> : receipt.item && <>
+      {receiptForm ? <Transformation profile={profile}/> : receiptGlow ? <Aurora/> : receipt.item && <>
         <ItemHeading item={receipt.item} featured/>
         <p>Socket capacity · {socketCapacity(receipt.item, receipt.action === "awaken" ? { awakened: true } : undefined)}</p>
         <p>Protected in Gear. This copy cannot be salvaged or used for fusion.</p>
@@ -145,11 +163,11 @@ export function AncientForge({ profile, onClose }: Props) {
         <p>{missing.length === 1 ? "Your last " + setName + " design." :
           "One random " + setName + " piece from the " + missing.length + " designs below. No duplicates."}</p>
         <ul className="ancient-pool">{missing.map(i => <li key={i.id}><Item item={i}/>{i.name}</li>)}</ul>
-      </> : order.action === "aurora" ? <Aurora/> : item && <>
+      </> : order.action === "regalia" ? <Transformation profile={profile}/> : order.action === "aurora" ? <Aurora/> : item && <>
         <ItemHeading item={item} featured/>
         {order.action === "awaken" && <><b>Awaken copy #{order.id}</b><Improvement base={item}/></>}
       </>}
-      <p>Permanent purchase. {order.action !== "aurora" && "This copy cannot be salvaged or used for fusion."}</p>
+      <p>Permanent purchase. {order.action !== "aurora" && order.action!=="regalia" && "This copy cannot be salvaged or used for fusion."}</p>
       {quote.ok ? <p>Wyrdsteel · {number(balance)} → {number(balance - quote.cost)}</p> : <p role="alert">{quote.error}</p>}
       <button className="btn gold" aria-label={!busy && quote.ok ? "Confirm " + quote.cost + " Wyrdsteel" : undefined}
         disabled={!quote.ok || busy} onClick={() => void submit(order)}>
@@ -192,12 +210,15 @@ export function AncientForge({ profile, onClose }: Props) {
       </>}
       {item && <ItemHeading item={item}/>}
       {page === "Awaken" && item && <Improvement base={item}/>}
+      {page === "Mythic" && <Transformation profile={profile}/>}
       {page === "Aurora" && <Aurora/>}
       <div className="ancient-orders">
         {page === "Sets" && <button className="btn" disabled={!rolled?.ok}
           aria-label={(missing.length === 1 ? "Final piece " : "Random ") + ANCIENT_PRICES.random + " Wyrdsteel"}
           onClick={() => review(random)}>{missing.length === 1 ? "Final piece" : "Random"} <Price value={ANCIENT_PRICES.random}/></button>}
-        {input.action === "glow" ? <button className="btn" disabled={!quote.ok || busy}
+        {input.action==="transform" ? <button className="btn" disabled={!quote.ok||busy}
+          onClick={()=>void submit(input)}>{regalia.active?"Disable":"Enable"} {names[classId]}</button> :
+          input.action === "glow" ? <button className="btn" disabled={!quote.ok || busy}
           onClick={() => void submit(input)}>{glow ? "Disable" : "Enable"} Aurora</button> :
           (page !== "Sets" || missing.length !== 1) && <button className="btn gold"
             aria-label={caption + " " + cost + " Wyrdsteel"} disabled={!quote.ok || busy} onClick={() => review(input)}>

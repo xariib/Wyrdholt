@@ -7,7 +7,7 @@ import {
   ANCIENT_SETS, ancientPiece, ancientRing, ancientWeapon, applyCommand, awakenedItem, createProfile, findInstance,
   isItemLocked, parseSave, startGearHistory,
 } from "@emberbound/game-core";
-import { content, setLevel, setMastery } from "../../packages/game-core/test/helpers.ts";
+import { withMythicTempoGear, content, setLevel, setMastery } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 
 assert(!process.env.WYRDHOLT_ADVENTURE_TEST_SITE);
@@ -90,6 +90,39 @@ try {
       await forge.getByRole("button",{name:"Ancient Forge"}).tap();
       await expect(sheet).toBeVisible();
       if(width===320)assert.equal(await sheet.locator(".ancient-hearth>i").evaluate(e=>getComputedStyle(e).animationName),"none");
+      // Test on a separate hero, including a failed quote, free toggles and reload.
+      await button("Mythic").tap();
+      await expect(button(/^Unlock /)).toBeDisabled();
+      const hero=fixture(cls,false);
+      withMythicTempoGear(hero);
+      await openFixtureSave(page,site.base,hero,now);
+      async function openMythic(){
+        await nav("Gear");
+        await page.getByRole("button",{name:"Forge",exact:true}).tap();
+        await forge.getByRole("button",{name:"Ancient Forge"}).tap();
+        await button("Mythic").tap();
+        await expect(sheet.locator(".regalia-preview")).toBeVisible();
+      }
+      await openMythic();
+      await expect(sheet.locator(".ancient-orders")).toBeInViewport({ratio:1});
+      await shot("mythic");
+      await button(/^Unlock /).tap();
+      const unlocked=await confirm(40,"regalia");
+      assert.equal(unlocked.ancient.regalia[cls],true);
+      await button(/^Disable /).tap();
+      await expect(button("Continue")).toBeVisible();
+      const paused=await save();
+      assert.equal(paused.paths.wyrdsteel,unlocked.paths.wyrdsteel);
+      assert.equal(paused.ancient.regalia[cls],false);
+      await openFixtureSave(page,site.base,paused,now);
+      await openMythic();
+      await button(/^Enable /).tap();
+      await expect(button("Continue")).toBeVisible();
+      assert.equal((await save()).ancient.regalia[cls],true);
+      await openFixtureSave(page,site.base,p,now);
+      await nav("Gear");
+      await page.getByRole("button",{name:"Forge",exact:true}).tap();
+      await forge.getByRole("button",{name:"Ancient Forge"}).tap();
       for(const id of ANCIENT_SETS){
         await sheet.getByLabel("Set",{exact:true}).selectOption(id);
         await expect(sheet.locator(".ancient-slots button")).toHaveCount(6);

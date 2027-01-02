@@ -26,7 +26,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Otte relikvier, kompas, 24 kort, otte runer og 12 ord testet |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Fem bygninger, markeder, 12 ledsagere, forsyninger og 17 nye studier testet |
 | 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Ni regioner med 18 ruter og seks visuelle begivenheder testet |
-| 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Planlagt |
+| 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Ti mekanikker, 50 rangkøb, fire klassedragter og femårsøkonomi testet |
 
 ## Spillerens mål
 
@@ -323,9 +323,9 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 15 · Mythic Transformations og Elder Ascension
 
-- [ ] Konkretisér Mythic Transformations på grundlag af udstyrs- og udseendesystemet. Adgang, pris og eventuelle mekaniske virkninger er åbne designbeslutninger. Bevar den vedvarende karakter, genkendelighed og udseendevalg.
-- [ ] Åbn Elder Ascension efter ejerskab af alle ti Elder Arms. Tilføj fem niveauer pr. våben til 100, 150, 225, 325 og 450 Elder Sparks. Hvert våben får en ny mekanik og en særlig visuel udvikling.
-- [ ] Afprøv fremtidige niveauer i Build Lab, dokumentér dem i Synergy Codex og gentag langtidsmålingerne med alle forskningslinjer, udstyr og våben på maksimum.
+- [x] Konkretisér Mythic Transformations på grundlag af udstyrs- og udseendesystemet. Adgang, pris og eventuelle mekaniske virkninger er åbne designbeslutninger. Bevar den vedvarende karakter, genkendelighed og udseendevalg.
+- [x] Åbn Elder Ascension efter ejerskab af alle ti Elder Arms. Tilføj fem niveauer pr. våben til 100, 150, 225, 325 og 450 Elder Sparks. Hvert våben får en ny mekanik og en særlig visuel udvikling.
+- [x] Afprøv fremtidige niveauer i Build Lab, dokumentér dem i Synergy Codex og gentag langtidsmålingerne med alle forskningslinjer, udstyr og våben på maksimum.
 
 **Accept** kræver ti særskilte mekanikker, 50 permanente niveauer, sikker overgang fra ni til ti ejede våben og målbare valg efter et halvt, ét, to og fem år.
 
@@ -526,3 +526,13 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Teknik.** Skema 25 ved første nye rute. Realms v37 med forgottenVersion 1. Serverprøver med gamle og nye ruter, for tidlig afslutning, genindlæsning af aktiv kamp og gentagen betaling. tools/visual/forgotten-check.mjs ved alle fire bredder, alle otte nye bosser, historier og trofæer. tools/visual/world-events-check.mjs viste alle seks årstider i kamp og i byen, højst 9.396.696 afkodede byte i det valgte Greenfields-scenarie. Fjernede en tvetydig vending om et vindue i Nessa-historien, som purity-kontrollen læste som adgang til en browserglobal. Næste fase er Elder Ascension og Mythic Transformations.
 - **Android.** [0.17.132 (171)](https://github.com/xariib/Wyrdholt/actions/runs/53235947362) og [0.17.133 (172)](https://github.com/xariib/Wyrdholt/actions/runs/53236887077) bestod installation over 153 og genindlæsning af UpdateFixture i den automatiske Android-prøve. APK 172 fra 8cf46ab svarer til udgivet SHA-256 c7c97efb352f1e6c5eb43ce272c3d278e00b458579905e5824f5c166de609b69. Ingen fysisk enhed, menneskelig spiltest eller ændring af stabil kanal.
 - **Regression.** 2.592 tests i 155 filer, typekontrol, purity, grafik og webbuild bestod. Ny mobilprøve efter de otte bossvarsler og vejr på VillageMap bestod ved alle fire bredder.
+
+### 2027-01-02 · Fase 15 · Elder Ascension og Mythic Transformations
+
+- **Regler.** Elder Arms → Ascend åbner for rangkøb ved alle ti ejede. Hver af de fem rækker koster 100, 150, 225, 325 og 450 Elder Sparks pr. våben. Mekanikkerne i packages/game-core/src/elder/ascension.ts er Golden Bough, Star Gate, Skybreaker, Thunderclap, Umbra Mantle, Funeral Pyre, Thornwall, Diamond Dust, Red Tithe og Pack Leader. Ingen ændring af købte cooldowns eller nye Sparks-kilder. Synergy Codex og Build Lab viser effekterne og kan afprøve fremtidige niveauer. 100 kampe bruger samme starttimere. Brug en Farm-periode til sammenhængende forløb.
+- **Udseende.** Ancient Forge → Mythic. Bær mindst tre Mythic- eller Awakened-kopier på aktiv klasse og køb Suncrest, Starmantle, Leafwing eller Votive Silk for 40 Wyrdsteel. Kosmetisk valg gemmes pr. klasse, kan slås fra og til gratis og beholdes ved udstyrsskift. Alle fire afprøvet med og uden våben, ved manglende adgang, dobbelttryk og genindlæsning.
+- **Save.** Skema 26 ved de nye permanente valg. Realms v38 med ascensionVersion 1. Saldo, køb og låse genberegnes ved synkronisering. Begge serverprøver for idempotent retry, gammel klient og gendannelse bestod. Økonomi i aktive kampe bruger starttidspunktets build.
+- **Fem år.** tools/sim/ascension-study.mjs, 100 seeds ved dag 1/7/30/90/180/365/730/1.825 med seks ordrer og kiste dagligt samt Crucible 25 ugentligt. Ca. 92,96 Sparks/md., femårsmedian 5.577. Økonomi først giver den ønskede trio dag 113 og 60 s dag 260. Medianen af forskellen er 144 dage. Alle ti våben dag 1.044 og 35 s efter fem år uden Ascension. Bredde først giver alle dag 901, første Ascension dag 933 og 21 rangkøb efter fem år. Storm først giver alle dag 1.515, første Ascension dag 1.548 og fire rangkøb. Med alle grene er listeprisen 38.680 Sparks, ca. 34,7 år. Bevar målet om den første synkronisering og følg særskilt spilleres lyst til specialisering. Maksimering af alt er ikke et realistisk femårsmål.
+- **Balance.** 3.200 slutkampe med fire klasser inklusive 100 seeds med maksimal forskning, alle ti våben og seks Awakened Mythic Tempo-dele. Ved fuld styrke vandt alle med fuldt HP og typisk 16–17 sekunders kamptid. Ved straksaktivering faldt tiden til 4–8 s. Senere udfordringer bør teste både modstand mod hurtig skade og længere kampe uden at svække almindelige builds eller skabe flere kilder til Sparks.
+- **Visuel kontrol.** tools/visual/ascension-check.mjs og ancient-forge-check.mjs på alle fire klasser og fire bredder. Forkortede overskriften, gjorde plads til Lab-genvejen på 320 px og tilføjede korrekt forklaring af timere. elder-fx-check.mjs --ascension afprøvede individuelle effekter, samtidig aktivering, genindlæsning, blandede niveauer og reducerede effekter. Browseren målte højst 15.745.316 afkodede byte i de blandede prøver. Dette er ingen måling af fysisk frame pacing.
+- **Regression og Android.** 2.609 tests i 157 filer samt typekontrol, purity, grafik og webbuild bestod. [0.17.134 (173)](https://github.com/xariib/Wyrdholt/actions/runs/53238099988) fra 647eafb har verificeret SHA-256 c5ce2fcea05912d629fd1327877182003d647217af16e3c2340cf42779f202b6 og bestod fjerninstallation over 153 med UpdateFixture. Fortsæt arbejdet med bevægelsesnøgler, visuelle effekter og små skærme i fase 1 før sidste kvalitetskontrol. Fysisk test og menneskelig spiltest afventer.

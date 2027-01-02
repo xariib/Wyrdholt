@@ -1,4 +1,4 @@
-// node --import tsx tools/visual/elder-fx-check.mjs [qa-dist]
+// node --import tsx tools/visual/elder-fx-check.mjs [qa-dist] [--ascension]
 // Reproduce real engine events with disposable characters, then step the game's
 // Pixi renderer across the impact boundary. No fabricated hit or status rows.
 import assert from "node:assert/strict";
@@ -11,32 +11,37 @@ import { ELDER_IDS, elderClock } from "../../packages/game-core/src/elder/arms.t
 import { content, newProfile, withLegacyStarterGear } from "../../packages/game-core/test/helpers.ts";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 import { elderOrder } from "../../apps/mobile/src/art/elderFx.ts";
+import { regaliaLook, equippedAppearance } from "../../apps/mobile/src/art/gearSkins.ts";
 
 assert.deepEqual(ELDER_IDS, elderOrder);
 assert(!process.env.WYRDHOLT_ADVENTURE_TEST_SITE);
-const out = resolve("artifacts/phase5-fx/overlays");
+const ascension = process.argv.includes("--ascension");
+const out = resolve(ascension ? "artifacts/phase15-fx/overlays" : "artifacts/phase5-fx/overlays");
 mkdirSync(out, { recursive:true });
 const at = 580;
-function replay(profile, ids, resumed = false) {
+function replay(profile, ids, resumed = false, mixed = false) {
   const build = currentBuild(profile);
   const hero = resolveHeroStats(content, build, equippedInstances(profile, build));
   const effects = combineRuleEffects(content, []);
   const setup = buildEncounter(content, "greenfields", 9, effects);
   // Give the enemy enough health to show the recovery even under all ten Arms.
   const enemies = setup.enemies.map(enemy => ({ ...enemy, maxHp100:10000000 }));
-  const elder = ids.map(id => {
-    const clock = elderClock(id, {});
-    return elderClock(id, {}, clock.periodMs + (resumed ? 300 : -at));
+  const elder = ids.map((id,i) => {
+    const rank = ascension ? (mixed ? i%6 : 5) : 0;
+    const levels = rank ? { [id]:{ ascension:rank,enabled:true,power:0,secondary:0,cooldown:0,startMs:0 } } : {};
+    const clock = elderClock(id, levels);
+    return elderClock(id, levels, clock.periodMs + (resumed ? 300 : -at));
   });
   const sink = new ArraySink();
   const summary = simulateFight({ hero, effects, enemies, elder, seed:17, startHp100:null,
     config:{ ...content.snapshot.config, maxFightMs:2000 } }, sink);
   const activations = sink.events.filter(e => e.type === "status" && e.elder);
   assert.deepEqual(activations.map(e => e.elder), ids);
+  assert.deepEqual(activations.map(e => e.ascension ?? 0), elder.map(a => a.ascension ?? 0));
   assert(activations.every(e => resumed ? e.t === 0 && e.resumed === 1 : e.t === at));
   return { key:ids.join("-"), setup:{ enemies }, hero, events:sink.events, summary, record:{ encounter:{ zoneId:"greenfields" } } };
 }
-const site = await adventureTestSite(resolve(process.argv[2] ?? "apps/mobile/dist"));
+const site = await adventureTestSite(resolve(process.argv.slice(2).find(arg => !arg.startsWith("--")) ?? "apps/mobile/dist"));
 const errors = [];
 let browser;
 try {
@@ -50,12 +55,18 @@ try {
     await openFixtureSave(page, site.base, profile, 0);
     await page.waitForFunction(() => window.__emberRenderer);
     await page.evaluate(() => { window.__emberRenderer.onFrame = () => {}; });
+    if (ascension) {
+      // Same preview cut as the Ancient Forge. Do not edit the saved balance.
+      const look = regaliaLook(equippedAppearance(profile, content));
+      await page.evaluate(look => window.__emberRenderer.setHeroAppearance(look), look);
+    }
     const cases = width === 320 ? ELDER_IDS.map(id => ({ ids:[id] })) : [];
     cases.push({ ids:ELDER_IDS }, { ids:["guardian"], resumed:true }, { ids:ELDER_IDS, quiet:true });
-    for (const { ids, resumed = false, quiet = false } of cases) {
+    if (ascension) cases.push({ ids:ELDER_IDS, mixed:true });
+    for (const { ids, resumed = false, quiet = false, mixed = false } of cases) {
       await page.emulateMedia({ reducedMotion: quiet ? "reduce" : "no-preference" });
-      const fight = replay(profile, ids, resumed);
-      const result = await page.evaluate(async ({ fight, at, ids, quiet, resumed, order }) => {
+      const fight = replay(profile, ids, resumed, mixed);
+      const result = await page.evaluate(async ({ fight, at, ids, quiet, resumed, order, ascension }) => {
         const r = window.__emberRenderer;
         const frame = { fight, elapsedMs:0 };
         r.lastFrame = frame;
@@ -68,6 +79,7 @@ try {
         }
         r.loadFight(fight, frame, now, true);
         const arms = r.arms;
+        if (ascension && !r.heroAppearance?.regalia) throw Error("missing Mythic costume");
         const points = [-81,-80,-40,-1,0,39,40,120,240,399,400,999,1000];
         const steps = new Set(points.map(v => v + at));
         for(let t = 0; t <= at+1000; t += 16) steps.add(t);
@@ -91,6 +103,9 @@ try {
           check(plates.length === (live ? Math.min(ids.length,2) : 0), "unexpected number of clips");
           for (const p of plates) {
             const id = ids.length === 1 ? ids[0] : p === arms.hero ? "worldtree" : "starfall";
+            const rank = fight.events.find(e => e.type === "status" && e.elder === id)?.ascension;
+            const atlas = "vfx/elder/" + (rank ? "ascended/" : "") + id;
+            check(p.texture.source === r.sprites.optional(atlas)?.normal.source, "wrong ascension atlas");
             check(p.texture.frame.y === order.indexOf(id)*64, "wrong weapon");
             check(p.texture.frame.x === Math.floor((age+80)/40)*64, "wrong impact time");
             check(p.texture.source.scaleMode === "nearest", "filtered sprite");
@@ -115,8 +130,8 @@ try {
         const bytes = r.info().artDecodedBytes;
         if (bytes >= 32*1024*1024) throw Error("decoded budget exceeded");
         return { png:canvas.toDataURL().split(",")[1], bytes, slowest };
-      }, { fight, at, ids, quiet, resumed, order:ELDER_IDS });
-      const name = resumed ? "carried" : quiet ? "reduced" : ids.length > 1 ? "all" : ids[0];
+      }, { fight, at, ids, quiet, resumed, order:ELDER_IDS, ascension });
+      const name = resumed ? "carried" : quiet ? "reduced" : mixed ? "mixed" : ids.length > 1 ? "all" : ids[0];
       writeFileSync(resolve(out,width+"-"+name+".png"), Buffer.from(result.png,"base64"));
       console.log(width,name,result.bytes+" B", "longest playback + animation step",result.slowest.toFixed(2)+" ms");
     }

@@ -526,6 +526,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     kind: SourceKind,
     fixedPower = false,
     elderId?: ElderId,
+    meteorPierceBp = 0,
   ): number => {
     let dmg = base100;
     if (elder?.eclipseBp && src === hero) {
@@ -533,6 +534,8 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       dmg = mulDivRound(dmg, BP + elder.eclipseBp + wounded, BP);
     }
     if (elder?.winterBp && !src.isHero) dmg = mulDivRound(dmg, BP - elder.winterBp, BP);
+    if (elder?.umbraMantleBp && tgt === hero && !src.isHero) dmg = mulDivRound(dmg, BP - elder.umbraMantleBp, BP);
+    if (elder?.thornwallBp && elder.shield100 && src === hero) dmg = mulDivRound(dmg, BP + elder.thornwallBp, BP);
     if (!fixedPower && cfg.damageVarianceBp > 0) {
       const roll = rng.nextInt(cfg.damageVarianceBp * 2 + 1);
       dmg = mulDivRound(dmg, BP - cfg.damageVarianceBp + roll, BP);
@@ -540,12 +543,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     let crit = 0;
     if (!fixedPower && rng.rollBp(src.critBp)) {
       crit = 1;
-      dmg = mulDivRound(dmg, cfg.critMultiplierBp + (src.studyCombat?.critBonusBp ?? 0), BP);
+      const diamond = src === hero ? elder?.diamondDustBp ?? 0 : 0;
+      dmg = mulDivRound(dmg, cfg.critMultiplierBp + (src.studyCombat?.critBonusBp ?? 0) + diamond, BP);
       if (src.isHero) counters.crits += 1;
     }
     const defense = tgt.armor + (mantle && pulseBoss === tgt && pulseAt !== NEVER ? mantle.armor : 0);
     let armor = damageType === "magic" ? mulDivFloor(defense, 1, 2) : defense;
     if (elder?.brittleBp && src === hero) armor -= mulDivFloor(armor, elder.brittleBp, BP);
+    if (meteorPierceBp) armor -= mulDivFloor(armor, meteorPierceBp, BP);
     const attacker = asHero(src);
     if (attacker && !elderId) {
       // Execute checks the target of this hit, before the hit lands.
@@ -1244,7 +1249,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   // Use the ordinary armor, mirror, cocoon, phase and death path. A fixed
   // strike consumes neither RNG nor hero attack counters and cannot start procs.
   const strikeElder = (arm: ElderClock, pulse: boolean) => {
-    const { id, count, study } = arm;
+    const { id, count, study, ascension = 0 } = arm;
     const magic = id !== "pack" && id !== "eclipse";
     const via = "elder_" + id;
     let power = arm.powerBp;
@@ -1254,7 +1259,11 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     const damage = mulDivRound(hero.attack100, power, BP);
     const targets = enemies.filter(enemy => enemy.alive);
     if (id === "inferno" || pulse) {
-      for (const foe of targets) dealDamage(hero, foe, damage, "magic", via, "elder", true, id);
+      for (const foe of targets) {
+        const pyre = ascension && id === "inferno" && pulse && foe.hp100 * 100 <= foe.maxHp100 * 35;
+        const amount = pyre ? mulDivRound(damage, BP + 800 * ascension, BP) : damage;
+        dealDamage(hero, foe, amount, "magic", via, "elder", true, id);
+      }
       return;
     }
     // Distribute a volley across the living formation. Stormcaller bounces
@@ -1270,7 +1279,14 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         const lone = targets.length === 1 ? study[2] * 500 : 0;
         amount = mulDivRound(damage, BP + moon + lone, BP);
       }
-      dealDamage(hero, foe, amount, magic ? "magic" : "physical", via, "elder", true, id);
+      if (ascension && id === "storm" && i === 0 && foe.hp100 * 2 >= foe.maxHp100) {
+        amount += mulDivRound(hero.attack100, 2000 * ascension, BP);
+      }
+      if (ascension && id === "pack" && i === count - 1) {
+        amount += mulDivRound(hero.attack100, 1500 * ascension * targets.length, BP);
+      }
+      dealDamage(hero, foe, amount, magic ? "magic" : "physical", via, "elder", true, id,
+        id === "starfall" ? 1000 * ascension : 0);
       if (!foe.alive) targets.splice(cursor, 1);
       else cursor++;
       if (cursor >= targets.length) cursor = 0;
@@ -1404,7 +1420,12 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
         if (!resumed) bump(status);
         if (rec) emit({ t, type: "status", src: hero.id, tgt: hero.id, target, status,
           elder: arm.id, stacks: 1, count: arm.count, powerBp: arm.powerBp, until,
+          ...(arm.ascension ? { ascension: arm.ascension } : {}),
           ...(resumed ? { resumed: 1 } : {}), ...(arm.id === "guardian" ? { shield100: elder.shield100 } : {}) });
+        if (!resumed && arm.id === "blood" && arm.ascension && hero.hp100 < hero.maxHp100) {
+          const amount = mulDivFloor(hero.maxHp100 - hero.hp100, 200 * arm.ascension, BP);
+          if (amount) heal(hero, amount, "elder_blood");
+        }
         if (!resumed && arm.id === "guardian" && arm.study?.[2] && hero.hp100 < hero.maxHp100) {
           const amount = mulDivFloor(hero.maxHp100, 50 * arm.study[2], BP);
           if (amount) heal(hero, amount, "elder_guardian");

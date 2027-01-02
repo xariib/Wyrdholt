@@ -54,6 +54,8 @@ export function adventureRulesVersion(
 export const SAVE_SCHEMA_VERSION = 1;
 export const TOWN_SAVE_SCHEMA_VERSION = 24;
 export const FORGOTTEN_SAVE_SCHEMA_VERSION = 25;
+export const ASCENSION_SAVE_SCHEMA_VERSION = 26;
+export const ASCENSION_RULES_VERSION = "emberbound-rules/0.4.17-ascension";
 export const GENERAL_RULES_VERSION = "emberbound-rules/0.4.15-general-research";
 export const RELIC_SAVE_SCHEMA_VERSION = 23;
 export const RELIC_RULES_VERSION = "emberbound-rules/0.4.14-relics";
@@ -87,6 +89,7 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.elder?.some(clock => clock.ascension)) return ASCENSION_RULES_VERSION;
   if (build.research && Object.keys(build.research).some(generalProject)) return GENERAL_RULES_VERSION;
   if (build.relic) return RELIC_RULES_VERSION;
   let tempered = false, ancient = false;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ASCENSIONS, ASCENSION_COSTS,
   GENERAL_BUILD_IDS, CHALLENGE_IDS, MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
   socketCapacity, canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
@@ -14,6 +15,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { StudyIcon, type IllustratedStudy } from "./StudyIcon";
 import { TrialRelic, TrialRunes } from "./LabRelics";
 import { SetCrest } from "./SetCrest";
+import { AscensionMark } from "./AscensionMark";
 
 export const editors = ["Class", "Gear", "Skills & stats", "Rift Art", "Elder Arms", "Research"] as const;
 export type LabEditorPage = typeof editors[number];
@@ -209,6 +211,13 @@ function Arms({ source, build, change }: Props) {
         <Rank label={title} value={level[branch]} max={max} onChange={value => edit({[branch]:value})}/>
       </label>;
     })}
+    <label className="lab-row">
+      <AscensionMark id={id}/>
+      <span>Ascension<small>{ASCENSIONS[id].name}</small></span>
+      <Rank label="Ascension rank" value={level.ascension ?? 0} max={ASCENSION_COSTS.length}
+        onChange={ascension => edit({ascension})}/>
+    </label>
+    <small>Per rank · {ASCENSIONS[id].effect}</small>
     <label className="lab-row">Restart all cooldowns together
       <input type="checkbox" checked={!!build.align} onChange={e => change({align:e.target.checked})}/>
     </label>
