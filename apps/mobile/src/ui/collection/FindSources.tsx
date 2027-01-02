@@ -233,6 +233,10 @@ export function FindSources({ item, profile }: Props) {
     {kind === "ordinary" && <AdventureOdds item={item} profile={profile}/>}
     {kind === "signature" && <Signature key={base.id} item={base} profile={profile}/>}
     {kind === "unique" && <Unique item={base} profile={profile}/>}
+    {kind === "path" && <>
+      <strong>Guaranteed after wave 50 on any difficulty</strong>
+      <p>Clear Greenfields stage 4, then enter The Last Stand in Challenges. Your first owned copy arrives locked.</p>
+    </>}
     {kind === "hunt" && <>
       <strong>Guaranteed on the first rewarded win of the day</strong>
       <HuntWindow hunt={content.hunts.get(base.huntId!)!} profile={profile} target={false}/>

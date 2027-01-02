@@ -8,13 +8,14 @@ import type { Profile } from "../profile/types";
 import { eligibleItems } from "./loot";
 import { milestoneGear } from "./targets";
 
-type SourceKind = "ordinary" | "signature" | "unique" | "hunt" | "vault";
+type SourceKind = "ordinary" | "signature" | "unique" | "hunt" | "vault" | "path";
 
 export function collectionSource(content: ContentIndex, item: ItemDef): {
   kind: SourceKind; label: string; base: ItemDef;
 } {
   const base = item.promotionBase ? content.item(item.promotionBase) : item;
   const prefix = item.promotionBase ? "Forge · " : "";
+  if (base.pathId === "stand") return { kind: "path", label: "The Last Stand", base };
   if (base.dungeonId) return { kind: "vault", label: content.dungeons.get(base.dungeonId)!.name, base };
   if (base.uniqueEncounterId) {
     const zone = base.uniqueZoneId ? content.zone(base.uniqueZoneId) : undefined;
@@ -182,7 +183,7 @@ export function ordinarySources(content: ContentIndex, item: ItemDef, profile: P
  * counts the same-slot pool only when no selected material anchors a result. */
 export function collectionForge(content: ContentIndex, item: ItemDef, profile: Profile) {
   const config = content.snapshot.forgeConfig;
-  if (!config || item.uniqueEncounterId || item.dungeonId || item.classVariants) return;
+  if (!config || item.pathId || item.uniqueEncounterId || item.dungeonId || item.classVariants) return;
   const rank = config.rarities.indexOf(item.rarity);
   const input = config.rarities[rank - 1];
   if (!input || !config.recipes[input]) return;

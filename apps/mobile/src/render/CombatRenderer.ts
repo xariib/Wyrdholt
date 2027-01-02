@@ -7,6 +7,8 @@ import { MANA_SURGE } from "@emberbound/game-core";
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
+import { formationArt } from "../art/regionalArt";
+import { heroImpact } from "../art/heroImpacts";
 import { ProductionMotion } from "./productionMotion";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
@@ -30,7 +32,6 @@ import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
 import { TextureBank, type SpriteTextures } from "./textures";
 import { quietCombat } from "../platform/combatMotion";
-import { greenfieldsClips } from "./greenfieldsClips";
 import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, type EffectPoint } from "./attackEffects";
 import { drawCinders, drawFireRing, drawMirrorHit, drawMirrorWard, mageSpellKit, type SpellCharge } from "./mageSpells";
 
@@ -251,6 +252,7 @@ export class CombatRenderer {
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
   private enemyCount = 1;
+  private brood = false;
   private backgroundId = "greenfields";
   private W = 192;
   private H = 120;
@@ -442,6 +444,7 @@ export class CombatRenderer {
   }
 
   private clearScene(): void {
+    this.brood = false;
     this.mageCharge = null;
     this.release?.ink.destroy();
     this.release = undefined;
@@ -468,10 +471,13 @@ export class CombatRenderer {
     const previousHero = this.actors.get("hero");
     const heroHp = previousHero ? previousHero.shownHp100 : null;
     this.clearScene();
-    const artScene = sceneAssets(this.backgroundId, this.heroSprite, fight.setup.enemies.map(e => e.sprite));
+    const names = fight.setup.enemies.map(e => e.sprite);
+    const region = formationArt(this.backgroundId, names);
+    this.brood = region === "brood";
+    const artScene = sceneAssets(region, this.heroSprite, names);
     if (artScene !== this.artScene) {
       this.sprites.dispose();
-      this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, this.heroAppearance, this.backgroundId);
+      this.sprites = new TextureBank(() => { this.fightKey = ""; }, undefined, this.heroAppearance, region);
       this.artScene = artScene;
     }
     this.fightKey = fight.key;
@@ -480,7 +486,7 @@ export class CombatRenderer {
     this.rebuilding = true;
     this.prerolled.clear();
     this.enemyCount = fight.setup.enemies.length;
-    const slots = slotPositions(this.enemyCount, this.W, this.backgroundId);
+    const slots = slotPositions(this.enemyCount, this.W, region);
     const hero = this.spawnHero(fight.hero.maxHp100, heroHp ?? fight.record.startHp100 ?? fight.hero.maxHp100, now);
     const kit = mageSpellKit(fight.hero);
     if (kit) this.mageCharge = { kit, attacks: 0, filled: 0, lastAttackMs: -1,
@@ -531,7 +537,8 @@ export class CombatRenderer {
   }
 
   private spawnHero(max100: number, hp100: number, now: number): ActorView {
-    const hero = this.makeActor("hero", this.heroSprite, true, Math.round((this.W - 224) / 2 + 50), max100, hp100);
+    const x = this.brood ? broodLane(this.W, 0) : Math.round((this.W - 224) / 2 + 50);
+    const hero = this.makeActor("hero", this.heroSprite, true, x, max100, hp100);
     hero.spawnAt = now - 10_000;
     return hero;
   }
@@ -547,11 +554,14 @@ export class CombatRenderer {
     const wanted = Math.min(targetScale, available / tex.width, (this.H * 0.65) / tex.height);
     const displayScale = actorPack[spriteName] ? 1 : Math.min(wanted, Math.max(1 / this.scale, Math.floor(wanted * this.scale) / this.scale));
     const leftWidth = ((isHero ? "right" : "left") === tex.facing ? tex.anchorX : tex.width - tex.anchorX) * displayScale;
-    x = Math.round(Math.max(leftWidth + 2, Math.min(this.W - 2 - (tex.width * displayScale - leftWidth), x)));
     if (actorPack[spriteName]) {
       for (const pose of ["attack", "hit", "death", "flash"]) this.sprites.optional(`${productionActorId(spriteName)}/${pose}`);
       const effects = attackName === "unarmed" ? [] : attackName === "mage" ? ["arcane_bolt", "arcane_bolt_hit"] : attackName === "ranger" ? ["arrow", "arrow_hit"] : attackName === "monk" ? ["monk_impact", "monk_impact_crit"] : attackName === "warrior" ? ["warrior_impact", "warrior_impact_crit"] : attackName === "wolf" ? ["wolf_bite"] : attackName === "spider" ? ["venom_glob", "venom_splash"] : [];
       if (spriteName === "mage") effects.push("arcane_ward_back", "arcane_ward_front");
+      if (isHero) for (const crit of [false, true]) {
+        const key = heroImpact(attackName, crit);
+        if (key) effects.push("heroes/" + key);
+      }
       if (this.backgroundId === "greenfields") {
         if (attackName === "warrior") effects.push("greenfields/slash", "greenfields/critical");
         if (spriteName === "root_boss") effects.push("greenfields/boss");
@@ -566,8 +576,12 @@ export class CombatRenderer {
       const left = Math.max(...clips.map(c => c.anchor[0]!)) + (isHero ? HERO_ATTACK_PADDING.left : 0);
       const right = Math.max(...clips.map(c => c.frame[0]! - c.anchor[0]!)) + (isHero ? HERO_ATTACK_PADDING.right : 0);
       minX = left + 2; maxX = this.W - right - 2;
-      x = Math.round(Math.max(minX, Math.min(maxX, x)));
+      // Only transparent atlas padding may cross the canvas. All hero poses have
+      // 64 native pixels left of the pivot, all brood poses fit in 26 to the right.
+      if (this.brood && isHero) minX = 32;
+      if (this.brood && !isHero && spriteName !== "matron") maxX = this.W - 14;
     }
+    x = Math.round(Math.max(minX, Math.min(maxX, x)));
     const root = new Container();
     const body = new Sprite(tex.normal);
     const flash = new Sprite(tex.flash);
@@ -1223,15 +1237,17 @@ export class CombatRenderer {
     this.heroSprite = scene.hero;
     this.enemyCount = scene.enemies.length;
     this.clearScene();
-    const signature = sceneAssets(this.backgroundId, scene.hero, scene.enemies);
+    const region = formationArt(this.backgroundId, scene.enemies);
+    this.brood = region === "brood";
+    const signature = sceneAssets(region, scene.hero, scene.enemies);
     if (signature !== this.artScene) {
       this.sprites.dispose();
-      this.sprites = new TextureBank(() => { if (this.preview) this.renderPreview(this.preview); }, undefined, this.heroAppearance, this.backgroundId);
+      this.sprites = new TextureBank(() => { if (this.preview) this.renderPreview(this.preview); }, undefined, this.heroAppearance, region);
       this.artScene = signature;
     }
     const now = 10000 + scene.timeMs;
     const hero = this.spawnHero(10000, 7000, now);
-    const positions = slotPositions(scene.enemies.length, this.W, this.backgroundId);
+    const positions = slotPositions(scene.enemies.length, this.W, region);
     scene.enemies.slice(0, 3).forEach((name, i) => this.makeActor(`preview-${i}`, name, false, positions[i]!, 10000, 6500));
     this.layoutEnemyHud();
     if (hero.motion) {
@@ -1416,7 +1432,7 @@ export class CombatRenderer {
     if (projectile && quietCombat()) return;
     if (projectile) {
       const clip = src.motion!.actor.animations.attack;
-      const point = clip.fx_projectile_spawn!;
+      const point = this.brood && src.spriteName === "spider" ? [17, 34] : clip.fx_projectile_spawn!;
       const release = src.isHero && this.heroAppearance ? refinedReleasePoint(this.heroAppearance) : undefined;
       const start: [number, number] = [src.root.x + (release?.[0] ?? (point[0]! - clip.anchor[0]!) * (src.isHero ? 1 : -1)), src.root.y + (release?.[1] ?? point[1]! - clip.anchor[1]!)];
       this.attackTrail(src, target, start, contact, now);
@@ -1439,7 +1455,7 @@ export class CombatRenderer {
   }
 
   private attackImpact(src: ActorView, target: ActorView, now: number, critical: boolean, via: string, illustrated = false): void {
-    if (illustrated && !src.isHero) return;
+    if (illustrated && (!src.isHero || src.attackName === "mage")) return;
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
     const node = this.attackInk();
     this.fxLayer.addChild(node);
@@ -1521,18 +1537,21 @@ export class CombatRenderer {
   private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): boolean {
     if (src.attackName === "unarmed" || quietCombat()) return false;
     const point = this.actorContact(target);
-    if (this.backgroundId === "greenfields" && this.artEffects.length < ART_BUDGET.maxVfx) {
-      const key = src.spriteName === "root_boss" ? "boss" : src.attackName === "warrior" ? (crit ? "critical" : "slash") : null;
-      if (key) {
-        const c = greenfieldsClips.clips[key];
-        const tex = this.sprites.optional(`vfx/greenfields/${key}`);
-        if (tex) {
-          const node = this.fxLayer.addChild(new Sprite(tex.normal));
-          node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
-          this.artEffects.push({ node, tex, name: key, start: now, duration: c.frameMs * c.frames,
-            from: point, to: point, target: target.id, frameMs: c.frameMs, atFeet: key === "boss" });
-          return true;
-        }
+    // Mirrorcraft retains its bespoke shattering glass. A cold or missing atlas
+    // falls through to the existing effects, without delaying a logged strike.
+    const hero = src.isHero && !(src.attackName === "mage" && this.mageCharge?.kit.path === "Mirrorcraft")
+      ? heroImpact(src.attackName, crit) : null;
+    const key = hero ?? (this.backgroundId !== "greenfields" ? null : src.spriteName === "root_boss"
+      ? "boss" : src.attackName === "warrior" ? (crit ? "critical" : "slash") : null);
+    if (key && this.artEffects.length < ART_BUDGET.maxVfx) {
+      const tex = this.sprites.optional(`vfx/${hero ? "heroes" : "greenfields"}/${key}`);
+      if (tex?.asset) {
+        const frameMs = tex.asset.frames[0]!.durationMs;
+        const node = this.fxLayer.addChild(new Sprite(tex.normal));
+        node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
+        this.artEffects.push({ node, tex, name: key, start: now, duration: frameMs * tex.frames.length,
+          from: point, to: point, target: target.id, frameMs, atFeet: key === "boss" });
+        return true;
       }
     }
     const name = src.attackName === "mage" ? "arcane_bolt_hit" : src.attackName === "ranger" ? "arrow_hit" : src.attackName === "spider" ? "venom_splash" : src.attackName === "wolf" ? "wolf_bite" : `${src.attackName}_impact${crit ? "_crit" : ""}`;
@@ -1638,8 +1657,16 @@ export class CombatRenderer {
   }
 }
 
+// The wide Matron stands between the hero and two smaller attendants.
+// Give the party more breathing room as the trail widens, then centre it.
+function broodLane(width: number, index: number): number {
+  const room = Math.min(48, width - 160);
+  return Math.round((width - 160 - room) / 2 + [32, 81, 119, 145][index]! + room * (index + 2) / 6);
+}
+
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
+  if (zone === "brood") return [1, 2, 3].map(i => broodLane(width, i));
   if ((zone === "sunken_kingdom" || zone === "hollow_realm" || zone === "worldtree") && count > 1) {
     // The hero attack padding can move its centre to x=50 at the 160px minimum.
     const first = Math.max(76, Math.round(width * .405));

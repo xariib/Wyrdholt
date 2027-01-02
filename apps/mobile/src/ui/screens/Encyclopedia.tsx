@@ -3,7 +3,7 @@ import { GearBook } from "../collection/GearBook";
 import { Bestiary } from "../collection/Bestiary";
 import { useId, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
-import { bossProgress, masteryRank, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
+import { bossProgress, masteryRank, previewShrineMastery, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
 import { RegionThumbnail, SpriteImage } from "../components/icons";
@@ -157,6 +157,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
         const season = content.seasons.get(boss.id);
         const promotion = [...content.promotions.values()].find(path => path.boss.id === boss.id);
         const hunt = content.hunts.get(boss.id);
+        const mastery = hunt && previewShrineMastery(profile, classId, hunt.mastery).toLocaleString();
         const type = hunt?.rift ? "Rift Hunt" : hunt ? "Daily Hunt" : season ? season.name : promotion ? "Promotion trial" : "Solo Boss";
         const at = Math.max(Date.now(), profile.clock.lastSettledWallMs);
         let requirement = "";
@@ -178,8 +179,8 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
           {promotion && <p className="small muted">Requires {content.classDef(promotion.classId).name} Mastery {promotion.mastery} and Character Level {promotion.level}.</p>}
           {season && <p className="small muted">{season.rule.name} · Relic {season.relicName}</p>}
           {hunt && <p className="small muted">{hunt.rift
-            ? `Rotates at 00:00 UTC. One win awards ${hunt.xp.toLocaleString()} XP, ${hunt.mastery.toLocaleString()} Mastery XP, ${hunt.rift.shards} Rift Shards and ${content.item(hunt.rewards[classId]!).name}.`
-            : `Win once per UTC day for ${content.item(hunt.rewards[classId]!).name}, ${hunt.xp.toLocaleString()} XP, ${hunt.mastery.toLocaleString()} Mastery XP and ${hunt.gold.toLocaleString()} Gold. Your first daily Hunt win with each class also earns a skill point.`}</p>}
+            ? `Rotates at 00:00 UTC. One win awards ${hunt.xp.toLocaleString()} XP, ${mastery} Mastery XP, ${hunt.rift.shards} Rift Shards and ${content.item(hunt.rewards[classId]!).name}.`
+            : `Win once per UTC day for ${content.item(hunt.rewards[classId]!).name}, ${hunt.xp.toLocaleString()} XP, ${mastery} Mastery XP and ${hunt.gold.toLocaleString()} Gold. Your first daily Hunt win with each class also earns a skill point.`}</p>}
         </Entry>;
       });
       break;

@@ -1,0 +1,70 @@
+.wandering-map {
+  position:relative;
+  isolation:isolate;
+  flex:none;
+  width:100%;
+  max-width:440px;
+  margin-inline:auto;
+  overflow:hidden;
+  background:#243637 url("/art/four-paths/vale.png") center top / 440px 360px no-repeat;
+  image-rendering:pixelated;
+  box-shadow:inset 0 0 0 2px #151c26, inset 0 0 0 3px #896c49;
+}
+.wandering-map canvas {
+  position:absolute;
+  inset:0 auto auto 0;
+  height:100%;
+  pointer-events:none;
+}
+.wandering-map .wandering-sign {
+  position:absolute;
+  width:68px;
+  height:48px;
+  margin-left:-34px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  background:none;
+  border:0;
+}
+.wandering-sign > span {
+  display:block;
+  width:36px;
+  height:36px;
+  background:url("/art/four-paths/signs.png") no-repeat 0 0 / 216px 36px;
+}
+.wandering-sign[data-stop="Ahead"] > span { filter:saturate(.75) brightness(.9); }
+.wandering-sign[data-stop="Skipped"] > span { filter:grayscale(1); opacity:.38; }
+.wandering-sign[data-stop="Visited"]::after {
+  content:"";
+  position:absolute;
+  bottom:10px;
+  right:24px;
+  width:4px;
+  height:4px;
+  color:#78ebad;
+  background:currentColor;
+  box-shadow:2px 2px,4px 4px,6px 2px,8px 0,10px -2px,12px -4px;
+  filter:drop-shadow(0 2px #14242c);
+}
+.wandering-map button.wandering-sign {
+  z-index:1;
+  cursor:pointer;
+  background:radial-gradient(closest-side, #ffdb68 35%, #ed8d3160 72%, transparent);
+}
+.wandering-map button.wandering-sign:focus-visible { outline:2px solid #fff3a8; }
+.wandering-map button.wandering-sign:disabled { cursor:default; opacity:.72; }
+.wandering-map button.wandering-sign:enabled:active { filter:brightness(1.35); }
+.wandering-map button.wandering-sign::after {
+  content:"";
+  position:absolute;
+  width:68px;
+  height:44px;
+  background:url("/art/four-paths/beacon.png") no-repeat 0 0 / 1088px 44px;
+}
+@keyframes wandering-glint { to { background-position-x:-1088px; } }
+@media (prefers-reduced-motion:no-preference) {
+  .wandering-map[data-quiet="false"] button.wandering-sign:enabled::after {
+    animation:wandering-glint 1.6s steps(16) infinite;
+  }
+}

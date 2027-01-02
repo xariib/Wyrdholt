@@ -465,6 +465,11 @@ export function ring(p: Pixels, s: GearSkin, hand?: Point) {
         const gx = x + (v % 2), gy = y - (v >= 2 ? 1 : 0);
         if (f === "amber_ring")
             p.rect(s.light, gx, gy - 1, 2, 2);
+        if (f === "thornbound_ring") {
+            p.rect(s.light, gx - 1, gy - 2, 1, 2);
+            p.rect(s.light, gx + 2, gy - 2, 1, 2);
+            p.rect(s.trim, gx, gy - 1, 2, 2);
+        }
         if (f === "ember_seal")
             p.rect(s.trim, gx, gy - 1, 3, 2);
         if (f === "moonlit_loop") {

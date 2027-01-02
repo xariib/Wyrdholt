@@ -2,7 +2,7 @@ import { useChallengeClock } from "../useChallengeClock";
 import { BeaconLink } from "../components/BeaconLink";
 import { HuntPortrait } from "../components/HuntPortrait";
 import { RewardTarget } from "../components/RewardTarget";
-import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftWindowAt, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, previewShrineMastery, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { useState } from "react";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
@@ -49,7 +49,7 @@ export function Hunts({ profile }: { profile: Profile }) {
     {selected && <article className="hunt-row stack" key={selected.boss.id}>
       <div className="row spread small"><strong>{content.zone(selected.boss.unlockZoneId).name}</strong>{latest && <span>{bossResultLabel(latest)}</span>}</div>
       {reward ? <InspectableItem key={reward.id} item={reward} /> : <p className="small">Daily gear reward collected</p>}
-      <div className="hunt-payout small"><span><b>{number(selected.xp)}</b> XP</span><span><b>{number(selected.mastery)}</b> Mastery XP</span>
+      <div className="hunt-payout small"><span><b>{number(selected.xp)}</b> XP</span><span><b>{number(previewShrineMastery(profile, classId, selected.mastery))}</b> Mastery XP</span>
         <span><i className="coin" aria-hidden="true" />{number(selected.gold)} Gold</span></div>
       {!profile.character.huntTalentClasses?.includes(classId) && <span className="small gold">First {content.classDef(classId).name} win · +1 skill point</span>}
       <RewardTarget profile={profile} source={selected.boss.id} />

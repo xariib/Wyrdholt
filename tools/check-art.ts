@@ -11,6 +11,7 @@ import { REFINED_CLASSES, REFINED_LINEUP, RIFT_GEAR_SOURCES, refinedGearSource, 
 import { DARKWOOD_WARRIOR_ATLAS, DARKWOOD_WARRIOR_GEAR } from "../apps/mobile/src/art/darkwoodBenchmark";
 import { ENEMY_SOURCES } from "../apps/mobile/src/art/refinedEnemies";
 import { COCOON_MITTS_ART } from "../apps/mobile/src/art/cocoonMitts";
+import { THORNBOUND_ART } from "../apps/mobile/src/art/thornbound";
 
 const errors = validateArt(productionAssets);
 const classItems = CONTENT.items.filter(item => item.classId && isHeroClass(item.classId));
@@ -38,7 +39,7 @@ for (const source of [REFINED_LINEUP, DARKWOOD_WARRIOR_ATLAS, ...REFINED_CLASSES
 for (const item of classItems) {
   try { if (item.classId && isHeroClass(item.classId)) {
     const skin=gearSkin(item,item.classId);
-    if (![...refinedGearFamilies(item.classId), ...wardrobeFamilies(item.classId), ...Object.keys(RIFT_GEAR_SOURCES)].includes(skin.illustration))
+    if (![...refinedGearFamilies(item.classId), ...wardrobeFamilies(item.classId), ...Object.keys(RIFT_GEAR_SOURCES), THORNBOUND_ART].includes(skin.illustration))
       throw new Error("Missing illustrated equipment cell");
   } }
   catch (error) { errors.push(`${item.id}: ${String(error)}`); }

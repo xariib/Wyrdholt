@@ -1,4 +1,4 @@
-import type { BossFightRecord, EquippedRiftArt, FightOutcome, FightRecord, ItemInstance, SlotId } from "@emberbound/shared-types";
+import type { BossFightRecord, EquippedRiftArt, FightOutcome, FightRecord, ItemInstance, ShrineRanks, SlotId } from "@emberbound/shared-types";
 
 export type Activity = "push" | "farm" | "idle";
 export type RunMode = "push" | "farm" | "trail";
@@ -22,6 +22,10 @@ export interface ZoneProgress {
 }
 
 export interface RunState {
+  /** A mid-fight purchase pins prior ranks until settlement. {} means no prior upgrades. */
+  shrine?: ShrineRanks;
+  /** Before a simultaneous Last Stand reward. */
+  masteryAtStart?: number;
   zoneId: string;
   mode: RunMode;
   /** Seed stream index (unique per run). */
@@ -185,6 +189,7 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  paths?: import("../paths/paths").PathsState;
   fieldMissions?: import("../progression/fieldMissions").FieldMissionState;
   uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;

@@ -8,6 +8,7 @@ import { mantle, clasp } from "./classMantles";
 import { dressFoundation, drawBackPanel, fitChest, expeditionSash } from "./chestFit";
 import { bowDrawHand, drawBowDrawHand, drawWeaponArm, eraseBowDrawHand, eraseSupportArm, eraseWeaponArm, heavyAngle, isHeavy, supportArm, weaponArm } from "./weaponArms";
 import { armoryBytes, armorySprite, weaponCuts } from "./armory";
+import { drawThornbound, THORNBOUND_ART, THORNBOUND_SIZE } from "./thornbound";
 export { loadRefinedHero, refinedReady, refinedDecodedBytes } from "./refinedPixelAssets";
 export { REFINED_PIXEL_SCALE } from "./refinedPixelSources";
 type Layer = keyof HeroAppearance["slots"] | "body";
@@ -186,6 +187,13 @@ function item(s: GearSkin): PixelRaster {
 
 function illustration(s: GearSkin): PixelRaster {
     if (s.weaponForm) return armorySprite(s, s.weaponForm);
+    if (s.family === THORNBOUND_ART) {
+        const source = raster(THORNBOUND_SIZE * 2, THORNBOUND_SIZE * 2);
+        const ctx = ctxOf(source);
+        ctx.scale(2, 2);
+        drawThornbound(ctx);
+        return pixelsOf(source.canvas);
+    }
     const result = refinedItems.get(`${s.classId}/${s.illustration}`);
     if (!result)
         throw new Error(`Missing refined item artwork: ${s.id}`);
@@ -351,6 +359,12 @@ function clothingLayer(look: HeroAppearance, slot: Exclude<Layer, "body" | "weap
         ctx.drawImage(source.canvas, 0, 0, source.width, setting, x - 2, y - 2, 5, 3);
         const bandY = Math.floor(source.height * .86), band = rowSpan(source, bandY);
         if (band) ctx.drawImage(source.canvas, band[0], bandY, band[1] - band[0] + 1, 1, x - 2, y + 1, 4, 1);
+        if (s.family === THORNBOUND_ART) {
+            ctx.fillStyle = s.trim;
+            ctx.fillRect(x, y - 1, 2, 2);
+            ctx.fillStyle = s.light;
+            ctx.fillRect(x - 1, y - 2, 1, 1);
+        }
     }
     const ready = slot === "lining" ? p : opaque(p);
     if (staticLayers.size >= MAX_LAYERS)

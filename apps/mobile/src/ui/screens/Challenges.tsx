@@ -18,7 +18,9 @@ import { Hunts } from "./Hunts";
 import { Rifts } from "./Rifts";
 import { BeaconLink } from "../components/BeaconLink";
 
-const SECTIONS = [["boss", "Solo boss", "blade"], ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
+import { FourPaths } from "./FourPaths";
+
+const SECTIONS = [["paths", "Paths", "compass"], ["boss", "Solo boss", "blade"], ["hunts", "Hunts", "track"], ["rifts", "Rifts", "rift"], ["trials", "Trials", "bead"], ["seasons", "Seasons", "lantern"]] as const;
 export type ChallengeSection = typeof SECTIONS[number][0];
 export function sectionForBoss(id: string): ChallengeSection {
   const { content } = session;
@@ -190,6 +192,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
         </div></DetailPage>
       </section>
       </>}
+      {section === "paths" && <FourPaths profile={profile} active={active} />}
       {section === "hunts" && fightingSection !== "hunts" && <Hunts profile={profile} />}
       {section === "rifts" && <Rifts profile={profile} />}
       {(section === "trials" || section === "seasons") && <LongTermChallenges profile={profile} active={active} section={section} />}

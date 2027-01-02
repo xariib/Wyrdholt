@@ -231,8 +231,8 @@ export function App() {
       if (item.dungeonId && ONLINE_PLAY_ENABLED) {
         setTab("menu");
         setOnlineOpen("party");
-      } else if (item.huntId || (source && session.content.soloBosses.has(source))) {
-        setChallengeSections([sectionForBoss(item.huntId??source!)]);
+      } else if (item.pathId || item.huntId || (source && session.content.soloBosses.has(source))) {
+        setChallengeSections([item.pathId ? "paths" : sectionForBoss(item.huntId??source!)]);
         scrollPositions.current.delete("challenges");
         setTab("challenges");
       } else {

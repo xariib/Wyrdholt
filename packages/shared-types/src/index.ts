@@ -345,6 +345,8 @@ export interface ItemDef {
   promotionBase?: Id;
   artworkBase?: Id;
   weaponForm?: WeaponForm;
+  /** Exclusive Four Paths reward. Never joins ordinary discovery or fusion pools. */
+  pathId?: "stand";
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
   dungeonId?: Id;
@@ -759,7 +761,11 @@ export interface ItemInstance {
 // Snapshots and replay
 // ---------------------------------------------------------------------------
 
+export type ShrineRanks = Partial<Record<"oak" | "edge" | "roots" | "scholar" | "wisdom" | "pathfinder", number>>;
+
 export interface BuildSnapshot {
+  /** Permanent Waystone Shrine investments at fight start. Absent before the first purchase. */
+  shrine?: ShrineRanks;
   characterLevel: number;
   classId: Id;
   /** Mastery XP of the class that fights. */

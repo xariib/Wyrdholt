@@ -1,0 +1,46 @@
+.immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(6,minmax(0,1fr))}
+.immersive .challenge-sections .btn {font-size:clamp(10px,2.95vw,12px); letter-spacing:0}
+.four-paths {display:grid; gap:7px; color:#f8ebc7; min-width:0; grid-template-columns:minmax(0,1fr); font-size:14px}
+.four-paths header, .paths-level, .paths-wallet summary, .paths-wallet dl div, .path-gate, .paths-receipt {
+  display:flex; align-items:center; gap:8px; justify-content:space-between;
+}
+.four-paths header {padding:0 3px}
+.four-paths p,.four-paths small,.paths-receipt,.paths-wallet {font-size:12px; line-height:1.35; color:#cee0ce; margin:0}
+.path-gate,.paths-receipt,.four-paths details,.four-paths .paths-level {
+  border-radius:5px; background:linear-gradient(100deg,#243535,#142226); border:1px solid #576259;
+  padding:9px; box-shadow:inset 0 2px #ffffff08; text-align:left; color:inherit;
+}
+.four-paths .path-gate {font:inherit; border-left:3px solid #c69352; min-height:53px; width:100%}
+.path-gate strong,.path-gate small {display:block}
+.path-gate span:nth-child(2) {flex:1}
+.path-gate small,.paths-receipt strong,.paths-wallet b,.four-paths .earned {color:#ffd98e}
+.four-paths .path-gate:disabled {opacity:1; border-color:#465052; background:#192325}
+.path-gate:disabled span,.path-gate:disabled small {color:#a5b7b7}
+.path-gate:active:not(:disabled), .four-paths .btn[aria-pressed=true] {border-color:#f6cb81; background:#435044}
+.four-paths details,.four-paths .paths-level {font-size:13px}
+.four-paths summary {cursor:pointer; min-height:24px; line-height:24px}
+.paths-wallet summary {flex-wrap:wrap; gap:0 6px}
+.paths-wallet summary::before {content:"▸"; color:#ffc871}
+.paths-wallet[open] summary::before {content:"▾"}
+.paths-wallet b {margin-left:auto}
+.paths-wallet dd {margin:0}
+.four-paths ul,.paths-wallet dl,.paths-curses {display:grid;grid-template-columns:1fr 1fr;gap:6px;list-style:none;padding:0}
+.four-paths select {font:inherit; background:#142429;color:#ffdc95;border:1px solid #52675c;min-height:36px;border-radius:4px}
+.paths-options {display:flex;gap:4px}
+.four-paths :is(.paths-options,.paths-curses) .btn {display:flex;flex-direction:column;align-items:center; justify-content:center;
+  text-align:center;gap:2px;white-space:normal;flex:1;min-width:0;padding:6px 3px;min-height:44px;font-size:13px;line-height:1.2}
+.paths-receipt {justify-content:flex-start;background:#263a32}
+.path-battle {overflow:hidden; border:1px solid #a48b56; border-radius:6px}
+.immersive .combat-frame.path-battle {height:clamp(258px,45vh,390px);min-height:258px;grid-template-columns:1fr}
+@media(max-height:700px) {
+  .four-paths {gap:5px}
+  .four-paths p {margin:0}
+  .four-paths .path-gate {padding:6px;min-height:46px}
+  .four-paths .paths-curses .btn {padding:3px}
+  .four-paths .paths-wallet {padding-block:3px}
+}
+@media(max-width:350px) {
+  .immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .immersive .menu-sections.challenge-sections[role] .btn {flex-direction:row; min-height:40px; font-size:11px}
+  .four-paths .paths-options .btn {font-size:12px}
+}

@@ -10,7 +10,7 @@ const monk = { classId: "monk", characterLevel: 1 };
 const regions = ["greenfields", "darkwood", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks", "sunken_kingdom", "hollow_realm", "worldtree"];
 const first: Record<string, number> = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 2, mythic: 4 };
 
-it("indexes all 1216 active items without confusing base sources, retired variants and promotions", () => {
+it("indexes all 1220 active items without confusing base sources, retired variants and promotions", () => {
   const found: Record<string, number> = {};
   const p = newProfile();
   setLevel(p, 40);
@@ -42,7 +42,7 @@ it("indexes all 1216 active items without confusing base sources, retired varian
     }
     expect(collectionRegions(content, item, cls === "mage" ? "monk" : "mage", 40)).toEqual([]);
   }
-  expect(found).toEqual({ ordinary: 464, unique: 360, hunt: 120, signature: 264, vault: 8 });
+  expect(found).toEqual({ ordinary: 464, unique: 360, hunt: 120, signature: 264, vault: 8, path: 4 });
   expect(serializeSave(p, 0)).toEqual(before);
 });
 

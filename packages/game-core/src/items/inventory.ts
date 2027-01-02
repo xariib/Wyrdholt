@@ -80,7 +80,7 @@ export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex)
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.pathId && !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -230,7 +230,7 @@ export function reservedInstanceIds(profile: Profile): Set<number> {
 }
 
 /** Build snapshot of the CURRENT (not pending) build. */
-export function currentBuild(profile: Profile): BuildSnapshot {
+export function currentBuild(profile: Profile, shrine = profile.paths?.shrine): BuildSnapshot {
   const classId = profile.character.activeClassId;
   const equipment: Partial<Record<SlotId, number>> = {};
   for (const slot of SLOT_ORDER) {
@@ -241,6 +241,7 @@ export function currentBuild(profile: Profile): BuildSnapshot {
   const talentIds = profile.character.talents?.[classId];
   const riftArt = profile.rift?.equipped[classId];
   return {
+    ...(shrine && Object.keys(shrine).length ? { shrine: { ...shrine } } : {}),
     characterLevel: profile.character.level,
     classId,
     masteryXp: profile.character.masteryXp[classId] ?? 0,
@@ -292,6 +293,7 @@ export function buildKey(build: BuildSnapshot, masteryPart: number = build.maste
   const e = build.equipment;
   const art = build.riftArt;
   const talents = (build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "")
-    + (art ? `|rift:${art.id}/${art.rank}` : "");
+    + (art ? `|rift:${art.id}/${art.rank}` : "")
+    + (build.shrine ? `|shrine:${canonicalJson(build.shrine)}` : "");
   return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
 }

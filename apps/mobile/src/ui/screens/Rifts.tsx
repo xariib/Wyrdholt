@@ -4,7 +4,7 @@ import { HuntPortrait } from "../components/HuntPortrait";
 import { DetailPage } from "../components/Common";
 import { RewardTarget } from "../components/RewardTarget";
 import { useState } from "react";
-import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, bossProgress, findInstance, dailyHuntsAt, previewShrineMastery, riftUnlocked, riftWindowAt, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { InspectableItem } from "../components/ItemInspection";
 import { LockedChallenge } from "../components/LockedChallenge";
@@ -97,7 +97,7 @@ export function Rifts({ profile }: { profile: Profile }) {
     <article key={hunt.boss.id} className="hunt-row stack">
       <div className="hunt-payout small" role="group" aria-label="Victory reward">
         <span><b>{hunt.xp.toLocaleString()}</b> XP</span>
-        <span><b>{hunt.mastery.toLocaleString()}</b> Mastery XP</span>
+        <span><b>{previewShrineMastery(profile, classId, hunt.mastery).toLocaleString()}</b> Mastery XP</span>
         <span className="gold">{hunt.rift!.shards} Rift Shards</span>
       </div>
       {reward ? <InspectableItem item={reward} /> : <p className="small">Exclusive gear collected.</p>}

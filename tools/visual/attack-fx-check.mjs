@@ -83,7 +83,8 @@ try {
         r.cursor = 0;
         r.lastPlayback = hit.t - 1100;
         // Step across HIT exactly, including its preceding millisecond. Render only sampled keys.
-        const times = new Set([...samples, -1, 0, 1200]);
+        const times = new Set([...samples, -1, 0, 239, 240, 339, 340, 1200]);
+        const strip = { monk: 0, ranger: 2, mage: 4 }[look.classId];
         let quietShape;
         for (let t = -1100; t < 1200; t += 16) times.add(t);
         for (const t of [...times].sort((a, b) => a - b)) {
@@ -95,6 +96,21 @@ try {
           if (t < 0) check([...r.effects, ...r.artEffects].every(e => e.owner === hero.id), 'impact before HIT');
           if (t === 0) check(count > 0, 'missing impact');
           if (t === 1200) check(count === 0, 'lingering effect');
+          if (!baseline && equipped && strip !== undefined) {
+            const impacts = r.artEffects.filter(e => e.tex.asset?.file === 'art/refined-pixel/vfx/hero-impacts.png');
+            const crit = mode !== 'normal';
+            const active = !quiet && t >= 0 && t < (crit ? 340 : 240);
+            check(impacts.length === Number(active), 'mistimed or duplicate class impact');
+            if (active) {
+              const { node, target: victim, tex } = impacts[0];
+              const [x, y] = r.actorContact(target).map(Math.round);
+              check(victim === target.id && node.x === x && node.y === y, 'impact missed moving chest');
+              const frame = node.texture.frame;
+              check(frame.y === (strip + Number(crit)) * tex.height, 'wrong class or critical row');
+              check(frame.x === Math.floor(t / (crit ? 34 : 30)) * tex.width, 'wrong frame at HIT');
+              check(node.texture.source.scaleMode === 'nearest', 'filtered pixels');
+            }
+          }
           if (quiet && !baseline) {
             check(!hero.charge?.visible && !r.artEffects.length && (t >= 0 || !count), 'moving effect under reduced motion');
             if (count) {

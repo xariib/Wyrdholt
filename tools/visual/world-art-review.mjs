@@ -1,4 +1,4 @@
-// node --import tsx tools/visual/world-art-review.mjs <review-directory> [dist-directory] [--baseline]
+// node --import tsx tools/visual/world-art-review.mjs <review-directory> [dist-directory] [--baseline] [--brood]
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,14 +12,15 @@ import { bareAppearance, gearSkin, GEAR_SLOTS } from '../../apps/mobile/src/art/
 
 const out = resolve(process.argv[2] ?? 'tools/smoke/out/world-art');
 mkdirSync(out, { recursive: true });
-// A custom QA output directory still needs every check. Only pre-mill builds use --baseline.
+// A custom QA output directory still needs every check. Only recorded older builds use --baseline.
 const compareBaseline = process.argv.includes('--baseline');
-const dist = process.argv.slice(3).find(arg => arg !== '--baseline') ?? 'apps/mobile/dist';
+const broodOnly = process.argv.includes('--brood');
+const dist = process.argv.slice(3).find(arg => !arg.startsWith('--')) ?? 'apps/mobile/dist';
 const web = await preview({ root: resolve('apps/mobile'), configFile: false,
   build: { outDir: resolve(dist) },
   preview: { host: '127.0.0.1', port: 0 } });
 const classes = ['ranger', 'warrior', 'mage', 'monk', 'warrior'];
-const zones = CONTENT.zones.filter(z => z.implemented && !z.hidden);
+const zones = CONTENT.zones.filter(z => z.implemented && !z.hidden && (!broodOnly || ['darkwood', 'wisp_fen'].includes(z.id)));
 const sprites = new Map(CONTENT.enemies.map(enemy => [enemy.id, enemy.sprite]));
 function encounters(zone, background) {
   const stages = zone.stages.map(stage => ({ role: stage.role, enemies: stage.enemies.map(id => sprites.get(id)) }));
@@ -29,7 +30,51 @@ function encounters(zone, background) {
   const elite = stages.find(s => s.role === 'elite');
   const boss = stages.find(s => s.role === 'boss');
   assert(pack && elite && boss && zone.uniqueEncounter?.sprite, 'Missing review encounter in ' + zone.id);
+  if (broodOnly) return [['boss', boss.enemies]];
   return [['pack', pack.enemies], ['elite', elite.enemies], ['boss', boss.enemies], ['unique', [zone.uniqueEncounter.sprite]]];
+}
+// Inspect the painted texels, not the transparent margins on opposite sides of the trail.
+function checkBrood() {
+  const renderer = window.__emberRenderer;
+  const actors = [...renderer.actors.values()];
+  const floor = renderer.ground();
+  const occupied = new Int16Array(floor * 2).fill(-1);
+  const gaps = [];
+  let end = -1;
+  for (const actor of actors) {
+    const { body, root, hud, spriteName } = actor;
+    const fail = why => { throw Error(spriteName + ': ' + why); };
+    if (root.y !== floor || hud.y + actor.barOffset !== floor + 8) fail('floating feet or bar');
+    if (body.scale.x !== 1 || body.scale.y !== 1 || body.texture.source.resolution !== 2) fail('resampled actor');
+    const half = actor.isHero ? 14 : spriteName === 'matron' ? 12 : 10;
+    if (hud.x - half <= end || hud.x + half > renderer.W) fail('overlapping or clipped bar');
+    end = hud.x + half;
+    let gap = Infinity;
+    // Keep each idle envelope separately so independent breathing cannot hide edge contacts.
+    const right = occupied.slice();
+    for (const pose of ['idle','attack','hit','death','flash']) {
+      const id = (actor.isHero ? 'characters/' : 'enemies/') + spriteName + (pose === 'idle' ? '' : '/' + pose);
+      const atlas = renderer.sprites.textures.get(id);
+      const ctx = atlas.normal.source.resource.getContext('2d', { willReadFrequently: true });
+      for (const { normal } of atlas.frames) {
+        const f = normal.frame;
+        const { data, width } = ctx.getImageData(2*f.x, 2*f.y, 2*f.width, 2*f.height);
+        const left = 2 * (root.x - atlas.anchorX), top = 2 * (root.y - atlas.anchorY);
+        for (let k=3; k<data.length; k+=4) {
+          if (!data[k]) continue;
+          const x = left + (k >> 2) % width, y = top + Math.floor((k >> 2) / width);
+          if (x < 0 || x >= 2*renderer.W || y < 0 || y >= 2*renderer.H) fail('clipped ' + pose);
+          if (pose !== 'idle' || y >= occupied.length) continue;
+          gap = Math.min(gap, x - occupied[y] - 1);
+          right[y] = Math.max(right[y], x);
+        }
+      }
+    }
+    occupied.set(right);
+    if (gap < 2) fail('idle silhouettes too close (' + gap + ' px)');
+    gaps.push(gap);
+  }
+  return gaps;
 }
 let browser;
 const report = [], errors = [];
@@ -39,6 +84,7 @@ try {
   for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915]]) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     page.on('pageerror', error => errors.push(error.message));
+    await page.clock.setFixedTime(Date.UTC(2026, 11, 2, 12));
     await page.goto('http://127.0.0.1:' + web.httpServer.address().port);
     await page.getByText('Begin in Greenfields', { exact: true }).click();
     await page.waitForFunction(() => window.__emberRenderer?.actors.size > 1);
@@ -48,8 +94,8 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    for (const [i, zone] of zones.entries()) {
-      const cls = classes[i % classes.length], look = bareAppearance(cls);
+    for (const [i, zone] of zones.entries()) for (const cls of broodOnly ? [...new Set(classes)] : [classes[i % classes.length]]) {
+      const look = bareAppearance(cls);
       const rarity = CONTENT.rarities[Math.min(i + 1, CONTENT.rarities.length - 1)].id;
       for (const slot of GEAR_SLOTS) {
         const item = CONTENT.items.find(item => item.classId === cls && item.slot === slot && item.rarity === rarity);
@@ -99,14 +145,17 @@ try {
         assert(observed.memory < 32 * 1024 * 1024);
         if (!compareBaseline) {
           assert.equal(observed.scale, 1, 'phone terrain should display at the actor grid');
-          assert.deepEqual(observed.artwork, enemies.map(name => asset(regionalEnemyId('enemies/' + name, background)).file));
+          const brood = encounter === 'boss' && ['darkwood', 'wisp_fen'].includes(background);
+          if (brood) observed.gaps = await page.evaluate(checkBrood);
+          assert.deepEqual(observed.artwork, enemies.map(name => asset(regionalEnemyId('enemies/' + name, brood ? 'brood' : background)).file));
         }
-        report.push({ width, height, zone: zone.id, encounter, ...observed });
+        report.push({ width, height, zone: zone.id, cls, encounter, ...observed });
         const png = await page.evaluate(() => {
           const r = window.__emberRenderer;
           return r.app.renderer.extract.canvas({ target: r.app.stage, frame: r.app.screen, resolution: 2 }).toDataURL().split(',')[1];
         });
-        writeFileSync(join(out, width + '-' + zone.id + '-' + encounter + '.png'), Buffer.from(png, 'base64'));
+        const suffix = broodOnly ? '-' + cls : '';
+        writeFileSync(join(out, width + '-' + zone.id + '-' + encounter + suffix + '.png'), Buffer.from(png, 'base64'));
       }
     }
     await page.close();
@@ -114,7 +163,7 @@ try {
   assert.deepEqual(errors, []);
   writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log('Captured ' + report.length + ' equipped phone scenes across ' + zones.length + ' playable regions.',
-    compareBaseline ? 'Pre-mill baseline.' : 'Current build.', 'Peak decoded bytes:', Math.max(...report.map(scene => scene.memory)));
+    compareBaseline ? 'Baseline.' : 'Current build.', 'Peak decoded bytes:', Math.max(...report.map(scene => scene.memory)));
 } finally {
   await browser?.close();
   await web.close();

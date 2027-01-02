@@ -12,9 +12,9 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | Fase | Leverance | Forudsætninger | Status |
 |---|---|---|---|
 | 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
-| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Resten åbent |
-| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Isoleret økonomiforsøg gennemført. Gameplay planlagt |
-| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | Planlagt |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Matron og seks træfeffekter testet. Øvrige animationsopgaver åbne |
+| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Flere opskrifter følger |
+| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | Isoleret tidsmotor testet. Integration i gang |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Planlagt |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Planlagt |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planlagt |
@@ -69,7 +69,7 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 - [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
 - [x] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye udstyrsfund og manglende sætdele. Bevar Daily Orders og Weekly Chests.
 - [ ] Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
-- [ ] Justér pladsen mellem Matron og hendes følge på 320 px i Darkwood og Wisp Fen. Begge har eksisterende overlap. Bevar jordkontakt og adskilte livsbjælker.
+- [x] Justér pladsen mellem Matron og hendes følge på 320 px i Darkwood og Wisp Fen. Begge har eksisterende overlap. Bevar jordkontakt og adskilte livsbjælker.
 
 **Accept** kræver at hver klasse kan angribe og blive ramt med alle relevante greb, at spilleren kan reducere både effekter og bevægelse, og at rutinehandlinger og udbytte så vidt muligt kan ses sammen på en kort telefon. Mål rulning og læsbarhed før og efter.
 
@@ -83,14 +83,14 @@ Integrationsnote fra fase 0. I `adventure/run.ts` er `bestStage` det højeste n�
 
 | Status | Aktivitet | Åbner efter | Spillerens valg og udbytte |
 |---|---|---|---|
-| Åben | The Wandering Path | Stage 2 | Forgrenet pixelkort, 3–7 kampe, alternative ruter, midlertidige velsignelser, mystiske altre, healing camps, eliter, hemmelige områder og alternative minibosser. 5–10 Waystones dagligt |
-| Åben | The Last Stand | Stage 4 | 50 bølger med resterende HP. Vælg forbedring efter hver tredje. Elite og checkpoint hver femte, boss hver tiende. Daglig Mastery XP og eksklusivt Thornbound-udstyr |
-| Åben | The Forgotten Forge | Stage 10 | The Anvil til våben, The Furnace til rustning, The Foundry til tilbehør. Særlige vogtere, målrettet jagt, garanteret dagligt gear og Wyrdsteel. Registrér hver rutesejr til fase 8 |
-| Åben | The Cursed Vault | Stage 15 | Kombinér Frailty, Silence, Fury, Ironhide, Swarm og Blood Moon. Flere forbandelser øger udbyttet og kan åbne hemmelige kamre. 5–10 Waystones dagligt |
+| Testet | The Wandering Path | Stage 2 | Forgrenet pixelkort, 3–7 kampe, alternative ruter, midlertidige velsignelser, mystiske altre, healing camps, eliter, hemmelige områder og alternative minibosser. 5–10 Waystones dagligt |
+| Testet | The Last Stand | Stage 4 | 50 bølger med resterende HP. Vælg forbedring efter hver tredje. Elite og checkpoint hver femte, boss hver tiende. Daglig Mastery XP og eksklusivt Thornbound-udstyr |
+| Testet | The Forgotten Forge | Stage 10 | The Anvil til våben, The Furnace til rustning, The Foundry til tilbehør. Særlige vogtere, målrettet jagt, garanteret dagligt gear og Wyrdsteel. Registrér hver rutesejr til fase 8 |
+| Testet | The Cursed Vault | Stage 15 | Kombinér Frailty, Silence, Fury, Ironhide, Swarm og Blood Moon. Flere forbandelser øger udbyttet og kan åbne hemmelige kamre. 5–10 Waystones dagligt |
 
-- [ ] Indfør permanente sværhedsgrader Normal, Veteran og Elite, med særskilte førstegangsbelønninger, gentagelige sjældne fund, gratis genforsøg og forskellige levedygtige builds. Fase 11 fuldfører Nightmare, Mythic, hemmeligheder og 12 individuelle journalmål pr. aktivitet. Registrér relevante resultater fra første udgivelse.
-- [ ] Udbetal daglig grundbelønning én gang pr. aktivitet pr. UTC-døgn på tværs af rute, klasse og sværhedsgrad. Tillad fri fortsættelse uden energi. Dokumentér præcist, hvilke sejre der kvalificerer til et nyt Wyrdsteel-rul, og hvordan checkpoints undgår gentagen betaling. Skeln mellem The Forgotten Forge som udfordring og The Ancient Forge som værksted.
-- [ ] Vis alle relevante saldi samlet i Wallet. Læs de eksisterende saldi direkte, tilføj nye valutaer i takt med kilder og forbrug. Ingen ny sjælden valuta må købes direkte for Gold.
+- [x] Indfør permanente sværhedsgrader Normal, Veteran og Elite, med særskilte førstegangsbelønninger, gentagelige sjældne fund, gratis genforsøg og forskellige levedygtige builds. Fase 11 fuldfører Nightmare, Mythic, hemmeligheder og 12 individuelle journalmål pr. aktivitet. Registrér relevante resultater fra første udgivelse.
+- [x] Udbetal daglig grundbelønning én gang pr. aktivitet pr. UTC-døgn på tværs af rute, klasse og sværhedsgrad. Tillad fri fortsættelse uden energi. Dokumentér præcist, hvilke sejre der kvalificerer til et nyt Wyrdsteel-rul, og hvordan checkpoints undgår gentagen betaling. Skeln mellem The Forgotten Forge som udfordring og The Ancient Forge som værksted.
+- [x] Vis alle relevante saldi samlet i Wallet. Læs de eksisterende saldi direkte, tilføj nye valutaer i takt med kilder og forbrug. Ingen ny sjælden valuta må købes direkte for Gold.
 
 | Valuta | Anvendelse |
 |---|---|
@@ -105,7 +105,7 @@ Integrationsnote fra fase 0. I `adventure/run.ts` er `bestStage` det højeste n�
 
 ### Waystone Shrine
 
-- [ ] Tilføj permanente niveauer med priserne **10, 20, 35, 50, 75, 100, 140, 180, 230, 300** Waystones. Pathfinder bruger kun de fem første. Vis pris, præcis virkning og niveau inden køb.
+- [x] Tilføj permanente niveauer med priserne **10, 20, 35, 50, 75, 100, 140, 180, 230, 300** Waystones. Pathfinder bruger kun de fem første. Vis pris, præcis virkning og niveau inden køb.
 
 | Opgradering | Niveauer | Samlet maksimum |
 |---|---:|---|
@@ -120,7 +120,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 
 ### Wyrdsteel
 
-- [ ] Giv Normal **2 %**, Veteran **5 %**, Elite **10 %**, Nightmare **15 %**, Mythic **25 %** pr. kvalificeret sejr. Garanter fund senest ved sejr 20 uden fund. Gem tæller, rul og nulstilling sammen. Afprøv skift af aktivitet og sværhedsgrad tæt på garantien.
+- [x] Giv Normal **2 %**, Veteran **5 %**, Elite **10 %**, Nightmare **15 %**, Mythic **25 %** pr. kvalificeret sejr. Garanter fund senest ved sejr 20 uden fund. Gem tæller, rul og nulstilling sammen. Afprøv skift af aktivitet og sværhedsgrad tæt på garantien.
 - [ ] Tilbyd en tilfældig eksklusiv sætdel for **10**, selvvalgt del **25**, klassevåben **60**, eksklusiv ring **80**, Awakened **100** og kosmetisk våbeneffekt **40**. Åbn hver opskrift med tilhørende indhold. Gør de første eksklusive fund brugbare i fase 2 og fuldfør sætkataloget i fase 10.
 
 **Accept** kræver gratis gentagelser efter daglig belønning, uændret Farm-tid, fuld gendannelse af valg og checkpoints samt identisk udbetaling efter genstart, dobbelttryk, midnat og tabt serversvar. Mål reelt antal sejre pr. fund inklusive garantien.
@@ -401,3 +401,12 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Ydelse** er beskrevet i [den visuelle gennemgang](../art/VISUAL_AUDIT.md#rendering-measurements). To parrede kørsler viste ingen entydig forskel i billedtider. Ingen af de fire kørsler tegnede kamp bag Gear.
 - **Økonomi** er kun afprøvet i selvstændige modeller. [Waystones og Wyrdsteel](../reports/PATH_STUDY.md) samt [Elder-timere](../reports/ELDER_STUDY.md) har separate kontroller og scenarier med tydelige forudsætninger.
 - **Næste trin** er ejerens visuelle vurdering før bred produktion, fysisk test af kandidat 157 og menneskelig spiltest. Fortsæt fase 1 med de kompakte kampopstillinger og målinger ved mange samtidige effekter. Bevar de nuværende priser som forsøg, til de kan vurderes sammen med sejrsrater og faktisk spilletid.
+
+### 2. januar 2027 · Fra Greenfields til The Four Paths
+
+- **Fase 1.** Små særtegnede brood-sprites giver plads omkring Matron i Darkwood og Wisp Fen. Seks nye PixelFX-kontakter til Mage, Ranger og Monk følger det viste træf. Testen omfatter reduceret bevægelse. World-art-review med 144 scener, ni regioner og fire bredder toppede ved 20.483.624 afkodede bytes. Nye positurer og de øvrige teksttunge skærme er stadig åbne.
+- **Fase 2.** Challenges → Paths giver fire aktiviteter, alle fem permanente sværhedsgrader, 48 Journal-mål, et syvtrinskort med tre til syv kampe, to minibosser, 50 bølger og checkpoints, tre smedjer samt seks forbandelser. En elite åbner vadestedet. Tre forbandelser åbner andet kammer. HP følger forsøget. Stand giver 50 Mastery gange sværhedsgradens nummer fra første daglige checkpoint, og sidste bølge giver klassens Thornbound Ring. Første ejede kopi låses. Forge giver én daglig målrettet genstand og ét Wyrdsteel, derefter 10 % udstyrschance. Wallet viser seks aktive valutaer. Seks Shrine-grene virker fra næste kamp. Rester ved små XP- og Mastery-bonusser gemmes, så tidlige niveauer har værdi.
+- **Balance.** En hel sejr giver ét kvalificeret rul, også efter dagens grundbelønning. Checkpoints og nederlag giver ingen rul. Global garanti ved 20, én ekstra procentpoint pr. valgt Vault-forbandelse og 5 Waystones første gang pr. sværhedsgrad og aktivitet er foreløbige valg. Wyrdsteel opspares til de planlagte opskrifter. På 100 seeds pr. klasse gennemførte alle den lette rute uden udstyr. Ruten uden hvil på niveau 1 var hårdere for Monk og Ranger. Daglig Mastery ændrer ingen igangværende Farm-kamp. Undersøg tidsforbrug, udstyrsmætning og flere builds på de to højeste niveauer.
+- **Kompatibilitet.** Første vellykkede Path-handling aktiverer schema 13, Gear History og separat revision. Ældre saves ændres ikke ved læsning. Katalog 0.33 arkiverer Worldtree 0.32 med zoner og loot-tabeller. Gemte kampe genafspilles ud fra startbuild, seed og valgmuligheder. Realms version 23 er udrullet på den eksisterende adresse med samme database. Roden svarer med pathsVersion 1. Gentaget svar, forkert checksum, for tidlig sejr, manipuleret udbetaling og gendannelse på anden enhed er afprøvet med lokal SQLite.
+- **Kontrol.** Alle 2.414 tests for denne ændring er grønne. Typekontrol, purity, grafikvalidering og Node-paritet bestod. tools/visual/four-paths-check.mjs kørte med disponible profiler, alle fire klasser og 320/360/390/412 px. Første kontrol fandt forkert højde og fanefordeling. Efter rettelse viste screenshots hele kampfeltet, og genindlæsning, Farm, alter, genvej, sejr, køb samt målrettet loot bestod. Se lokale artifacts/paths/screens og artifacts/phase1-fx. Ingen fysisk enhed eller menneskelig spiltest. Android og stabilt feed rapporteres særskilt.
+- **Næste trin.** Integrér bibliotekets 15 forskningslinjer, 5 pladser, Dust, Today og serverkontrol. Den isolerede tidsmotor er afprøvet ved 100 forskellige intervalinddelinger fra en time til fem år. Genbesøg de resterende klasseanimationer og Wyrdsteel-forbrug med de tilhørende genstande.

@@ -10,6 +10,7 @@ import { sha256Hex } from "../hash/sha256";
 import type { BossAttempt, BossProgress, BossResult, Profile } from "../profile/types";
 import { checkRecordCompatibility, executeRecord, ReplayMismatchError, type ExecutedFight } from "../replay/replay";
 import { grantRewards } from "../progression/rewards";
+import { shrineMastery } from "../paths/shrine";
 import { BOSS_SAVE_SCHEMA_VERSION, LONG_TERM_SAVE_SCHEMA_VERSION, RIFT_SAVE_SCHEMA_VERSION, TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { createBossFightRecord } from "./attempt";
 import { ASHEN_KING_ID, activeBossAttempt, bossProgress, dailyHuntsAt, legacyRiftWindowAt, huntWeekAt, riftUnlocked, riftWindowAt, seasonTierOpenAt } from "./progress";
@@ -176,7 +177,8 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
             const best = bests[classId], level = attempt.record.build.characterLevel, durationMs = fight.summary.durationMs;
             if (!best || level > best.level || level === best.level && durationMs < best.durationMs) bests[classId] = { level, durationMs };
           }
-          grantRewards(profile, fightContent, hunt, classId);
+          const mastery = shrineMastery(profile, classId, hunt.mastery, attempt.record.build.shrine?.wisdom);
+          grantRewards(profile, fightContent, { xp: hunt.xp, gold: hunt.gold, mastery }, classId);
           result.huntRewardId = createInstance(profile, hunt.rewards[classId]!, { isNew: true, provenance: { source: bossId } }).id;
           if (fightContent.snapshot.previousCatalog) {
             const id = hunt.rewards[classId]!;

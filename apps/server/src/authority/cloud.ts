@@ -1,7 +1,7 @@
 import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
+  pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -40,6 +40,7 @@ function readInitialSave(text: unknown, content: ContentIndex, now: number): Pro
     const parsed = parseSave(text);
     if (!parsed.ok || parsed.profile.rulesVersion !== RULES_VERSION) return null;
     const p = parsed.profile;
+    if (!pathsContentValid(p,content,now)) return null;
     const { name, activeClassId, alternateClassId, level, xp, masteryXp } = p.character;
     const pair = [activeClassId, alternateClassId];
     if (validateNewCharacter(content, { name, activeClassId, alternateClassId, nowWallMs: p.createdAtWallMs, masterSeed: p.masterSeed })
@@ -114,6 +115,7 @@ export class CloudSaves {
     if (input.requestId === cursor(state)) return state.cloud?.requestHash === requestHash ? receipt(state) : changed();
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
+    if (state.profile.paths && input.pathsVersion !== 1) return invalid("Update the game first.");
     if (state.profile.schema >= 12 && input.workshopVersion !== 1) return invalid("Update the game first.");
     const profile = cloneProfile(state.profile);
     const cloud = { ...state.cloud, ...(state.cloud?.deliveries ? {deliveries:[...state.cloud.deliveries]} : {}), cursor: input.requestId, requestHash, pendingGold: state.cloud?.pendingGold ?? 0, leadMs: state.cloud?.leadMs ?? 0 };
@@ -178,6 +180,7 @@ export class CloudSaves {
         } else if (step.kind === "batch" && id(step.tier) && ["step", "target"].includes(step.mode) && id(step.key)) {
           if (!forgeBatch(profile, rules, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
         } else if (step.kind === "command" && isPlayerCommand(step.command, true)) {
+          if (step.command.type==="paths" && input.pathsVersion!==1) return invalid("Update the game first.");
           if (["temper","appearance","craftBramble"].includes(step.command.type) && input.workshopVersion!==1)
             return invalid("Update the game first.");
           if (legacy && (step.command.type==="wearStyle" || (step.command.type==="buyFieldOffer" &&

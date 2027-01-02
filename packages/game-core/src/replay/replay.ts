@@ -1,5 +1,5 @@
 import type { BossFightRecord, CombatEvent, CombatRecord, FightRecord, ItemInstance } from "@emberbound/shared-types";
-import { WORKSHOP_RULES_VERSION } from "../rules/version";
+import { validShrine } from "../paths/shrine";
 import { temperingOptions } from "../items/tempering";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
@@ -10,7 +10,7 @@ import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { combineRuleEffects } from "../rules/modifiers";
 import { ASHEN_KING_ID } from "../boss/progress";
-import { adventureRulesVersion, bossRulesVersion } from "../rules/version";
+import { adventureRulesVersion, bossRulesVersion, buildRulesVersion } from "../rules/version";
 import { MANA_SURGE } from "../combat/manaSurge";
 
 export class ReplayMismatchError extends Error {}
@@ -104,6 +104,9 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Invalid promotion for this fight record");
   }
   const { talentIds, huntTalentPoint, classId } = record.build;
+  if (record.build.shrine !== undefined && (!validShrine(record.build.shrine) || !Object.keys(record.build.shrine).length)) {
+    throw new ReplayMismatchError("Invalid Waystone Shrine ranks");
+  }
   if (record.build.riftArt !== undefined) {
     const equipped = record.build.riftArt;
     const art = equipped && content.riftArts.get(equipped.id);
@@ -136,9 +139,9 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     if (i.tempering !== undefined && !temperingOptions(content.item(i.baseId)).includes(i.tempering))
       throw new ReplayMismatchError("Invalid equipment effect");
   }
-  const rulesVersion = record.itemInstances.some(i=>i.tempering) ? WORKSHOP_RULES_VERSION :
-    boss ? bossRulesVersion(content, record.encounter, record.build, longTerm)
-    : adventureRulesVersion(content, record.encounter, hasSurge, record.build);
+  const rulesVersion = buildRulesVersion(record.build, record.itemInstances) ??
+    (boss ? bossRulesVersion(content, record.encounter, record.build, longTerm)
+    : adventureRulesVersion(content, record.encounter, hasSurge, record.build));
   if (record.rulesVersion !== rulesVersion) {
     throw new ReplayMismatchError(`Rules version mismatch: record ${record.rulesVersion}, core ${rulesVersion}`);
   }

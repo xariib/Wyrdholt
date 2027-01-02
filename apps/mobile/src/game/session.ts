@@ -713,7 +713,7 @@ export class GameSession {
       fight,
       lastFight: this.lastFight,
       elapsedMs: attempt?.elapsedMs ?? unique?.elapsedMs ?? run?.elapsedMs ?? 0,
-      heroMaxHp100: heroStatsFor(profile, this.content, this.cache).maxHp100,
+      heroMaxHp100: fight?.hero.maxHp100 ?? heroStatsFor(profile, this.content, this.cache).maxHp100,
       carriedHp100: run?.hp100 ?? null,
       frameId: (this.frameId += 1),
     };
@@ -938,6 +938,12 @@ export class GameSession {
       apply: candidate => this.playCommand(candidate, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
   }
 
+  paths(input: import("@emberbound/game-core").PathCommand): Promise<CommandResult> {
+    return this.saveProfileAction({ name: "Four Paths", preserveLiveTime: true,
+      apply: candidate => this.playCommand(candidate,{ type:"paths",input },
+        { contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs) }) });
+  }
+
   fieldMission(command: import("@emberbound/game-core").FieldCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Mission board", preserveLiveTime: true,
       apply: candidate => this.playCommand(candidate, command, { contentTimeMs: Date.now() }) });
@@ -1065,6 +1071,7 @@ export class GameSession {
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
+    if (command.type === "paths") return {ok:false,error:"Save the Path action first."};
     if (command.type === "appearance") return {ok:false,error:"Save the outfit from its preview."};
     if (command.type === "forge" || command.type === "craftBramble" || command.type === "temper") return { ok: false, error: "Use the saved Forge confirmation flow." };
     if (command.type === "salvage" || command.type === "bulkSalvage") return { ok: false, error: "Use the saved salvage confirmation flow." };

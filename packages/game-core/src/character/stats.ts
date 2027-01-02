@@ -1,6 +1,6 @@
 import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemEffectDef, type ItemInstance, type MechanicDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
-import { BP, HP_SCALE, mulDivRound } from "../math/fixed";
+import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
@@ -164,7 +164,10 @@ export function resolveHeroStats(
   }
   if (build.seasonRelicAttackBp !== undefined) attack100 = mulDivRound(attack100, BP + build.seasonRelicAttackBp, BP);
   if (attackRune) attack100 = mulDivRound(attack100, 10200, BP);
-  const maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
+  let maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
+  if (build.shrine?.oak) maxHp100 = applyBp(maxHp100, BP + 100 * build.shrine.oak);
+  if (build.shrine?.edge) attack100 = applyBp(attack100, BP + 50 * build.shrine.edge);
+  if (build.shrine?.roots) armor = applyBp(armor, BP + 100 * build.shrine.roots);
   return {
     classId: cls.id,
     level,

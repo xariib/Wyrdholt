@@ -8,6 +8,7 @@ import { refinedReady, refinedAtlas, refinedIcon } from "./refinedPixelArt";
 import { asset as findAsset } from "./manifest";
 import { armorySprite, weaponCuts } from "./armory";
 import { isHeavy } from "./weaponArms";
+import { THORNBOUND_ART } from "./thornbound";
 
 // Original, composable pixel art. Body and each equipment slot are separate drawing
 // passes, so taking off a helmet or swapping a weapon cannot leave baked-in armor.
@@ -245,7 +246,7 @@ export function portraitAtlas(classId: HeroClass, appearance = bareAppearance(cl
 
 /** Inventory art uses the same equipment shapes and materials as the worn layers. */
 export function gearIcon(s: GearSkin): HTMLCanvasElement {
-  if (s.weaponForm || refinedReady(s.classId)) return refinedIcon(s);
+  if (s.weaponForm || s.family === THORNBOUND_ART || refinedReady(s.classId)) return refinedIcon(s);
   const canvas = document.createElement("canvas"); canvas.width = 32; canvas.height = 32;
   const ctx = canvas.getContext("2d")!, p = new Pixels(ctx);
   ctx.translate(16, 29);

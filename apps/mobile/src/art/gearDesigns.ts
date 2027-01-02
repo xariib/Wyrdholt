@@ -55,6 +55,7 @@ export const NAMED_GEAR: Record<string, NamedDesign> = {
     amber_ring: piece("ring", ["#bd944e", "#725635", "#ebcf81", "#eda54d"]),
     ember_seal: piece("ring", ["#976449", "#583b36", "#dab288", "#f07b48"]),
     moonlit_loop: piece("ring", ["#9eabc7", "#5c6083", "#e2def0", "#b1a8e1"]),
+    thornbound_ring: piece("ring", ["#957451", "#443b3c", "#e8c98c", "#82f6c4"]),
     oath_of_embers: piece("ring", ["#bc9a66", "#745147", "#f0d3a4", "#eeaa73"]),
     wayfarer_blade: piece("weapon", ["#9fada9", "#586772", "#e2e3c9", "#9c7b51"]),
     briar_edge: piece("weapon", ["#7c9981", "#3c5651", "#c8d7af", "#a5b67a"]),

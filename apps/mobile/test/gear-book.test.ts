@@ -12,7 +12,7 @@ it("indexes each class's distinct live designs and regional drops at this level"
   const designs = new Set<string>();
   for (const id of ["warrior", "monk", "mage", "ranger"]) {
     const rows = gearIndex(content, id, 40);
-    expect(rows).toHaveLength(304);
+    expect(rows).toHaveLength(305);
     for (const { item, regions, search } of rows) {
       expect(item.classId).toBe(id);
       expect(search).toContain(item.name.toLowerCase());
@@ -21,7 +21,7 @@ it("indexes each class's distinct live designs and regional drops at this level"
       designs.add(item.id);
     }
   }
-  expect(designs.size).toBe(1216);
+  expect(designs.size).toBe(1220);
 });
 
 it("keeps historical rewards separate from misses, copies and promotions without touching the save", () => {

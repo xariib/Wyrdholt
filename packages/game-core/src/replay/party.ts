@@ -9,6 +9,7 @@ import { sha256Hex } from "../hash/sha256";
 import { currentBuild, equippedInstances, upgradeClassGear } from "../items/inventory";
 import { mulDivRound } from "../math/fixed";
 import { deriveSeed } from "../math/prng";
+import { validShrine } from "../paths/shrine";
 import { cloneProfile } from "../profile/clone";
 import type { Profile } from "../profile/types";
 import { combineRuleEffects } from "../rules/modifiers";
@@ -58,6 +59,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   if (!definition) throw new ReplayMismatchError("Unknown party encounter");
   const [lead, ...companions] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
+    if (member.build.shrine !== undefined && !validShrine(member.build.shrine)) throw new ReplayMismatchError("Invalid party Shrine ranks");
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");
     if (member.build.talentIds && content.talentTrees.get(member.build.classId)?.branches[0]?.hunt &&
         talentsForBuild(content,member.build).length!==member.build.talentIds.length) throw new ReplayMismatchError("Invalid party skill selection");

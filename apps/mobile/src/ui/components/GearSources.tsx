@@ -60,7 +60,7 @@ export function SourceActions({ item, profile, onFarm, region, onLeave }: Props 
   const sourceId = zoneId ?? base.uniqueZoneId ?? base.signature?.source;
   const zone = sourceId ? content.zones.get(sourceId) : undefined;
   const zoneState = zone && profile.adventure.zones[zone.id];
-  const challenge = base.huntId || (base.signature && content.soloBosses.has(base.signature.source));
+  const challenge = base.pathId || base.huntId || (base.signature && content.soloBosses.has(base.signature.source));
   const activity = challenge ? "Open Challenges" :
     kind === "vault" && onlinePlayEnabled ? "Open Party" :
     zone ? "View " + zone.name : undefined;

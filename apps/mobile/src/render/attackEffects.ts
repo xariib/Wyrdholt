@@ -220,7 +220,7 @@ export function drawAttackImpact(
   }
 
   // An authored contact already carries its own sparks and split glint.
-  if (bridgeOnly) return;
+  if (bridgeOnly && style !== "arrow") return;
   if (style === "palm") {
     const h = Math.round((7 + 7 * spread) * (1 - t * .55));
     crescent(g, x + dir * (4 + 11 * spread), y, dir, h, ramp);
@@ -247,6 +247,7 @@ export function drawAttackImpact(
     line(g, x + a * dir, y + a * slope + 1, x + b * dir, y + b * slope, mid);
     line(g, x + a * dir, y + a * slope, x + b * dir, y + b * slope, light);
     if (t < .56) line(g, x + a * dir, y + a * slope, x + (b - 3) * dir, y + (b - 3) * slope, core);
+    if (bridgeOnly) return;
   } else if (style === "slash" && !strike && t < .56) {
     const length = (7 + 7 * spread) * (1 - t);
     line(g, x - length * dir, y - length, x + length * dir, y + length, light);

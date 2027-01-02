@@ -2,9 +2,17 @@ import type { ArtAsset, ArtId } from "./types";
 
 export const REGIONAL_ENEMY_CUTS: Readonly<Record<string, readonly string[]>> = {
   greenfields: ["boar", "boar_elite", "root_boss"],
+  brood: ["spider", "wisp"],
   wisp_fen: ["hound", "imp", "warden"],
   cinder_spire: ["hound", "golem", "warlord"],
 };
+
+// The Matron's small attendants need their own silhouettes even when the egg has hatched.
+export function formationArt(region: string, enemies: readonly string[]): string {
+  const attendant = region === "darkwood" ? "spider" : region === "wisp_fen" ? "wisp" : undefined;
+  return attendant && enemies.length === 3 && enemies[0] === "matron" &&
+    enemies[1] === attendant && enemies[2] === attendant ? "brood" : region;
+}
 
 /** The region selects an atlas variant while actor names and clip timing stay authoritative. */
 export function regionalEnemyId(id: ArtId, region: string): ArtId {
@@ -19,7 +27,11 @@ export function regionalEnemyAssets(assets: readonly ArtAsset[]): ArtAsset[] {
       const id = regionalEnemyId(base.id, region);
       if (id === base.id) return [];
       const name = base.id.split("/")[1]!;
-      return [{ ...base, id, file: `art/refined-pixel/enemies/${region}-${name}.png` }];
+      const sockets = region === "brood" ? { ...base.attachments,
+        head: { x: base.anchor.x, y: name === "spider" ? 52 : 56 },
+        chest: { x: base.anchor.x, y: name === "spider" ? 72 : 82 },
+      } : base.attachments;
+      return [{ ...base, id, attachments: sockets, file: `art/refined-pixel/enemies/${region}-${name}.png` }];
     }),
   );
 }

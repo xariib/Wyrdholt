@@ -51,8 +51,8 @@ function loadRendererModule() {
  * subscribes to session frames directly. The renderer is disposable — it is
  * recreated after a WebGL context loss or a failed start.
  */
-export function CombatView({ active, heroSprite, background, practice, adventure, finishing = false, onPracticeEnd }: {
-  active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>; adventure?: boolean;
+export function CombatView({ active, heroSprite, background, practice, practiceStartedAt, adventure, finishing = false, onPracticeEnd }: {
+  active: boolean; heroSprite: string; background: string; practice?: NonNullable<CombatFrame["fight"]>; practiceStartedAt?:number; adventure?: boolean;
   finishing?: boolean;
   onPracticeEnd?: () => void;
 }) {
@@ -159,7 +159,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
           }
         };
         if (practice) {
-          let presentationMs = 0, previous = performance.now(), request = 0, frameId = 0;
+          let presentationMs = practiceStartedAt===undefined ? 0 : Math.max(0,Date.now()-practiceStartedAt), previous = performance.now(), request = 0, frameId = 0;
           const play = (now: number) => {
             if (activeRef.current && !document.hidden) {
               // Let the final contact and fall settle without advancing combat.
@@ -204,7 +204,7 @@ export function CombatView({ active, heroSprite, background, practice, adventure
       rendererRef.current?.destroy();
       rendererRef.current = null;
     };
-  }, [generation, practice]);
+  }, [generation, practice, practiceStartedAt]);
 
   useEffect(() => {
     rendererRef.current?.setVisible(active);

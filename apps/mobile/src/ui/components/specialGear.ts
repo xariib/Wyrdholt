@@ -1,6 +1,6 @@
 import type { ItemDef } from "@emberbound/shared-types";
 
-type Kind = "Unique" | "Dungeon" | "Hunt" | "Signature" | "Power";
+type Kind = "Unique" | "Dungeon" | "Hunt" | "Signature" | "Power" | "Path";
 type Mark = { kind: Kind; name: string; color: string; path: string };
 
 // Original 12-unit insignia. The drop family survives promotion and class
@@ -10,6 +10,7 @@ function mark(kind: Kind, id: string, name: string, color: string, path: string)
   marks[kind + "/" + id] = { kind, name, color, path };
 }
 
+mark("Path", "stand", "The Last Stand", "#85edb4", "M6 0l2 3-2 3-2-3zM0 2l4 4v2h4V6l4-4-1 6-5 4-5-4z");
 mark("Unique", "harvest_hart", "Harvest Hart", "#ffcb68", "M0 1h2v3h1V0h2v5l1 2 1-2V0h2v4h1V1h2v5H9l-2 3v3H5V9L3 6H0z");
 mark("Unique", "shuttlewidow", "Shuttlewidow", "#d4bcff", "M4 3l2-2 2 2v1l3-4v3L9 5h3v2H9l3 2v3L8 9l-2 3-2-3-4 3V9l3-2H0V5h3L0 3V0l4 4z");
 mark("Unique", "kilnback", "Kilnback", "#ff9267", "M0 9V5l3-4h6l3 4v4H8V6L6 4 4 6v3zM6 7l2 5H4z");
@@ -82,6 +83,7 @@ const powers: Record<string, [string,string]> = {
 
 export function specialMark(item: ItemDef | null | undefined): Mark | undefined {
   if (!item || item.gearSetId) return;
+  if (item.pathId) return marks["Path/" + item.pathId];
   if (item.uniqueEncounterId) return marks["Unique/" + item.uniqueEncounterId];
   if (item.dungeonId) return marks["Dungeon/" + item.dungeonId];
   if (item.signature) return marks["Signature/" + item.signature.source];

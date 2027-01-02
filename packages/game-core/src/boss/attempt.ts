@@ -3,7 +3,7 @@ import type { ContentIndex } from "../content";
 import { currentBuild, equippedInstances } from "../items/inventory";
 import { deriveSeed } from "../math/prng";
 import type { Profile } from "../profile/types";
-import { bossRulesVersion, WORKSHOP_RULES_VERSION } from "../rules/version";
+import { bossRulesVersion, buildRulesVersion } from "../rules/version";
 import { ASHEN_KING_ID, bossProgress } from "./progress";
 export { ASHEN_KING_ID } from "./progress";
 
@@ -29,7 +29,7 @@ export function createBossFightRecord(
   const itemInstances = [...equippedInstances(profile, build).values()];
   return {
     format: "emberbound-boss-fight-record/1",
-    rulesVersion: itemInstances.some(i=>i.tempering) ? WORKSHOP_RULES_VERSION : bossRulesVersion(content, { bossId, tier }, build, longTerm),
+    rulesVersion: buildRulesVersion(build, itemInstances) ?? bossRulesVersion(content, { bossId, tier }, build, longTerm),
     contentVersion: content.snapshot.contentVersion,
     contentHash: content.seasonHashes.get(bossId) ?? (longTerm ? content.promotionHash : content.bossHash),
     seed: bossFightSeed(profile.masterSeed, bossId, tier, attemptIndex),

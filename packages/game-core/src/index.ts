@@ -7,6 +7,10 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./paths/catalog";
+export * from "./paths/paths";
+export * from "./paths/battle";
+export { pathsContentValid } from "./paths/validation";
 export { GEAR_HISTORY_SAVE_SCHEMA_VERSION } from "./rules/version";
 export { startGearHistory } from "./items/gearHistory";
 export { canWearDesign, type AppearanceInput } from "./items/appearance";
