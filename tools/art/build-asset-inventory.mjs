@@ -34,6 +34,7 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (/^art\/buried-forge\/(legendary|encounters)\.png$/.test(file)) return 'tools/art/legendary.py';
   if (file.startsWith('art/buried-forge/') || /\/enemies\/(hollow_smith|cinder_mite|bellows_wight|slagbound_guard)-v1\.png$/.test(file))
     return 'tools/art/buried-forge.py';
   if (file.startsWith('art/build-lab/')) return 'tools/art/build-lab.py';
@@ -126,7 +127,8 @@ const sections = [
       'apps/mobile/src/ui/screens/Crucible.tsx', 'apps/mobile/src/ui/components/EventRewards.tsx', 'apps/mobile/src/ui/screens/ElderArms.tsx',
       'apps/mobile/src/ui/screens/BuildLab.tsx', 'apps/mobile/src/ui/components/LabEditor.tsx', 'apps/mobile/src/ui/screens/Library.tsx',
       'apps/mobile/src/ui/components/SynergyCodex.tsx', 'apps/mobile/src/ui/components/StudyIcon.tsx',
-      'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx'],
+      'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx',
+      'apps/mobile/src/ui/screens/Legends.tsx'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
     atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],

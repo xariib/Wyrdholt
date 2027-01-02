@@ -8,6 +8,7 @@ import { resolveHeroStats, type HeroStats } from "../character/stats";
 import type { FightSummary } from "../combat/engine";
 import type { EncounterSetup } from "../encounter/budget";
 import { bindLegacyEncounterGear, buildKey, canUseItem, currentBuild, equippedInstances, equippedKey, findInstance, reconcileEquipment, upgradeClassGear } from "../items/inventory";
+import { creditLegend } from "./legends";
 import { elderClocks, remainingShield } from "../elder/arms";
 import { economyAt } from "../elder/timeline";
 import { rollLoot } from "../loot/loot";
@@ -348,6 +349,8 @@ export type AdventureEvent =
   | { type: "stopped"; reason: string };
 
 export interface AdvanceOptions {
+  /** Optional for historical journals and isolated simulations. */
+  worldRules?:1|2;
   /** Offline catch-up: a failed Push falls back to safe Farm instead of stopping. */
   offline: boolean;
   /** Time used to evaluate content availability windows. */
@@ -477,6 +480,7 @@ function settleFight(
   if (run.shrine) delete run.shrine;
   delete run.masteryAtStart;
   profile.stats.fights += 1;
+  if(options.worldRules)creditLegend(profile,content,summary.durationMs);
 
   if (summary.outcome === "victory") {
     profile.stats.victories += 1;

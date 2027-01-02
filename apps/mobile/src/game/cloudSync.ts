@@ -4,7 +4,7 @@ import { authorityRequest as request, loginKey, savedConnection, saveConnection,
 import type { GameSession } from "./session";
 import { localAndroid, onlinePlayEnabled } from "../platform/onlineMode";
 
-export type Step = { at: number; catalog26?: true; catalog27?: true; catalog?: string } & (
+export type Step = { at: number; worldRules?:1|2; catalog26?: true; catalog27?: true; catalog?: string } & (
   | { kind: "live"; ms: number }
   | { kind: "collection" | "prepare" | "offline" | "resume" }
   | { kind: "command"; command: Command }
@@ -89,6 +89,7 @@ export class CloudSync {
 
   /** Stamp new input only. Stored entries may already be part of a pending request hash. */
   private markCatalog(step: Step) {
+    if(step.kind==="live"||step.kind==="offline")step.worldRules=1;
     const version = this.game.content.snapshot.contentVersion;
     if (version === LEGACY_CATALOG_MARKERS.catalog26) step.catalog26 = true;
     else if (version === LEGACY_CATALOG_MARKERS.catalog27) step.catalog27 = true;
@@ -101,7 +102,7 @@ export class CloudSync {
     const last = j.steps.at(-1);
     this.markCatalog(step);
     if (this.merge && last?.kind === "live" && step.kind === "live" && last.ms + step.ms < 60_000 &&
-      last.catalog === step.catalog && last.catalog26 === step.catalog26 && last.catalog27 === step.catalog27) {
+      last.worldRules===step.worldRules && last.catalog === step.catalog && last.catalog26 === step.catalog26 && last.catalog27 === step.catalog27) {
       last.ms += step.ms;
       last.at = step.at;
     } else j.steps.push(step);
@@ -219,7 +220,7 @@ export class CloudSync {
       this.persist(j);
       const steps = j.steps.slice(0, pending.end - j.start);
       const receipt = await request<Receipt>(account, "cloud/sync", {
-        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1,
+        cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 1,
       });
       if (j !== this.journal || receipt.profileId !== j.receipt.profileId || receipt.cursor !== pending.requestId) {
         throw new Error("Save changed during sync.");

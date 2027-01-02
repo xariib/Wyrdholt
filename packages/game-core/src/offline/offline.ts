@@ -7,6 +7,7 @@ import { findInstance } from "../items/inventory";
 import type { Activity, BossResult, Profile, RunMode, UniqueEncounterResult } from "../profile/types";
 
 export interface OfflineOptions {
+  worldRules?:1|2;
   onBossResult?: (result: BossResult)=>void;
   onEvent?: (event: AdventureEvent) => void;
 }
@@ -163,6 +164,7 @@ export function simulateOffline(
       tier: activeBoss.record.encounter.tier, ms: 0, result: null as BossResult | null,
     } : null;
     const bossMs = advanceGame(profile, content, simulatedMs, {
+      ...(options?.worldRules && {worldRules:options.worldRules}),
       offline: true,
       libraryThroughMs:contentTimeMs-(elapsedMs-simulatedMs),
       contentTimeMs,

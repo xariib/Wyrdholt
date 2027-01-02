@@ -19,7 +19,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Ti våben, køb og kampregistrering i kandidat 162 |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
 | 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | 30 projekter med 150 niveauer og seks kombinationer testet |
-| 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | The Buried Forge testet. Legendary Encounters under udvikling |
+| 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Begge testet i browser og simulation. Android-kandidater under kontrol |
 | 9 | Living Bestiary og Monster Research | 3 og 8 | Planlagt |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Planlagt |
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Planlagt |
@@ -256,8 +256,8 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 - [x] Åbn den første hemmelige region ved gennemført Greenfields, Branns homecoming og sejr på alle tre ruter i The Forgotten Forge. [Branns eksisterende mål](../../packages/game-core/src/village/index.ts) er to gennemførelser af Greenfields. En vist eller sprunget dialog giver ingen progression.
 - [x] Plant spor i Tavern og Beacons, så løsningen findes i spillet. Giv hver hemmelig region **ti kampe, to alternative ruter, nye fjender, original grafik, én unik bossmekanik, en eksklusiv samlerbelønning, et historieafsnit og en synlig ændring i Village**. Genbrug strukturen i fase 14. Spilleren vælger indgang eksplicit.
-- [ ] Tilføj The Golden Caravan, The Sleeping Giant, The Starfall, The Wandering Blacksmith, The Lost Adventurer, The Crimson Moon, The Ancient Door og The Spirit Migration. Gem offlinefund, indtil spilleren selv vælger at opleve dem. Adskil dem fra automatiske Unique Encounters.
-- [ ] Mål i gennemsnit én Legendary Encounter pr. 8–16 timers effektiv kamp. Fastlæg kvalificeret kamptid, udeluk dobbelt optjent tid ved parallel Farm og kontrollér flere udestående fund gennem genstart og cloud.
+- [x] Tilføj The Golden Caravan, The Sleeping Giant, The Starfall, The Wandering Blacksmith, The Lost Adventurer, The Crimson Moon, The Ancient Door og The Spirit Migration. Gem offlinefund, indtil spilleren selv vælger at opleve dem. Adskil dem fra automatiske Unique Encounters.
+- [x] Mål i gennemsnit én Legendary Encounter pr. 8–16 timers effektiv kamp. Fastlæg kvalificeret kamptid, udeluk dobbelt optjent tid ved parallel Farm og kontrollér flere udestående fund gennem genstart og cloud.
 
 | Fase | Kampagneregion | Hemmelig region | Boss |
 |---|---|---|---|
@@ -463,3 +463,10 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Holdbarhed.** Skema 18 tilvælges ved indgang. Frosset startbuild, rute og versionsmærket kamp gemmes med Paths-revisionen. Realms v29 svarer med `delveVersion:1`. Servertesten hentede en aktiv kamp, afviste afslutning ét ms for tidligt og accepterede kun én gevinst ved samme netværksanmodning. Gamle figurer behøver ikke have åbnet Elder Arms eller Special Events.
 - **Visuel kontrol.** Fire originale fjender med 16 billeder hver, en animeret smedje, rutekort og lanterne. Bossens HUD viste først et forkert tidspunkt fra et andet møde. Rettet til korrekt navngivning, aktivering, nedtælling og overlap med Hammer blow. Fire mobilbredder og to ekstra formationer ved 320 px er gennemgået i tools/visual/buried-forge-check.mjs og artifacts/paths/buried/screens.
 - **Test og balance.** 2.507 tests og typekontrol, purity, grafik og webbuild bestod. 32.000 simuleringer, 100 seeds pr. klasse og udstyrsgruppe. Ved level 11, Mastery 7 og Rare-udstyr klarede alle begge ruter på alle 100 seeds. Ved level 9 med Rare vandt Monk 48 % mod Quench og 100 % mod Flash fire. Den anden rute er et reelt alternativ. Næste trin er otte Legendary Encounters med offlinekø, derefter Living Bestiary.
+
+### 2027-01-02 · Fase 8 · Legendary Encounters
+
+- **Spil og grafik.** Otte håndtegnede scener med to valg hver, 16 journalafslutninger, genvej i Today og en permanent side under Menu. Hver blok på otte fund rummer alle otte i sin egen seedede rækkefølge. Spilleren vælger 1.000–2.100 Gold eller 12–26 Forge Scrap. Ingen Sparks.
+- **Tid og save.** Schema 19 starter ved første afregnede Adventure- eller Farm-kamp med de nye regler, inklusive nederlag og offlinekampe. Ingen optjening i hvileperioder eller parallelle sideaktiviteter. Tidligere optjening efterbetales ikke. Hver tolvte kamptime med op til to timers forskydning i begge retninger giver intervaller på 8–16 timer. Kun kamptid og ét tegn pr. beslutning gemmes. Køen beregnes efter genstart, og første valg kræver det aktuelle indeks. Realms v30 validerer worldVersion 1 og journalens worldRules pr. tidsinterval. Ældre intervaller bevarer deres regler.
+- **Test.** 100 seeds ved otte tidshorisonter op til 1.825 døgn, kamp i korte og lange trin, offlinegrænse, ældre journaler, kø, gendannelse, manipuleret betaling og gentagelse af mistet svar. 2.508 af 2.511 tests bestod i første gennemløb. De to testfiler med tre fejl brugte ældre klientmarkører. Alle 11 tests i filerne bestod efter opdatering. Typecheck, purity, grafik og webbuild bestod. tools/visual/legends-check.mjs åbnede alle otte fund på fire klasser ved 320/360/390/412 px og afprøvede dobbelttryk. Billeder i artifacts/legends/screens. Næste fase er Living Bestiary.
+- **Android.** Hentet [The Buried Forge 165](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.126-165) har SHA-256 `e7dd806001f5837a829a9ae53e608c6ee6b3e0fbb4f9a560011dbeed9c5947f1`, svarende til checksumfilen. [Kandidat 164](https://github.com/xariib/Wyrdholt/actions/runs/53229062395) blev installeret i første fjernprøve, men genåbning af UpdateFixture fik timeout. Nyt forsøg er bestilt på samme binærfil. Stabil kanal serverer fortsat 153. Ingen fysisk Android-test eller menneskelig spiltest.

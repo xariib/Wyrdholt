@@ -192,6 +192,7 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  legends?: import("../adventure/legends").LegendLedger;
   elder?:import("../elder/arms").ElderState;
   crucible?: import("../crucible").CrucibleBest;
   elderSparks?:number;

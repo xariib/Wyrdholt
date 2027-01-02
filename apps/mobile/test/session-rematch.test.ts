@@ -177,7 +177,7 @@ describe("Push attempt history", () => {
     p.character.xp = session.content.levelTotals[24]! - 1;
     p.adventure.run!.stageIndex = session.content.zone(zone).stages.length - 1;
     const copy = cloneProfile(p);
-    const expected = simulateOffline(copy, session.content, 600_000, Date.now());
+    const expected = simulateOffline(copy, session.content, 600_000, Date.now(), {worldRules:1});
     const { summary, pushRecord } = settleForDisplay(p, session.content, 600_000, Date.now());
     expect(summary.push.status).toBe("cleared");
     expect(pushRecord?.build.characterLevel).toBe(24);

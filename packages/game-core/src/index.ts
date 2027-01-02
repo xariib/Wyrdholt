@@ -7,6 +7,8 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./adventure/legends";
+export { LEGEND_SAVE_SCHEMA_VERSION } from "./rules/version";
 export * from "./lab/buildLab";
 export { isLabCommand, type LabCommand } from "./lab/loadout";
 export * from "./elder/arms";

@@ -15,7 +15,7 @@ import { EncounterHeading } from "../components/MenuArt";
 import { number, rarityColor } from "../format";
 
 import { equippedStyle, paint, Insignia } from "../components/Collection";
-export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges, milestone, onGear, onTrain, onBook, onLibrary, dailyReplay, onDailyReplay }: {
+export function AdventureScreen({ profile, active, retryZoneId, pastStage, onChallenges, milestone, onGear, onTrain, onBook, onLibrary, onLegends, dailyReplay, onDailyReplay }: {
   profile: Profile;
   active: boolean;
   retryZoneId?: string;
@@ -24,6 +24,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
   onGear: (focus: GearFocus | "new" | "inventory") => void;
   onBook: () => void;
   onLibrary: () => void;
+  onLegends: () => void;
   dailyReplay: boolean;
   onDailyReplay: (watching: boolean) => void;
   onTrain: () => void;
@@ -95,7 +96,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
       <section className="adventure-world">
         <div className="zone-card world-zone zone-context" data-zone={zone.id}>
           {active && <DailyEntry key={[profile.createdAtWallMs, profile.masterSeed, profile.character.activeClassId].join("/")}
-            profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onLibrary={onLibrary} onDailyReplay={onDailyReplay} />}
+            profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onLibrary={onLibrary} onLegends={onLegends} onDailyReplay={onDailyReplay} />}
           {showAshenKing && (
             <section className="boss-unlock" aria-label={`${ashenKing.name} unlocked`}>
               <button type="button" aria-label={`View ${ashenKing.name} challenge`} onClick={() => onChallenges("boss")}>

@@ -3,7 +3,8 @@ import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type FieldCommand, typ
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
-import { RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
+import { LegendSeal } from "../screens/Legends";
+import { legendView, RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
 import { EventRewards } from "./EventRewards";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
@@ -85,7 +86,7 @@ function Finds({ profile, visit }: { profile: Profile; visit: () => void }) {
 type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnType<typeof zoneScenery>; name: string; improved: boolean; rule?: string };
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
-export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onTrain, onDailyReplay }: Props) {
+export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay }: Props) {
   const [tab, switchTab] = useState<"Today" | "Goals">("Today");
   const [practice, watch] = useState<Practice>();
   const [finished, finish] = useState(false);
@@ -98,6 +99,7 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const content = session.content;
+  const arrival=legendView(profile);
   const pins = goals.filter(g => g.pinned);
   const pin = (goal: Goal, value: number | null) => {
     notify(choose(updateGoalPins(goals, goal.id, value)) ? "" : unsaved);
@@ -180,6 +182,9 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>
+        {arrival.id!==undefined && <button className="btn block today-legend" onClick={()=>go(onLegends)}>
+          <LegendSeal id={arrival.id}/> {arrival.story!.name} · {arrival.pending} waiting ›
+        </button>}
         <EventRewards profile={profile} at={at} />
         {profile.crucible?.submission.week===crucibleWeekAt(at) && <div className="small">The Crucible · Wave {profile.crucible.score.completed} / 50</div>}
         {profile.library && <button className="today-research" onClick={()=>go(onLibrary)}>

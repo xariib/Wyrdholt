@@ -2,6 +2,8 @@ import { activeBossAttempt } from "@emberbound/game-core";
 import { BeaconDestination } from "./ui/components/BeaconLink";
 import { Beacons } from "./ui/screens/Beacons";
 import type { LabBuild } from "@emberbound/game-core";
+import { Legends, LegendSeal } from "./ui/screens/Legends";
+import { legendView } from "@emberbound/game-core";
 import { BuildLab } from "./ui/screens/BuildLab";
 import { ElderArms } from "./ui/screens/ElderArms";
 import { Library } from "./ui/screens/Library";
@@ -38,7 +40,7 @@ import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
-type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village" | "library" | "elder" | "lab";
+type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village" | "library" | "elder" | "lab" | "legends";
 
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
@@ -258,7 +260,7 @@ export function App() {
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       {tab !== "beacons" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen}
-          onLibrary={()=>setTab("library")} dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
+          onLegends={()=>setTab("legends")} onLibrary={()=>setTab("library")} dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
           setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
           scrollPositions.current.delete("challenges");
@@ -281,6 +283,7 @@ export function App() {
           scrollPositions.current.delete("challenges");
           setTab("challenges");
         }} />}
+      {tab==="legends" && <main className="screen"><Legends profile={profile} active={!ui.offline && !debugOpen && !runResult}/></main>}
       {tab==="lab" && <main className="screen"><BuildLab profile={profile} active={!ui.offline && !debugOpen && !runResult} {...(labPlan && {initialBuild:labPlan})}/></main>}
       {tab==="elder" && <main className="screen"><ElderArms profile={profile} onLab={openLab} active={!ui.offline && !debugOpen && !runResult}/></main>}
       {tab==="library" && <main className="screen"><Library profile={profile} active={!ui.offline && !debugOpen && !runResult}/></main>}
@@ -309,6 +312,10 @@ export function App() {
           </button>
           <button className="btn block menu-encyclopedia" onClick={()=>setTab("elder")}>
             <MenuBackdrop scene="archive" /><NavIcon name="skills" /><b>Elder Arms</b>
+          </button>
+          <button className="btn block menu-encyclopedia" onClick={()=>setTab("legends")}>
+            <MenuBackdrop scene="greenfields"/><LegendSeal id={legendView(profile).id??0}/>
+            <b>Legendary Encounters{legendView(profile).pending>0?" · "+legendView(profile).pending:""}</b>
           </button>
           <button className="btn block menu-encyclopedia village-entry" onClick={() => setTab("village")}>
             <MenuBackdrop scene="greenfields" />
@@ -348,7 +355,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "library" || tab === "elder" || tab === "lab" || tab === "beacons"));
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "library" || tab === "elder" || tab === "lab" || tab === "legends" || tab === "beacons"));
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}

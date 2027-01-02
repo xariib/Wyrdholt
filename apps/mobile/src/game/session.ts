@@ -648,6 +648,7 @@ export class GameSession {
 
   private advanceLive(profile: Profile, step: number, wallNow: number, events: AdventureEvent[]): void {
     advanceGame(profile, this.content, step, {
+      worldRules:1,
       offline: false,
       contentTimeMs: wallNow,
       recordEvents: true,
@@ -955,6 +956,12 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
+  legend(input:import("@emberbound/game-core").LegendChoice):Promise<CommandResult> {
+    return this.saveProfileAction({name:"Legendary Encounter",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"legend",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   lab(build:import("@emberbound/game-core").LabBuild, action:"apply"|"save", slot?:number): Promise<CommandResult> {
     return this.saveProfileAction({ name:"Build Lab",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"lab",action,build,...(slot===undefined?{}:{slot})},
@@ -1107,6 +1114,7 @@ export class GameSession {
       return { ok: false, error: "Developer commands are disabled." };
     }
     if (command.type==="openDailyChest" || command.type==="submitCrucible") return {ok:false,error:"Save the event first."};
+    if (command.type==="legend") return {ok:false,error:"Save the encounter first."};
     if (command.type==="lab") return {ok:false,error:"Save the build first."};
     if (command.type==="elder") return {ok:false,error:"Save the Elder Arm first."};
     if (command.type==="research") return {ok:false,error:"Save the research first."};

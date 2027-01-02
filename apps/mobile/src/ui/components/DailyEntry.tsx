@@ -17,6 +17,7 @@ export interface DailyRoutes {
   onTrain: () => void;
   onBook: () => void;
   onLibrary: () => void;
+  onLegends: () => void;
   onDailyReplay: (watching: boolean) => void;
 }
 

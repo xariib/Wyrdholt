@@ -36,9 +36,11 @@ import type { Profile } from "../profile/types";
 import { elderCommand, isElderCommand } from "../elder/arms";
 import { playLabCommand, type LabCommand } from "../lab/loadout";
 import { beginSpecials, creditSpecial,openDailyChest,submitCrucible } from "../crucible/rewards";
+import { resolveLegend, type LegendChoice } from "../adventure/legends";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 export type Command =
+  | {type:"legend";input:LegendChoice}
   | LabCommand
   | {type:"elder";input:import("../elder/arms").ElderCommand}
   | { type:"submitCrucible";input:import("../crucible").CrucibleSubmission }
@@ -92,6 +94,10 @@ export function applyCommand(
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
     case "lab": return playLabCommand(profile, content, command);
+    case "legend": {
+      const error=resolveLegend(profile,command.input);
+      return error?{ok:false,error}:OK;
+    }
     case "elder": {
       if (!profile.special && isElderCommand(command.input) && command.input.action==="goal" && !command.input.revision)
         beginSpecials(profile,content,options.contentTimeMs);

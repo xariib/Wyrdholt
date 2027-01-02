@@ -1,0 +1,19 @@
+.legends {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;max-width:436px;margin:auto;font:500 14px/1.35 var(--font-body);color:#e8dfcb}
+.legend-head,.legends h3,.legends article .btn {display:flex;align-items:center;gap:6px;justify-content:space-between}
+.legend-head {flex-wrap:wrap}
+.legend-head strong,.legends b {color:#ffd68f;font-size:12px}
+.legends h2,.legends h3 {font:700 clamp(16px,4.6vw,21px)/1.14 var(--font-display); color:#ffe3ad; margin:0}
+.legends h3 {justify-content:start;font-size:17px}
+.legends article {display:grid;gap:7px;min-width:0;background:#18242a;border:1px solid #6f604d;padding:7px}
+.legend-view {margin:-7px -7px 0;aspect-ratio:4; background:url("/art/buried-forge/encounters.png") no-repeat 0 0 / 100% 800%;image-rendering:pixelated}
+.legends article .btn {padding:6px; min-height:44px; font-size:13px;text-align:left}
+.legends article .btn.block {justify-content:center}
+.legends p {margin:0}
+.legend-outcome {display:grid;gap:5px;border-left:2px solid #a87b41;background:#212f37;padding:8px}
+.legend-outcome strong {color:#d9ffdb}
+.legend-pages {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.legend-pages .btn {display:flex;gap:3px;align-items:center;justify-content:center;padding:3px;min-height:44px}
+.legend-pages .btn[aria-pressed=true] {border-color:#f4cd80;background:#453528}
+.legend-pages .btn:disabled {filter:grayscale(.85); opacity:.58}
+.legend-seal {flex:none;display:inline-block;width:24px;height:24px;background:url("/art/buried-forge/legendary.png") no-repeat 0 0 / 192px 24px;image-rendering:pixelated}
+@media (max-width:350px) {.legends {gap:4px;font-size:13px}.legends h2 {font-size:15px}.legends article {gap:5px}}
