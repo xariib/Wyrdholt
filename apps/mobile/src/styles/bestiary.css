@@ -9,10 +9,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-.creature-filters input, .creature-filters select, .creature-habitat select {
+.creature-filters input, .region-jump select, .creature-habitat select {
   min-width: 0;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 5px 7px;
   font: 14px/1.2 var(--font-body);
 }
@@ -25,7 +25,34 @@
   color: #b7c8c9;
 }
 .creature-summary b, .creature-habitat strong { color: #ffe4ab; }
-.creature-summary { flex-wrap: wrap; font-size: 12px; }
+.creature-summary { flex-direction: column; gap: 0; align-items: flex-start; font-size: 12px; line-height: 16px; }
+.encyclopedia-screen .region-jump {
+  display: grid;
+  grid-template-columns: 48px minmax(0,1fr) 48px;
+  align-items: stretch;
+  gap: 4px;
+}
+.encyclopedia-screen .region-jump select {
+  color: #ffdda2;
+  background: #192b31;
+  border: 1px solid #78694f;
+  border-radius: 3px;
+  text-align: center;
+  min-height: 48px;
+}
+.encyclopedia-screen .region-jump .btn {
+  min-height: 48px;
+  font-size: 24px;
+  line-height: 1;
+  padding: 0;
+}
+.encyclopedia-screen .bestiary > .region-jump {
+  position: sticky;
+  top: var(--guide-tabs);
+  z-index: 2;
+  background: #162024;
+}
+.encyclopedia-screen .creature-tile { scroll-margin-top: 52px; }
 .creature-legend { color: #a9de93; }
 .creature-habitat select { width: auto; max-width: 72%; }
 .creature-tile {
@@ -135,6 +162,8 @@
 @media (max-height: 615px) {
   .creature-portrait { height: 74px; }
   .creature-portrait .entry-art { width: 81px; height: 72px; }
+  .encyclopedia-screen .bestiary, .encyclopedia-screen .creature-gallery { gap: 4px; }
+  .encyclopedia-screen .creature-tile { padding-bottom: 3px; }
   .creature-tile strong { font-size: 13px; }
   .immersive .sheet.bestiary-sheet { padding-inline: 12px; gap: 4px; }
   .bestiary-sheet .stack { gap: 5px; }
@@ -219,7 +248,7 @@
   font-variant-numeric: tabular-nums;
 }
 .variant-table > div:first-child, .variant-study strong { color: #ffd58a; }
-.variant-table button:enabled { cursor: pointer; min-height: 44px; }
+.variant-table button:enabled { cursor: pointer; min-height: 48px; }
 .variant-table button[aria-pressed=true] { background: #294239; box-shadow: inset 2px 0 #92e8be; }
 .variant-table strong { display: flex; align-items: center; gap: 6px; text-align: left; }
 .variant-preview { display: flex; align-items: center; gap: 6px; }
@@ -234,3 +263,26 @@
   .field-notes p { font-size: 12px; }
   .variant-table > * { min-height: 25px; }
 }
+
+.forgotten-portrait { padding-bottom: 4px; image-rendering: pixelated; }
+.forgotten-portrait::before {
+  background: radial-gradient(ellipse 42% 100% at 50% 64%, #09101ac9, transparent),
+    linear-gradient(transparent 62%, #192b2e);
+}
+.forgotten-portrait > img {
+  position: absolute;
+  width: 100%; height: 100%;
+  z-index: -2;
+  opacity: .73;
+  object-fit: cover; object-position: center 70%;
+}
+.forgotten-portrait > span {
+  width: 64px; height: 64px;
+  filter: drop-shadow(0 1px 2px #09101a);
+  overflow: hidden;
+  background: radial-gradient(ellipse 29% 5% at 50% 94%, #09101aba, transparent);
+}
+.forgotten-portrait > span img { width: 256px; height: 256px; max-width: none; }
+.forgotten-notes p { margin: 0; }
+.forgotten-notes .creature-stages { padding: 8px; background: #192b2e; }
+.forgotten-notes .creature-habitat { flex-wrap: wrap; }

@@ -4,14 +4,14 @@ Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com
 
 ## Seneste leverance · 2. januar 2027
 
-Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.144 (183)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.144-183) fra `c0814e6` er udgivet på den stabile Android-kanal og afløser **0.17.143 (182)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se de sidste arbejdsnoter for de faktiske kontroller.
+Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.145 (184)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.145-184) fra `47c15a5` er udgivet på den stabile Android-kanal og afløser **0.17.144 (183)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se de sidste arbejdsnoter for de faktiske kontroller.
 
-[APK](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.144-183/Wyrdholt-Idle.apk) · [Checksumfil](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.144-183/Wyrdholt-Idle.apk.sha256) · [Prøveplan til fysisk Android og menneskelig spiltest](../playtests/MASTER_ROADMAP_DA.md)
+[APK](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.145-184/Wyrdholt-Idle.apk) · [Checksumfil](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.145-184/Wyrdholt-Idle.apk.sha256) · [Prøveplan til fysisk Android og menneskelig spiltest](../playtests/MASTER_ROADMAP_DA.md)
 
-SHA-256 for den signerede APK 183 er `ea57f10053cf423bd2eedd6104a77156491db0cefef13d301419d1451883d918`.
+SHA-256 for den signerede APK 184 er `5a628e6ab73f55c095dab96c86e1fb4476e32b8d94ac3dd6a500a5d367aec214`.
 
 1. **Android.** Ejeren godkendte udgivelse efter bestået fjernprøve og verifikation for de ti arbejdspakker nedenfor. Kontrollér stadig Play Protect, versionsnummer og figur efter genstart, når en fysisk telefon bliver tilgængelig. Bevar den normale [udgivelsesprocedure](../technical/BUILD_AND_DEPLOY.md) for øvrige udgivelser.
-2. **Menneskelig vurdering.** Brug den godkendte Greenfields-stil og gennemgå de resterende åbne punkter i fase 1. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
+2. **Menneskelig vurdering.** Greenfields-stilen er godkendt. Vurdér oplevelsen af kampkontakt og de nye menuer ved længere spil. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
 3. **Balance.** Efterprøv især om den første økonomisynkronisering motiverer i omtrent fem måneder, og om 34,7 år til absolut alle våbenkøb er for lang tid. Mål spilleres faktiske deltagelse, før priser ændres. Før log over hurtige sejre på Worldtree og prøveforløb hvor de ti våben rammer samtidig.
 
 ## Færdiggørelse · 10 arbejdspakker fra 932819b
@@ -23,12 +23,12 @@ SHA-256 for den signerede APK 183 er `ea57f10053cf423bd2eedd6104a77156491db0cefe
 | 1 | 3–6 | Ret klasseskift og Mastery i Build Lab. Vis aktiveringer, valgfri synkroniseringsperiode og resultatforskelle. Gør Daily Chest tilgængelig efter tre færdige ordrer. Kontrollér køb, gentagelse, midnat, lagring og cloud | Udgivet i 182 |
 | 2 | 0 | Godkendt Greenfields som reference. Genafprøv udstyr, elite, boss, kontakt, kritisk, loot, Elder-forhåndsvisning og lav bevægelse ved mobilstørrelse | Godkendt, genafprøvet og brugt i 182 |
 | 3 | 1, 10, 15 | Gennemgå fire helte, udstyrsmaterialer, dragter, særskilte klassevåben og greb. Afprøv tomme hænder, blandinger, alle angrebsnøgler og kølagt skift | Udgivet i 183 |
-| 4 | 1, 8, 9, 14 | Gennemgå ni hovedregioner, monstre og bosser. Tegn bedre silhuetter, varsler, reaktioner, miljø og bevægelse. Efterprøv jordkontakt og budget | Integreret og testet, klar til Android |
-| 5 | 2, 11 | Giv de fire almindelige Paths egne kampmiljøer og vogtere. Anvend samme steder i Build Lab og afprøv skjulte ruter | Integreret og testet, klar til Android |
-| 6 | 1, 6, 7 | Gennemgå de resterende effekter og skærme i rækkefølge efter tekstmængde. Kontrollér trykflader, resultater, én hånd, ikoner, læsbarhed og reduceret visning | 51 telefonvisninger målt, tilpasning i gang |
-| 7 | 9, 11, 14 | Udvid Bestiary med fund i hemmelige områder, skab varierede journalmål uden tab af tidligere præmier og giv eventfjender egen identitet | Planlagt efter 6 |
-| 8 | 2–15 | Isolér klasser, blandede sæt, forskning, relikvier, Crucible, ugeøkonomi, første synkronisering, Ascension og sværhedsgrad ved maksimal styrke. Dokumentér før/efter og konsekvens for bestående saves | Planlagt efter 7 |
-| 9 | 0–15 | Mobilkontrol, ydelse, intensiv kamp, offlineparitet, migration og serverfejl. Kør morgen- og aftenforløb med testprofiler. Angiv hvilke resultater der er automatiserede | Planlagt efter 8 |
+| 4 | 1, 8, 9, 14 | Gennemgå ni hovedregioner, monstre og bosser. Tegn bedre silhuetter, varsler, reaktioner, miljø og bevægelse. Efterprøv jordkontakt og budget | Udgivet i 184 |
+| 5 | 2, 11 | Giv de fire almindelige Paths egne kampmiljøer og vogtere. Anvend samme steder i Build Lab og afprøv skjulte ruter | Udgivet i 184 |
+| 6 | 1, 6, 7 | Gennemgå de resterende effekter og skærme i rækkefølge efter tekstmængde. Kontrollér trykflader, resultater, én hånd, ikoner, læsbarhed og reduceret visning | Testet ved fire bredder, klar til Android |
+| 7 | 9, 11, 14 | Udvid Bestiary med fund i hemmelige områder, skab varierede journalmål uden tab af tidligere præmier og giv eventfjender egen identitet | 28 fund, 28 udmærkelser og seks trofæer testet, klar til Android |
+| 8 | 2–15 | Isolér klasser, blandede sæt, forskning, relikvier, Crucible, ugeøkonomi, første synkronisering, Ascension og sværhedsgrad ved maksimal styrke. Dokumentér før/efter og konsekvens for bestående saves | Simuleret og analyseret, ingen ændring af tal eller saves |
+| 9 | 0–15 | Mobilkontrol, ydelse, intensiv kamp, offlineparitet, migration og serverfejl. Kør morgen- og aftenforløb med testprofiler. Angiv hvilke resultater der er automatiserede | Mobil-, save- og serverkontrol i gang |
 | 10 | 0–15 | Samlet kontrol og stabil distribution. Registrér hvert build, SHA-256, fjerninstallation og offentligt feed. Dokumentér resterende fysiske og menneskelige observationer separat | Løbende per opdatering, slutkontrol efter 9 |
 
 ## Genoptag arbejdet
@@ -41,7 +41,7 @@ SHA-256 for den signerede APK 183 er `ea57f10053cf423bd2eedd6104a77156491db0cefe
 | Fase | Leverance | Forudsætninger | Status |
 |---|---|---|---|
 | 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i 177. Greenfields godkendt af ejer 2. januar. Fysisk test udestår |
-| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Angreb for alle fire klasser, Matron, PixelFX, Forge, Challenges og Today testet. Bred grafikgennemgang i pakke 3–6 udestår |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Angreb for alle fire klasser, Matron, PixelFX, Forge, Challenges og Today testet. Grafik og UI gennemgået i pakke 3–6 |
 | 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Opskrifter implementeret i fase 10 |
 | 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 104 linjer efter fase 7, 9, 11 og 13 |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
@@ -49,12 +49,12 @@ SHA-256 for den signerede APK 183 er `ea57f10053cf423bd2eedd6104a77156491db0cefe
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
 | 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | 30 projekter med 150 niveauer og seks kombinationer testet |
 | 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Kandidat 165 og 166. Fjernprøver bestået |
-| 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni regioner og 24 klasseprojekter testet |
+| 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni hovedregioner, ni skjulte områder og 24 klasseprojekter testet |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Fire sæt, fire våben, Dawncoil, Awakening og Aurora testet |
-| 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 mål og ni projekter testet |
+| 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 betalte mål, 28 udmærkelser og ni projekter testet |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Otte relikvier, kompas, 24 kort, otte runer og 12 ord testet |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Fem bygninger, markeder, 12 ledsagere, forsyninger og 17 nye studier testet |
-| 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Ni regioner med 18 ruter og seks visuelle begivenheder testet |
+| 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Ni regioner med 18 ruter og seks visuelle begivenheder med fjendetrofæer testet |
 | 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Ti mekanikker, 50 rangkøb, fire klassedragter og femårsøkonomi testet |
 
 ## Spillerens mål
@@ -96,9 +96,9 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 - [x] Giv hvert våben, rustning, hjelm og kappe individuel form, materiale og pasform. Synkronisér våben, hoved, bryst, handsker, støvler og ring med portræt, ikon, kamp og valg af udseende. Kontrollér også tomme hænder, blandedragter og kølagt skift.
 - [x] Indfør regionsbestemt vejr og lys, animerede bosser med varsler, varianter, ny vegetation i Greenfields og eventudsmykning i Village.
 - [x] Differentier monstre, eliter og markant større bosser gennem silhuet, bevægelse og varsler. Opgradér vegetation, træer, vand, refleksioner, regn, tåge, sne, lys, skygger og baggrundslag. Fasthold lokal identitet i hver region og i Village.
-- [ ] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
+- [x] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
 - [x] Gennemgå Forge, Today, Challenges og de nye skærme med disponible figurer. Saml daglige handlinger, belønninger og forskningsstatus i Today.
-- [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
+- [x] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
 - [x] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye udstyrsfund og manglende sætdele. Bevar Daily Orders og Weekly Chests.
 - [x] Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
 - [x] Justér pladsen mellem Matron og hendes følge på 320 px i Darkwood og Wisp Fen. Begge har eksisterende overlap. Bevar jordkontakt og adskilte livsbjælker.
@@ -688,4 +688,31 @@ De tungere effektprøver ovenfor har også plads under 32 MiB. Undersøg især M
 ### 2027-01-02 · Android 183 · Første installation og kontrol af stabile filer
 
 - 2.636 tests i 162 filer bestod i [den signerede arbejdsgang](https://github.com/xariib/Wyrdholt/actions/runs/53292157104). Første fjernprøve stoppede i Pixel Launcher før oprettelse af figuren. Ved anden kørsel installerede Android 183 oven på 182 og genåbnede UpdateFixture. Først derefter blev den samme kandidat udgivet. SHA-256 og den signerede APK fra begge offentlige downloadadresser stemmer overens.
-- [Efterkontrollen](https://github.com/xariib/Wyrdholt/actions/runs/53293865584) stoppede første gang ved opstart af det eksterne Android-miljø. Genkørsel i gang. Angiv resultatet i næste arbejdsnote. Ingen fysisk eller menneskelig prøve.
+- [Efterkontrollen](https://github.com/xariib/Wyrdholt/actions/runs/53293865584) stoppede første gang ved opstart af det eksterne Android-miljø. Anden prøve fandt 183 via det offentlige spilfeed, installerede den over 182 og indlæste UpdateFixture igen. Ingen fysisk eller menneskelig prøve.
+
+### 2027-01-02 · Arbejdspakke 4–5 · Android 184
+
+- [Bygning, signatur og fjernprøve](https://github.com/xariib/Wyrdholt/actions/runs/53294214570) for `47c15a5`. Alle 2.644 tests på tværs af 163 filer bestod. Første fjerninstallation brugte versionsoplysninger om kandidaten og hentede den signerede APK. Efter genstart var UpdateFixture bevaret.
+- Ejeren havde godkendt undtagelsen for disse arbejdspakker. `android-v0.17.145-184` blev gjort stabil efter fjernprøven og kontrol af APK, checksum og kildecommit. Projektets almindelige udgivelsesindstillinger er uændrede. Begge filer fra det offentlige API og begge stabile downloadadresser blev hentet og kontrolleret. APK SHA-256 `5a628e6ab73f55c095dab96c86e1fb4476e32b8d94ac3dd6a500a5d367aec214`.
+- [Ny Android-fjernprøve via det offentlige spilfeed](https://github.com/xariib/Wyrdholt/actions/runs/53295297016) fandt opdateringen direkte i spillet, opgraderede fra `android-v0.17.144-183` og indlæste samme disponible figur. Ingen fysisk enhed, Play Protect-vurdering eller menneskelig spiltest.
+
+### 2027-01-02 · Arbejdspakke 6 · Kampeffekter og skærme
+
+- Gennemgik 51 telefonvisninger i rækkefølge efter tekstmængde. Samlede kategorier, regionsvalg og søgning i Encyclopedia. Fire komplette kort i Bestiary og Gear ved 320 × 568. Runewords viser alle 12 illustrationer og en ledetråd. Markedet i Seasons skelner mellem 52 ejede kosmetiske valg, tilbud og det aktive valg. Listen-handlingen i det korte forløb ligger nu ved y = 314. Synergy Codex har samlet de tre våben, timing, laboratorieknap og tre detailfaner inden for skærmen.
+- Vault viser alle seks forbandelser, indgang og præcis belønning sammen. Tidligere lå Enter ved y = 599 og nederste navigation begyndte ved y = 512. Spilkernen beregner forhåndsvisning inkl. dag, første sejr, hemmeligt kammer og Wyrdsteel-garanti uden at rulle et fund. Shrine viser alle seks valg. Ingen ændrede priser eller udfald.
+- Fem nye PixelFX-forløb for lyn, splitpil, hammer, ild og død. Reduceret blink er begrænset til 16 %. 20 reaktionsprøver, seks eksisterende pulser og 500 kampforløb. Højeste belastning i reaktionsprøven var 23.754.872 byte. Se [grafiklog](../art/ART_PROGRESS.md) og [visuel gennemgang](../art/VISUAL_AUDIT.md).
+- Browser ved 320/360/390/412 med disponible saves. Codex, Ascension, Paths, Bestiary, Runewords, Journal, Market, Regalia, Village og Builds gennemført. Udstyrstesten brugte først et gammelt katalogtal og en udgået Forge-overskrift. Den sammenholder nu de aktive definitioner og åbner den rigtige dialog med materialer. To tidsudløb ved Menu under parallel kørsel. Separat prøve bestod uden længere frist. De 12 Paths-tests dækker bl.a. korrekt udbetaling og dagskifte.
+
+### 2027-01-02 · Arbejdspakke 7 · Skjulte fund, udmærkelser og eventfjender
+
+- Bestiary udleder 28 mulige ekstra kort fra klaret rum per rute i ni hemmelige områder. Hele den oprindelige samling på 46 er bevaret. Gruppefæller hos The Sixth Warden og The Architect registreres korrekt. En gentaget fjende i samme rum tæller én gang. Søgbare navne, steder, besejrede bosser og varsler følger kun de allerede gennemførte ruter. Ingen ændrede vidensgrader eller opdigtede drabstal. Kontrolleret med gamle profiler, igangværende kamp, begge stier og 160 rigtige kampe. To visuelle gennemløb ved fire bredder. Dæmpede lyset bag figurerne i anden prøve.
+- De 48 oprindelige mål med Gold og engangsmarkeringer er bevaret. Hertil kommer syv egne præstationer til hvert af de fire kapitler. Hvert kapitel har dermed 12 specifikke og syv fælles mål. De fire illustrerede kendetegn har hver otte stadier. 10 kernetests inkl. seks klassepar og to fulde 50-bølgeforløb pr. par. Browserprøverne læste alle 28 trin på hver bredde. De fire betalinger var 1.500, 1.500, 2.000 og 3.000 Gold én gang. Ingen ekstra økonomiske handlinger eller ændringer i save-format og Realms.
+- Seks animerede trofæer med skulderfæste for World Events. 450 stillinger efterprøvet. Der blev rettet greb og frihøjde, og trofæet forsvinder med sidste dødsbillede. Seks browserforløb gennem kamp og Village med højst 12.028.440 byte i Greenfields. Reduceret bevægelse fastholder første billede.
+
+### 2027-01-02 · Arbejdspakke 8 · Følsomhed og langtidsspil
+
+- Gentag med `node --import tsx tools/sim/ascension-study.mjs --participation` og [Aldren-undersøgelsen](../design/WORLDTREE_LOADOUT_STUDY.md). Ingen livekonti. Samme priser, kommandoer og saves. Ingen nulstilling af eksisterende investeringer.
+- 261 forskellige uger × fire klasser × to valgstrategier gav 2.088 afsluttede forløb, alle godkendt af serverens verificeringsfunktion lokalt og alle med otte Sparks. Prioritering af Edge, Renewal, Heart, Hunt, Roots, Feast gav 149/155/104/99 sejre på bølge 50 for Warrior/Monk/Ranger/Mage. Første tilbud hver gang gav 38/27/12/6. Den lavere gevinst ved svage valg er altså primært færre udmærkelser og svagere placering. Tallene er simulationer af ét forsøg ugentligt. De måler ikke menneskers deltagelse.
+- 100 seeds per scenario. Ved seks ordrer og kiste dagligt samt en ugentlig deltagelse reproduceres de otte tidligere målepunkter og 92,96 Sparks per måned. Median til 60 s var dag 260, heraf 144 dage til selve de 440 Sparks. Første Ascension med bredde først lå på dag 933. Alle køb kræver ekstrapoleret 34,68 år. Dette er ikke et krav for gennemførelse.
+- Tre ordrer dagligt uden andre eventpoint sænker udbyttet til 60,39 Sparks per måned og giver 221 dages opsparing, 394 dage i alt. Med tre ordrer kun på hverdage og første tilbud i Crucible bliver det 58,69, 228 og 407. Ved seks daglige ordrer helt uden konkurrence bliver det 58,16, 224 og 411. Kilderne forbliver afgrænset til de to begivenhedstyper og Daily Chest.
+- 48.000 separate kombinationer af kamp og seed i Worldtree-studiet, plus 800 kontrolgentagelser. Forskudte våben og fuldt udstyr kunne afslutte slaget på 5,07 s i gennemsnit. Kun 346 af 4.000 udløste sidste slag. En ren forsvarssatsning kan mindske værdien af Last Light. Harmonisér ikke alle builds ud fra disse prøver. Kampagnen bestod 192/192 online- og offlineforløb og bevarede 6.754 Gold, 2.275 XP, 342 Mastery samt fire genstande ved kontrolnederlaget.

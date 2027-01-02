@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CURSE_DETAILS, fieldMissionBoard, hiddenTrails, mapQuest, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
+  CURSE_DETAILS, vaultPayout, fieldMissionBoard, hiddenTrails, mapQuest, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
   pathChoices, pathRows, pathUnlocked, replayPathBattle, SHRINE, SHRINE_PRICES, STAND_BOONS, STEEL_CHANCES, WORKSHOPS,
   type Difficulty, type PathCommand, type PathCurse, type PathId, type Profile, type ShrineId,
 } from "@emberbound/game-core";
@@ -30,7 +30,7 @@ function Wallet({profile}:{profile:Profile}) {
     ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],["Elder Sparks",profile.elderSparks],
   ] as const;
   return <details className="paths-wallet">
-    <summary>Wallet <b><Treasure token="lantern" size={16}/>{compactNumber(balance[4][1]??0)}<span className="sr-only"> Waystones </span>
+    <summary>Wallet <b><i className="shrine-price" aria-hidden="true"/>{compactNumber(balance[4][1]??0)}<span className="sr-only"> Waystones </span>
       <Wyrdsteel/>{compactNumber(balance[5][1]??0)}<span className="sr-only"> Wyrdsteel</span></b></summary>
     <dl>{balance.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{(value??0).toLocaleString("en-US")}</dd></div>)}</dl>
     <p>Wyrdsteel in at most {20-(profile.paths?.misses??0)} more clears. Daily rewards reset at 00:00 UTC.</p>
@@ -103,6 +103,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const receipt=state?.receipt;
   const id=detail && detail!=="shrine" && detail!=="buried" ? detail : null;
   const progress=id ? state?.progress[id] : undefined;
+  const vault=id==="vault" ? vaultPayout(profile,day,difficulty,curses,hidden) : undefined;
   const destination=run?.hidden ? hiddenTrails(profile,run.id) : undefined;
   const background=run ? pathBackground(run.id,run.hidden,run.room) : "greenfields";
   const returnToPaths=<button className="btn small" onClick={()=>{setDetail(null);setConfirm(null);}}>All paths</button>;
@@ -110,12 +111,14 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const rows=run?.id==="path" ? pathRows(run).map((row,i)=>i===4 && !run.visited.some(k=>k==="briar" || k==="thicket")
     ? row.filter(n=>n.kind!=="secret") : row) : [];
 
-  return <><section className="four-paths" aria-label="The Four Paths">
+  const ledger=<div className="paths-ledger">
+    <Wallet profile={profile}/>
+    <JournalEntry profile={profile} path={id??undefined} open={openBook}/>
+  </div>;
+  const secretGate=id && <HiddenRoute profile={profile} id={id} chosen={hidden} onToggle={()=>secret(!hidden)}/>;
+  return <><section className="four-paths" data-room={!run ? detail : undefined} aria-label="The Four Paths">
     {error && <div role="alert">{error} {fight && <button className="btn" onClick={()=>void send({action:"finish"})}>Retry save</button>}</div>}
-    {!run && <div className="paths-ledger">
-      <Wallet profile={profile}/>
-      <JournalEntry profile={profile} path={id??undefined} open={openBook}/>
-    </div>}
+    {!run && !id && ledger}
     {receipt && !detail && <div className="paths-receipt" role="status">
       <Treasure token="chest"/><div><strong>{receipt.wave===5 && receipt.id==="stand"?"Checkpoint":"Victory"}{receipt.first?" · First clear":""}</strong>
       <div>{[receipt.hidden?hiddenTrails(profile,receipt.id).name:"",receipt.gold?"+"+receipt.gold+" Gold":"",
@@ -143,37 +146,40 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     </>}
     {detail==="shrine" && !run && <>
       <header><strong>Waystone Shrine</strong>{returnToPaths}</header>
-      {(Object.keys(SHRINE) as ShrineId[]).map(k=>{
+      <div className="shrine-blessings">{(Object.keys(SHRINE) as ShrineId[]).map(k=>{
         const [name,stat,bonus,max]=SHRINE[k];
         const rank=state?.shrine[k]??0, price=SHRINE_PRICES[rank]!;
         return <button key={k} className="path-gate" disabled={busy || rank>=max || (state?.waystones??0)<price}
           onClick={()=>confirm===k ? void send({action:"invest",upgrade:k}) : setConfirm(k)}>
           <span><strong>{name} · {rank}/{max}</strong><small>{stat} +{rank*bonus}{k==="pathfinder"?"":"%"}{rank<max?" → +"+((rank+1)*bonus)+(k==="pathfinder"?"":"%"):""}</small></span>
-          <b>{rank>=max?"Max":(confirm===k?"Spend ":"")+price}</b>
+          <b>{rank>=max?"Max":<><i className="shrine-price" aria-hidden="true"/>{confirm===k?"Spend ":""}{price}<span className="sr-only"> Waystones</span></>}</b>
         </button>;
-      })}
+      })}</div>
       <p>Permanent blessings apply from the next battle. Tap the price twice to spend Waystones.</p>
     </>}
     {id && !run && <>
       <header><strong>{PATHS[id].name}</strong>{returnToPaths}</header>
-      <p>{PATHS[id].goal}</p>
+      <p>{id==="vault" ? "3 curses unlock a second chamber." : PATHS[id].goal}</p>
       <label className="paths-level">Difficulty
         <select value={difficulty} onChange={e=>tier(Number(e.target.value) as Difficulty)}>
-          {PATH_DIFFICULTIES.map((name,i)=><option value={i} key={name} disabled={i>(progress?.tiers??0)}>{name} · {STEEL_CHANCES[i]}% steel</option>)}
+          {PATH_DIFFICULTIES.map((name,i)=><option value={i} key={name} disabled={i>(progress?.tiers??0)}>{name}{!vault && " · "+STEEL_CHANCES[i]+"% steel"}</option>)}
         </select>
       </label>
       {id==="forge" && <div className="paths-options">{WORKSHOPS.map((name,i)=>
         <button key={name} className="btn" aria-pressed={i===room} onClick={()=>workshop(i as 0|1|2)}>{name}<small>{workshops[i]}</small></button>)}</div>}
-      {id==="vault" && <div className="paths-curses">{PATH_CURSES.map(k=>
+      {vault && <div className="paths-curses">{PATH_CURSES.map(k=>
         <button key={k} className="btn" aria-pressed={curses.includes(k)}
           onClick={()=>curse(curses.includes(k)?curses.filter(c=>c!==k):[...curses,k])}>{names[k]}<small>{CURSE_DETAILS[k]}</small></button>)}</div>}
-      <HiddenRoute profile={profile} id={id} chosen={hidden} onToggle={()=>secret(!hidden)}/>
       <button className="btn primary" disabled={busy || needsCurses} onClick={()=>void send({action:"start",id,difficulty,
         room:id==="forge"?room:0,curses:id==="vault"?curses:[],...(hidden && {hidden:true as const})})}>
         {needsCurses ? "Choose at least 4 curses" : (hidden?"Enter hidden route":"Enter")+" · "+PATH_DIFFICULTIES[difficulty]}
       </button>
-      <p ref={routeReward}>{daily(id)}{(progress?.tiers??0)===difficulty?" · First clear +5 Waystones":""}
-        {id==="vault" && curses.length>0?" · +"+curses.length+" pp steel":""}</p>
+      <p ref={routeReward} className="path-quote">{vault
+        ? <><i className="shrine-price" aria-hidden="true"/>{vault.stones ? vault.stones+" Waystones" : "Daily claimed"}
+          <Wyrdsteel/>{vault.steel}% Wyrdsteel</>
+        : daily(id)+((progress?.tiers??0)===difficulty?" · First clear +5 Waystones":"")}</p>
+      {secretGate}
+      {ledger}
     </>}
     {run && <>
       <header><strong>{destination?.name ?? PATHS[run.id].name}</strong><span>{PATH_DIFFICULTIES[run.difficulty]}</span></header>

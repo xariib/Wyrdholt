@@ -9,6 +9,7 @@ import { statRows } from "../gearModel";
 import { inventoryPage } from "../inventoryModel";
 import { TryOn } from "./TryOn";
 import { FindSources } from "./FindSources";
+import { RegionJump } from "./Bestiary";
 import { gearIndex, gearRecords, sources } from "./gearBookModel";
 import "../../styles/gear-book.css";
 
@@ -83,22 +84,17 @@ export function GearBook({ profile, initialRegion, onFarm }: Props) {
       </select>
     </div>
     <div className="book-totals">
-      <details>
-        <summary>
-          <strong>{found}/{group.length} found · {owned} owned</strong>
-          <progress value={found} max={group.length || 1} aria-label="Designs found" />
-        </summary>
-        <p>Each design counts once. Owned includes worn gear. Found designs stay unlocked after salvage or fusion. Older gear without a record stays unknown.</p>
-      </details>
+      <strong>{found}/{group.length} found · {owned} owned</strong>
+      <progress value={found} max={group.length || 1} aria-label="Designs found" />
+    </div>
+    <div className="book-controls">
       <select aria-label="Collection status" value={filter.state} onChange={e => update({ state: e.target.value })}>
         <option value="">All gear</option>
         <option value="missing">No record</option>
         <option value="found">Found</option>
         <option value="owned">Owned</option>
-        <option value="past">No longer owned</option>
+        <option value="past">Past</option>
       </select>
-    </div>
-    <div className="book-controls">
       {pagination.pages > 1 && <nav aria-label="entries pages" className="book-pages">
         <button className="btn" aria-label="Previous entries" disabled={!pagination.page} onClick={() => setPage(pagination.page - 1)}>‹</button>
         <span role="status">{pagination.page + 1} / {pagination.pages}</span>
@@ -111,10 +107,6 @@ export function GearBook({ profile, initialRegion, onFarm }: Props) {
           <option value="">All sources</option>
           {Object.entries(sources).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <select aria-label="Gear region" value={filter.region} onChange={e => update({region:e.target.value})}>
-          <option value="">All regions</option>
-          {content.snapshot.zones.filter(z => z.implemented && !z.hidden).map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
         <select aria-label="Gear slot" value={filter.slot} onChange={e => update({slot:e.target.value})}>
           <option value="">All slots</option>
           {Object.entries(SLOT_LABELS).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
@@ -123,8 +115,11 @@ export function GearBook({ profile, initialRegion, onFarm }: Props) {
           <option value="">All rarities</option>
           {content.raritiesByOrder.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
+        <RegionJump regions={content.snapshot.zones.filter(z => z.implemented && !z.hidden)}
+          value={filter.region} label="Gear region" onChange={region => update({region})} />
       </div>
       <button className="btn block" onClick={() => update(empty)}>Clear filters</button>
+      <p>Owned includes worn gear. Past shows designs you found but no longer own. Salvage and fusion keep the record. Older gear may have no record.</p>
       </details>
     </div>
     {!!applied.length && <small className="gold">{applied.join(" · ")}</small>}

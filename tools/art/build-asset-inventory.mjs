@@ -35,6 +35,7 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file === 'art/refined-pixel/vfx/combat-reactions.png') return 'tools/art/combat-reactions.mjs';
   if (/^art\/four-paths\/(wandering_path|last_stand|forge_(anvil|furnace|foundry)|cursed_vault)(-motion)?\.png$/.test(file))
     return 'tools/art/path-scenes.py';
   if (/^art\/refined-pixel\/enemies\/(wandering_path|last_stand|forge_(anvil|furnace|foundry)|cursed_vault)-/.test(file))
@@ -55,6 +56,8 @@ function provenance(file) {
   if (file === 'art/refined-pixel/vfx/elder-sigils.png') return 'tools/art/elder-sigils.mjs';
   if (file.startsWith('art/elder/')) return 'tools/art/elder-shrine.py';
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
+  if (file === 'art/four-paths/crests.png') return 'tools/art/path-crests.py';
+  if (file.startsWith('art/events/trophies/')) return 'tools/art/world-trophies.py';
   if (file === 'art/four-paths/ancient.png') return 'tools/art/ancient-gear.py';
   if (file === 'art/four-paths/lore.png') return 'tools/art/lore.py';
   if (file === 'art/village/sky-signs.png') return 'tools/art/sky-signs.py';

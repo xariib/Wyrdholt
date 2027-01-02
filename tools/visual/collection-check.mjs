@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, createInstance, createProfile, parseSave, targetsFor } from "@emberbound/game-core";
+import { canUseItem, ContentIndex, createInstance, createProfile, parseSave, targetsFor } from "@emberbound/game-core";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 
 const content = new ContentIndex(CONTENT);
@@ -57,7 +57,9 @@ try {
       await button("Menu").tap();
       await button("Encyclopedia").tap();
       await page.getByRole("group",{name:"Encyclopedia categories"}).getByRole("button",{name:"Gear",exact:true}).tap();
-      await expect(book.locator(".book-totals")).toContainText("2/305 found · 1 owned");
+      const designs = CONTENT.items.filter(i => canUseItem(i, cls) && (!i.uniqueEncounterId || i.uniqueZoneId)).length;
+      assert(designs >= 305);
+      await expect(book.locator(".book-totals")).toContainText(`2/${designs} found · 1 owned`);
       await expect(book.locator(".book-card")).toHaveCount(4);
       await shot("index");
       await book.getByLabel("Collection status").selectOption("past");
@@ -82,7 +84,8 @@ try {
       await expect(preview).toHaveCount(0);
       assert.deepEqual(await saved(), previewBefore);
       await button("Open Forge").tap();
-      await expect(page.getByText("Select equipment to merge", {exact:true})).toBeVisible();
+      await expect(page.getByRole("dialog",{name:"Forge",exact:true})
+        .getByRole("group",{name:"Spare equipment"})).toBeVisible();
       for (let i=0;i<2;i++) assert.equal(await page.evaluate(() => window.__ember.back()),true);
       await book.getByLabel("Collection status").selectOption("missing");
       await book.locator(".book-filters summary").tap();

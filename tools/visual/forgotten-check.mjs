@@ -66,7 +66,72 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
   args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const errors=[];
 try {
-  for(const [index,id] of DELVE_IDS.entries()){
+  if (process.argv.includes("--bestiary")) {
+    for(const [width,height,cls] of cases){
+      const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:width===320?"reduce":"no-preference"});
+      page.setDefaultTimeout(15000);
+      page.on("pageerror",e=>errors.push(e.message));
+      page.on("response",response=>{if(response.status()>=400 && response.url().includes("/art/"))errors.push(response.url());});
+      await page.route(/^https?:/,r=>new URL(r.request().url()).origin===site.base?r.continue():r.abort());
+      try {
+        const p=fixture(cls,7);
+        const complete=width!==320;
+        if(complete){
+          act(p,{action:"delve",id:"first_root",route:1});
+          finish(p);
+        }
+        await openFixtureSave(page,site.base,p,p.clock.lastSettledWallMs);
+        const button=name=>page.getByRole("button",{name,exact:true});
+        const shelf=page.locator(".bestiary");
+        const search=shelf.getByLabel("Search bestiary");
+        const region=shelf.getByLabel("Bestiary region",{exact:true});
+        const shot=async label=>{
+          const shown=page.locator(".forgotten-portrait:visible");
+          await shown.evaluateAll(async rows=>Promise.all(rows.flatMap(row=>[...row.querySelectorAll("img")].map(image=>image.decode()))));
+          assert(await page.locator("main:visible,.creature-tile:visible,[role=dialog]:visible,.forgotten-notes:visible")
+            .evaluateAll(rows=>rows.every(r=>r.clientWidth>=r.scrollWidth-1)),label+" overflow");
+          await page.screenshot({path:resolve(out,width+"-records-"+label+".png"),animations:"disabled"});
+        };
+        await button("Menu").tap();
+        await button("Encyclopedia").tap();
+        await button("Bestiary").tap();
+        const cards=shelf.locator(".creature-tile");
+        await expect(cards).toHaveCount(complete?74:73);
+        await expect(region.locator("option")).toHaveCount(19);
+        await search.fill("The Architect");
+        await expect(cards).toHaveCount(complete?1:0);
+        await search.fill("");
+        await region.selectOption("buried_forge");
+        await expect(cards).toHaveCount(4);
+        await expect(shelf.locator(".creature-legend")).toContainText("Rooms cleared");
+        await shot("buried");
+        await shelf.getByText("The Hollow Smith",{exact:true}).tap();
+        const sheet=page.getByRole("dialog");
+        await expect(sheet).toContainText("Quench");
+        await expect(sheet).not.toContainText("Flash fire");
+        await expect(sheet.getByRole("button",{name:/^Farm/})).toHaveCount(0);
+        await shot("smith");
+        await button("Back to Bestiary").tap();
+        for(const id of DELVE_IDS) {
+          await region.selectOption(id);
+          await expect(cards).toHaveCount(id==="first_root"&&!complete?2:3);
+          await shot(id);
+        }
+        await region.selectOption("");
+        await search.fill("Silk Road");
+        await expect(cards).toHaveCount(3);
+        await shelf.getByText("The Sixth Warden",{exact:true}).tap();
+        await expect(sheet).toContainText(DELVES.forgotten_watch.routes[0].tell);
+        await shot("warden");
+        assert.equal(await page.evaluate(()=>window.__ember.back()),true);
+        await expect(sheet).toHaveCount(0);
+        const saved=parseSave(await page.evaluate(()=>window.__ember.exportSave()));
+        assert(saved.ok,saved.reason);
+        assert.deepEqual(saved.profile.paths,p.paths);
+        console.log("Bestiary",width,cls,complete?"28 records":"boss withheld");
+      } finally { await page.close(); }
+    }
+  } else for(const [index,id] of DELVE_IDS.entries()){
     const [width,height,cls]=cases[(index+1)%4];
     const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:width===320?"reduce":"no-preference"});
     page.setDefaultTimeout(11000);

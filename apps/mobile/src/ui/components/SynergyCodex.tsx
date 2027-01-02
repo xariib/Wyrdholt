@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ASCENSIONS, ASCENSION_COSTS, ELDER_ARMS, ELDER_RESEARCH, RESEARCH, economyAt, elderClock, elderRanks, effectiveElderClock,
   syncPreview, type LabBuild, type Profile, type ElderResearchId } from "@emberbound/game-core";
 import type { ElderId, ElderClock } from "@emberbound/shared-types";
@@ -33,6 +33,12 @@ function emblem(id:ElderId) {
 
 export function SynergyCodex({profile,onLab,onBack}:Props){
   const [index,show]=useState(0);
+  const [section,open]=useState<"effect"|"study"|"ascend">();
+  const detail = useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if (section) detail.current?.scrollIntoView({block:"nearest"});
+  },[section]);
+  const toggle=(choice:typeof section)=>open(section===choice?undefined:choice);
   const entry=entries[index]!;
   const known=(ids:ElderId[])=>ids.every(id=>profile.elder?.owned[id]);
   const arms:NonNullable<LabBuild["arms"]>={};
@@ -54,11 +60,12 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
     [id,{enabled:true,ascension:Math.min(ASCENSION_COSTS.length,1+(owned[id]?.ascension??0))}]))});
   return <section className="synergy" aria-label="Synergy Codex">
     <div className="codex-cover">
-      <h2>Synergy<br/>Codex</h2>
+      <button className="codex-back" aria-label="Back to Elder Arms" onClick={onBack}>‹ Arms</button>
+      <h2>Synergy Codex</h2>
       <small>{entries.filter(e=>known(e.ids)).length} / {entries.length} discovered</small>
     </div>
     <div className="codex-pages" role="group" aria-label="Combinations">
-      {entries.map((e,i)=><button key={e.name} aria-pressed={i===index} onClick={()=>show(i)}>
+      {entries.map((e,i)=><button key={e.name} aria-pressed={i===index} onClick={()=>{show(i);open(undefined);}}>
         <span>{e.ids.map(emblem)}</span>
         {known(e.ids)?e.name:"Clue "+(i+1)}
       </button>)}
@@ -69,21 +76,32 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
         {emblem(c.id)}<b>{ELDER_ARMS[c.id].name}</b>
         <span>{c.durationMs ? c.durationMs/1000+"s" : "Burst"} / {c.periodMs/1000}s</span>
       </div>)}
-      <button className="elder-main" onClick={()=>onLab({arms,align:true})}>Try in Build Lab</button>
-      <p>{entry.effect}</p>
+
       {!index && <p className="codex-yield">At full overlap · ×{reward.xp/10000} XP &amp; Mastery · ×{reward.loot/10000} ordinary loot
         {reward.goldBp ? " · +"+reward.goldBp/100+"% stage Gold" : ""}
         {reward.discoveryBp ? " · +"+reward.discoveryBp/100+" points before the loot roll" : ""}</p>}
       <small>Shared start · First together in {span(result.firstMs!)}
         {clocks.every(c=>c.durationMs>0) && " · "+span(result.overlapMs)+" overlap in 15m"}</small>
-      <details>
-        <summary><StudyIcon id={project} small/> {name} · {rank}/5</summary>
+      <button className="elder-main" onClick={()=>onLab({arms,align:true})}>Try in Build Lab</button>
+      <div className="codex-tabs" role="group" aria-label="Combination details">
+        <button aria-expanded={section==="effect"} onClick={()=>toggle("effect")}>How it works</button>
+        <button aria-expanded={section==="study"} onClick={()=>toggle("study")} aria-label={name+" · "+rank+"/5"}>
+          <StudyIcon id={project} small/>Study {rank}/5
+        </button>
+        <button aria-expanded={section==="ascend"} onClick={()=>toggle("ascend")} aria-label="Elder Ascension">
+          <AscensionMark id={entry.ids[0]!}/>Ascend
+        </button>
+      </div>
+      {section && <div ref={detail} className="codex-detail">
+      {section==="effect" && <p>{entry.effect}</p>}
+      {section==="study" && <div>
+        <b>{name} · {rank}/5</b>
         <p>{effect} per level</p>
         <button onClick={tryStudy}>Try level {Math.min(5,rank+1)} in Build Lab</button>
         <small>Study at the Grand Library after unlocking the Arm.</small>
-      </details>
-      <details>
-        <summary><AscensionMark id={entry.ids[0]!}/> Elder Ascension</summary>
+      </div>}
+      {section==="ascend" && <div>
+        <b>Elder Ascension</b>
         {entry.ids.map(id=><div className="codex-crown" key={id}>
           <AscensionMark id={id}/>
           <div><b>{ASCENSIONS[id].name} · {owned[id]?.ascension??0}/{ASCENSION_COSTS.length}</b>
@@ -93,8 +111,8 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
         </div>)}
         <button onClick={tryAscension}>Try one more rank each in Build Lab</button>
         <small>Unlock all ten Arms to ascend. Maxed Arms stay at rank {ASCENSION_COSTS.length}.</small>
-      </details>
+      </div>}
+      </div>}
     </div>
-    <button onClick={onBack}>Back to Elder Arms</button>
   </section>;
 }

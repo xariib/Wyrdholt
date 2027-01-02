@@ -107,6 +107,34 @@
 .journal-chapters button { font-size: 14px; }
 .journal-chapters b { color: #bee2cc; font-size: 12px; }
 .journal-chapters i { color: #ffc96a; font-style: normal; }
+.path-journal .journal-sections, .path-journal .crest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.path-journal .journal-sections button, .path-journal .crest-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 3px;
+  border: 1px solid #485b5b;
+  border-radius: 4px;
+  background: #19262c;
+  color: #edf1eb;
+  cursor: pointer;
+  font: 650 clamp(12px, 3.55vw, 15px)/1.12 var(--font-body);
+}
+.path-journal .journal-sections b { color: #ffd789; }
+.path-journal .journal-crest { display: block; flex: none; background: url('/art/four-paths/crests.png') no-repeat; image-rendering: pixelated; }
+.path-journal .crest-summary { display: flex; align-items: center; gap: 6px; }
+.path-journal .crest-summary h3 { font: 700 14px/1.1 var(--font-display); color: #ffe2aa; margin: 0; }
+.path-journal .crest-summary span { color: #bddbd0; font-size: 12px; }
+.path-journal .crest-grid button { justify-content: space-between; min-height: 50px; position: relative; padding: 4px 6px 8px; text-align: left; }
+.path-journal .crest-grid button b { color: #bbd7d0; flex: none; font-variant-numeric: tabular-nums; }
+.path-journal .crest-grid button[data-earned=true] { background: #21382f; border-color: #466d5b; }
+.path-journal .crest-grid button[data-earned=true] b { color: #a4e490; font-size: 15px; }
 .journal-grid button {
   grid-template-columns: auto auto;
   position: relative;
@@ -121,7 +149,8 @@
 .journal-grid button[data-state=Collected] b { color: #a4e490; font-size: 15px; }
 .journal-grid button[data-state="In progress"] .path-medal { filter: saturate(.55); }
 .journal-grid .coin, .journal-note .coin { display: inline-block; vertical-align: middle; }
-.journal-grid button[aria-pressed=true], .journal-chapters button[aria-pressed=true] {
+.journal-grid button[aria-pressed=true], .journal-chapters button[aria-pressed=true],
+.path-journal .journal-sections button[aria-pressed=true], .path-journal .crest-grid button[aria-pressed=true] {
   color: #ffe39d;
   border-color: #f0bf6f;
   background: #404037;

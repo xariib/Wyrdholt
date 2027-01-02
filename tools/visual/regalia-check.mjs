@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import { CONTENT } from "@emberbound/game-content";
-import { ContentIndex, createProfile, fieldMissionBoard, FIRST_FIELD_EVENT, wardrobe, applyCommand } from "@emberbound/game-core";
+import { ContentIndex, createProfile, fieldMissionBoard, FIRST_FIELD_EVENT, wardrobe, styles, applyCommand } from "@emberbound/game-core";
 import { adventureTestSite, openFixtureSave } from "../fixtures/browser-save.mjs";
 
 const now = FIRST_FIELD_EVENT + 25 * 3_600_000;
@@ -44,21 +44,33 @@ try {
     await page.getByRole("navigation",{name:"Game navigation"}).getByRole("button",{name:"Challenges"}).tap();
     await page.getByRole("group",{name:"Challenge categories"}).getByRole("button",{name:"Seasons"}).tap();
     await page.getByRole("region",{name:"Season mission board"}).getByRole("button",{name:"Market",exact:true}).tap();
-    const section = page.locator("section").filter({has:page.getByRole("heading",{name:"My collection",exact:true})}).last();
+    await page.getByRole("group",{name:"Market sections"}).getByRole("button",{name:"My collection"}).tap();
+    const section = page.getByRole("region",{name:"My collection"});
+    const slots = section.getByRole("combobox",{name:"Collection slot"});
     const rows = section.locator(".market-row");
-    await expect(rows).toHaveCount(wardrobe.length);
-    const audited = await rows.evaluateAll(items=>items.map(row=>{
-      const i = row.querySelector(".collection-enamel");
-      const css = getComputedStyle(i);
-      return [i.getAttribute("aria-label"),css.backgroundPosition,row.scrollWidth<=row.clientWidth+1,
-        row.querySelector("button").getBoundingClientRect().height>=44];
-    }));
+    await expect(section.getByRole("heading")).toContainText("("+wardrobe.length+")");
+    const nav = await page.getByRole("navigation",{name:"Game navigation"}).boundingBox();
+    const audited = [];
+    for (const style of styles) {
+      await slots.selectOption(style);
+      const entries = wardrobe.filter(o=>o.style===style);
+      await expect(rows).toHaveCount(entries.length);
+      const visible = await rows.evaluateAll((items,fold)=>items.map(row=>{
+        const i = row.querySelector(".collection-enamel");
+        const button = row.querySelector("button").getBoundingClientRect();
+        return [i.getAttribute("aria-label"),getComputedStyle(i).backgroundPosition,
+          row.scrollWidth<=row.clientWidth+1 && button.width>=44 && button.height>=44,
+          button.bottom<=fold+1 && button.left>=0 && button.right<=innerWidth];
+      }),nav.y);
+      assert.deepEqual(visible.map(r=>r[0]),entries.map(o=>o.name));
+      audited.push(...visible);
+    }
     assert.equal(new Set(audited.map(r=>r[1])).size,wardrobe.length);
-    assert.deepEqual(audited.map(r=>r[0]),wardrobe.map(o=>o.name));
+    assert.equal(audited.length,wardrobe.length);
     assert.deepEqual(audited.filter(r=>!r[2]||!r[3]),[]);
+    await slots.selectOption("frame");
     const frames = wardrobe.filter(o=>o.style==="frame");
     const row = n=>rows.filter({has:page.getByRole("img",{name:frames[n].name,exact:true})});
-    await row(theme).scrollIntoViewIfNeeded();
     await page.screenshot({path:resolve(out,width+"-market.png")});
     await row(theme).getByRole("button",{name:"Remove"}).tap();
     await expect(portrait).not.toHaveAttribute("data-border",String(theme));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommand, cloneProfile, DELVES, DELVE_IDS, delveTokens, FORGOTTEN_SAVE_SCHEMA_VERSION,
-  forgottenProgress, isPathCommand, parseSave, pathsContentValid, replayDelve, serializeSave,
+  forgottenBestiary, forgottenProgress, isPathCommand, parseSave, pathsContentValid, replayDelve, serializeSave,
   startGearHistory, type BuriedAction, type Profile,
 } from "@emberbound/game-core";
 import { content, newProfile, setLevel, setMastery, withMythicTempoGear } from "./helpers";
@@ -57,6 +57,28 @@ function fight(p: Profile) {
 const watch = { action: "delve", id: "forgotten_watch", route: 0 } as const;
 
 describe("The Forgotten Paths", () => {
+  it("reveals completed rooms once per trail without revealing pending encounters", () => {
+    expect(forgottenBestiary(newProfile())).toEqual([]);
+    const p = veteran();
+    p.paths!.buried!.cleared = [1,0];
+    const draft = read(p);
+    const before = cloneProfile(draft);
+    expect(forgottenBestiary(draft)).toMatchObject([
+      { id:"cinder_mite", trails:[{name:"Flooded Sluice", rooms:[1]}] },
+    ]);
+    expect(draft).toEqual(before);
+    p.paths!.buried!.cleared = [10,9];
+    const seen = forgottenBestiary(read(p));
+    expect(seen).toHaveLength(4);
+    expect(seen.find(e=>e.boss)?.trails.map(t=>t.phase)).toEqual(["Quench"]);
+    perform(p,watch);
+    expect(forgottenBestiary(read(p))).toEqual(seen);
+    perform(p,{action:"resolveDelve"},fight(p).summary.durationMs);
+    expect(forgottenBestiary(read(p)).slice(4)).toMatchObject([
+      {name:"Wood Runner", boss:false, trails:[{name:"Silk Road",rooms:[1]}]},
+    ]);
+  });
+
   it("uses the previous token, Beacon and homecoming, and never bumps a locked save", () => {
     const p = veteran();
     expect(read(p).schema).toBe(18);
@@ -155,6 +177,18 @@ describe("The Forgotten Paths", () => {
       }
     }
     expect(seeds.size).toBe(160);
+    const records = forgottenBestiary(read(p));
+    expect(records).toHaveLength(28);
+    expect(records.filter(r => r.boss)).toHaveLength(9);
+    for(const id of DELVE_IDS) {
+      const area = records.filter(e => e.region.id===id);
+      expect(area).toHaveLength(3);
+      expect(area.find(e => e.boss)?.trails.map(t => t.tell)).toEqual(DELVES[id].routes.map(r => r.tell));
+      for(const entry of area) for(const t of entry.trails) expect(new Set(t.rooms).size).toBe(t.rooms.length);
+    }
+    const root = records.find(e => e.id==="first_root_scout")!;
+    expect(root.boss).toBe(false);
+    expect(root.trails.every(t=>t.rooms.includes(10))).toBe(true);
     expect(delveTokens(read(p))).toEqual(DELVE_IDS);
     expect(p.gold).toBe(before.gold);
     expect(p.adventure).toEqual(before.adventure);

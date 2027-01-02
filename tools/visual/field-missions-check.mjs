@@ -15,7 +15,7 @@ hero.fieldMissions = { ...fieldMissionBoard(hero, now).state, weekClaims: 2, tot
   orders: { e0_0_0: -1, e0_1_0: -1, e0_1_1: -1, e0_0_1: 2, d1_0: -1, d1_1: -1 } };
 const out = resolve("tools/smoke/out/season-event-board");
 mkdirSync(out, { recursive: true });
-const site = await adventureTestSite(process.argv[2] ?? "dist");
+const site = await adventureTestSite(process.argv[2] ?? process.env.EMBERBOUND_QA_DIST ?? "dist");
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
@@ -23,6 +23,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
+    await page.route(/^https?:/, route => new URL(route.request().url()).origin === site.base ? route.continue() : route.abort());
     const open = async () => {
       await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Challenges" }).tap();
       await page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Seasons" }).tap();
@@ -39,6 +40,33 @@ try {
     await board.getByRole("button", { name: "Claim all · 12 Seals" }).tap();
     await expect(board.getByRole("status")).toHaveText("12 Vigil Seals collected.");
     await board.getByRole("button", { name: "Market", exact: true }).tap();
+    const categories = board.getByRole("group", { name: "Market sections" });
+    const category = name => categories.getByRole("button", { name, exact: true });
+    const nav = await page.getByRole("navigation", { name: "Game navigation" }).boundingBox();
+    const inReach = async control => {
+      const box = await control.boundingBox();
+      assert(box && box.width >= 44 && box.height >= 44 && box.y + box.height <= nav.y + 1 &&
+        box.y >= 0 && box.x >= 0 && box.x + box.width <= width, JSON.stringify(box) + " at " + width);
+    };
+    for (const name of ["Featured", "Supplies", "Collection", "My collection"]) await inReach(category(name));
+    await expect(category("Featured")).toHaveAttribute("aria-pressed", "true");
+    await inReach(board.getByRole("button", { name: "Buy relic · 48 Seals" }));
+    await inReach(board.getByRole("button", { name: "Buy tonic · 12 Seals" }));
+    await category("Supplies").tap();
+    for (const name of ["12 Seals", "16 Seals"]) await inReach(board.getByRole("button", { name, exact: true }));
+    await category("My collection").tap();
+    await board.getByRole("button", { name: "Browse permanent styles" }).tap();
+    await expect(category("Collection")).toHaveAttribute("aria-pressed", "true");
+    await expect(board.getByRole("article")).toHaveCount(8);
+    const listen = board.getByRole("button", { name: "Listen" });
+    await inReach(listen);
+    await page.screenshot({path:resolve(out, "styles-" + width + ".png")});
+    await listen.tap();
+    await expect(board.getByRole("button", { name: "Mute" })).toBeVisible();
+    await category("Supplies").tap();
+    await category("Collection").tap();
+    await expect(listen).toBeVisible();
+    await category("Featured").tap();
     await board.getByRole("button", { name: "Buy relic · 48 Seals" }).tap();
     await expect(board.getByRole("button", { name: "Relic owned" })).toBeDisabled();
     await board.getByRole("button", { name: "Daily", exact: true }).tap();

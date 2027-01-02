@@ -55,6 +55,18 @@ try {
       await open();
       await photo("hub");
       await tap(/The Cursed Vault/); await tap("Fury"); await photo("curses");
+      const nav = await page.getByRole("navigation",{name:"Game navigation"}).boundingBox();
+      const checkAboveNav = async locator=>{
+        for (const control of await locator.all()) {
+          const r=await control.boundingBox();
+          assert(r && r.height>=44 && r.y+r.height<=nav.y+1, (await control.innerText())+" below thumb reach");
+        }
+      };
+      await checkAboveNav(screen.locator(".paths-curses button, .paths-level select, .primary"));
+      await expect(screen.locator(".path-quote")).toContainText("11 Waystones");
+      await expect(screen.locator(".path-quote")).toContainText("3% Wyrdsteel");
+      const reward=await screen.locator(".path-quote").boundingBox();
+      assert(reward.y+reward.height<=nav.y+1,"Vault payout must fit");
       await tap("All paths"); await tap(/The Wandering Path/); await tap(/Enter/);
       await expect(screen.locator(".wandering-map")).toBeVisible();
       await photo("route");
@@ -79,6 +91,7 @@ try {
       await tap("Waystone Shrine"); await tap(/Heart of Oak/); await tap(/Spend 10/);
       await expect(screen).toContainText("Heart of Oak · 1/10");
       await photo("shrine");
+      await checkAboveNav(screen.locator(".shrine-blessings button"));
       assert.equal((await save()).paths.waystones,won.paths.waystones-10);
       await tap("All paths"); await tap(/The Forgotten Forge/); await tap(/The Foundry/); await tap(/Enter/); await advance();
       await expect(screen.getByRole("status")).toContainText("Wyrdsteel");

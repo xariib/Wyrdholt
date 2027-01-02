@@ -98,7 +98,7 @@ try {
         } else await expect(btn(elder,/^Save for rank/)).toHaveCount(1);
         await btn(elder,/^Synergy Codex/).tap();
         await expect(codex).toContainText("+"+4*(rank+1)+"% stage Gold");
-        await codex.locator("summary").filter({hasText:"Elder Ascension"}).tap();
+        await btn(codex,"Elder Ascension").tap();
         await btn(codex,/^Try one more/).scrollIntoViewIfNeeded();
         await photo("codex",codex);
         await btn(codex,/^Try one more/).tap();

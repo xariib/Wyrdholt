@@ -72,3 +72,32 @@
 @media(max-width:375px) {
   .four-paths .paths-options .btn {font-size:12px}
 }
+
+.shrine-blessings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.shrine-blessings .path-gate {
+  flex-direction:column;align-items:flex-start;gap:3px;padding:6px;min-height:74px;
+  font-size:13px;line-height:1.2;
+}
+.shrine-blessings .path-gate b {color:#ffd98e}
+.shrine-blessings .path-gate:disabled b {color:#bbc6bd}
+.four-paths[data-room] .paths-level {padding:2px 6px}
+.four-paths[data-room] .paths-level select {min-height:44px}
+@media (max-height:700px) {
+  .four-paths[data-room] {gap:4px}
+  .four-paths[data-room] :is(header .btn,.primary) {padding:3px 8px;min-height:44px}
+  .four-paths[data-room] .paths-curses {gap:3px}
+  .four-paths[data-room] .paths-curses .btn {padding:2px;gap:0}
+  .four-paths[data-room] .paths-curses small {line-height:1.15}
+  .four-paths[data-room] .paths-level {padding-block:0;border-block:0}
+  .four-paths[data-room] .shrine-blessings .path-gate {min-height:64px;gap:1px}
+}
+
+.shrine-blessings .path-gate b,.four-paths[data-room=vault] .path-quote {display:flex;align-items:center;gap:4px}
+.shrine-blessings .path-gate b {margin-top:auto}
+.four-paths .shrine-price {
+  display:inline-block;flex:none;width:16px;height:16px;image-rendering:pixelated;
+  background:url('/art/library/initials.png') -256px 0 no-repeat;
+}
+.four-paths[data-room=vault] .path-quote {color:#ffd98e;justify-content:center}
+.four-paths[data-room=vault] .path-quote .wyrdsteel {margin-left:10px}
+.four-paths[data-room=vault] .paths-level select {min-width:50%}

@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
-  challengeJournal, hiddenTrails, JOURNAL_GOLD, PATH_IDS, PATHS, pathUnlocked, type PathId, type Profile,
+  challengeCrest, challengeJournal, hiddenTrails, JOURNAL_GOLD, PATH_IDS, PATHS, pathUnlocked, type PathId, type Profile,
 } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
@@ -19,6 +19,39 @@ const deeds: Record<PathId, string[]> = {
 
 function Medal({ index }: { index: number }) {
   return <i className="path-medal" aria-hidden="true" style={{ backgroundPositionX: -index * 20 }}/>;
+}
+
+function Crest({ id, level, large = false }: { id: PathId; level: number; large?: boolean }) {
+  const size = large ? 48 : 24;
+  return <i className="journal-crest" aria-hidden="true" style={{
+    width: size, height: size, backgroundSize: size * 8 + "px " + size * 4 + "px",
+    backgroundPosition: -level * size + "px " + -PATH_IDS.indexOf(id) * size + "px",
+  }}/>;
+}
+
+function CrestPage({ id, crest, ready }: { id: PathId; crest: ReturnType<typeof challengeCrest>; ready: boolean }) {
+  const [selected, inspect] = useState<number>();
+  const marks = crest.distinctions;
+  const entry = marks[selected ?? marks.findIndex(d => !d.earned)] ?? marks[0]!;
+  return <>
+    <div className="crest-grid" role="group" aria-label={PATHS[id].name + " distinctions"}>
+      <div className="crest-summary">
+        <Crest id={id} level={crest.level} large/>
+        <div><h3>{crest.name}</h3><span>Level {crest.level}/{marks.length}</span></div>
+      </div>
+      {marks.map((mark, i) => <button key={mark.id} data-earned={mark.earned} aria-pressed={mark.id === entry.id}
+        aria-label={mark.name + ", " + mark.current + " of " + mark.target + (mark.earned ? ", earned" : ", in progress")}
+        onClick={() => inspect(i)}>
+        <span>{mark.name}</span><b>{mark.earned ? "✓" : mark.current + "/" + mark.target}</b>
+        <i className="journal-track" aria-hidden="true"><i style={{width: mark.current / mark.target * 100 + "%"}}/></i>
+      </button>)}
+    </div>
+    <section className="journal-note" aria-live="polite">
+      <div><strong>{entry.name}</strong><b>{entry.current}/{entry.target}</b></div>
+      <p>{!ready && "Clear Greenfields stage " + PATHS[id].stage + ". "}{entry.hint}</p>
+      <small>{entry.earned ? "Earned" : "One crest level per distinction"} · Cosmetic only</small>
+    </section>
+  </>;
 }
 
 function journalPages(profile: Profile) {
@@ -45,7 +78,8 @@ export function JournalEntry({ profile, path, open }: Props & { open: (path: Pat
 }
 
 export function ChallengeJournal({ profile, path, onClose }: Props & { onClose: () => void }) {
-  const pages = journalPages(profile);
+  const pages = journalPages(profile).map(page => ({ ...page, crest: challengeCrest(profile, page.id) }));
+  const [crests, showCrests] = useState(false);
   const [chapter, turn] = useState<PathId>(path ?? "path");
   const [selected, inspect] = useState<number>();
   const [busy, saving] = useState(false);
@@ -53,7 +87,7 @@ export function ChallengeJournal({ profile, path, onClose }: Props & { onClose: 
   const [error, fail] = useState("");
   const pending = useRef(false);
   const quiet = useSyncExternalStore(watchMotion, quietCombat);
-  const { goals, due } = pages.find(p => p.id === chapter)!;
+  const { goals, due, crest } = pages.find(p => p.id === chapter)!;
   const ready = pathUnlocked(profile, chapter);
   const entry = goals[selected ?? goals.findIndex(g => g.earned && !g.claimed)]
     ?? goals.find(g => !g.earned) ?? goals[0]!;
@@ -71,19 +105,30 @@ export function ChallengeJournal({ profile, path, onClose }: Props & { onClose: 
     } catch { fail("Save interrupted. Check your Journal before trying again."); }
     finally { pending.current = false; saving(false); }
   }
-  return <Sheet label="Challenge Journal" className="path-journal" scrollKey={chapter} onClose={close}>
+  return <Sheet label="Challenge Journal" className="path-journal" scrollKey={chapter + (crests ? "/crests" : "/goals")} onClose={close}>
     <div className="journal-book">
       <i aria-hidden="true" data-quiet={quiet}/>
       <h2>Challenge<br/>Journal</h2>
-      <div><b>{pages.reduce((n, p) => n + p.count, 0)}/48</b><button onClick={close}>Back</button></div>
+      <div><b>{crests ? pages.reduce((n, p) => n + p.crest.level, 0) + "/28" : pages.reduce((n, p) => n + p.count, 0) + "/48"}</b>
+        <button onClick={close}>Back</button></div>
     </div>
     <div role="group" aria-label="Journal chapters" className="journal-chapters">
       {pages.map(p => <button key={p.id} disabled={busy} aria-pressed={p.id === chapter}
-        aria-label={PATHS[p.id].name + ", " + p.count + " of " + p.goals.length + ", " + p.due + " ready"}
+        aria-label={PATHS[p.id].name + (crests ? ", crest level " + p.crest.level + " of 7"
+          : ", " + p.count + " of " + p.goals.length + ", " + p.due + " ready")}
         onClick={() => { turn(p.id); inspect(undefined); report(""); fail(""); }}>
-        {titles[p.id]}<b>{p.count}/{p.goals.length}{p.due > 0 && <i aria-hidden="true"> !</i>}</b>
+        {titles[p.id]}<b>{crests ? p.crest.level + "/7" : <>{p.count}/{p.goals.length}{p.due > 0 && <i aria-hidden="true"> !</i>}</>}</b>
       </button>)}
     </div>
+    <div className="journal-sections" role="group" aria-label="Journal sections">
+      <button disabled={busy} aria-pressed={!crests} onClick={() => showCrests(false)}>
+        <i className="coin" aria-hidden="true"/>Gold goals{due > 0 && <b> · {due} ready</b>}
+      </button>
+      <button disabled={busy} aria-pressed={crests} onClick={() => showCrests(true)}>
+        <Crest id={chapter} level={crest.level}/>Crests {crest.level}/7
+      </button>
+    </div>
+    {crests ? <CrestPage key={chapter} id={chapter} crest={crest} ready={ready}/> : <>
     <div className="journal-grid" role="group" aria-label={PATHS[chapter].name + " goals"}>
       {goals.map((goal, i) => {
         const icon = i < 5 ? i : i >= 10 ? i - 4 : 8 + PATH_IDS.indexOf(chapter) * 5 + i - 5;
@@ -108,6 +153,7 @@ export function ChallengeJournal({ profile, path, onClose }: Props & { onClose: 
     {due ? <button className="btn gold" disabled={busy} onClick={() => void claim()}>
       {busy ? "Collecting…" : "Claim " + number(due * JOURNAL_GOLD) + " Gold · " + titles[chapter]}
     </button> : <strong className="journal-end" role="status">{status || PATHS[chapter].name}</strong>}
+    </>}
   </Sheet>;
 }
 

@@ -71,6 +71,7 @@ try {
     }
     await spirits.first().tap();
     await button("Visit Market").tap();
+    await page.getByRole("group", { name: "Market sections" }).getByRole("button", { name: "Collection", exact: true }).tap();
     const offer = page.locator(".market-row").filter({ hasText: "Lamplight Lantern spirit" });
     page.once("dialog", dialog => dialog.accept());
     await offer.getByRole("button", { name: "140 Seals" }).tap();

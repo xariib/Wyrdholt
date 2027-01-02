@@ -144,6 +144,21 @@ function forgeGear(profile:Profile, content:ContentIndex, classId:string, room:n
   return item.id;
 }
 
+/** Quote a completed Vault at this UTC day, without accessing the loot stream. */
+export function vaultPayout(profile: Profile, day: number, difficulty: Difficulty, curses: readonly PathCurse[], hidden: boolean) {
+  const progress = profile.paths?.progress.vault;
+  const daily = day > (progress?.paidDay ?? -1);
+  const first = (progress?.tiers ?? 0) === difficulty;
+  const extra = (first ? 5 : 0) + (hidden && !progress?.hidden ? 5 : 0);
+  return {
+    daily, stones: extra + (daily ? vaultStones(curses) : 0),
+    steel: steelChance(difficulty, curses.length, profile.paths?.misses ?? 0),
+  };
+}
+const vaultStones = (curses: readonly PathCurse[]) => Math.min(10, 5 + curses.length);
+const steelChance = (difficulty: Difficulty, bonus: number, misses: number) =>
+  misses === 19 ? 100 : STEEL_CHANCES[difficulty]! + bonus;
+
 function credit(profile: Profile, content: ContentIndex, state: PathsState, run: PathRun,
   progress: PathProgress, classId: string, now:number, complete:boolean, wisdom = 0, research = 0) {
   const day = Math.floor(now/PATH_DAY);
@@ -164,7 +179,7 @@ function credit(profile: Profile, content: ContentIndex, state: PathsState, run:
       reward.mastery = (profile.character.masteryXp[classId] ?? 0)-before;
     }
     if (run.id==="path") reward.stones += 5 + roll(profile,run,day,"daily")%6;
-    if (run.id==="vault") reward.stones += Math.min(10,5+run.curses.length);
+    if (run.id==="vault") reward.stones += vaultStones(run.curses);
     if (run.id==="forge") reward.steel++;
   }
   const wins = progress.wins;
@@ -198,7 +213,8 @@ function credit(profile: Profile, content: ContentIndex, state: PathsState, run:
       if (gear) reward.item = gear;
     }
     const bonus = run.id==="vault" ? run.curses.length : 0;
-    if (state.misses===19 || roll(profile,run,wins,"steel")%100 < STEEL_CHANCES[run.difficulty]! + bonus) {
+    const chance = steelChance(run.difficulty,bonus,state.misses);
+    if (chance===100 || roll(profile,run,wins,"steel")%100 < chance) {
       reward.steel++;
       state.misses=0;
     } else state.misses++;

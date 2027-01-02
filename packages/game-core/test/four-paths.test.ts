@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyCommand, cloneProfile, isPathCommand, parseSave, PATH_DAY, PATHS, PATH_IDS, PATH_CURSES,
+  applyCommand, cloneProfile, isPathCommand, parseSave, PATH_DAY, PATHS, PATH_IDS, PATH_CURSES, vaultPayout,
   advanceAdventure, prepareFight, replayPathBattle, serializeSave, type PathCommand, type PathId, type Profile,
 } from "@emberbound/game-core";
 import { content,newProfile,setLevel,withLegendaryLadderGear,withLegacyStarterGear } from "./helpers";
@@ -88,6 +88,34 @@ describe("Four Paths",()=>{
     expect(p.paths!.progress.path!.deeds).toEqual(["boar","ford"]);
     expect(p.paths!.waystones).toBeGreaterThanOrEqual(10);
     expect(p.paths!.waystones).toBeLessThanOrEqual(15);
+  });
+  it("quotes the Vault across tiers and curse counts without advancing the loot stream",()=>{
+    const p=player(20,40);
+    const before=cloneProfile(p);
+    for(const tier of [0,1,2,3,4] as const) {
+      for(let n=0;n<=6;n++) {
+        const curses=PATH_CURSES.slice(0,n);
+        const quote=vaultPayout(p,0,tier,curses,false);
+        expect(quote).toEqual({daily:true,stones:Math.min(10,5+n)+(tier===0?5:0),steel:[2,5,10,15,25][tier]!+n});
+      }
+    }
+    expect(p).toEqual(before);
+    for(const day of [0,0,1]){
+      const curses=[PATH_CURSES[0]];
+      const quote=vaultPayout(p,day,0,curses,false);
+      act(p,{...start("vault"),curses},Math.max(day*PATH_DAY,p.paths?.lastAt??0));
+      finish(p);
+      expect(p.paths?.receipt).toMatchObject({daily:quote.daily,stones:quote.stones});
+    }
+    for(let i=0;i<100 && p.paths!.misses<19;i++){
+      act(p,{...start("vault"),curses:[]});
+      finish(p);
+    }
+    expect(p.paths!.misses).toBe(19);
+    expect(vaultPayout(p,1,0,PATH_CURSES,true)).toEqual({daily:false,stones:5,steel:100});
+    act(p,{...start("vault"),curses:[]});
+    finish(p);
+    expect(p.paths?.receipt).toMatchObject({daily:false,stones:0,steel:1});
   });
   it("pays only after the second room with three or more curses",()=>{
     const p=player(20,40);

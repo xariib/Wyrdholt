@@ -1,5 +1,12 @@
 # Art progress
 
+## 2027-01-02 — Impact timing, field notes, crests and world trophies
+
+- The new PixelFX atlas contains eight 40 × 36 cels per row. Stormcall, Split Arrow, Hammer Fall and Kiln Bloom use the target anchor. Fall uses the last foot position, independent of the fading sprite. Split Arrow runs at 30 ms per frame, the other strikes at 36 ms and the death sparks at 45 ms. The cuts share one 320 × 180 texture, 225 KiB decoded. Compare `node --import tsx tools/art/combat-reactions.mjs --check` and use `--preview` for the grid. These cues and the reduced flash are presentation only.
+- The Bestiary uses the native idle cell and the actual local plate of a revealed Forgotten Path. Actor pixels are presented at half the 2× source resolution. Lazy images limit requests outside the visible gallery. A shaded patch behind the body separates brass and amber armor from the forge and the light in the roots. Only rooms already cleared appear on the trail in a creature's notes. One victory against a group lights one room.
+- The Journal's four Wet Pixels crests are The Forked Bough, The Thorn Tower, The Ember Anvil and The Bloodglass Eye. Each has a base and seven earned states, cut at 24 × 24. Check `python -B tools/art/path-crests.py --check`. The shape and material change with the earned distinctions. A dedicated progress list explains each step within a tap.
+- The six World Events give the enemy a separate trophy behind its weapon. Use `tools/art/world-trophies.py` for the source and proofs. A single event adds a 72 KiB atlas of eight cels. The lashing follows the rear shoulder through the attack, disappears by the final death cel and stays still in reduced motion. The event, seed and combat outcome remain owned by the core.
+
 ## 2027-01-02 — Nine regions and the Four Paths
 
 - Each campaign map has a 16-frame rooted plant and a 16-frame local light or water effect, authored with Wet Pixels and PixelFX. Use `python -B tools/art/trail-wind.py --check` to rebuild and compare both rows. A 768 × 96 atlas costs 288 KiB while the zone is active. The plant is tied to the trail, the light to the landmark. Rain terminates on the ground, fog uses two depths, snow drifts. Changing the motion preference freezes both rows.

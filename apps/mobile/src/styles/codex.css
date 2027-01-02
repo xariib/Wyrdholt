@@ -18,9 +18,22 @@
 .codex-arm span {font-variant-numeric:tabular-nums; color:#edce9b}
 .synergy .elder-card {gap:6px}
 .synergy .codex-yield {color:#b6edba}
-.synergy summary {cursor:pointer; padding:9px 0; color:#ffdd98}
-.synergy summary i {vertical-align:middle}
-.synergy details button {width:100%;margin-block:5px}
+.synergy .codex-detail button {width:100%;margin-block:5px}
+.synergy .codex-cover {padding:3px 4px;grid-template-columns:58px 1fr;gap:0 6px}
+.synergy .codex-cover .codex-back {font-size:13px;grid-row:span 2;align-self:center;min-height:44px;padding:2px}
+.synergy .codex-cover h2 {align-self:end;font-size:17px}
+.synergy .codex-cover :is(small,h2) {width:fit-content;background:#191425dc;padding:1px 3px}
+.synergy .codex-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.synergy .codex-tabs button {display:flex;align-items:center;justify-content:center;min-height:44px;font-size:12px;padding:2px;gap:2px}
+.synergy .codex-tabs button[aria-expanded=true] {border-color:#f5cc80;color:#ffe4a3;background:#3c3123}
+.synergy .codex-detail {padding:6px;border-left:2px solid #dcb471;background:#151e22}
+.synergy .codex-cover::after {top:calc(50% - 40px)}
+@media(max-height:700px) {
+  .synergy .codex-cover {min-height:50px}
+  .synergy .elder-card {gap:4px;padding-block:5px}
+  .synergy .elder-card .codex-yield {margin:0;line-height:1.2}
+  .synergy .codex-pages button {min-height:44px;font-size:11.5px;line-height:1.15;padding:2px}
+}
 @media (max-width:350px) {
   .synergy .elder-card p {margin-block:2px; font-size:12px}
   .synergy .codex-pages {gap:3px}

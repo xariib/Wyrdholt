@@ -247,3 +247,47 @@ export function buriedContentValid(p: Profile, content: ContentIndex) {
   try { replayDelve(content, f.record, f.route, false); return true; }
   catch { return false; }
 }
+
+/** Each room can be cleared once per route. Derive sightings only from
+ * completed rooms, including the allies at the Watch and the First Root. */
+export function forgottenBestiary(profile: Profile) {
+  interface Sighting {
+    id: string;
+    name: string;
+    sprite: string;
+    region: { id: string; name: string };
+    damage: EnemyArchetypeDef["damageType"];
+    boss: boolean;
+    trails: { name: string; rooms: number[]; phase?: string; tell?: string }[];
+  }
+  const buried = profile.paths?.buried;
+  const sightings = new Map<string, Sighting>();
+  if (buried) for (const id of [undefined, ...DELVE_IDS]) {
+    const cleared = id ? buried.forgotten?.[id] : buried.cleared;
+    if (!cleared) continue;
+    for (const route of [0,1] as const) {
+      if (!cleared[route]) continue;
+      const zone = id ? delveZone(id,route) : routes[route];
+      const trail = id ? DELVES[id].routes[route] : FORGE_ROUTES[route];
+      for (const stage of zone.stages.slice(0, cleared[route])) {
+        for (const key of new Set(stage.enemies)) {
+          const enemy = id ? delveEnemy(key) : foes[key]!;
+          const boss = stage.role === "boss" && key === stage.enemies[0];
+          let entry = sightings.get(key);
+          if (!entry) {
+            entry = { id:key, name:enemy.name, sprite:enemy.sprite, damage:enemy.damageType, boss,
+              region:{ id:zone.id, name:zone.name }, trails:[] };
+            sightings.set(key, entry);
+          }
+          let record = entry.trails.find(t => t.name === trail.name);
+          if (!record) {
+            record = { name:trail.name, rooms:[], ...(boss && { phase:trail.phase, tell:trail.tell }) };
+            entry.trails.push(record);
+          }
+          record.rooms.push(stage.index+1);
+        }
+      }
+    }
+  }
+  return [...sightings.values()];
+}

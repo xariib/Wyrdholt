@@ -1,10 +1,11 @@
 // Exercise the real Journal, inventory save and hidden routes on loopback.
+// --distinctions follows the cosmetic crest before/after a clear instead of the Build Lab detour.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, expect } from "playwright/test";
 import {
-  applyCommand, challengeJournal, createProfile, hiddenTrails, JOURNAL_GOLD, parseSave,
+  applyCommand, challengeCrest, challengeJournal, createProfile, hiddenTrails, JOURNAL_GOLD, parseSave,
   PATH_CURSES, PATH_IDS, PATHS, pathsContentValid, replayPathBattle,
 } from "@emberbound/game-core";
 import { content, setLevel, setMastery, withLegendaryLadderGear } from "../../packages/game-core/test/helpers.ts";
@@ -19,6 +20,7 @@ const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_EXEC
 const now = Date.UTC(2027,0,1,16);
 const errors = [];
 const cases = [[320,568,"warrior","path"],[360,640,"monk","vault"],[390,844,"ranger","forge"],[412,915,"mage","stand"]];
+const distinctions = process.argv.includes("--distinctions");
 
 function act(p,action) {
   const input={revision:p.paths?.revision??0,...action};
@@ -100,6 +102,49 @@ async function verifyTrial(page,profile,id,width,out,read) {
   await shot("results");
 }
 
+async function checkCrests(sheet, profile, id, select, shot, save, cleared = false) {
+  const before = await save();
+  const tab = name => sheet.getByRole("group",{name:"Journal sections"}).getByRole("button",{name});
+  await tab(/^Crests /).tap();
+  await expect(sheet.getByRole("button",{name:/^Claim /})).toHaveCount(0);
+  for (const key of cleared ? [id] : PATH_IDS) {
+    await select(key);
+    const crest = challengeCrest(profile,key);
+    const grid = sheet.getByRole("group",{name:PATHS[key].name+" distinctions"});
+    await expect(grid.getByRole("heading")).toHaveText(crest.name);
+    await expect(grid).toContainText("Level "+crest.level+"/7");
+    const icon = await grid.locator(".journal-crest").evaluate(async el=>{
+      const style=getComputedStyle(el), image=new Image();
+      image.src = style.backgroundImage.match(/url\("([^"]+)"\)/)[1];
+      await image.decode();
+      return [image.naturalWidth,image.naturalHeight,style.backgroundPosition,style.imageRendering];
+    });
+    assert.deepEqual(icon,[192,96,(-48*crest.level)+"px "+(-48*PATH_IDS.indexOf(key))+"px","pixelated"]);
+    const marks = grid.getByRole("button");
+    await expect(marks).toHaveCount(7);
+    assert(await marks.evaluateAll(items=>items.every(b=> {
+      const r=b.getBoundingClientRect();
+      return r.width>=44 && r.height>=44 && r.top>=0 && r.bottom<=innerHeight+1 && b.scrollWidth<=b.clientWidth+1;
+    })),key+" mark targets");
+    for (const [i,mark] of crest.distinctions.entries()) {
+      await expect(marks.nth(i)).toHaveAccessibleName(mark.name+", "+mark.current+" of "+mark.target+(mark.earned?", earned":", in progress"));
+      await expect(marks.nth(i)).toHaveAttribute("data-earned",String(mark.earned));
+    }
+    if (key===id) {
+      const hidden = crest.distinctions.findIndex(d=>d.hint.includes(hiddenTrails(profile,key).boss));
+      assert.equal(crest.distinctions[hidden].earned,cleared);
+      await marks.nth(hidden).tap();
+      await expect(sheet.locator(".journal-note")).toContainText(crest.distinctions[hidden].hint);
+      await expect(sheet.locator(".journal-note")).toContainText("Cosmetic only");
+      await expect(sheet.locator(".journal-note")).toBeInViewport({ratio:1});
+      await shot(cleared?"crest-earned":"crest");
+    }
+  }
+  await select(id);
+  await tab(/^Gold goals/).tap();
+  assert.deepEqual(await save(),before,"Crest inspection must not write a claim or save state");
+}
+
 function fixture(cls,id) {
   const p=withLegendaryLadderGear(createProfile(content,{name:"Rowan",activeClassId:cls,alternateClassId:cls==="mage"?"monk":"mage",masterSeed:9228,nowWallMs:now}));
   p.gold=100000;
@@ -163,6 +208,7 @@ try {
       await select(id);
       const due=challengeJournal(p,id).filter(g=>g.earned && !g.claimed).length*JOURNAL_GOLD;
       const claim=sheet.getByRole("button",{name:/^Claim /});
+      if(distinctions) await checkCrests(sheet,p,id,select,shot,save);
       await expect(claim).toBeInViewport({ratio:1});
       await shot("journal");
       await claim.evaluate(b=>{b.click();b.click();});
@@ -213,7 +259,11 @@ try {
       assert.equal(won.paths.receipt.daily,false);
       assert.equal(won.paths.receipt.stones,5);
       assert.equal(won.gold,p.gold+due+100);
-      await verifyTrial(page,won,id,width,out,save);
+      if(distinctions){
+        await tap(/^Challenge Journal/);
+        assert(challengeCrest(won,id).level>challengeCrest(p,id).level);
+        await checkCrests(sheet,won,id,select,shot,save,true);
+      }else await verifyTrial(page,won,id,width,out,save);
       console.log(width,cls,id,"passed",due);
     } catch (e) {
       console.log(width,errors,(await page.locator("body").innerText()).slice(-900));

@@ -34,18 +34,28 @@ try {
         await page.clock.fastForward(30);
         return page.evaluate(()=>{
           const r=window.__emberRenderer;
-          return !!r?.actors.get("hero")?.tex.asset&&!!r.actors.get("e0")?.tex.asset;
+          return !!r?.actors.get("hero")?.tex.asset&&!!r.actors.get("e0")?.tex.asset&&
+            !!r.actors.get("e0").trophy?.crest.visible;
         });
-      }).toBe(true);
+      },{timeout:30000,message:"Wait for the hero, body and seasonal trophy atlases"}).toBe(true);
       await page.clock.fastForward(240);
       const data=await page.evaluate(()=>{
         const r=window.__emberRenderer;
-        return {id:r.lastFrame.season?.id,mat:r.actors.get("e0").variant,bytes:r.info().artDecodedBytes};
+        const foe=r.actors.get("e0"), crest=foe.trophy.crest;
+        return {id:r.lastFrame.season?.id,mat:foe.variant,bytes:r.info().artDecodedBytes,
+          standard:foe.trophy.atlas.asset.file,
+          behind:foe.root.getChildIndex(crest)<foe.root.getChildIndex(foe.body),
+          count:[...r.actors.values()].filter(a=>a.trophy).length,
+          frame:crest.texture.frame.x};
       });
       console.log(width,event.id,data);
       await page.screenshot({path:resolve(out,event.id+".png")});
       assert.equal(data.id,event.id);
       assert.equal(data.mat,event.id);
+      assert.equal(data.count,1);
+      assert(data.behind);
+      assert.match(data.standard,/^art\/events\/trophies\/[a-z_]+\.png$/);
+      if(i===1)assert.equal(data.frame,0);
       assert(data.bytes<32*1024*1024);
       await page.getByRole("button",{name:"Visit village",exact:true}).tap();
       const sign=page.locator(".sky-sign summary");

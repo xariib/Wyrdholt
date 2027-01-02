@@ -1,7 +1,7 @@
 import { GameSymbol } from "./GameSymbol";
 import { useState } from "react";
 import { Insignia, CampMusic } from "./Collection";
-import { eventStock, styleFor, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, type fieldMissionBoard, type FieldCommand, type FieldOrder } from "@emberbound/game-core";
+import { collections, eventStock, styles, styleName, wardrobe, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, type fieldMissionBoard, type FieldCommand, type FieldOrder, type Style } from "@emberbound/game-core";
 import { duration } from "../format";
 import { MenuBackdrop } from "./MenuArt";
 import "../../styles/season-event.css";
@@ -140,53 +140,96 @@ function DailyOrders({ board, atMs, gold, locked, act }: {
   </>;
 }
 
+const MARKET_SECTIONS = ["Featured", "Supplies", "Collection", "My collection"] as const;
+type MarketSection = typeof MARKET_SECTIONS[number];
+
 function Market({ board, relicIcon, locked, act, atMs }: { atMs:number; board: Board; relicIcon: Token; locked: boolean; act: (command: FieldCommand) => void }) {
   const { state, theme } = board;
-  const [preview,setPreview] = useState<number>();
+  const [section, setSection] = useState<MarketSection>("Featured");
+  const [slot, setSlot] = useState<Style>();
+  const [preview, setPreview] = useState<number>();
   const owned = state.relics.includes(board.themeId);
+  const collection = new Set(state.collection);
+  const pieces = wardrobe.filter(o => collection.has(o.id));
+  const groups = styles.filter(style => pieces.some(o => o.style === style));
+  const selected = slot && groups.includes(slot) ? slot : groups[0];
+  const offers = eventStock(board.event).filter(o => !!o.style === (section === "Collection"));
+  // Keep the music preview in reach even on the shortest screens.
+  offers.sort((a, b) => Number(b.style === "music") - Number(a.style === "music"));
+
   function buy(offer: "relic" | "booster") { act({ type: "buyFieldOffer", event: board.event, purchases: state.purchases, offer, price: FIELD_PRICES[offer] }); }
-  return <>
-    <div className="event-section-heading"><h3>Featured</h3><span>Available · {state.seals}</span></div>
-    <p className="small">Earned this event · {board.earnedSeals} / 768<br/>Market refresh · {remaining(board.eventEnd-atMs)} · Seals carry over</p>
-    <div className="event-market-list">
-      <article className="event-offer"><div className="event-offer-art"><Treasure token={relicIcon} size={64}/></div>
-        <div><small>Permanent relic</small><h4>{theme.relic}</h4>
-          <p>+10% base {STAT[theme.stat]} on Adventure stage wins.</p>
-          <button className="event-buy" disabled={locked || owned || state.seals < FIELD_PRICES.relic} onClick={() => buy("relic")}>
-            {owned ? "Relic owned" : "Buy relic · " + FIELD_PRICES.relic + " Seals"}</button></div></article>
-      <article className="event-offer"><div className="event-offer-art"><Treasure token="tonic" size={64}/></div>
-        <div><small>{state.boostStages} boosted wins left</small><h4>Pathfinder’s Tonic</h4>
-          <p>+50% base XP and Mastery for 10 Adventure stage wins.</p>
-          <button className="event-buy" disabled={locked || state.seals < FIELD_PRICES.booster} onClick={() => buy("booster")}>Buy tonic · {FIELD_PRICES.booster} Seals</button></div></article>
+  function browse(next: MarketSection) {
+    if (section !== next) setPreview(undefined);
+    setSection(next);
+  }
+
+  return <div className="vigil-market">
+    <div className="market-sections" role="group" aria-label="Market sections">
+      {MARKET_SECTIONS.map(name => <button key={name} aria-pressed={section === name} onClick={() => browse(name)}>{name}</button>)}
     </div>
-    {preview!==undefined && <CampMusic theme={preview}/>}
-    {["Supplies","Collection"].map((section,index)=><section key={section}>
-      <h3>{section}</h3>
-      {eventStock(board.event).filter(o=>!!o.style===!!index).map(o=>{
+    {section === "Featured" && <>
+      <article className="event-offer">
+        <Treasure token={relicIcon} size={48}/>
+        <div><h4>{theme.relic}</h4><small>Permanent relic</small>
+          <p>+10% base {STAT[theme.stat]} on Adventure stage wins.</p></div>
+        <button className="event-buy" disabled={locked || owned || state.seals < FIELD_PRICES.relic} onClick={() => buy("relic")}
+          aria-label={owned ? "Relic owned" : "Buy relic · " + FIELD_PRICES.relic + " Seals"}>
+          {owned ? "Relic owned" : <>Buy relic<strong>{FIELD_PRICES.relic} Seals</strong></>}</button>
+      </article>
+      <article className="event-offer">
+        <Treasure token="tonic" size={48}/>
+        <div><h4>Pathfinder’s Tonic</h4><small>{state.boostStages} boosted wins left</small>
+          <p>+50% base XP and Mastery for 10 Adventure stage wins.</p></div>
+        <button className="event-buy" disabled={locked || state.seals < FIELD_PRICES.booster} onClick={() => buy("booster")}
+          aria-label={"Buy tonic · " + FIELD_PRICES.booster + " Seals"}>Buy tonic<strong>{FIELD_PRICES.booster} Seals</strong></button>
+      </article>
+      <p className="market-note">Earned this event · {board.earnedSeals} / 768<br/>Market refresh · {remaining(board.eventEnd-atMs)} · Seals carry over</p>
+      {(board.relics.length > 0 || state.charms?.length) ? <details className="event-collection"><summary>Owned relics and charms<i className="event-chevron"/></summary>
+        {board.relics.map(relic => <p key={relic.relic}>{relic.relic} · +10% base {STAT[relic.stat]}</p>)}
+        {board.charms.map(charm => <p key={charm.charm}>{charm.charm} · +3% base {STAT[charm.stat]}</p>)}
+      </details> : null}
+    </>}
+    {(section === "Supplies" || section === "Collection") && <section aria-label={section}>
+      {preview !== undefined && <CampMusic theme={preview}/>}
+      {offers.map(o => {
         const paid = state.stock?.[o.id] ?? 0;
         const cost = o.costs[paid];
-        const owned = state.collection?.includes(o.id);
-        return <article className="market-row" key={o.id}>
-          {o.style ? <Insignia offer={o}/> : <Treasure token={o.scrap ? "hammer":"chest"}/>}
-          <span>{o.name}<small>{o.style ? "Permanent" : (o.costs.length-paid)+" left this event"}
-            {o.style==="music" && <button className="btn" onClick={()=>setPreview(preview===undefined ? o.theme : undefined)}>{preview===undefined?"Listen":"Mute"}</button>}</small></span>
-          <button className="btn" disabled={locked||owned||!cost||state.seals<cost} onClick={()=>{
-            if (cost && (cost<64 || window.confirm("Buy "+o.name+" for "+cost+" Vigil Seals?")))
-              act({type:"buyFieldOffer",event:board.event,purchases:state.purchases,offer:o.id,price:cost});
-          }}>{owned?"Owned":cost ? cost+" Seals":"Sold out"}</button>
+        const collected = collection.has(o.id);
+        return <article className="market-row" key={o.id} aria-label={o.name}>
+          {o.style ? <Insignia offer={o}/> : <Treasure token={o.scrap ? "hammer" : "chest"}/>}
+          <span>{o.name}{!o.style && <small>{o.costs.length-paid} left this event</small>}</span>
+          {o.style === "music" && <button className="btn" onClick={() => setPreview(preview === undefined ? o.theme : undefined)}>{preview === undefined ? "Listen" : "Mute"}</button>}
+          <button className="btn" disabled={locked || collected || !cost || state.seals < cost} onClick={() => {
+            if (cost && (cost < 64 || window.confirm("Buy " + o.name + " for " + cost + " Vigil Seals?"))) {
+              if (o.style) setSlot(o.style);
+              act({type:"buyFieldOffer", event:board.event, purchases:state.purchases, offer:o.id, price:cost});
+            }
+          }}>{collected ? "Owned" : cost ? cost + " Seals" : "Sold out"}</button>
         </article>;
       })}
-    </section>)}
-    {state.collection?.length ? <section><h3>My collection</h3>{state.collection.map(id=>{
-      const o=styleFor(id)!, active=state.wearing?.includes(id);
-      return <article className="market-row" key={id}><Insignia offer={o}/><span>{o.name}</span>
-        <button className="btn" disabled={locked} onClick={()=>{setPreview(undefined);act({type:"wearStyle",id,equip:!active});}}>{active ? o.style==="music"?"Mute":"Remove":"Equip"}</button></article>;
-    })}</section>:null}
-    {(board.relics.length > 0 || state.charms?.length) ? <details className="event-collection"><summary>Owned relics and charms<i className="event-chevron"/></summary>
-      {board.relics.map(relic => <p key={relic.relic}>{relic.relic} · +10% base {STAT[relic.stat]}</p>)}
-      {board.charms.map(charm => <p key={charm.charm}>{charm.charm} · +3% base {STAT[charm.stat]}</p>)}
-    </details> : null}
-  </>;
+      <p className="market-note">{section === "Collection" ? "Permanent styles · Equip in My collection" : "Stock resets each event · Seals carry over"}</p>
+    </section>}
+    {section === "My collection" && <section aria-label="My collection">
+      <div className="market-slots">
+        <h3>My collection <small>({pieces.length})</small></h3>
+        {selected && <select aria-label="Collection slot" value={selected} onChange={e => setSlot(e.target.value as Style)}>
+          {groups.map(style => <option key={style} value={style}>{styleName[style]}</option>)}
+        </select>}
+      </div>
+      {selected ? <div className="market-wardrobe">
+        {pieces.filter(o => o.style === selected).map(o => {
+          const active = state.wearing?.includes(o.id);
+          const action = active ? o.style === "music" ? "Mute" : "Remove" : "Equip";
+          return <article key={o.id} className="market-row" aria-label={o.name} data-equipped={!!active}>
+            <Insignia offer={o}/>
+            <button disabled={locked} aria-label={action + " " + o.name}
+              onClick={() => act({type:"wearStyle",id:o.id,equip:!active})}>
+              <span>{collections[o.theme!]}</span>{action}</button>
+          </article>;
+        })}
+      </div> : <button className="event-buy" onClick={() => browse("Collection")}>Browse permanent styles</button>}
+    </section>}
+  </div>;
 }
 
 export function FieldMissionBoard({ board, atMs, gold, submit, busy = false, initialTab = "Missions" }: {
@@ -218,7 +261,7 @@ export function FieldMissionBoard({ board, atMs, gold, submit, busy = false, ini
     } catch { setMessage("The board could not be updated. Try again."); }
     finally { setSaving(false); }
   }
-  return <section className="event-board" aria-label="Season mission board">
+  return <section className="event-board" aria-label="Season mission board" data-market={tab === "Market"}>
     <header className="event-hero">
       <MenuBackdrop scene={themeArt.scene}/>
       <div className="event-hero-copy"><span>Season · Day {board.eventDay + 1} of 14</span><h2>{board.theme.name}</h2><p>Ends in {remaining(board.eventEnd - atMs)}</p></div>
@@ -236,6 +279,6 @@ export function FieldMissionBoard({ board, atMs, gold, submit, busy = false, ini
         <Treasure token="seal" size={26}/>{board.claimableSeals ? "Claim all · " + board.claimableSeals + " Seals" : "Claim milestone rewards"}</button>}
       <div className="event-list">{[...groups].map(([key, orders]) => <MissionGroup key={key} orders={orders} board={board} gold={gold} locked={locked} act={act}/>)}</div>
     </> : tab === "Daily" ? <DailyOrders board={board} atMs={atMs} gold={gold} locked={locked} act={act}/>
-      : <Market atMs={atMs} board={board} relicIcon={themeArt.icon} locked={locked} act={act}/>}
+      : <Market key={board.event} atMs={atMs} board={board} relicIcon={themeArt.icon} locked={locked} act={act}/>}
   </section>;
 }

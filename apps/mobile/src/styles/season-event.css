@@ -25,7 +25,7 @@
 .event-hero .menu-backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 55% 61%; opacity: 1; image-rendering: pixelated; }
 .event-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #121b22c9, #18212a87 55%, #1a232a22), linear-gradient(0deg,#101820b8,transparent 65%); }
 .event-hero-copy { position: relative; min-width: 0; }
-.event-hero-copy > span, .event-offer small { font-size: 10px; line-height: 1.2; text-transform: uppercase; letter-spacing: .12em; font-weight: 750; color: var(--event-brass); }
+.event-hero-copy > span { font-size: 10px; line-height: 1.2; text-transform: uppercase; letter-spacing: .12em; font-weight: 750; color: var(--event-brass); }
 .event-hero-copy h2 { font: 700 clamp(21px, 5.7vw, 29px)/1.08 var(--font-display); color: #fff3d4; text-shadow: 0 2px 3px #10151b; margin: 4px 0; }
 .event-board .event-hero-copy p { font-size: 12px; color: #e2e8dd; }
 .event-hero > .event-treasure { align-self: center; filter: drop-shadow(2px 4px 1px #142028b8); }
@@ -109,13 +109,7 @@
 .event-weekly .event-track-detail { padding-inline: 0; }
 .event-daily > .event-progress { margin: -4px 0 7px 46px; }
 .event-order-note, .event-footnote, .event-message { font-size: 12px; line-height: 1.4; color: var(--event-muted); }
-.event-market-list { display: grid; gap: 8px; }
-.event-offer { display: grid; grid-template-columns: 76px minmax(0,1fr); align-items: stretch; background: #1d2a2e; border: 1px solid var(--event-line); }
-.event-offer-art { display: grid; place-items: center; background: radial-gradient(ellipse at center,#40534e,#253137 72%); border-right: 1px solid var(--event-line); }
-.event-offer > div:last-child { padding: 8px 10px; }
-.event-offer small { font-size: 9px; }
-.event-offer h4 { font: 700 16px/1.3 var(--font-display); }
-.event-board .event-offer p, .event-board .event-footnote { color: var(--event-muted); font-size: 12px; line-height: 1.4; margin: 3px 0 6px; }
+.event-board .event-footnote { color: var(--event-muted); font-size: 12px; line-height: 1.4; margin: 3px 0 6px; }
 .event-buy { min-width: 100%; padding: 4px; }
 .event-collection { border-top: 1px solid var(--event-line); }
 .event-collection summary { min-height: 44px; font-size: 13px; }
@@ -144,6 +138,50 @@
 .market-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #435355;font-size:13px}
 .market-row small{display:block;color:#aabfbb}
 .market-row .btn{min-height:44px;font-size:12px;padding:6px}
+.event-board .vigil-market { display: grid; min-width: 0; gap: 6px; }
+.vigil-market .market-sections { display: grid; grid-template-columns: 1fr 1fr 1.12fr 1.1fr; gap: 2px; }
+.vigil-market .market-sections button, .vigil-market select {
+  min-width: 0; min-height: 44px; padding: 2px; font: 650 12px/1.12 var(--font-body);
+  color: #e4e6d9; background: var(--event-raised); border: 1px solid var(--event-line); border-radius: 2px;
+}
+.vigil-market .market-sections button[aria-pressed=true] { background: #384341; border-color: #bd985f; color: #ffdda0; }
+.vigil-market .event-offer {
+  display: grid; grid-template-columns: 48px minmax(0,1fr) 78px; align-items: center; gap: 6px; padding: 6px;
+  background: radial-gradient(ellipse 52px 60px at 30px center,#40534e,#1d2a2e); border: 1px solid var(--event-line);
+}
+.vigil-market .event-offer h4 { font: 700 15px/1.14 var(--font-display); }
+.vigil-market .event-offer small { display: block; color: var(--event-brass); font-size: 11px; line-height: 1.35; }
+.vigil-market .event-offer p, .vigil-market .market-note { color: var(--event-muted); font-size: 12px; line-height: 1.25; }
+.vigil-market .event-buy strong { display: block; color: #ffdda0; }
+.vigil-market .market-note { padding: 5px 2px; }
+.vigil-market .market-row { grid-template-columns: 32px minmax(0,1fr); grid-auto-flow: column; grid-auto-columns: auto; gap: 5px; padding: 3px; }
+.vigil-market .market-row .btn { min-width: 54px; }
+.vigil-market .market-row .btn:last-child { min-width: 74px; }
+.vigil-market .market-slots { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px; margin-bottom: 5px; }
+.vigil-market .market-slots h3 { font-size: 14px; }
+.vigil-market .market-slots small { color: var(--event-brass); }
+.vigil-market .market-wardrobe { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
+.vigil-market .market-wardrobe .market-row {
+  position: relative; display: flex; justify-content: center; padding: 0;
+  background: var(--event-raised); border: 1px solid var(--event-line); font: 600 12px/1.2 var(--font-body);
+}
+.vigil-market .market-wardrobe [data-equipped=true] { border-color: var(--event-brass); background: #36483e; }
+.vigil-market .market-wardrobe .collection-enamel { position: absolute; top: 3px; pointer-events: none; }
+.vigil-market .market-wardrobe button {
+  width: 100%; padding: 36px 0 3px; min-height: 44px; background: none;
+  border: 0; border-radius: 0; font: inherit; color: var(--event-brass);
+}
+.vigil-market .market-wardrobe button span { display: block; color: #f3ead4; }
+@media (max-height: 680px) and (max-width: 480px) {
+  .event-board[data-market=true] .event-hero { min-height: 48px; align-items: center; padding: 3px 8px; }
+  .event-board[data-market=true] .event-hero-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .event-board[data-market=true] .event-hero-copy h2 { order: -1; width: 100%; margin: 0; font-size: 16px; }
+  .event-board[data-market=true] .event-hero-copy > span { letter-spacing: .04em; }
+  .event-board[data-market=true] .event-hero-copy p { font-size: 11px; }
+  .event-board[data-market=true] .event-hero > .event-treasure { margin: -16px; }
+  .vigil-market .event-offer { padding: 4px; gap: 4px; }
+  .vigil-market .event-offer h4 { font-size: 14px; }
+}
 .regalia,.victory-sparks{position:absolute;z-index:3;right:0;bottom:0;pointer-events:none}
 .regalia.banner{left:0;top:0;right:auto}
 .regalia.archive{left:0;right:auto}

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
-  BP, knowledge, libraryProgress, MONSTER_PROJECTS, monsterRank, monsterResearchId, normalDropBonusBp,
+  BP, forgottenBestiary, knowledge, libraryProgress, MONSTER_PROJECTS, monsterRank, monsterResearchId, normalDropBonusBp,
   researchUnlocked, variantChanceMilli, VARIANTS, type MonsterVariant, type Profile,
 } from "@emberbound/game-core";
 import type { ZoneDef } from "@emberbound/shared-types";
@@ -16,6 +16,7 @@ import {
   bestiaryIndex, bestiaryMatches, encounterHint, habitatProgress, rareProgress, stageRanges, stageSources,
   type Creature, type Habitat,
 } from "./bestiaryModel";
+import { ForgottenCreature } from "./ForgottenCreatures";
 import "../../styles/bestiary.css";
 
 interface BestiaryProps {
@@ -206,6 +207,26 @@ function Details({ profile, view, close, onZone, onGear, onFarm }: BestiaryProps
   </Sheet>;
 }
 
+/** Only include entries the caller has revealed. The empty value always
+ * restores the full index, including creatures with several habitats. */
+export function RegionJump({ regions, value, label, onChange }: {
+  regions: readonly { id: string; name: string }[];
+  value: string;
+  label: string;
+  onChange: (region: string) => void;
+}) {
+  const choices = [{ id: "", name: "All regions" }, ...regions];
+  const index = Math.max(0, choices.findIndex(option => option.id === value));
+  const step = (direction: -1 | 1) => onChange(choices[(index + direction + choices.length) % choices.length]!.id);
+  return <div className="region-jump">
+    <button className="btn" type="button" aria-label="Previous region" disabled={!regions.length} onClick={() => step(-1)}>‹</button>
+    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>
+      {choices.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+    </select>
+    <button className="btn" type="button" aria-label="Next region" disabled={!regions.length} onClick={() => step(1)}>›</button>
+  </div>;
+}
+
 export function Bestiary(props: BestiaryProps) {
   const { profile } = props;
   const { content } = session;
@@ -213,6 +234,7 @@ export function Bestiary(props: BestiaryProps) {
   const [region, choose] = useState("");
   const [search, find] = useState("");
   const [view, inspect] = useState<Selection>();
+  const gallery = useRef<HTMLElement>(null);
   const query = search.trim().toLowerCase();
   const foundByName = query && marks.some(id => id.includes(query));
   // Extend the current search vocabulary only with defeats actually recorded.
@@ -221,24 +243,32 @@ export function Bestiary(props: BestiaryProps) {
     return { ...c, keywords: [c.keywords, ...marks.filter(id => seen[id])].join(" ") };
   });
   const entries = bestiaryMatches(searchable, region, search);
-  const open = regions.filter(z => profile.adventure.zones[z.id]?.unlocked).length;
-  return <section className="bestiary" aria-label="Bestiary entries">
+  const records = forgottenBestiary(profile);
+  const discovered = [...new Map(records.map(e => [e.region.id, e.region])).values()];
+  const paths = records.filter(e => (!region || e.region.id === region) &&
+    [e.name, e.region.name, e.damage, e.boss ? "boss" : "hidden", ...e.trails.map(t => t.name)]
+      .some(term => term.toLowerCase().includes(query)));
+  const total = entries.length + paths.length;
+  const open = regions.filter(z => profile.adventure.zones[z.id]?.unlocked).length + discovered.length;
+  function changeRegion(id: string) {
+    choose(id);
+    gallery.current?.closest("main")?.scrollTo(0, 0);
+  }
+  return <section ref={gallery} className="bestiary" aria-label="Bestiary entries">
     <div className="creature-filters">
       <input type="search" className="text-input" aria-label="Search bestiary" placeholder="Name or variant"
         value={search} onChange={event => find(event.target.value)} />
-      <select aria-label="Bestiary region" value={region} onChange={event => choose(event.target.value)}>
-        <option value="">All regions</option>
-        {regions.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
-      </select>
+      <div className="creature-summary" role="status">
+        <b>{total} {total === 1 ? "creature" : "creatures"}</b>
+        <span className="creature-legend">✓ {paths.length && !entries.length ? "Rooms cleared" : "Stage reached"}</span>
+        <span>{open}/{regions.length + discovered.length} regions open</span>
+      </div>
     </div>
-    <div className="creature-summary" role="status">
-      <b>{entries.length} {entries.length === 1 ? "creature" : "creatures"}</b>
-      <span className="creature-legend">✓ Stage reached</span>
-      <span>{open}/{regions.length} regions open</span>
-    </div>
-    {entries.length ?
+    <RegionJump regions={[...regions,...discovered]} label="Bestiary region" value={region} onChange={changeRegion} />
+    {total ?
       <div className="creature-gallery">{entries.map(entry =>
         <GalleryTile key={entry.creature.id} {...entry} profile={profile} open={() => inspect(entry)} />)}
+        {paths.map(entry => <ForgottenCreature key={entry.id} entry={entry}/>)}
       </div> : <div className="stack">
         <p>No creatures match these filters.</p>
         <button className="btn" onClick={() => { find(""); choose(""); }}>Clear filters</button>

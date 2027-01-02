@@ -1,25 +1,31 @@
 .gear-book { min-width:0; }
-.gear-book select { min-width:0; background:#142127; color:#f1ddba; border:1px solid #576458; padding:0 6px; min-height:44px; border-radius:3px; font-size:13px; }
-.book-totals { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:8px; align-items:start; }
-.book-totals details, .book-filters { border:1px solid #625841; background:#152327; border-radius:3px; font-size:13px; }
-.book-totals summary, .book-filters summary { color:#f2d394; min-height:44px; cursor:pointer; padding:6px 8px; }
-.book-totals p { margin:2px 8px 8px; line-height:1.45; }
+.gear-book select { min-width:0; background:#142127; color:#f1ddba; border:1px solid #576458; padding:0 6px; min-height:48px; border-radius:3px; font-size:13px; }
+.book-totals { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; align-items:center; min-height:22px; color:#f2d394; font-size:13px; }
+.book-filters { background:#152327; border-radius:3px; font-size:13px; }
+.book-filters summary { color:#f2d394; min-height:48px; cursor:pointer; padding:14px 4px; }
+.book-filters p { margin:0; padding:8px; line-height:1.35; }
 .book-totals progress, .book-pin progress { accent-color:#87d4b0; width:100%; display:block; height:8px; margin:4px 0 0; }
-.book-controls { position:relative; }
+.book-controls { position:relative; --status-width:clamp(89px,28vw,130px); }
+.book-controls > select { position:absolute; top:0; left:0; width:var(--status-width); padding:0 2px; }
 .book-controls .book-filters { background:#19272a; }
-.book-filters summary { padding-top:12px; }
-.book-pages { position:absolute; right:1px; top:1px; display:flex; gap:4px; align-items:center; font-size:12px; }
-.book-pages .btn { font-size:23px; width:44px; padding:0; min-height:44px; }
-.book-pages + .book-filters summary { padding-right:156px; }
+.book-filters summary {
+  margin-left:calc(var(--status-width) + 3px); border:1px solid #625841; border-radius:3px;
+  line-height:18px; white-space:nowrap;
+}
+.book-pages { position:absolute; right:0; top:0; display:flex; gap:3px; align-items:center; font-size:12px; }
+.book-pages .btn { font-size:23px; width:48px; padding:0; min-height:48px; }
+.book-pages > span { width:42px; text-align:center; }
+.book-pages + .book-filters summary { margin-right:147px; }
 .book-pages + .book-filters summary small { display:none; }
 .book-totals progress::-webkit-progress-bar, .book-pin progress::-webkit-progress-bar { background:#0b1417; }
 .book-totals progress::-webkit-progress-value, .book-pin progress::-webkit-progress-value { background:#87d4b0; }
-@media (min-width:380px) {
+@media (min-width:480px) {
   .book-pages + .book-filters summary small { display:inline; }
 }
 .book-filters summary small { float:right; color:#c7c7b5; margin-left:6px; font-size:12px; }
 .book-filters > div, .book-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
-.book-filters > div { padding:0 5px 5px; }
+.book-filters > div { padding:5px; }
+.book-filters .region-jump, .book-filters > div > select:first-child { grid-column:1/-1; }
 .book-actions .btn { padding:5px 3px; min-height:44px; font-size:13px; }
 .book-actions .btn:last-child:nth-child(odd) { grid-column:1/-1; }
 .book-piece, .book-pin { display:flex; gap:9px; align-items:center; background:linear-gradient(100deg,#353326,#1c2929); border:1px solid #7d693f; padding:8px; border-radius:3px; }
@@ -34,7 +40,9 @@
 .book-mark[data-found=true] { color:#91e4bf; }
 @media (max-width:355px) {
   .immersive .book-card { gap:4px; padding-inline:4px; }
-  .book-totals summary { padding-inline:4px; font-size:12px; }
+  .book-controls > select, .book-totals { font-size:12px; }
+  .book-controls .book-filters summary { font-size:12px; padding-inline:2px; }
+  .book-pages + .book-filters summary::marker { content:""; }
 }
 .book-piece > div { flex:1; min-width:0; font-size:14px; }
 .book-piece > .btn { flex:none; min-height:44px; }

@@ -2,7 +2,7 @@ import { RewardTarget } from "../components/RewardTarget";
 import { GearBook } from "../collection/GearBook";
 import { Bestiary } from "../collection/Bestiary";
 import { Runewords } from "../collection/Runewords";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
 import { bossProgress, forgeGoldCost, masteryRank, previewShrineMastery, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
@@ -13,11 +13,17 @@ import { COMBAT_CUES, TechniqueList } from "./Character";
 import { DetailPage, MenuPages } from "../components/Common";
 import { LockedChallenge } from "../components/LockedChallenge";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
+import { Treasure } from "../components/FieldMissionBoard";
 import { inventoryPage } from "../inventoryModel";
 import { skillArt } from "../../art/skillArt";
 
 const sections = ["Guide", "Classes", "Gear", "Bestiary", "Regions", "Challenges", "Runewords"] as const;
 type Section = typeof sections[number];
+const guideIcons = {
+  "Push and farm": "compass", "Offline progress": "lantern", "Skills and stats": "mana",
+  "Target rewards": "track", "Equipment sets": "blade", "Loadouts and salvage": "chest",
+  "Party and raids": "seal", "Fusion recipes": "hammer",
+} as const;
 
 function Entry({ name, detail, art, children }: { name: string; detail: string; art?: ReactNode; children: ReactNode }) {
   return <DetailPage title={name} className="encyclopedia-entry" trigger={<>
@@ -83,7 +89,11 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
   const [search, setSearch] = useState(region??"");
   const [page, setPage] = useState(0);
   const [gearRegion, filterRegion] = useState("");
+  const screen = useRef<HTMLElement>(null);
   function browse(category: Section, zoneId = "") {
+    // The pinned categories can be reached from the last page of a long gallery.
+    // A new chapter should always open at its first result and search controls.
+    screen.current?.scrollTo(0, 0);
     filterRegion(category === "Gear" ? zoneId : "");
     setSection(category);
     setSearch(category === "Regions" && zoneId ? session.content.zone(zoneId).name : "");
@@ -108,7 +118,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
         ["Fusion recipes", "Forge", "Choose spare gear of the same slot and rarity. Review the Gold cost and any last-copy effects you will lose before forging. Bulk Forge keeps a copy of each effect."],
       ] as const;
       entries = topics.filter(row => matches(...row)).map(([title, detail, body]) =>
-        <Entry key={title} name={title} detail={detail}>
+        <Entry key={title} name={title} detail={detail} art={<Treasure token={guideIcons[title]} />}>
           <p>{body}</p>
           {title === "Fusion recipes" && FORGE_V1.rarities.slice(0, -1).map((rarity, i) => {
             const recipe = FORGE_V1.recipes[rarity]!;
@@ -189,14 +199,16 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
   }
 
   const pagination = inventoryPage(entries, page, 4);
-  return <main className="screen encyclopedia-screen" aria-labelledby="encyclopedia-title">
-    <div className="row encyclopedia-title">
-      <MenuBackdrop scene="archive" />
-      <SheetBack label={collection ? "Back to village" : "Back to menu"} onBack={onBack} />
-      <h2 id="encyclopedia-title">{collection ? "Collection" : "Encyclopedia"}</h2>
-    </div>
-    <div className="encyclopedia-filters" role="group" aria-label="Encyclopedia categories">
-      {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => browse(category)}>{category}</button>)}
+  return <main ref={screen} className="screen encyclopedia-screen" aria-labelledby="encyclopedia-title">
+    <div className="guide-index">
+      <div className="row encyclopedia-title">
+        <MenuBackdrop scene="archive" />
+        <SheetBack label={collection ? "Back to village" : "Back to menu"} onBack={onBack} />
+        <h2 id="encyclopedia-title">{collection ? "Collection" : "Encyclopedia"}</h2>
+      </div>
+      <div className="encyclopedia-filters" role="group" aria-label="Encyclopedia categories">
+        {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => browse(category)}>{category}</button>)}
+      </div>
     </div>
     {section === "Gear" ? <GearBook profile={profile} initialRegion={gearRegion} onFarm={onFarm} />
       : section === "Runewords" ? <Runewords profile={profile}/>

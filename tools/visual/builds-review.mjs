@@ -167,18 +167,23 @@ try {
       await button(/Seasons/).first().click();
       await button("Market").click();
       await screen("market");
+      const market = name=>page.getByRole("group",{name:"Market sections"}).getByRole("button",{name,exact:true});
+      await market("Supplies").click();
       const purse=page.locator(".market-row").filter({hasText:"120 Gold"}).first();
       await purse.getByRole("button",{name:"12 Seals"}).click();
       await expect(purse).toContainText("20 Seals");
+      await market("Collection").click();
       await page.locator(".market-row").filter({hasText:"Herald title"}).first().getByRole("button").click();
-      const equip=page.locator(".market-row").filter({hasText:"Herald title"}).last().getByRole("button");
-      await expect(equip).toHaveText("Equip");
+      await market("My collection").click();
+      await expect(page.getByRole("combobox",{name:"Collection slot"})).toHaveValue("title");
+      const equip=page.getByRole("article",{name:/Herald title/}).getByRole("button");
+      await expect(equip).toHaveAccessibleName(/^Equip .*Herald title/);
       await equip.click();
-      await expect(equip).toHaveText("Remove");
+      await expect(equip).toHaveAccessibleName(/^Remove .*Herald title/);
       await expect(page.locator(".header-name").first()).toContainText("♛");
       await screen("collection");
       await equip.click();
-      await expect(equip).toHaveText("Equip");
+      await expect(equip).toHaveAccessibleName(/^Equip .*Herald title/);
       console.log(width,"ok");
     } finally {await context.close();}
   }

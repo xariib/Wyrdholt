@@ -13,10 +13,12 @@ import { actorPack, productionActorId } from "../art/actors";
 import { formationArt } from "../art/regionalArt";
 import { buriedActors, delveScene } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
-import type { PulseCut } from "../art/combatPulses";
+import { combatPulses, type PulseCut } from "../art/combatPulses";
+import { combatReactions, reactionCut, type ReactionCut } from "../art/combatReactions";
 import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
 import { RealmGesture } from "./realmGesture";
+import { WorldTrophy } from "./worldTrophy";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
@@ -174,6 +176,7 @@ interface ActorView {
   bodySockets?: { head: EffectPoint; chest: EffectPoint; aurora?: EffectPoint };
   strikeTip?: EffectPoint;
   realm?: RealmGesture;
+  trophy?: WorldTrophy;
   bladeFrame?: number;
   gestureFrame?: number;
   dustSerial?: number;
@@ -636,9 +639,9 @@ export class CombatRenderer {
     let minX = leftWidth + 2;
     let maxX = this.W - 2 - (tex.width * displayScale - leftWidth);
     if (production && isHero && !quietCombat()) {
-      // One shared sheet. Warm the cuts before a first hit, without reading ahead.
-      for (const cut of ["salve", "siphon", "guard", "bile", "brand", "dust"] as const)
-        this.sprites.optional(`vfx/pulse/${cut}`);
+      // Two shared sheets. Warm the cuts before a first hit, without reading ahead.
+      for (const sheet of [combatPulses, combatReactions])
+        for (const cut of sheet) this.sprites.optional(cut.id);
     }
     if (production) {
       const clips = Object.values(production.animations);
@@ -714,6 +717,7 @@ export class CombatRenderer {
       attackName,
       realm: !isHero && (!this.brood || spriteName === "matron")
         ? RealmGesture.forActor(this.backgroundId, spriteName, this.sprites, root, aura) : undefined,
+      trophy: WorldTrophy.mount(spriteName, variant, this.sprites, root, aura),
       motion: production ? new ProductionMotion({ ...production, animations: { ...production.animations,
         attack: attackName === "unarmed" ? UNARMED_ATTACK : actorPack[attackName]!.animations.attack } }, isHero || !!buriedActors[spriteName]) : undefined,
       targetId: "", emittedAttack: -1, lastAttack: -10000,
@@ -886,8 +890,11 @@ export class CombatRenderer {
         if (src && (!cue || cue === "phoenix") && !e.elder && !(this.drake && e.via === "drake_eruption")
           && !(this.tide && e.via === "tidal_surge")
           && !(this.frost && e.via === "frost_mantle")
-          && !isFinisher(e.via))
-          this.attackImpact(src, tgt, now, e.crit === 1, String(e.via), illustrated);
+          && !isFinisher(e.via)) {
+          const cut = src.motion && src.isHero && Number(e.eff) > 0 ? reactionCut(e.via) : undefined;
+          if (!cut || !this.contactPulse(tgt, now, `reaction/${cut}`))
+            this.attackImpact(src, tgt, now, e.crit === 1, String(e.via), illustrated);
+        }
         const crit = e.crit === 1;
         const via = String(e.via);
         let color = COLORS.heroHit;
@@ -985,6 +992,7 @@ export class CombatRenderer {
       case "death": {
         const a = this.actors.get(String(e.actor));
         if (a) {
+          if (!fastForward && a.alive) this.contactPulse(a, now, "reaction/fall");
           a.alive = false;
           a.statuses.clear();
           a.hp100 = 0;
@@ -1095,8 +1103,8 @@ export class CombatRenderer {
       // hit flash + knockback
       if (a.flashAt > 0) {
         const p = (now - a.flashAt) / 140;
-        a.flash.alpha = p < 1 ? 1 - p : 0;
-        if (p < 0.5) x += a.isHero ? -1 : 1;
+        a.flash.alpha = p < 1 ? (quiet ? .16 : 1) * (1 - p) : 0;
+        if (!quiet && p < 0.5) x += a.isHero ? -1 : 1;
       }
       // death
       if (a.deathAt > 0) {
@@ -1452,6 +1460,7 @@ export class CombatRenderer {
       a.body.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
       a.body.scale.set(1); a.displayScale = 1;
       a.body.position.set(0, 0);
+      a.trophy?.sample(pose, frame, now, quietCombat());
       if (a.realm) {
         const hit = target && sample.pose === "attack" && sample.index > 0 && sample.index < 3
           ? this.actorContact(target) : undefined;
@@ -1474,7 +1483,7 @@ export class CombatRenderer {
         a.flash.texture = a.body.texture;
         a.flash.anchor.copyFrom(a.body.anchor); a.flash.scale.copyFrom(a.body.scale);
         a.flash.position.copyFrom(a.body.position);
-        a.flash.tint = 0xffa69b; a.flash.alpha = .7 * (1 - elapsed / 140);
+        a.flash.tint = 0xffa69b; a.flash.alpha = (quietCombat() ? .16 : .7) * (1 - elapsed / 140);
       }
     } else {
       const flash = this.sprites.optional(`${id}/flash`, a.variant);
@@ -1687,10 +1696,14 @@ export class CombatRenderer {
   /** Production actors bypass the legacy status sprites. Keep a single
    * reaction of each kind per target and leave room for contacts. */
   private pulse(target: ActorView, now: number, cut: PulseCut): void {
-    if (!target.motion || quietCombat() || this.artEffects.length >= ART_BUDGET.maxVfx / 2) return;
-    const name = `pulse/${cut}` as const;
-    if (this.artEffects.some(fx => fx.target === target.id && fx.name === name && now - fx.start < fx.duration)) return;
-    this.mountedArt(target, now, `vfx/${name}`, name);
+    this.contactPulse(target, now, `pulse/${cut}`);
+  }
+
+  /** A duplicate still counts as illustrated. A cold sheet keeps the old contact glint. */
+  private contactPulse(target: ActorView, now: number, name: `pulse/${PulseCut}` | `reaction/${ReactionCut}`): boolean {
+    if (!target.motion || quietCombat()) return false;
+    if (this.artEffects.some(fx => fx.target === target.id && fx.name === name && now - fx.start < fx.duration)) return true;
+    return this.artEffects.length < ART_BUDGET.maxVfx / 2 && this.mountedArt(target, now, `vfx/${name}`, name);
   }
 
   private mountedArt(target: ActorView, now: number, id: `vfx/${string}`, name: string): boolean {
@@ -1703,7 +1716,7 @@ export class CombatRenderer {
     const node = this.fxLayer.addChild(new Sprite(tex.normal));
     node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
     this.artEffects.push({ node, tex, name, start: now, duration: frameMs * tex.frames.length,
-      from: point, to: point, target: target.id, frameMs, atFeet: name === "boss" });
+      from: point, to: point, target: target.id, frameMs, atFeet: name === "boss" || name === "reaction/fall" });
     return true;
   }
 

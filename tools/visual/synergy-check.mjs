@@ -79,7 +79,15 @@ try {
       const nav=await page.getByRole("navigation",{name:"Game navigation"}).boundingBox();
       assert(action&&nav&&action.y+action.height<=nav.y);
       await photo("codex");
-      await codex.locator("summary").tap();
+      const tabs=codex.getByRole("group",{name:"Combination details"});
+      for(const button of await tabs.getByRole("button").all()) {
+        const rect=await button.boundingBox();
+        assert(rect.height>=44 && rect.y+rect.height<=nav.y+1,"Details within one tap, above navigation");
+      }
+      await tabs.getByRole("button",{name:"How it works"}).tap();
+      await expect(codex).toContainText("Rare currencies never multiply");
+      await tabs.getByRole("button",{name:/Harvest Stacks/}).tap();
+      await expect(codex).not.toContainText("Rare currencies never multiply");
       await tap("Try level 1 in Build Lab");
       await tap("Research");
       await page.getByLabel("Research group").selectOption("worldtree");
