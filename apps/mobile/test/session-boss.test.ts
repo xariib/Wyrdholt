@@ -86,6 +86,27 @@ afterEach(() => {
 });
 
 describe("guarded Ashen King saves", () => {
+  it("does not warn about a verified autosave superseded by a boss entry", async () => {
+    const fs = new ControlledFs();
+    const session = await open(fs, true);
+    let release!: () => void;
+    fs.pause = new Promise(resolve => { release = resolve; });
+    const writes = vi.spyOn(fs, "write");
+    const old = session.saveNow();
+    await vi.waitFor(() => expect(writes).toHaveBeenCalledWith(paths.temp, expect.any(String)));
+    const start = session.startBoss(1, false);
+    fs.pause = null;
+    release();
+    // The superseded caller still gets its original receipt and cannot
+    // acknowledge the newer owner's work or clear a real storage warning.
+    expect(await old).toMatchObject({ status: "failed", stage: "stale-commit" });
+    expect(session.getSnapshot().toast).toBeNull();
+    expect((await start).ok).toBe(true);
+    const saved = parseSave(fs.files.get(paths.main)!);
+    expect(saved.ok && saved.profile.ashenKing).toMatchObject({ attemptCount: 1, active: { record: { encounter: { bossId: "ashen_king", tier: 1 } } } });
+    expect(session.getSnapshot().save.gate.mode).toBe("writable");
+  });
+
   it("publishes entry and settlement only after save readback", async () => {
     const fs = new ControlledFs();
     const session = await open(fs, true);

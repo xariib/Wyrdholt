@@ -32,6 +32,7 @@ try{
    await page.route(/^https?:/,r=>new URL(r.request().url()).origin===url?r.continue():r.abort());
    const shot=async name=>{
     await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
+    assert.doesNotMatch(await page.locator('body').innerText(),/Save failed|Save access blocked/, `${width}×${height} ${name}: save warning on screen`);
     if(name==='adventure'||name==='safe-area'){
      const actions=await page.locator('.adventure-screen .activity').boundingBox();
      const nav=await page.locator('.nav').boundingBox();

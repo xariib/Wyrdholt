@@ -1197,6 +1197,7 @@ export class GameSession {
     const profile = this.profile;
     if (!profile) return Promise.resolve({ status: "skipped", reason: "no-profile" });
     const epoch = this.ownerEpoch;
+    const generation = this.guard.gate.generation;
     const now = Date.now();
     let copy: Profile;
     try { copy = cloneProfile(profile); }
@@ -1211,7 +1212,16 @@ export class GameSession {
           checkpoint?.(this.guard.observed("main"), !this.foreground);
           this.acknowledge(receipt);
         }
-        if (receipt.status === "failed") this.bump({ toast: this.makeToast(`Save failed (${receipt.stage}).`, "warning") });
+        if (receipt.status === "failed") {
+          // A queued action can take over while the old autosave is writing.
+          // Only a verified readback can leave this same generation writable.
+          // Keep the stale receipt for the caller, but let the new action report
+          // its own result. Storage failures and lost ownership still surface.
+          const superseded = receipt.stage === "stale-commit" && epoch !== this.ownerEpoch
+            && profile === this.profile && generation === this.guard.gate.generation
+            && this.guard.gate.mode === "writable";
+          if (!superseded) this.bump({ toast: this.makeToast(`Save failed (${receipt.stage}).`, "warning") });
+        }
         return receipt;
       });
   }

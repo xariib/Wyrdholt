@@ -244,6 +244,7 @@ describe("SG18–SG22 receipts and partial failures", () => {
   it("SG21 resolved noop rename is not a confirmed save", async () => {
     const fs = new ProbeFs(); fs.files.set(paths.main, text()); const s = session(fs); await s.init(); fs.noopRename = true;
     expect(await s.saveNow()).toMatchObject({ status: "failed", stage: "main-readback", storageMayHaveChanged: true });
+    expect(s.getSnapshot().toast).toMatchObject({ tone: "warning", text: "Save failed (main-readback)." });
     expect(s.getSnapshot().save.lastSavedWallMs).toBeNull();
   });
   it.each([-1, Number.NaN])("SG19 invalid/throwing staged profile gold=%s mutates no files", async gold => {
@@ -397,6 +398,7 @@ describe("SG03/23/24/27/28/29 ownership, retry, queues and reset", () => {
     const save = s.saveNow(); await drainUntil(() => fs.mutations.length > 0);
     const retry = s.retryStorage(); expect(s.getSnapshot().save.gate.mode).toBe("uninspected");
     release(); expect(await save).toMatchObject({ status: "failed", stage: "stale-commit", storageMayHaveChanged: true });
+    expect(s.getSnapshot().toast).toMatchObject({ tone: "warning", text: "Save failed (stale-commit)." });
     await retry; expect(s.getSnapshot().phase).toBe("storage-blocked"); expect(s.getSnapshot().save.mainHash).toBeNull();
   });
   it("SG03/29 old worker reply after newer main/refusal cannot resume clock or save", async () => {
