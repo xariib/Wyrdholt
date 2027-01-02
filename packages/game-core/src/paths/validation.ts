@@ -7,6 +7,7 @@ import { replayPathBattle, validPathBattleInput } from "./battle";
 import { counter, isPathCommand, PATH_IDS, PATH_ROWS, SHRINE_PRICES, type ShrineId } from "./catalog";
 import { PATH_DAY, pathUnlocked } from "./paths";
 import { slotSpending } from "../library/profile";
+import { buriedContentValid, buriedProblem } from "./forge";
 import { validShrine } from "./shrine";
 
 const object = (v:unknown): v is Record<string,unknown> => !!v && typeof v==="object" && !Array.isArray(v);
@@ -52,6 +53,7 @@ export function pathsStateProblem(profile:Profile, buildProblem:(r:Record<string
     (receipt.dust!==undefined && receipt.dust!==2) || !counter(receipt.stones,15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)
     || typeof receipt.first!=="boolean" || typeof receipt.daily!=="boolean"
     || (receipt.item!==undefined && (typeof receipt.item!=="string" || !profile.gearHistory?.includes(receipt.item))))) return true;
+  if (buriedProblem(profile,buildProblem)) return true;
   const r=state.active;
   if (r===undefined) return false;
   if (!object(r) || !isPathCommand({action:"start",revision:0,id:r.id,difficulty:r.difficulty,room:r.room,curses:r.curses})
@@ -88,6 +90,7 @@ export function pathsContentValid(p:Profile, content:ContentIndex, now:number) {
   if (p.paths.lastAt>now+60_000 || p.paths.lastAt<p.createdAtWallMs) return false;
   const day=Math.floor(now/PATH_DAY);
   if (Object.values(p.paths.progress).some(v => v.paidDay>day || v.dailies>day-Math.floor(p.createdAtWallMs/PATH_DAY)+1)) return false;
+  if (!buriedContentValid(p,content)) return false;
   const f=p.paths.active?.fight;
   if (!f) return true;
   if (f.at>now+60_000 || f.at<p.createdAtWallMs) return false;

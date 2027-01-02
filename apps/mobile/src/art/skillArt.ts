@@ -6,6 +6,7 @@ import { finisherIcon, isFinisher } from "./finisherGlyphs";
 
 // Rank upgrades retain the same shape as their parent skill.
 const skillGlyphs: Readonly<Record<string, string>> = {
+  hammer_blow: ".....YY..... ....YWWY.... ...YIIIIY... ..YIiYYiIY.. ...IiWWYiIY. ....IYYiIYWY ....QiiIY.Y. ...YQ.IY.... ..YQ...Y.... .YQ......... YQ.......... Q...........",
   last_root: ".....WW..... ..Y..QQ..Y.. .YQ..YY..QY. ..QQ.YY.QQ.. ...QQYYQQ... ....QYYQ.... .....YY..... ....QYYQ.... ..QQQYYQQQ.. .QY..QQ..YQ. .Y..Q..Q..Y. Y..Y....Y..Y",
   mirror_magic: ".....uP..... ....uPPu.... .P..uWWu..P. ..PuPWWPuP.. ...PWooWP... uPPWoWWoWPPu uPPWoWWoWPPu ...PWooWP... ..PuPWWPuP.. .P..uWWu..P. ....uPPu.... .....uP.....",
   mirror_physical: ".........WWW ........WWQW .......WWYQ. ......WWYQ.. .....WWYQ... .Q..WWYQ.... .QQWWYQ..... ..QQYQ...... ...QQQQ..... ..YY.QQ..... .YY...Q..... QQ..........",

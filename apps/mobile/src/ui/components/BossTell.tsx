@@ -4,7 +4,7 @@ import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
-type Icon = "last_root" | "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical";
+type Icon = "last_root" | "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical" | "hammer_blow";
 export interface BossMoment {
   icon: Icon;
   phase: Phase;
@@ -23,6 +23,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
   let bell: ReturnType<typeof bellSignals>;
   let erupted = false;
   let icon: Icon = "root_pulse";
+  const smithCasts = new Map<string, { icon: Icon; text: string; start: number; end: number }>();
   function set(moment: Omit<BossMoment, "icon"> | null, end: number) {
     until = end;
     current = moment && { ...moment, icon };
@@ -47,6 +48,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
       const next = frame.fight;
       const rule = next?.setup.enemies[1]?.rootHeal;
       const lead = next?.setup.enemies[0];
+      const smith = lead?.archetypeId === "hollow_smith";
       if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && !lead.tidalSurge && !lead.mirrorGuard && lead.behavior?.kind !== "knell")) return reset();
       const time = frame.elapsedMs;
       if (next !== fight || time < elapsed) {
@@ -56,6 +58,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         capacity = 0;
         bell = bellSignals(lead.behavior);
         erupted = false;
+        smithCasts.clear();
         icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.tidalSurge ? "tidal_surge" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
         const intro = !lead.mirrorGuard && !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
         const description = {
@@ -68,7 +71,8 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           crown: "Three forms. Watch the crown.",
           death_knell: "Every third blow burns.",
         };
-        set(intro ? { phase: "intro", text: lead.tidalSurge ? "Vaelora" : lead.name, detail: description[icon] } : null, 3600);
+        const detail = smith ? (lead.frostMantle ? "Quench at half HP." : "Flash fire at half HP.") : description[icon];
+        set(intro ? { phase: "intro", text: lead.tidalSurge ? "Vaelora" : lead.name, detail } : null, 3600);
       }
       elapsed = time;
       const events = next.events;
@@ -77,7 +81,27 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         if (e.type === "end") {
           // A practice replay holds its final frame. Never invite the player to
           // finish a surviving add after the actual fight has already ended.
+          smithCasts.clear();
           set(null, 0);
+        } else if (smith) {
+          // A delayed third swing may overlap the half-HP cast. Preserve both
+          // deadlines, including when seeking into an already recorded fight.
+          if (e.type === "status" && e.status === "gathering_charge") {
+            smithCasts.set(e.status, { icon: "hammer_blow", text: "Hammer blow", start: e.t, end: Number(e.until) });
+          } else if (e.type === "status" && (e.status === "frost_mantle" || e.status === "drake_eruption")) {
+            smithCasts.set(e.status, { icon: e.status, text: lead.frostMantle ? "Quench · +" + lead.frostMantle.armor + " Armor" : "Flash fire",
+              start: e.t, end: Number(e.until) });
+          } else if (e.type === "status_end" && smithCasts.delete(String(e.status))) {
+            if (current?.phase === "casting") set(null, 0);
+          } else if (e.type === "hit" && e.src === lead.id && ["frost_mantle", "drake_eruption", "harvest_charge"].includes(String(e.via))) {
+            const hammer = e.via === "harvest_charge";
+            icon = hammer ? "hammer_blow" : lead.frostMantle ? "frost_mantle" : "drake_eruption";
+            set({ phase: "power", text: hammer ? "Hammer blow" : lead.frostMantle ? "Quench" : "Flash fire",
+              detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t + 1400);
+          } else if (e.type === "death" && e.actor === lead.id) {
+            smithCasts.clear();
+            set(null, 0);
+          }
         } else if (lead.mirrorGuard) {
           if (e.type === "status" && e.status === "last_root") {
             icon = "last_root";
@@ -180,6 +204,17 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           set({ phase: "fallen", text: "Elder Root fell", detail: "The Sproutling fights on" }, e.t + 1600);
         } else if (e.type === "death" && e.actor === "e1" && rule && e.t <= rule.pulseTimesMs.at(-1)!) {
           set({ phase: "cut", text: "Roots severed", detail: "Healing stopped" }, e.t + 1600);
+        }
+      }
+      if (smith && smithCasts.size) {
+        let nextCast;
+        for (const cast of smithCasts.values()) {
+          if (cast.end > time && (!nextCast || cast.end < nextCast.end)) nextCast = cast;
+        }
+        if (nextCast && (current?.phase !== "casting" || icon !== nextCast.icon || until !== nextCast.end)) {
+          icon = nextCast.icon;
+          castAt = nextCast.start;
+          set({ phase: "casting", text: nextCast.text, detail: "", meter: "Time to " + nextCast.text, progress: 0 }, nextCast.end);
         }
       }
       if (!current) return;

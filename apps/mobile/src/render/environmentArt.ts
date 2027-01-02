@@ -9,6 +9,7 @@ import { ART_BUDGET } from "../art/types";
 const weather = {
   greenfields: { count: 5, tint: 0xd7cf9f, dx: 26, dy: 8, period: 6800 },
   darkwood: { count: 5, tint: 0xb58a55, dx: 22, dy: 35, period: 5300 },
+  buried_forge: { count: 8, tint: 0xffc763, dx: -10, dy: -45, period: 3800 },
   ashen: { count: 6, tint: 0xbfb5ac, dx: -25, dy: 26, period: 7500 },
   wisp_fen: { count: 7, tint: 0x9edbc0, dx: 6, dy: -9, period: 4400 },
   cinder_spire: { count: 6, tint: 0xf0ac66, dx: 11, dy: -34, period: 4100 },

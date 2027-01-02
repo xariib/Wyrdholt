@@ -2,7 +2,7 @@ import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderRanks, validStudy } from "./research";
 import { deriveSeed, Prng } from "../math/prng";
 import type { Profile } from "../profile/types";
-import { ELDER_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { ELDER_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
 
 const joint=[80,105,135,175,225,285];
 const standard=[5,10,15,20,30,40,55,75,95,120,150,185,225,270,325,390,470,565,680,820];
@@ -256,7 +256,7 @@ export function validOwnedClocks(p:Profile,value:unknown) {
 export function elderProblem(p:Profile){
   const s=p.elder,run=p.adventure?.run;
   if(run?.elder!==undefined && (!s||run.phase!=="fight"||!validOwnedClocks(p,run.elder)))return true;
-  if(s===undefined)return p.schema>=ELDER_SAVE_SCHEMA_VERSION;
+  if(s===undefined)return (p.schema>=ELDER_SAVE_SCHEMA_VERSION && p.schema<=ELDER_RESEARCH_SAVE_SCHEMA_VERSION);
   if(!s || !p.special || p.schema<ELDER_SAVE_SCHEMA_VERSION || !count(s.revision) || !s.revision
     || !validElderIds(s.order) || !offer(p.masterSeed,s.order) || !s.owned || typeof s.owned!=="object" || Array.isArray(s.owned)
     || Object.keys(s.owned).length!==s.order.length || (s.goal!==undefined&&!count(s.goal,99999))

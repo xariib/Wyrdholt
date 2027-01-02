@@ -43,6 +43,9 @@
   background: transparent;
   cursor: pointer;
 }
+.village-place .smith-lantern {
+  position:absolute; bottom:16px; image-rendering:pixelated; pointer-events:none;
+}
 .village-place span {
   position: relative;
   white-space: nowrap;

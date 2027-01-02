@@ -1,7 +1,7 @@
 import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
+  BURIED_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -118,6 +118,7 @@ export class CloudSaves {
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
     if (state.profile.special && input.crucibleVersion!==1) return invalid("Update the game first.");
+    if (state.profile.schema>=BURIED_SAVE_SCHEMA_VERSION && input.delveVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=ELDER_RESEARCH_SAVE_SCHEMA_VERSION && input.studyVersion!==1) return invalid("Update the game first.");
     if (state.profile.elder && input.elderVersion!==1) return invalid("Update the game first.");
     if (state.profile.library && input.libraryVersion!==1) return invalid("Update the game first.");
@@ -194,6 +195,7 @@ export class CloudSaves {
           if (step.command.type==="lab" && input.labVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="elder" && input.elderVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="research" && input.libraryVersion!==1) return invalid("Update the game first.");
+          if (step.command.type==="paths" && ["delve","resolveDelve","leaveDelve"].includes(step.command.input.action) && input.delveVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="paths" && input.pathsVersion!==1) return invalid("Update the game first.");
           if (["temper","appearance","craftBramble"].includes(step.command.type) && input.workshopVersion!==1)
             return invalid("Update the game first.");

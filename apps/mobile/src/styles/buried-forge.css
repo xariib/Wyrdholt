@@ -1,0 +1,57 @@
+.buried-gate img,.buried img,.buried-smith,.buried-map {image-rendering:pixelated}
+.buried-gate img {margin-inline:6px}
+.four-paths .buried-gate {border-left-color:#8fdbca}
+.buried-gate:disabled img {filter:grayscale(.7); opacity:.65}
+.buried-map {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  background:#161823 url('/art/buried-forge/routes.png') center top / 384px 104px no-repeat;
+  border:1px solid #6c5442; border-radius:5px; overflow:hidden;
+}
+.buried-map button {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:4px; padding:108px 9px 10px; text-align:left; color:#ffe9be; border:0;
+  font:inherit; background:linear-gradient(transparent 86px,#0b171d 106px); --route:#6be0d8;
+}
+.buried-map [data-route="1"] {--route:#ffaf6b}
+.buried-map button[aria-pressed=true] {
+  background:linear-gradient(transparent 86px,#243338 108px);
+  box-shadow:inset 0 0 0 2px var(--route);
+}
+.buried-map button strong {grid-column:span 2; color:var(--route)}
+.buried-map button small {grid-column:span 2}
+.buried-map button span {font:700 12px/1.2 var(--font-body); color:var(--route); grid-column:2; grid-row:3}
+.buried-map progress {width:100%; min-width:0; height:7px; grid-area:3/1; accent-color:var(--route)}
+.buried-map progress::-webkit-progress-bar {background:#080f14}
+.buried-map progress::-webkit-progress-value {background:var(--route)}
+.buried-next {display:flex; align-items:center; gap:5px; min-height:50px}
+.buried-next .btn {padding:6px; min-height:46px; margin-left:auto; flex:none}
+.buried-smith {
+  display:block; width:64px; height:64px; flex:none;
+  background:url('/art/buried-forge/hollow-smith.png') no-repeat 0 0 / 256px 64px;
+  animation:smith-breath 2.4s steps(4) infinite;
+}
+@keyframes smith-breath {to{background-position-x:-256px}}
+.four-paths .buried-story {padding:0 10px 0}
+.four-paths .buried-story summary {line-height:44px; color:#ffdf9a}
+.buried-story img {vertical-align:middle; margin-right:6px}
+.buried-story p {margin-bottom:7px}
+.buried-story article {padding:9px 0 6px; border-top:1px solid #51615b}
+.buried-story article p {margin:3px 0; font:16px/1.32 Georgia,serif; color:#fff1d2}
+.buried p[role="status"] {color:#ffd58f}
+@media(max-width:350px) {
+  .buried-map button {font-size:13px; padding-inline:7px}
+  .buried-smith {margin:0 -4px 0 -7px}
+  .buried-next .btn {font-size:13px}
+}
+@media(max-height:650px) {
+  .buried-map {background-position:center -6px}
+  .buried-map button {padding-block:102px 6px}
+}
+@media(max-height:590px) {
+  .buried-map {background-position:center -26px}
+  .buried-map button,.buried-map button[aria-pressed=true] {
+    background:linear-gradient(transparent 62px,#14242b 80px); padding-block:80px 6px; gap:2px;
+  }
+  .buried .btn.small {min-height:40px}
+}
+@media(prefers-reduced-motion:reduce) {.buried-smith {animation:none}}

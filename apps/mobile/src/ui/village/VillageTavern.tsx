@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { VILLAGE_CHAPTERS } from "@emberbound/game-content";
-import { dailyHuntsAt, riftWindowAt, villageLevel, villageVisit, type Profile } from "@emberbound/game-core";
+import { dailyHuntsAt, forgeLantern, riftWindowAt, villageLevel, villageVisit, type Profile } from "@emberbound/game-core";
 import { zoneScenery } from "../../art/scenery";
 import { session } from "../../game/session";
 import { NavIcon } from "../components/icons";
@@ -37,7 +37,9 @@ export function VillageTavern({ profile, onAdventure, onChallenge }: Props) {
     ...(visit.complete ? [chapter.homecoming] : [])];
   const reading = page !== null && page < pages.length;
   const more = reading && page + 1 < pages.length;
-  const objective = visit.cleared ? chapter.objective :
+  const objective = zone.id === "greenfields" && visit.complete
+    ? forgeLantern(profile) ? "The Hart Lantern hangs at my forge." : "Hear that knock? Win at all three workshops in Challenges → Paths."
+    : visit.cleared ? chapter.objective :
     visit.discovered ? "Clear " + zone.name : "Beat stage 10 in " + zone.name;
   const challenge = !visit.cleared ? null :
     zone.id === "ashen_mountains" ? "king" : zone.id === "darkwood" ? "hunt" : null;

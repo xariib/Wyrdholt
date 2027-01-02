@@ -9,11 +9,11 @@ export function attackStyle(sprite: string): AttackStyle {
     case "unarmed": return "fist";
     case "warrior": case "warlord": case "warden": return "slash";
     case "monk": return "palm";
-    case "mage": case "wisp": return "arcane";
+    case "mage": case "wisp": case "bellows_wight": return "arcane";
     case "ranger": return "arrow";
     case "wolf": case "hound": case "shuttlewidow": return "fang";
     case "spider": case "matron": case "slime": return "venom";
-    case "imp": case "drake": return "fire";
+    case "imp": case "drake": case "cinder_mite": return "fire";
     default: return "earth";
   }
 }
@@ -186,6 +186,42 @@ const chips = [[12, -12], [15, 1], [-7, -7], [7, 5], [4, -15], [19, -6], [-10, 4
 // Each hit owns its PixelInk for its lifetime. Only the fade is continuous.
 // Include both sockets and the weapon tip so moving hits never reuse stale ink.
 const lastImpact = new WeakMap<PixelInk, string>();
+
+/** Match the scar painted into the Smith's contact cel. The shock travels
+ * along the floor, so the weapon can stay planted without teleporting. */
+export function drawHammerImpact(g: PixelInk, p: number, x: number, target: number,
+  floor: number, heavy: boolean, quiet: boolean) {
+  const ramp = heavy ? ramps.fire : ramps.earth;
+  const step = quiet ? 0 : Math.floor(p * 9);
+  g.alpha = Math.min(1, (1-p)*2);
+  const key = "smith/" + step + "/" + quiet;
+  if (lastImpact.get(g) === key) return;
+  lastImpact.set(g, key);
+  g.clear();
+  if (quiet) {
+    glint(g, target, floor - 5, heavy ? 4 : 2, ramp);
+    return;
+  }
+  const t = step / 9;
+  const count = heavy ? 9 : 6;
+  let prev = x, y = floor - 2;
+  for (let i = 1; i <= count; i++) {
+    const u = Math.round(x + (target-x) * i / count);
+    const v = floor - (i%2 ? 3 : 1);
+    const heat = Math.max(0, 1 - t*1.6 + i/count*.38);
+    if (heat > .1) {
+      line(g, prev, y, u, v, heat > .7 ? ramp[2] : ramp[1]);
+      line(g, prev, y+1, u, v+1, ramp[0]);
+    }
+    if (t > .05) {
+      const tip = v - (3+((i*7)%11)) * (heavy ? 1.5 : .8) * 4*t*(1-t);
+      pixel(g, u+i%3, tip, heat > .4 ? ramp[3] : ramp[1], heavy ? 2 : 1);
+    }
+    prev = u; y = v;
+  }
+  if (t < .45) glint(g,target,floor-5, Math.round((heavy ? 7 : 4)*(1-t)),ramp);
+}
+
 export function drawAttackImpact(
   g: PixelInk, p: number, style: AttackStyle, from: EffectPoint, to: EffectPoint,
   critical: boolean, technique: boolean, quiet = false, strike?: EffectPoint, bridgeOnly = false,

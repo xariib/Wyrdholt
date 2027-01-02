@@ -8,6 +8,7 @@ import { session } from "../../game/session";
 import { hp } from "../format";
 import { CombatView } from "../components/CombatView";
 import { Treasure } from "../components/FieldMissionBoard";
+import { BuriedForge, BuriedGate } from "./BuriedForge";
 import { WanderingMap } from "../components/WanderingMap";
 import "../../styles/four-paths.css";
 
@@ -50,7 +51,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const revision=state?.revision??0;
   const run=state?.active;
   const f=run?.fight;
-  const [detail,setDetail]=useState<PathId|"shrine"|null>(null);
+  const [detail,setDetail]=useState<PathId|"shrine"|"buried"|null>(state?.buried?.fight ? "buried" : null);
   const [difficulty,tier]=useState<Difficulty>(0);
   const [room,workshop]=useState<0|1|2>(0);
   const [curses,curse]=useState<PathCurse[]>([]);
@@ -83,10 +84,13 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     return ()=>clearTimeout(handle);
   },[active,fight,f?.at,busy,error,send]);
 
+  if (!run && state && (state.buried?.fight || detail==="buried")) {
+    return <BuriedForge profile={profile} active={active} onClose={()=>setDetail(null)}/>;
+  }
   const choose=(choice:string)=>void send({action:"choose",choice});
   const day=Math.floor(Date.now()/PATH_DAY);
   const receipt=state?.receipt;
-  const id=detail && detail!=="shrine" ? detail : null;
+  const id=detail && detail!=="shrine" && detail!=="buried" ? detail : null;
   const progress=id ? state?.progress[id] : undefined;
   const journal=id ? goals(id,progress) : [];
   const returnToPaths=<button className="btn small" onClick={()=>{setDetail(null);setConfirm(null);}}>All paths</button>;
@@ -112,6 +116,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
           {ready && <span aria-hidden="true">›</span>}
         </button>;
       })}
+      {pathUnlocked(profile,"forge") && <BuriedGate profile={profile} onOpen={()=>setDetail("buried")}/>}
       <button className="btn" onClick={()=>setDetail("shrine")}><Treasure token="lantern" size={24}/>Waystone Shrine</button>
     </>}
     {detail==="shrine" && !run && <>

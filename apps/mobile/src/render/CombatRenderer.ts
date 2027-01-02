@@ -8,6 +8,7 @@ import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
 import { formationArt } from "../art/regionalArt";
+import { buriedActors } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
 import { ProductionMotion } from "./productionMotion";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
@@ -33,7 +34,7 @@ import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
 import { TextureBank, type SpriteTextures } from "./textures";
 import { quietCombat } from "../platform/combatMotion";
-import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, type EffectPoint } from "./attackEffects";
+import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, drawHammerImpact, type EffectPoint } from "./attackEffects";
 import { drawCinders, drawFireRing, drawMirrorHit, drawMirrorWard, mageSpellKit, type SpellCharge } from "./mageSpells";
 
 /**
@@ -510,8 +511,8 @@ export class CombatRenderer {
     const [boss, support, egg] = fight.setup.enemies;
     const hasEgg = boss?.archetypeId === "hollow_matron" && egg?.archetypeId === "matron_brood"
       && this.events.some(e => e.type === "status" && e.status === "matron_egg" && e.tgt === egg.id);
-    const hasEruption = boss?.archetypeId === "caldera_drake" && boss.drakeEruption && !support
-      && "zoneId" in fight.record.encounter && fight.record.encounter.zoneId === "ashen_mountains";
+    const hasEruption = boss?.drakeEruption && !support && (boss.archetypeId === "hollow_smith"
+      || (boss.archetypeId === "caldera_drake" && "zoneId" in fight.record.encounter && fight.record.encounter.zoneId === "ashen_mountains"));
     const knell = boss?.behavior?.kind === "knell" ? boss.behavior : undefined;
     const encounter = fight.record.encounter;
     const hasForms = boss?.kingForms && "bossId" in encounter && encounter.bossId === "ashen_king"
@@ -594,8 +595,9 @@ export class CombatRenderer {
       minX = left + 2; maxX = this.W - right - 2;
       // Only transparent atlas padding may cross the canvas. All hero poses have
       // 64 native pixels left of the pivot, all brood poses fit in 26 to the right.
-      if (this.brood && isHero) minX = 32;
+      if ((this.brood || this.backgroundId === "buried_forge") && isHero) minX = 32;
       if (this.brood && !isHero && spriteName !== "matron") maxX = this.W - 14;
+      if (buriedActors[spriteName] && spriteName !== "hollow_smith") maxX = this.W - 25;
     }
     x = Math.round(Math.max(minX, Math.min(maxX, x)));
     const root = new Container();
@@ -657,7 +659,7 @@ export class CombatRenderer {
       spriteName,
       attackName,
       motion: production ? new ProductionMotion({ ...production, animations: { ...production.animations,
-        attack: attackName === "unarmed" ? UNARMED_ATTACK : actorPack[attackName]!.animations.attack } }, isHero) : undefined,
+        attack: attackName === "unarmed" ? UNARMED_ATTACK : actorPack[attackName]!.animations.attack } }, isHero || !!buriedActors[spriteName]) : undefined,
       targetId: "", emittedAttack: -1, lastAttack: -10000,
       barOffset: 8,
       groundOffset: 0,
@@ -1479,6 +1481,14 @@ export class CombatRenderer {
     if (this.effects.length >= ART_BUDGET.maxVfx / 2) return;
     const node = this.attackInk();
     this.fxLayer.addChild(node);
+    if (src.attackName === "hollow_smith") {
+      const heavy = via === "harvest_charge";
+      const start = src.root.x - 23;
+      const end = target.root.x;
+      this.effects.push({ node, start: now, duration: heavy ? 390 : 230,
+        update: (g, p) => drawHammerImpact(g, p, start, end, this.ground(), heavy, quietCombat()) });
+      return;
+    }
     const mirror = src.isHero && this.mageCharge?.kit.path === "Mirrorcraft"
       && (via === "basic" || via === "spell_echo" || via === "talent_mirror_bolt");
     const style = via === "wildfire" || via === "talent_flashover" ? "fire" : via === "venom_burst" ? "venom" : attackStyle(src.attackName);
@@ -1687,6 +1697,12 @@ function broodLane(width: number, index: number): number {
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
   if (zone === "brood") return [1, 2, 3].map(i => broodLane(width, i));
+  if (zone === "buried_forge" && count > 1) {
+    // At 320 CSS pixels the guard uses 24 units to the right of its pivot.
+    const first = Math.round(width / 2) - 13;
+    const last = width - 25;
+    return count === 2 ? [first + 13, last - 7] : [first, Math.round((first + last) / 2), last];
+  }
   if ((zone === "sunken_kingdom" || zone === "hollow_realm" || zone === "worldtree") && count > 1) {
     // The hero attack padding can move its centre to x=50 at the 160px minimum.
     const first = Math.max(76, Math.round(width * .405));

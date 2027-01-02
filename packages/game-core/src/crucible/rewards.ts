@@ -6,7 +6,7 @@ import { PATH_DAY } from "../paths/paths";
 import { counter } from "../paths/catalog";
 import type { Profile } from "../profile/types";
 import { FIRST_FIELD_EVENT } from "../progression/fieldMissions";
-import { SPECIAL_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { SPECIAL_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { crucibleSparksFor, isCrucibleSubmission, CRUCIBLE_CONTENT, CRUCIBLE_RULES,
   crucibleResetAt, crucibleWeekAt, recordCrucibleBest, verifyCrucible, type CrucibleSubmission } from "./index";
 
@@ -120,7 +120,7 @@ export function submitCrucible(p:Profile,content:ContentIndex,input:CrucibleSubm
 
 export function specialProblem(p:Profile) {
   const s=p.special;
-  if (s===undefined) return p.schema>=SPECIAL_SAVE_SCHEMA_VERSION || p.crucible!==undefined || p.elderSparks!==undefined;
+  if (s===undefined) return (p.schema>=SPECIAL_SAVE_SCHEMA_VERSION && p.schema<=ELDER_RESEARCH_SAVE_SCHEMA_VERSION) || p.crucible!==undefined || p.elderSparks!==undefined;
   if (p.schema<SPECIAL_SAVE_SCHEMA_VERSION || !s || !p.paths || !counter(s.day) || !counter(s.event)
     || s.event!==Math.max(0,Math.floor((s.day*PATH_DAY-FIRST_FIELD_EVENT)/FORTNIGHT))
     || !counter(s.opened,Math.floor((p.fieldMissions?.totalDailyClaims??0)/3))

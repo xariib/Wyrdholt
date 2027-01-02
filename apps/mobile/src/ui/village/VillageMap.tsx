@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { Profile } from "@emberbound/game-core";
+import { forgeLantern, type Profile } from "@emberbound/game-core";
 import { brush, companion, hero, places, type Point, type VillagePlace, type VillageScene } from "../../art/village/ink";
 import { villagePlate } from "../../art/village/scene";
 import { onlinePlayEnabled as clan } from "../../platform/onlineMode";
@@ -80,6 +80,8 @@ export function VillageMap({ profile, level, onOpen }: {
       <button key={id} type="button" className="village-place" data-place={id}
         aria-label={name.toLowerCase().includes(label.toLowerCase()) ? name : name + " · " + label}
         onClick={() => onOpen(id)} style={anchor([x, y])}>
+        {id === "smith" && forgeLantern(profile) && <img className="smith-lantern" alt="The Hart Lantern"
+          src="/art/buried-forge/smithy.png" width={96} height={60}/>}
         <span>{label}</span>
       </button>)}
   </section>;

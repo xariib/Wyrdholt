@@ -31,6 +31,7 @@ export const PATH_ROWS = [
 ] as const;
 export const STAND_BOONS = { attack:"+10% attack", armor:"+20% armor", heal:"Heal 40% HP" };
 export type PathCommand = { revision:number } & (
+  | import("./forge").BuriedAction
   | { action:"start"; id: PathId; difficulty: Difficulty; room: 0|1|2; curses: PathCurse[] }
   | { action:"choose"; choice:string }
   | { action:"finish"|"leave"|"retry" }
@@ -50,6 +51,8 @@ export function isPathCommand(value: unknown): value is PathCommand {
   switch(c.action) {
     case "start": return n===6 && PATH_IDS.includes(c.id) && counter(c.difficulty,4)
       && counter(c.room,c.id==="forge"?2:0) && validCurses(c.curses) && (c.id==="vault" || !c.curses.length);
+    case "delve": return n===3 && counter(c.route,1);
+    case "leaveDelve": case "resolveDelve": return n===2;
     case "choose": return n===3 && typeof c.choice==="string" && /^[a-z]{2,12}$/.test(c.choice);
     case "invest": return n===3 && typeof c.upgrade==="string" && Object.hasOwn(SHRINE,c.upgrade);
     case "finish": case "leave": case "retry": return n===2;

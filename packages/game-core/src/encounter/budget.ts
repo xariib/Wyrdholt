@@ -163,7 +163,7 @@ export function buildEncounter(
   return { zone, stage, enemies: [{ ...unique, behavior: hunt.behavior }] };
 }
 
-export function buildWaveEnemies(content: ContentIndex, wave: PartyWaveDef, effects: RuleEffects): EnemyInit[] {
+export function buildWaveEnemies(content: Pick<ContentIndex, "enemy">, wave: PartyWaveDef, effects: RuleEffects): EnemyInit[] {
   const archetypes = wave.enemies.map((id) => content.enemy(id));
   let hpWeights = 0;
   let damageWeights = 0;

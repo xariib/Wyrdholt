@@ -18,6 +18,8 @@ export * from "./crucible/rewards";
 export * from "./library/research";
 export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
 export * from "./paths/catalog";
+export { BURIED_SAVE_SCHEMA_VERSION } from "./rules/version";
+export { FORGE_ROUTES, FORGE_DEPTH, HAMMER_BLOW, buriedProgress, forgeLantern, replayDelve, type ForgeRoute, type BuriedAction, type BuriedState } from "./paths/forge";
 export { pinResearch, validOwnedResearch, forgeGoldCost, normalDropBonusBp } from "./library/bonuses";
 export * from "./paths/paths";
 export * from "./paths/battle";

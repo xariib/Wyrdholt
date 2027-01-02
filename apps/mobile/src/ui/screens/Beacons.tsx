@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { activeBossAttempt, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, forgeLantern, type Profile } from "@emberbound/game-core";
 import { zoneScenery } from "../../art/scenery";
 import { brush } from "../../art/village/ink";
 import { beacon } from "../../art/village/beacon";
@@ -141,6 +141,8 @@ export function Beacons({ profile, initial, selectZone, onClose, onAdventure, on
         {lights ? <article className="beacon-letter">
           <h3>The lantern road · {index+1}</h3>
           <p>{letters[zone.id]?.slice(0,lights).join(" ")}</p>
+          {zone.id === "greenfields" && <p>{forgeLantern(profile) ? "Her hart now shines above Brann’s forge."
+            : "Brann heard a second knock under the roots. Ask at the Tavern in Chapter I."}</p>}
           {lights === 3 && trail.some(b => b.state?.unlocked && b.lights < 3) &&
             <button className="btn block" onClick={() => move(nextBeacon(trail).zone.id)}>Next unfinished beacon</button>}
         </article> : state?.unlocked && <>

@@ -12,6 +12,7 @@ import { preparePathBattle, replayPathBattle, type PathBattleInput, type PathCur
 import { isPathCommand, PATHS, PATH_ROWS, SHRINE_PRICES, SHRINE, STAND_BOONS, STEEL_CHANCES,
   type Difficulty, type PathCommand, type PathId, type ShrineId } from "./catalog";
 import { pinShrine, shrineMastery } from "./shrine";
+import { changeDelve, type BuriedState } from "./forge";
 import { grantThornbound } from "./thornbound";
 
 export const PATH_DAY = 86_400_000;
@@ -53,6 +54,7 @@ export interface PathReceipt {
   item?: string;
 }
 export interface PathsState {
+  buried?: BuriedState;
   shrineRemainders?: { xp?: number; mastery?: Partial<Record<string, number>> };
   lastAt: number;
   revision: number;
@@ -218,6 +220,7 @@ function settle(profile: Profile, content: ContentIndex, state: PathsState, run:
 
 function change(profile: Profile, content: ContentIndex, s: PathsState, c: PathCommand, now: number) {
   const run = s.active;
+  if (c.action==="delve" || c.action==="resolveDelve" || c.action==="leaveDelve") return changeDelve(profile,content,s,c,now);
   if (c.action==="invest") {
     const rank = s.shrine[c.upgrade] ?? 0;
     if (rank>=SHRINE[c.upgrade][3]) return "Fully blessed.";
@@ -229,7 +232,7 @@ function change(profile: Profile, content: ContentIndex, s: PathsState, c: PathC
     return;
   }
   if (c.action==="start") {
-    if (run || !pathUnlocked(profile,c.id)) return "Path unavailable.";
+    if (run || s.buried?.fight || !pathUnlocked(profile,c.id)) return "Path unavailable.";
     const p=s.progress[c.id] ?? { wins:0,tiers:0,dailies:0,paidDay:-1,best:0,deeds:[] };
     if (p.tiers<c.difficulty) return "Clear the previous difficulty first.";
     s.progress[c.id]=p;
