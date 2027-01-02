@@ -1,7 +1,7 @@
 import { canUseItem, collectionRegions, collectionSource, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_LABELS } from "../format";
 
-export const sources = { signature: "Signature", unique: "Unique", hunt: "Hunt", vault: "Dungeon", path: "Paths", ordinary: "Adventure" };
+export const sources = { ancient:"Ancient Forge", signature: "Signature", unique: "Unique", hunt: "Hunt", vault: "Dungeon", path: "Paths", ordinary: "Adventure" };
 
 export function gearIndex(content: ContentIndex, classId: string, level: number) {
   return content.snapshot.items.flatMap(item => {

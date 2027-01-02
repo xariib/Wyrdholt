@@ -9,6 +9,7 @@ import { hp } from "../format";
 import { CombatView } from "../components/CombatView";
 import { Treasure } from "../components/FieldMissionBoard";
 import { BuriedForge, BuriedGate } from "./BuriedForge";
+import { AncientForge, Wyrdsteel } from "./AncientForge";
 import { WanderingMap } from "../components/WanderingMap";
 import "../../styles/four-paths.css";
 
@@ -52,6 +53,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const run=state?.active;
   const f=run?.fight;
   const [detail,setDetail]=useState<PathId|"shrine"|"buried"|null>(state?.buried?.fight ? "buried" : null);
+  const [ancient,openAncient]=useState(false);
   const [difficulty,tier]=useState<Difficulty>(0);
   const [room,workshop]=useState<0|1|2>(0);
   const [curses,curse]=useState<PathCurse[]>([]);
@@ -98,7 +100,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const rows=PATH_ROWS.map((row,i)=>i===4 && !run?.visited.some(k=>k==="briar" || k==="thicket")
     ? row.filter(n=>n.kind!=="secret") : row);
 
-  return <section className="four-paths" aria-label="The Four Paths">
+  return <><section className="four-paths" aria-label="The Four Paths">
     {error && <div role="alert">{error} {fight && <button className="btn" onClick={()=>void send({action:"finish"})}>Retry save</button>}</div>}
     {!run && <Wallet profile={profile}/>}
     {receipt && !detail && <div className="paths-receipt" role="status">
@@ -116,8 +118,11 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
           {ready && <span aria-hidden="true">›</span>}
         </button>;
       })}
+      <div className="paths-workshops">
+        <button className="btn" onClick={()=>setDetail("shrine")}><Treasure token="lantern" size={24}/>Waystone Shrine</button>
+        <button className="btn" onClick={()=>openAncient(true)}><Wyrdsteel/>Ancient Forge</button>
+      </div>
       {pathUnlocked(profile,"forge") && <BuriedGate profile={profile} onOpen={()=>setDetail("buried")}/>}
-      <button className="btn" onClick={()=>setDetail("shrine")}><Treasure token="lantern" size={24}/>Waystone Shrine</button>
     </>}
     {detail==="shrine" && !run && <>
       <header><strong>Waystone Shrine</strong>{returnToPaths}</header>
@@ -174,5 +179,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
       <button className="btn ghost" disabled={busy} onClick={()=>run.defeated || confirm==="leave" ? void send({action:"leave"}) : setConfirm("leave")}>
         {run.defeated?"Return to paths":confirm==="leave"?"End this run?":"Leave run"}</button>
     </>}
-  </section>;
+  </section>
+    {!run && ancient && <AncientForge profile={profile} onClose={()=>openAncient(false)}/>}
+  </>;
 }

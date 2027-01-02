@@ -192,6 +192,7 @@ export function InventorySheet({ profile, onClose, initiallyNewOnly, initialComp
             const copy = group.copies.find(({ id, isNew }) => isNew && id !== profile.equipment[slot] && id !== profile.pending?.equipment?.[slot])
               ?? group.copies.find(({ id }) => id !== profile.equipment[slot] && id !== profile.pending?.equipment?.[slot]) ?? group.copies[0];
             return <section className="inventory-item stack" key={group.baseId} data-base-id={group.baseId}>
+              {!!group.awakenedCount&&<strong className="gold">✦ {group.awakenedCount} Awakened</strong>}
               <InventoryItem group={group} />
               <div className={copy ? "gear-copy-actions" : "stack"}>
                 {copy && <button className="btn" aria-label={`Compare ${group.item.name}`}

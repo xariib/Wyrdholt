@@ -143,6 +143,10 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
   }
   for (const i of record.itemInstances) {
+    if (i.awakened !== undefined && (i.awakened !== true || !content.gearSets.has("wayfarer") ||
+      !["legendary", "mythic"].includes(content.item(i.baseId).rarity))) {
+      throw new ReplayMismatchError("Invalid Awakened copy");
+    }
     if (i.tempering !== undefined && !temperingOptions(content.item(i.baseId)).includes(i.tempering))
       throw new ReplayMismatchError("Invalid equipment effect");
   }

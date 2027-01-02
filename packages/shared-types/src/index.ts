@@ -347,6 +347,8 @@ export interface ItemDef {
   weaponForm?: WeaponForm;
   /** Exclusive Four Paths reward. Never joins ordinary discovery or fusion pools. */
   pathId?: "stand";
+  /** Permanent purchase, excluded from all ordinary gear pools. */
+  ancient?: true;
   signature?: { source: Id; minTier: number; baseBp: number; softAfter: number; riseBp: number; hardAt: number; repeatBaseBp?: number; repeatHardAt?: number };
   /** Awarded only by the named Hunt. */
   dungeonId?: Id;
@@ -663,6 +665,7 @@ export const LEGACY_CATALOG_MARKERS = {
 /** Encounter revisions share rotations. A regional expansion also pins the former campaign and items. */
 export interface EnemyCatalog {
   contentVersion: string;
+  gearSets?: GearSetDef[];
   zones?: ZoneDef[];
   items?: ItemDef[];
   lootTables?: ContentSnapshot["lootTables"];
@@ -741,6 +744,9 @@ export interface ContentSnapshot {
  */
 export type Tempering = "ember" | "oak" | "vitality" | "legend" | "legend_ember" | "legend_oak";
 export interface ItemInstance {
+  /** Permanent Wyrdsteel purchases. These flags survive compact saves and snapshots. */
+  ancientOrder?: "random" | "piece" | "weapon" | "ring";
+  awakened?: true;
   tempering?: Tempering;
   /** Stable, unique, deterministically assigned (per-character sequence). */
   id: number;

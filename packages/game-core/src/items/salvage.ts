@@ -32,6 +32,7 @@ export function previewSalvage(profile: Profile, content: ContentIndex, instance
   if (!Number.isSafeInteger(instanceId) || instanceId < 1) return { ok: false, error: "Invalid item copy." };
   const instance = findInstance(profile, instanceId);
   if (!instance) return { ok: false, error: "This item copy is no longer owned." };
+  if (instance.ancientOrder || instance.awakened) return { ok: false, error: "Permanent Wyrdsteel gear cannot be salvaged." };
   if (isItemLocked(profile, instanceId)) return { ok: false, error: "Locked copies cannot be salvaged. Unlock this copy first." };
   if (instance.tempering) return { ok: false, error: "Remove this copy’s effects before salvaging." };
   if (referencedInstanceIds(profile).has(instanceId)) return { ok: false, error: "Equipped, queued and saved-loadout copies cannot be salvaged." };

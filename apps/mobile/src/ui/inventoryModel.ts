@@ -1,6 +1,6 @@
 import { SLOT_ORDER, type ItemDef, type SlotId } from "@emberbound/shared-types";
 import { canUseItem, findInstance, isItemLocked, previewSalvage, type ContentIndex, type Profile } from "@emberbound/game-core";
-import { filterGearGroups, isEquippedDuplicate, type GearFilters, type ItemGroup } from "./gearModel";
+import { displayCopy, filterGearGroups, isEquippedDuplicate, type GearFilters, type ItemGroup } from "./gearModel";
 
 export interface InventoryFilters extends GearFilters {
   slot: SlotId | "";
@@ -14,6 +14,7 @@ export interface InventoryGroup extends ItemGroup {
   equippedItem: ItemDef | null;
   copies: { id: number; isNew: boolean; salvageEligible: boolean; equippedDuplicate: boolean }[];
   totalCount: number;
+  awakenedCount?: number;
   lockedCount: number;
   eligibleCount: number;
 }
@@ -28,7 +29,7 @@ export function inventoryGroups(profile: Profile, content: ContentIndex): Invent
     let group = groups.get(item.id);
     if (!group) {
       const worn = equipped.get(item.slot);
-      group = { baseId: item.id, item, equippedItem: worn ? content.item(worn.baseId) : null,
+      group = { baseId: item.id, item, equippedItem: worn ? displayCopy(content,worn) : null,
         ids: [], copies: [], totalCount: 0, newCount: 0,
         lockedCount: 0, eligibleCount: 0, equippedHere: false, queuedHere: false };
       groups.set(item.id, group);
@@ -37,6 +38,7 @@ export function inventoryGroups(profile: Profile, content: ContentIndex): Invent
     group.ids.push(instance.id);
     group.copies.push({ id: instance.id, isNew: instance.isNew, salvageEligible, equippedDuplicate: isEquippedDuplicate(instance, equipped.get(item.slot)) });
     group.totalCount++;
+    if (instance.awakened) group.awakenedCount=(group.awakenedCount??0)+1;
     if (instance.isNew) group.newCount++;
     if (isItemLocked(profile, instance.id)) group.lockedCount++;
     if (salvageEligible) group.eligibleCount++;

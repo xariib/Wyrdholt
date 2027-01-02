@@ -1,0 +1,157 @@
+.wyrdsteel {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  flex: none;
+  background: url('/art/four-paths/wyrdsteel.png') no-repeat center;
+  image-rendering: pixelated;
+}
+.paths-workshops, .ancient-orders { display: flex; gap: 5px; }
+.paths-workshops .btn, .ancient-orders .btn {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding-inline: 4px;
+  min-height: 48px;
+  font-size: 14px;
+}
+.paths-workshops .btn { font-size: clamp(12px, 3.5vw, 14px); }
+.forge-title .ancient-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #b6ffdb;
+  cursor: pointer;
+  padding: 2px 6px;
+  margin-right: 4px;
+  min-height: 44px;
+  font: 700 13px/1.1 var(--font-body);
+  background: #19292cea;
+  border: 1px solid #718066;
+  border-radius: 4px;
+}
+.immersive .sheet.ancient-forge {
+  --inset: 12px;
+  padding-inline: var(--inset);
+  gap: 8px;
+  min-height: min(94%, 610px);
+  width: 100%;
+}
+.ancient-forge .sheet-drag { height: 12px; }
+.ancient-hearth {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  height: 64px;
+  background: #0e1520 url('/art/four-paths/hearth.png') center / 384px 64px no-repeat;
+  image-rendering: pixelated;
+  margin: -8px calc(0px - var(--inset)) 0;
+  padding-inline: var(--inset);
+}
+.ancient-hearth > i {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(50% - 64px);
+  width: 128px;
+  height: 64px;
+  background: url('/art/four-paths/strike.png') 0 0 / 2048px 64px no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ancient-hearth > i[data-quiet=false] { animation: ancient-strike 1760ms steps(16) infinite; }
+}
+@keyframes ancient-strike { to { background-position-x: -2048px; } }
+.ancient-hearth > h2 {
+  padding: 0;
+  margin: 0;
+  font: 700 clamp(17px, 5vw, 22px)/1.08 var(--font-display);
+}
+.ancient-hearth > div { display: grid; min-width: 62px; align-items: center; }
+.ancient-hearth button {
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  background: #0a161c8f;
+  color: #ffe2af;
+  font: 700 14px/1.2 var(--font-body);
+  min-height: 44px;
+}
+.ancient-price { display: inline-flex; gap: 3px; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.ancient-hearth .ancient-price { color: #adffd8; background: #0a161ce0; font-size: 13px; font-weight: 700; }
+.ancient-tabs, .ancient-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.ancient-tabs button, .ancient-slots button {
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid #545b59;
+  border-radius: 3px;
+  background: #19252b;
+  color: #d3dbd0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: 700 clamp(12px, 3.4vw, 14px)/1.16 var(--font-body);
+}
+.ancient-tabs [aria-pressed=true], .ancient-slots [aria-pressed=true] {
+  border-color: #e0b56c;
+  background: #34423a;
+  color: #ffdda0;
+  box-shadow: inset 0 -2px #e0b56c;
+}
+.ancient-slots { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.ancient-forge .ancient-slots .item-icon { border: 0; background: none; box-shadow: none; }
+.ancient-slots .item-icon :is(.set-crest, .special-mark),
+.ancient-slots .item-icon::before, .ancient-slots .item-icon::after,
+.ancient-forge .ancient-delta ~ .inspect-properties .inspect-stats { display: none; }
+.ancient-slots b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-radius: 3px;
+  color: #9afac8;
+  background: #0b2123ed;
+  font-size: 14px;
+  padding: 1px 3px;
+}
+.ancient-select { min-width: 0; display: flex; align-items: center; gap: 7px; color: #f5ce92; }
+.ancient-select select { min-width: 0; flex: 1; min-height: 44px; padding: 3px 6px; font-size: 15px; }
+.ancient-forge p, .ancient-source { color: #c4d6ce; font-size: 13px; line-height: 1.3; margin: 0; }
+.ancient-forge [role=status], .ancient-source summary { color: #ffda95; }
+.ancient-forge [role=alert] { color: #ffb59e; }
+.ancient-forge .gear-set-track summary, .ancient-source summary { min-height: 44px; cursor: pointer; }
+.ancient-source summary { line-height: 44px; }
+.ancient-forge .gear-set-track { margin: 0; padding-block: 0; }
+.ancient-pool, .ancient-delta { display: grid; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.ancient-pool { grid-template-columns: 1fr 1fr; }
+.ancient-pool li, .ancient-delta li { display: flex; align-items: center; gap: 6px; color: #f6e8cd; font-size: 13px; }
+.ancient-delta li { background: #19262e; padding: 4px 8px; }
+.ancient-delta b { color: #91eab7; }
+.ancient-delta span { margin-right: auto; }
+.ancient-aurora { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.ancient-aurora > i {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  background: url('/art/four-paths/aurora.png') center / 64px 64px no-repeat;
+  image-rendering: pixelated;
+}
+.awaken-seal {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  background: url('/art/four-paths/ancient.png') right center / 840px 28px no-repeat;
+  image-rendering: pixelated;
+}
+@media (max-width: 360px), (max-height: 615px) {
+  .immersive .sheet.ancient-forge { --inset: 10px; gap: 5px; }
+  .ancient-hearth { margin-top: -5px; }
+  .forge-title .ancient-gate { font-size: 12px; margin-right: 0; padding-inline: 3px; }
+  .forge-sheet .forge-hearth[data-browsing=true] .forge-title h2 { font-size: 20px; }
+}

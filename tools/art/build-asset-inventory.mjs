@@ -42,6 +42,8 @@ function provenance(file) {
   if (file === 'art/refined-pixel/vfx/elder-sigils.png') return 'tools/art/elder-sigils.mjs';
   if (file.startsWith('art/elder/')) return 'tools/art/elder-shrine.py';
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
+  if (file === 'art/four-paths/ancient.png') return 'tools/art/ancient-gear.py';
+  if (/^art\/four-paths\/(hearth|strike|aurora|wyrdsteel)\.png$/.test(file)) return 'tools/art/ancient-hearth.py';
   if (file.startsWith('art/four-paths/')) return 'tools/art/wandering-map.py';
   if (/^art\/library\/(codex|codex-light|elder-research)\.png$/.test(file)) return 'tools/art/synergy-codex.py';
   if (file === 'art/library/field-studies.png') return 'tools/art/field-studies.py';
@@ -88,6 +90,7 @@ const itemRows = CONTENT.items.map(item => {
   const classes = item.classId && isHeroClass(item.classId) ? [item.classId] : item.uniqueEncounterId ? HERO_CLASSES : [];
   const artwork = Object.fromEntries(classes.map(cls => {
     const skin = gearSkin(item, cls);
+    if (skin.ancientTile !== undefined) return [cls, 'art/four-paths/ancient.png#' + skin.ancientTile + ' / ' + (skin.weaponForm ?? skin.illustration)];
     return [cls, skin.weaponForm ? 'armory.ts/' + skin.weaponForm : (skin.nativeOverride ?? skin.illustration) + (skin.dyed ? ' (dye)' : '')];
   }));
   return [item.id, item.name, item.slot, item.rarity, item.icon, artwork, item.uniqueEncounterId ?? item.huntId ?? null];
@@ -118,7 +121,7 @@ const sections = [
     enemyFinish: 'apps/mobile/src/art/enemyFinish.ts',
     enemyVariants: 'apps/mobile/src/art/monsterVariants.ts',
     heroFinish: ['apps/mobile/src/art/heroDetails.ts', 'apps/mobile/src/art/refinedPixelArt.ts'],
-    classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts', 'apps/mobile/src/art/thornbound.ts'],
+    classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts', 'apps/mobile/src/art/thornbound.ts', 'apps/mobile/src/art/ancientGear.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
     expedition: ['apps/mobile/src/ui/components/BellwardenScene.tsx', 'apps/mobile/src/render/bellwarden.ts',
       'apps/mobile/src/ui/components/Expedition.tsx', 'apps/mobile/src/ui/components/FieldMissionBoard.tsx'],
@@ -131,7 +134,8 @@ const sections = [
       'apps/mobile/src/ui/screens/BuildLab.tsx', 'apps/mobile/src/ui/components/LabEditor.tsx', 'apps/mobile/src/ui/screens/Library.tsx',
       'apps/mobile/src/ui/components/SynergyCodex.tsx', 'apps/mobile/src/ui/components/StudyIcon.tsx',
       'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx',
-      'apps/mobile/src/ui/screens/Legends.tsx', 'apps/mobile/src/ui/collection/Bestiary.tsx'],
+      'apps/mobile/src/ui/screens/Legends.tsx', 'apps/mobile/src/ui/collection/Bestiary.tsx',
+      'apps/mobile/src/ui/screens/AncientForge.tsx', 'apps/mobile/src/ui/components/SetCrest.tsx'],
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
     atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts'],

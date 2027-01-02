@@ -1,6 +1,6 @@
 import type { ItemDef } from "@emberbound/shared-types";
 
-type Kind = "Unique" | "Dungeon" | "Hunt" | "Signature" | "Power" | "Path";
+type Kind = "Unique" | "Dungeon" | "Hunt" | "Signature" | "Power" | "Path" | "Crafted";
 type Mark = { kind: Kind; name: string; color: string; path: string };
 
 // Original 12-unit insignia. The drop family survives promotion and class
@@ -11,6 +11,11 @@ function mark(kind: Kind, id: string, name: string, color: string, path: string)
 }
 
 mark("Path", "stand", "The Last Stand", "#85edb4", "M6 0l2 3-2 3-2-3zM0 2l4 4v2h4V6l4-4-1 6-5 4-5-4z");
+mark("Crafted", "oathbreaker", "Ancient Forge", "#acdaff", "M6 0l2 3v4l3-1-2 3H7v3H5V9H3L1 6l3 1V3z");
+mark("Crafted", "starweaver", "Ancient Forge", "#d9bcff", "M7 0l1 3 4 1-4 1-1 3-1-3-3-1 3-1zM1 4l4 3 3 3-4-1-2 3H0l3-4z");
+mark("Crafted", "moonpiercer", "Ancient Forge", "#8bf6ff", "M0 0h5l4 3 3 4v5l-3-5-4-4zM1 10l5-5 1 1-5 6H0z");
+mark("Crafted", "hands_of_eternity", "Ancient Forge", "#ffe191", "M0 4l3-2 3 2 3-2 3 2v4l-3 2-3-2-3 2-3-2zM2 5v2l2-1zM10 5 8 6l2 1z");
+mark("Crafted", "dawncoil", "Ancient Forge", "#ffc270", "M1 2l4-2 4 2v5L5 9 1 7zM3 3v3l2 1 2-1V3L5 2zM10 4l2 1v5l-4 2-3-1 3-1 2-1z");
 mark("Unique", "harvest_hart", "Harvest Hart", "#ffcb68", "M0 1h2v3h1V0h2v5l1 2 1-2V0h2v4h1V1h2v5H9l-2 3v3H5V9L3 6H0z");
 mark("Unique", "shuttlewidow", "Shuttlewidow", "#d4bcff", "M4 3l2-2 2 2v1l3-4v3L9 5h3v2H9l3 2v3L8 9l-2 3-2-3-4 3V9l3-2H0V5h3L0 3V0l4 4z");
 mark("Unique", "kilnback", "Kilnback", "#ff9267", "M0 9V5l3-4h6l3 4v4H8V6L6 4 4 6v3zM6 7l2 5H4z");
@@ -83,6 +88,7 @@ const powers: Record<string, [string,string]> = {
 
 export function specialMark(item: ItemDef | null | undefined): Mark | undefined {
   if (!item || item.gearSetId) return;
+  if (item.ancient) return marks["Crafted/" + item.artworkBase];
   if (item.pathId) return marks["Path/" + item.pathId];
   if (item.uniqueEncounterId) return marks["Unique/" + item.uniqueEncounterId];
   if (item.dungeonId) return marks["Dungeon/" + item.dungeonId];

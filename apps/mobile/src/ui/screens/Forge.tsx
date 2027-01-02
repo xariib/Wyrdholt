@@ -14,6 +14,7 @@ import { ForgeRecipe } from "../components/ForgeRecipe";
 import { ItemCard, ItemHeading, ItemProperties } from "../components/ItemInspection";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { ItemIcon } from "../components/icons";
+import { AncientForge, Wyrdsteel } from "./AncientForge";
 import "../../styles/forge-bench.css";
 
 function ForgeItem({ item }: { item: ItemDef }) {
@@ -44,7 +45,10 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const [page, setPage] = useState(0);
   const [materialPage, setMaterialPage] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [ancient, openAncient] = useState(false);
   const working = useRef(false);
+
+  if (ancient) return <AncientForge profile={profile} onClose={() => openAncient(false)}/>;
 
   const cap = forgeCeiling(profile, FORGE_V1, DEV_TOOLS);
   function recipeFor(rarity: string) {
@@ -174,6 +178,9 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       <header className="forge-title">
         {(!workbench || material) && <SheetBack label="Back to Forge" onBack={back} />}
         <h2>{title}</h2>
+        {workbench && !material && <button className="ancient-gate" onClick={() => openAncient(true)}>
+          <Wyrdsteel/>Ancient Forge
+        </button>}
         {(workbench || confirmation || batch) && <span className="forge-balance" aria-label={`${profile.gold.toLocaleString()} Gold available`}><i className="coin" aria-hidden="true" />{compactNumber(profile.gold)}</span>}
         <button className="forge-close" aria-label="Close Forge" onClick={close}>×</button>
       </header>

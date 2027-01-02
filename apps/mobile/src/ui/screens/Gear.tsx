@@ -130,9 +130,10 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
           {slots.map((v) => {
             const item = v.equipped?.item ?? null;
             const name = item?.name ?? "Empty";
+            const awakened=v.equipped?.instance.awakened;
             const set = item?.gearSetId && content.gearSets.get(item.gearSetId);
             const locked = v.equipped && isItemLocked(profile, v.equipped.instance.id);
-            const shortName = name.startsWith(className + "'s ") || name.startsWith(className + "’s ") ? name.slice(className.length + 3) : name;
+            const shortName = awakened ? name.replace(/^Awakened /,"") : name.startsWith(className + "'s ") || name.startsWith(className + "’s ") ? name.slice(className.length + 3) : name;
             return (
               <ItemPreviewButton item={item}
                 key={v.slot}
@@ -149,7 +150,7 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
                 <span className="slot-item">
                   {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
                     : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
-                  <span className="item-name">{shortName}</span>
+                  <span className="item-name">{awakened?"✦ ":""}{shortName}</span>
                 </span>
                 <span className="slot-heading">
                   <span className="slot-label symbol-row" title={SLOT_LABELS[v.slot]}>

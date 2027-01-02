@@ -1,7 +1,7 @@
 import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
+  ANCIENT_SAVE_SCHEMA_VERSION, ancientContentValid, classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
   LEGEND_SAVE_SCHEMA_VERSION, BURIED_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
@@ -41,7 +41,7 @@ function readInitialSave(text: unknown, content: ContentIndex, now: number): Pro
     const parsed = parseSave(text);
     if (!parsed.ok || parsed.profile.rulesVersion !== RULES_VERSION) return null;
     const p = parsed.profile;
-    if (!verifiedCompetition(p,content,now) || !pathsContentValid(p,content,now) || !bestiaryContentValid(p,content)) return null;
+    if (!verifiedCompetition(p,content,now) || !pathsContentValid(p,content,now) || !bestiaryContentValid(p,content) || !ancientContentValid(p,content)) return null;
     const { name, activeClassId, alternateClassId, level, xp, masteryXp } = p.character;
     const pair = [activeClassId, alternateClassId];
     if (validateNewCharacter(content, { name, activeClassId, alternateClassId, nowWallMs: p.createdAtWallMs, masterSeed: p.masterSeed })
@@ -119,6 +119,7 @@ export class CloudSaves {
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
     if (state.profile.special && input.crucibleVersion!==1) return invalid("Update the game first.");
+    if (state.profile.schema>=ANCIENT_SAVE_SCHEMA_VERSION && input.ancientVersion!==1) return invalid("Update the game first.");
     const hasWorld=input.worldVersion===1||input.worldVersion===2;
     if (state.profile.schema>=BESTIARY_SAVE_SCHEMA_VERSION && input.worldVersion!==2) return invalid("Update the game first.");
     if (state.profile.schema>=LEGEND_SAVE_SCHEMA_VERSION && !hasWorld) return invalid("Update the game first.");
@@ -204,6 +205,7 @@ export class CloudSaves {
               && input.studyVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="research" && "id" in step.command.input && input.worldVersion!==2 &&
             (classProject(step.command.input.id)||monsterProject(step.command.input.id))) return invalid("Update the game first.");
+          if (step.command.type==="ancient" && input.ancientVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="legend" && !hasWorld) return invalid("Update the game first.");
           if (step.command.type==="lab" && input.labVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="elder" && input.elderVersion!==1) return invalid("Update the game first.");

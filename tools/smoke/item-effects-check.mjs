@@ -42,7 +42,7 @@ try {
       const p = createProfile(old, { name: "Existing gear", activeClassId: "ranger", alternateClassId: "mage", masterSeed: 6006, nowWallMs: Date.now() });
       p.character.level = 18; p.character.xp = old.levelTotals[17];
       p.character.masteryXp.ranger = old.masteryTotals(old.classDef("ranger").masteryTrackId)[14];
-      for (const item of CONTENT.items.filter(i => ["epic", "legendary"].includes(i.rarity))) {
+      for (const item of CONTENT.items.filter(i => !i.ancient && ["epic", "legendary"].includes(i.rarity))) {
         const copy = createInstance(p, item.id, { isNew: true });
         if (item.rarity === "legendary") p.equipment[item.slot] = copy.id;
       }
@@ -76,7 +76,7 @@ try {
         if (item.id === "last_light_vest") await page.screenshot({ path: join(out, `${width}-last-light.png`) });
         await sheet.getByRole("button", { name: "Close equipment", exact: true }).click();
       }
-      for (const item of CONTENT.items.filter(i => i.rarity === "legendary")) await expect(page.getByRole("region", { name: "Active effects", exact: true }).getByText(item.effect.name, { exact: true })).toBeVisible();
+      for (const item of CONTENT.items.filter(i => !i.ancient && i.rarity === "legendary")) await expect(page.getByRole("region", { name: "Active effects", exact: true }).getByText(item.effect.name, { exact: true })).toBeVisible();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Page overflow");
       await page.reload(); await page.locator(".header").waitFor();
       const restored = await exported(page); assert.deepEqual(restored.equipment, p.equipment);

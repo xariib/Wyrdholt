@@ -50,6 +50,8 @@ export function adventureRulesVersion(
 
 /** Save schema version for the fresh TypeScript save format (no Godot import). */
 export const SAVE_SCHEMA_VERSION = 1;
+export const ANCIENT_SAVE_SCHEMA_VERSION = 21;
+export const ANCIENT_RULES_VERSION = "emberbound-rules/0.4.12-ancient-forge";
 export const BESTIARY_SAVE_SCHEMA_VERSION = 20;
 export const MONSTER_RESEARCH_RULES_VERSION = "emberbound-rules/0.4.11-monster-research";
 export const BOSS_SAVE_SCHEMA_VERSION = 4;
@@ -76,6 +78,11 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  let tempered = false;
+  for (const item of items) {
+    if (item.awakened || item.baseId.startsWith("ancient_")) return ANCIENT_RULES_VERSION;
+    if (item.tempering) tempered = true;
+  }
   if (build.research && (MONSTER_IDS.some(id => build.research?.[id]) || Object.keys(build.research).some(classProject))) {
     return MONSTER_RESEARCH_RULES_VERSION;
   }
@@ -83,6 +90,5 @@ export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInst
   if (build.elder) return ELDER_RULES_VERSION;
   if (build.research) return RESEARCH_RULES_VERSION;
   if (build.shrine) return SHRINE_RULES_VERSION;
-  for (const item of items) if (item.tempering) return WORKSHOP_RULES_VERSION;
-  return undefined;
+  return tempered ? WORKSHOP_RULES_VERSION : undefined;
 }

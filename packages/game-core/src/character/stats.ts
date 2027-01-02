@@ -3,6 +3,7 @@ import type { ContentIndex } from "../content";
 import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { researchEffects } from "../library/research";
 import { applyClassStudies } from "../library/classes";
+import { awakenedItem } from "../items/awakening";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
@@ -127,7 +128,8 @@ export function resolveHeroStats(
     if (instanceId === undefined) continue;
     const instance = instances.get(instanceId);
     if (!instance) throw new Error(`Equipped instance ${instanceId} missing from snapshot`);
-    const item = content.item(instance.baseId);
+    const base = content.item(instance.baseId);
+    const item = instance.awakened ? awakenedItem(base) : base;
     if (item.slot !== slot) throw new Error(`Item ${item.id} cannot be equipped in ${slot}`);
     if ((item.uniqueZoneId || instance.boundClassId || (item.classId && content.talentTrees.get(cls.id)?.branches[0]?.hunt)) && !canUseItem(item, cls.id, instance)) continue;
     hp += item.stats.hp ?? 0;
@@ -145,7 +147,8 @@ export function resolveHeroStats(
       lifeRune = instance.tempering.endsWith("oak");
       if (attackRune || lifeRune) activeEffects.push({name:attackRune?"Ember rune":"Oak rune",source:"item"});
     }
-    if (item.effect && (!item.gearSetId || (sets.get(item.gearSetId) ?? 0) >= 2)) addGearEffect(item.effect);
+    // The original Last Stand ring retains its individual effect with one piece.
+    if (item.effect && (item.pathId === "stand" || !item.gearSetId || (sets.get(item.gearSetId) ?? 0) >= 2)) addGearEffect(item.effect);
   }
   for (const [id, count] of sets) {
     const set = content.gearSets.get(id)!;

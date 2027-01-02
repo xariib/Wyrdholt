@@ -30,7 +30,7 @@ export function armoryBytes(): number {
 
 /** Original grid drawings. The same grip, materials and cutting edge appear in both views. */
 export function armorySprite(skin: GearSkin, form: WeaponForm): PixelRaster {
-    const key = form + "/" + skin.illustration;
+    const key = form + "/" + (skin.ancientTile === undefined ? skin.illustration : "forge/" + skin.ancientTile);
     const cached = cuts.get(key);
     if (cached) return cached;
     const spec = weaponCuts[form], out = raster(...spec.size);
@@ -113,6 +113,31 @@ export function armorySprite(skin: GearSkin, form: WeaponForm): PixelRaster {
         p.line(worn,[1,17],[16,23]); p.line(worn,[16,23],[32,16]);
         p.line(wood,[16,4],[16,22]); p.poly(bevel,[[16,0],[19,6],[16,5],[14,6]]);
         p.rect(skin.trim,14,9,5,3); p.rect(edge,15,9,2,1);
+    }
+    if (skin.ancientTile !== undefined && form === "greatsword") {
+        // The socket and the tip stay fixed. Only the forged guard, centre
+        // channel and runes differ between the five two-handed blades.
+        p.poly(skin.shade, [[10,4],[13,10],[13,29],[10,37],[8,28],[8,11]]);
+        p.poly(skin.base, [[10,5],[12,11],[11,29],[10,33],[9,27],[9,11]]);
+        p.line(skin.light,[8,10],[7,29]);
+        p.line(skin.trim,[11,10],[10,28]);
+        for (const y of [14,22,30]) {
+            p.line(skin.light,[9,y],[12,y-3]);
+            p.rect(skin.trim,9,y,2,1);
+        }
+        p.poly(skin.base, [[1,35],[9,38],[11,38],[20,35],[18,39],[10,42],[3,39]]);
+        p.line(skin.light,[2,36],[11,39]);
+        p.line(skin.light,[11,39],[19,36]);
+        p.poly(skin.trim,[[8,39],[10,35],[12,39],[10,42]]);
+        p.rect("#fffbd7",9,37,2,2);
+    } else if (skin.ancientTile !== undefined && form === "knuckles") {
+        p.poly(skin.base, [[3,3],[12,3],[13,8],[16,10],[15,15],[3,15],[1,11],[5,7]]);
+        p.line(skin.trim,[4,5],[13,6]);
+        for (const x of [3,7,11]) {
+            p.rect(skin.shade,x,9,4,5);
+            p.rect(skin.light,x,9,3,3);
+            p.rect(skin.trim,x,9,2,1);
+        }
     }
     const ready = pixelsOf(out.canvas);
     cuts.set(key, ready);

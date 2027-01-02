@@ -29,6 +29,7 @@ export interface LabBuild {
   masteryRank?: number;
   /** Owned instance id, hypothetical base item id, or an explicitly empty slot. */
   gear?: Partial<Record<SlotId, number | string | null>>;
+  awakened?: Partial<Record<SlotId, boolean>>;
   /** Includes both class skills and stat point allocations. */
   talentIds?: readonly string[];
   riftArt?: EquippedRiftArt | null;
@@ -177,6 +178,18 @@ function project(profile: Profile, content: ContentIndex, request: LabRequest) {
     }
     if (typeof gear === "string") owned = false;
     copy.equipment[slot] = item.id;
+  }
+  if (build.awakened) {
+    for (const [slot, enabled] of Object.entries(build.awakened)) {
+      const item = findInstance(copy, copy.equipment[slot as SlotId] ?? 0);
+      check(SLOT_ORDER.includes(slot as SlotId) && typeof enabled === "boolean" && item,
+        "Choose a piece for this Awakened slot.");
+      check(!enabled || ["legendary", "mythic"].includes(content.item(item.baseId).rarity),
+        "Only Legendary and Mythic gear can be Awakened.");
+      if (!!item.awakened !== enabled) owned = false;
+      if (enabled) item.awakened = true;
+      else delete item.awakened;
+    }
   }
   if (build.riftArt === null) {
     if (copy.rift) delete copy.rift.equipped[id];

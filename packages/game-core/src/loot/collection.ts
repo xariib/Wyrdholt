@@ -9,7 +9,7 @@ import type { Profile } from "../profile/types";
 import { eligibleItems } from "./loot";
 import { milestoneGear } from "./targets";
 
-type SourceKind = "ordinary" | "signature" | "unique" | "hunt" | "vault" | "path";
+type SourceKind = "ordinary" | "signature" | "unique" | "hunt" | "vault" | "path" | "ancient";
 
 export function collectionSource(content: ContentIndex, item: ItemDef): {
   kind: SourceKind; label: string; base: ItemDef;
@@ -17,6 +17,7 @@ export function collectionSource(content: ContentIndex, item: ItemDef): {
   const base = item.promotionBase ? content.item(item.promotionBase) : item;
   const prefix = item.promotionBase ? "Forge · " : "";
   if (base.pathId === "stand") return { kind: "path", label: "The Last Stand", base };
+  if (base.ancient) return { kind: "ancient", label: "The Ancient Forge", base };
   if (base.dungeonId) return { kind: "vault", label: content.dungeons.get(base.dungeonId)!.name, base };
   if (base.uniqueEncounterId) {
     const zone = base.uniqueZoneId ? content.zone(base.uniqueZoneId) : undefined;

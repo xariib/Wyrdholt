@@ -1,5 +1,5 @@
 import { SLOT_ORDER, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
-import { autoForgeReady, canUseItem, canonicalJson, itemBonuses, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
+import { awakenedItem, autoForgeReady, canUseItem, canonicalJson, itemBonuses, findInstance, heroStatsFor, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 
 import { SLOT_LABELS } from "./format";
@@ -42,6 +42,12 @@ export function filterGearGroups(groups: ItemGroup[], filters: GearFilters): Ite
   });
 }
 
+/** Comparison views show the base stats of this copy. Never change the catalog or combat inputs. */
+export function displayCopy(content:ContentIndex, copy:ItemInstance):ItemDef {
+  const item=content.item(copy.baseId);
+  return copy.awakened?{...awakenedItem(item),name:"Awakened "+item.name}:item;
+}
+
 export function slotViews(profile: Profile, content: ContentIndex): SlotView[] {
   const newBySlot = new Map<SlotId, ItemInstance[]>();
   for (const inst of profile.inventory.instances) {
@@ -65,8 +71,8 @@ export function slotViews(profile: Profile, content: ContentIndex): SlotView[] {
       .sort((a,b) => rarity(b) - rarity(a) || a.id - b.id);
     return {
       slot, candidates,
-      equipped: instance && canUseItem(content.item(instance.baseId), profile.character.activeClassId, instance) ? { instance, item: content.item(instance.baseId) } : null,
-      queued: queuedInstance && canUseItem(content.item(queuedInstance.baseId), profile.character.activeClassId, queuedInstance) ? { instance: queuedInstance, item: content.item(queuedInstance.baseId) } : null,
+      equipped: instance && canUseItem(content.item(instance.baseId), profile.character.activeClassId, instance) ? { instance, item: displayCopy(content,instance) } : null,
+      queued: queuedInstance && canUseItem(content.item(queuedInstance.baseId), profile.character.activeClassId, queuedInstance) ? { instance: queuedInstance, item: displayCopy(content,queuedInstance) } : null,
       newCount: fresh.length,
     };
   });
@@ -112,7 +118,7 @@ export function groupsForSlot(profile: Profile, content: ContentIndex, slot: Slo
     const key = inst.baseId + "/" + itemBonuses(inst);
     let g = groups.get(key);
     if (!g) {
-      g = { baseId: inst.baseId, item, ids: [], newCount: 0, equippedHere: false, queuedHere: false };
+      g = { baseId: inst.baseId, item:displayCopy(content,inst), ids: [], newCount: 0, equippedHere: false, queuedHere: false };
       groups.set(key, g);
     }
     g.ids.push(inst.id);

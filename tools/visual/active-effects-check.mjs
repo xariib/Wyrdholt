@@ -31,7 +31,7 @@ try {
           version: 1, highestClearedTier: 1, attemptCount: 1, active: null,
           lastResult: { tier: 1, outcome: 'victory', enemyHp100: 0, enemyMaxHp100: 2600000 },
         } } };
-        for (const item of CONTENT.items.filter(i => i.classId === classId && i.rarity === 'legendary')) {
+        for (const item of CONTENT.items.filter(i => !i.ancient && i.classId === classId && i.rarity === 'legendary')) {
           profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
         }
       }

@@ -81,7 +81,7 @@ export function bindLegacyEncounterGear(profile: Profile, content: ContentIndex)
 
 /** Shared eligibility for Adventure loot and Forge outputs. Hunts award their named items separately. */
 export function canDiscoverItem(item: ItemDef, classId: string, characterLevel: number): boolean {
-  return !item.pathId && !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
+  return !item.ancient && !item.pathId && !item.dungeonId && !item.uniqueEncounterId && !item.signature && !item.huntId && (!item.promotionBase || item.rarity === "mythic") && (item.minFindLevel ?? 1) <= characterLevel && canUseItem(item, classId);
 }
 
 export function discardIncompatiblePendingGear(profile: Profile, content: ContentIndex, classId: string): void {
@@ -226,7 +226,9 @@ export function referencedInstanceIds(profile: Profile): Set<number> {
 /** Bulk operations must also protect every modified copy. */
 export function reservedInstanceIds(profile: Profile): Set<number> {
   const ids = referencedInstanceIds(profile);
-  if (profile.gearHistory) for (const copy of profile.inventory.instances) if (copy.tempering) ids.add(copy.id);
+  if (profile.gearHistory) for (const copy of profile.inventory.instances) {
+    if (copy.tempering || copy.ancientOrder || copy.awakened) ids.add(copy.id);
+  }
   return ids;
 }
 
@@ -272,9 +274,9 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
 }
 
 /** Match the item fields used by Gear and Training. Omit cosmetic flags and provenance. */
-export function itemBonuses({ rolls, modifiers, upgrade, seasonal, tempering }: ItemInstance): string {
-  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined && !tempering
-    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal, tempering });
+export function itemBonuses({ rolls, modifiers, upgrade, seasonal, tempering, awakened }: ItemInstance): string {
+  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined && !tempering && !awakened
+    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal, tempering, awakened });
 }
 
 /** A slot ID alone cannot distinguish changes to an owned copy between fights. */

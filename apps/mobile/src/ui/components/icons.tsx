@@ -14,6 +14,7 @@ import { regionalEnemyId } from "../../art/regionalArt";
 import { session } from "../../game/session";
 import { starterAppearance, equippedAppearance, gearSkin, isHeroClass, type HeroClass, type HeroAppearance } from "../../art/gearSkins";
 import { gearIcon, portraitAtlas } from "../../art/gearArt";
+import { ANCIENT_ATLAS } from "../../art/ancientGear";
 import { loadRefinedHero, refinedReady, REFINED_PIXEL_SCALE } from "../../art/refinedPixelArt";
 import { ICONS } from "../../art/placeholderIcons";
 import { asset, actorId, SLOT_ICONS } from "../../art/manifest";
@@ -94,9 +95,16 @@ export function RegionThumbnail({ zone }: { zone: ZoneDef }) {
 function EquippedItemIcon({ item, classId, rarityColor, size }: { item: ItemDef; classId: HeroClass; rarityColor: string; size: number }) {
   const ready = useRefinedHero(classId);
   const set = item.gearSetId && session.content.gearSets.get(item.gearSetId);
-  const src = useMemo(() => gearIcon(gearSkin(item, classId)).toDataURL(), [item, classId, ready]);
+  const skin = useMemo(() => gearSkin(item, classId), [item, classId]);
+  const tile = skin.ancientTile;
+  const pixels = Math.min(ANCIENT_ATLAS.size, size - 4);
+  const src = useMemo(() => tile === undefined ? gearIcon(skin).toDataURL() : undefined, [skin, ready, tile]);
   return <span className="item-icon" data-gear-skin={item.id} data-craft={item.rarity} style={{ borderColor: rarityColor, width: size, height: size, "--metal": rarityColor } as CSSProperties}>
-    <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />
+    {tile !== undefined ? <span className="pixelated" data-ancient-tile={tile} aria-hidden="true" style={{
+      display: "block", width: pixels, height: pixels, flex: "none",
+      background: "url(" + import.meta.env.BASE_URL + ANCIENT_ATLAS.file + ") no-repeat " + (-pixels * tile) + "px 0 / " +
+        (pixels * ANCIENT_ATLAS.columns) + "px " + pixels + "px",
+    }} /> : <img className="pixelated" src={src} alt="" draggable={false} style={{ width: size * 0.82, height: size * 0.82 }} />}
     {size >= 26 && (set ? <SetCrest id={set.id} label={set.name + " set piece"} /> : <SpecialMark item={item} />)}
   </span>;
 }

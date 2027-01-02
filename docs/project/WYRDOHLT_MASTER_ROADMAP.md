@@ -13,15 +13,15 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 |---|---|---|---|
 | 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
 | 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Matron og seks træfeffekter testet. Øvrige animationsopgaver åbne |
-| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Flere opskrifter følger |
-| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. Yderligere linjer i fase 7 og 9 |
+| 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Opskrifter implementeret i fase 10 |
+| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 78 linjer efter fase 7 og 9 |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Ti våben, køb og kampregistrering i kandidat 162 |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
 | 7 | Elder Arms Research og Synergy Codex | 3, 5 og 6 | 30 projekter med 150 niveauer og seks kombinationer testet |
-| 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Begge testet i browser og simulation. Android-kandidater under kontrol |
+| 8 | The Buried Forge og Legendary Encounters | 2, Tavern, Beacons og offlinefund | Kandidat 165 og 166. Fjernprøver bestået |
 | 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni regioner og 24 klasseprojekter testet |
-| 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Planlagt |
+| 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Fire sæt, fire våben, Dawncoil, Awakening og Aurora testet |
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Planlagt |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Planlagt |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Planlagt |
@@ -68,7 +68,7 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 - [ ] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
 - [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
 - [x] Udvid Adventure → Today med Daily Adventures, op til tre personlige mål, nye udstyrsfund og manglende sætdele. Bevar Daily Orders og Weekly Chests.
-- [ ] Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
+- [x] Tilføj aktive projekter i fase 3, The Crucible-rekord og Elder Sparks-saldo i fase 4 og opsparingsmål i fase 5–6. Vis kun virksomme indgange.
 - [x] Justér pladsen mellem Matron og hendes følge på 320 px i Darkwood og Wisp Fen. Begge har eksisterende overlap. Bevar jordkontakt og adskilte livsbjælker.
 
 **Accept** kræver at hver klasse kan angribe og blive ramt med alle relevante greb, at spilleren kan reducere både effekter og bevægelse, og at rutinehandlinger og udbytte så vidt muligt kan ses sammen på en kort telefon. Mål rulning og læsbarhed før og efter.
@@ -121,7 +121,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 ### Wyrdsteel
 
 - [x] Giv Normal **2 %**, Veteran **5 %**, Elite **10 %**, Nightmare **15 %**, Mythic **25 %** pr. kvalificeret sejr. Garanter fund senest ved sejr 20 uden fund. Gem tæller, rul og nulstilling sammen. Afprøv skift af aktivitet og sværhedsgrad tæt på garantien.
-- [ ] Tilbyd en tilfældig eksklusiv sætdel for **10**, selvvalgt del **25**, klassevåben **60**, eksklusiv ring **80**, Awakened **100** og kosmetisk våbeneffekt **40**. Åbn hver opskrift med tilhørende indhold. Gør de første eksklusive fund brugbare i fase 2 og fuldfør sætkataloget i fase 10.
+- [x] Tilbyd en tilfældig eksklusiv sætdel for **10**, selvvalgt del **25**, klassevåben **60**, eksklusiv ring **80**, Awakened **100** og kosmetisk våbeneffekt **40**. Åbn hver opskrift med tilhørende indhold. Gør de første eksklusive fund brugbare i fase 2 og fuldfør sætkataloget i fase 10.
 
 **Accept** kræver gratis gentagelser efter daglig belønning, uændret Farm-tid, fuld gendannelse af valg og checkpoints samt identisk udbetaling efter genstart, dobbelttryk, midnat og tabt serversvar. Mål reelt antal sejre pr. fund inklusive garantien.
 
@@ -131,7 +131,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 - [x] Åbn plads 1 gratis efter Greenfields Stage 5. Efter gennemført Greenfields, Darkwood, Ashen Mountains og Wisp Fen kan plads 2–5 købes for henholdsvis 25, 100, 250 og 500 Waystones. Samlet 875.
 - [x] Giv hver plads Auto Research, Research Queue, pause og fortsættelse uden tab, egen Gold-reserve og visuel fremdrift. Tilføj favoritter, Research History, afslutningseffekt, Today og Aether Dust. Forklar ventetid ved manglende Gold.
 - [x] Første udgivelse skal have de 15 virksomme projekter markeret med fed i kataloget nedenfor. Indfør flere attraktive projekter end ledige pladser, fra minutter over timer og dage til uger, højst 30 dage pr. niveau. Forskning åbner nye mekanikker uden automatisk at ændre købte cooldowns.
-- [ ] Giv Aether Dust fra Challenges, Rifts, Hunts, Unique Encounters, ugentlige aktiviteter og Daily Chest i fase 4. Kun aktiv forskning bruger betalt acceleration. Mål det resterende tidsrum efter pause, projektskift, tom kø og offlineafregning.
+- [x] Giv Aether Dust fra Challenges, Rifts, Hunts, Unique Encounters, ugentlige aktiviteter og Daily Chest i fase 4. Kun aktiv forskning bruger betalt acceleration. Mål det resterende tidsrum efter pause, projektskift, tom kø og offlineafregning.
 
 | Faktor | 1 time | 8 timer | 24 timer |
 |---|---:|---:|---:|
@@ -282,9 +282,9 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 10 · The Ancient Forge
 
-- [ ] Fuldfør Wayfarer's Oath, Thornbound, Molten Legacy og Crimson Pact med seks dele i hvert sæt. Giv alle bonusser ved to, fire og seks dele samt et unikt talent ved fuldt sæt. Bevar sammenligning og visning af manglende dele i Gear og Today.
-- [ ] Tilføj Warrior — Oathbreaker, Mage — Starweaver, Ranger — Moonpiercer og Monk — Hands of Eternity. Giv hvert våben særskilt ikon, greb, angreb og tydelig klassefunktion.
-- [ ] Tilføj Awakened-udvikling med Wyrdsteel, den eksklusive ring og de øvrige opskrifter fra fase 2. Afklar valg af del og klasse, tilfældig pulje, kopi-ID, modifikationer, låse, gemte builds, udseende og virkninger ved fejl.
+- [x] Fuldfør Wayfarer's Oath, Thornbound, Molten Legacy og Crimson Pact med seks dele i hvert sæt. Giv alle bonusser ved to, fire og seks dele samt et unikt talent ved fuldt sæt. Bevar sammenligning og visning af manglende dele i Gear og Today.
+- [x] Tilføj Warrior — Oathbreaker, Mage — Starweaver, Ranger — Moonpiercer og Monk — Hands of Eternity. Giv hvert våben særskilt ikon, greb, angreb og tydelig klassefunktion.
+- [x] Tilføj Awakened-udvikling med Wyrdsteel, den eksklusive ring og de øvrige opskrifter fra fase 2. Afklar valg af del og klasse, tilfældig pulje, kopi-ID, modifikationer, låse, gemte builds, udseende og virkninger ved fejl.
 
 **Accept** kræver alle 24 sætpladser, fire klassevåben, kombinerede 2+4-sæt, fulde talenter, sikre opgraderinger og levedygtige blandede builds i alle fire klasser.
 
@@ -479,3 +479,13 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Visuel kontrol.** tools/visual/living-bestiary-check.mjs, field-studies-check.mjs og monster-variants-check.mjs afprøvede fire klasser og fire mobilbredder. Alle fem varianter fik egen palette og mærke. Flyttede mærker væk fra slime-silhuetten i galleriet og fra heltens HP i kamp. Største målte mængde afkodet kampgrafik var 12.745.304 byte. Skærmbilleder i artifacts/paths/field-guide/screens, artifacts/field-studies/screens og tools/smoke/out/monster-variants.
 - **Android.** [164](https://github.com/xariib/Wyrdholt/actions/runs/53229062395) og [165](https://github.com/xariib/Wyrdholt/actions/runs/53231277356) bestod hver især en ny fjernprøve fra stabil 153 med samme APK og bevaret UpdateFixture. Første forsøg havde timeout ved aflæsning efter installation. Ved 165 forbedrede vi logning og genforsøg ved en blokeret UI-dump inden for samme tidsfrist. Fysisk test og menneskelig spiltest udestår. Næste fase er The Ancient Forge.
 - **Automatisk kontrol.** 2.526/2.526 tests i 143 filer bestod sammen med typekontrol, purity, grafik og webbuild. Offlineafregning og 126 genindlæsninger gav samme kampe, Gold, loot, kø og Bestiary som den samlede simulation.
+
+### 2027-01-02 · Fase 10 · The Ancient Forge
+
+- **Indhold og udstyr.** Katalog 0.34 tilføjer 104 klassespecifikke design. Hvert af de fire sæt har seks pladser, bonusser ved to, fire og seks dele og evne for fuldt sæt. Oathbreaker, Starweaver, Moonpiercer og Hands of Eternity har individuelle mekanikker og silhuetter med klassens eksisterende kampbevægelser. Den oprindelige Thornbound Ring bevarer sin effekt og tæller i sættet. Dawncoil er den selvstændige ring. Se Gear → Forge eller Challenges → Paths. Today viser manglende pladser i det nærmeste ufuldstændige sæt. Encyclopedia viser kilden.
+- **Betaling.** 10 Wyrdsteel trækker en manglende købsdel i valgt sæt til aktiv klasse. 25 vælger selv. En spiller der kun ønsker et helt sæt kan derfor nøjes med seks tilfældige køb. 60 køber klassevåben, 80 Dawncoil, 40 permanent Aurora som kan slås fra. 100 opgraderer én Legendary- eller Mythic-kopi med 15 % ekstra positive basisværdier afrundet og mindst +1. Samme kopi og modifikationer, højst én gang og aldrig på aktivt båret kamputstyr midt i et slag. Betalte og opgraderede kopier kan ikke fusioneres eller ophugges. Tre sokler får anvendelse i fase 12.
+- **Save og økonomi.** Schema 21. Forbrug genberegnes fra beskyttede dele, validerede tilfældige køb og kosmetik. Realms v32 understøtter ancientVersion 1. Testet manglende kvittering, gentagelse, manipulation og cloud-gendannelse. Gamle 0.33-replays bruger det eksisterende katalog. Ældre kampdata og Crucible må ikke få nye sæteffekter. Build Lab kan afprøve et helt sæt og Awakening pr. plads uden betaling.
+- **Balance.** 8.000 kampe mod Worldtree 20 med fire klasser, fulde sæt, 2+4-blandinger og kombinationer med klassevåben og ring. Molten Legacy fik justeret Cinder Shell efter 0/9/0/100 sejre pr. 100 med Warrior/Mage/Ranger/Monk. Alle fire klarede en ny kontrol med 100/100 sejre med fuldt sæt. Blandede sæt kan stadig mangle overlevelse.
+- **Grafik og brugerflade.** 30 nye gearikoner, fem emaljemærker, fire sætsegl, animeret smedje og våbenglød. Kontrol af køb, dobbelttryk, genåbning, låse, 5/6-dele, opgradering og Lab på 320/360/390/412 med tools/visual/ancient-forge-check.mjs. Fjernede overlappende segl og dublerede tal. tools/visual/aurora-check.mjs viste klassevåben med glød på alle fire helte og op til 14.120.072 byte afkodet kampgrafik. Billeder i artifacts/paths/ancient-ui/screens og tools/smoke/out/aurora. Lokalt overblik i artifacts/Wyrdholt.html.
+- **Android.** [Legendary Encounters 166](https://github.com/xariib/Wyrdholt/actions/runs/53231054376) er signeret som 0.17.127 med SHA-256 `36d367e31576121c5aa61130d5afe1dce23a50a3012e2f402711b7c369e28ed3`. Den hentede fil, checksum og fjerninstallation over 153 med bevaret UpdateFixture er verificeret. Ingen fysisk Android-test eller menneskelig spiltest. Næste fase er udvidede skjulte ruter, Journal og Challenge Research.
+- **Regressioner.** Første suite fandt 13 fejl ved katalogudvidelsen. Rettede sættællinger, kildeindeks, mærker og gamle testfigurer som direkte tildelte købsbeskyttet gear. Der er nu 1.324 aktive design. 2.547/2.547 tests i 145 filer, typekontrol, purity, grafik og webbuild bestod derefter. Mobile browserprøver bestod også efter den visuelle rettelse og med 100 kampes forhåndsvisning pr. klasse i Build Lab.

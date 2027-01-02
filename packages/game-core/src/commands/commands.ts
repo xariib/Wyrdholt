@@ -39,7 +39,9 @@ import { beginSpecials, creditSpecial,openDailyChest,submitCrucible } from "../c
 import { resolveLegend, type LegendChoice } from "../adventure/legends";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
+import { playAncient, type AncientOrder } from "../items/ancient";
 export type Command =
+  | { type: "ancient"; input: AncientOrder }
   | {type:"legend";input:LegendChoice}
   | LabCommand
   | {type:"elder";input:import("../elder/arms").ElderCommand}
@@ -93,6 +95,7 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "ancient": return playAncient(profile, content, command.input, options.contentTimeMs);
     case "lab": return playLabCommand(profile, content, command);
     case "legend": {
       const error=resolveLegend(profile,command.input);
@@ -196,7 +199,7 @@ export function applyCommand(
       if (!options.allowDevForge || !options.forgeConfig) return { ok: false, error: "Forge DEV tools are disabled." };
       if (command.action === "gold" && !Number.isSafeInteger(profile.gold + 50000)) return { ok: false, error: "Gold counter exhausted." };
       const pool = command.action === "grant" ? content.snapshot.items.filter(i =>
-        !i.uniqueEncounterId && i.slot === command.slot && i.rarity === command.rarity && canUseItem(i, profile.character.activeClassId)) : [];
+        !i.ancient && !i.uniqueEncounterId && i.slot === command.slot && i.rarity === command.rarity && canUseItem(i, profile.character.activeClassId)) : [];
       const count = command.count ?? options.forgeConfig.recipes[command.rarity ?? ""]?.count ?? 1;
       if (command.action === "grant" && (!pool.length || !Number.isSafeInteger(count) || count < 1 || count > 2000
         || (profile.forge?.devItemIds?.length ?? 0) + count > 10000

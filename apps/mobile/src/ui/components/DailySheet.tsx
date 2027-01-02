@@ -4,7 +4,7 @@ import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
 import { LegendSeal } from "../screens/Legends";
-import { legendView, RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
+import { ANCIENT_SETS, legendView, RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
 import { EventRewards } from "./EventRewards";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
@@ -78,6 +78,7 @@ function Finds({ profile, visit }: { profile: Profile; visit: () => void }) {
         <SetCrest id={closest.id}/><strong>{closest.name}</strong><b>{closest.owned}/{closest.total} ⌄</b>
       </summary>
       <p>Missing · {closest.missing.join(", ")}</p>
+      {ANCIENT_SETS.some(set=>set===closest.id)&&<p>Ancient Forge · {profile.paths?.wyrdsteel??0} Wyrdsteel · 10 random / 25 chosen</p>}
       <button className="btn" onClick={visit}>View inventory</button>
     </details>}
   </div>;

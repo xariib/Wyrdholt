@@ -15,7 +15,7 @@ import { ProductionMotion } from "./productionMotion";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
-import { refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
+import { auroraSocket, refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
 import { BattleMarks, rankTrim } from "./battleMarks";
 import { CanvasInk, type PixelInk } from "./pixelInk";
 import { EnvironmentArt } from "./environmentArt";
@@ -156,7 +156,7 @@ interface ActorView {
   lungeAt: number;
   flashAt: number;
   flashAbsorbed: boolean;
-  bodySockets?: { head: EffectPoint; chest: EffectPoint };
+  bodySockets?: { head: EffectPoint; chest: EffectPoint; aurora?: EffectPoint };
   strikeTip?: EffectPoint;
   bladeFrame?: number;
   deathAt: number;
@@ -1378,10 +1378,11 @@ export class CombatRenderer {
       a.body.position.set(0, 0);
       const look = a.isHero ? this.heroAppearance : undefined;
       if (look && tex.normal.source.resolution === 2) {
-        a.bodySockets = { head: refinedBodySocket(look, pose, frame, "head"), chest: refinedBodySocket(look, pose, frame, "chest") };
+        a.bodySockets = { head: refinedBodySocket(look, pose, frame, "head"), chest: refinedBodySocket(look, pose, frame, "chest"),
+          aurora: look.slots.weapon?.aurora && pose === "idle" && !quietCombat() ? auroraSocket(look, pose, frame) : undefined };
       } else a.bodySockets = undefined;
     }
-    a.marks.draw(pose,held ?? sample.index,now,now-motion.start,quietCombat(),a.bodySockets?.chest);
+    a.marks.draw(pose,held ?? sample.index,now,now-motion.start,quietCombat(),a.bodySockets?.chest,a.bodySockets?.aurora);
     // Heroes react immediately, even during a protected attack. Reuse the exact
     // visible pose and equipment so a legacy silhouette cannot flash behind it.
     a.flash.alpha = 0;
@@ -1394,7 +1395,7 @@ export class CombatRenderer {
         a.flash.tint = 0xffa69b; a.flash.alpha = .7 * (1 - elapsed / 140);
       }
     } else {
-      const flash = this.sprites.optional(`${id}/flash`);
+      const flash = this.sprites.optional(`${id}/flash`, a.variant);
       if (sample.pose === "hit" && !motion.absorbed && now - motion.start < 50 && flash) {
         a.flash.texture = flash.normal; a.flash.anchor.set(flash.anchorX / flash.width, flash.anchorY / flash.height);
         a.flash.scale.set(1);

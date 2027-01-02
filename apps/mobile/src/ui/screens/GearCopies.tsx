@@ -46,6 +46,8 @@ export function CopyControls({ profile, slot, group, selectedInstance, onSelect,
             {instance.isNew && <span className="tag new">NEW</span>}<span className={`tag ${locked ? "locked" : ""}`}>{locked ? "Locked" : "Unlocked"}</span>
           </div>
           {isEquippedDuplicate(instance, equippedItem) && <div className="small muted">Duplicate of equipped item · same stats and effects</div>}
+          {instance.awakened && <strong className="gold">Awakened · +15% base stats, at least +1 each</strong>}
+          {(instance.awakened||instance.ancientOrder) && <small>Protected from salvage and fusion.</small>}
           <TemperGear profile={profile} copy={instance} />
           <label className="bulk-salvage-choice">
             <input type="checkbox" checked={bulkIds.has(id)} disabled={saving !== null || (!bulkIds.has(id) && !previewSalvage(profile, session.content, id).ok)} aria-label={`Select for salvage copy #${id}`} onChange={() => onToggleSalvage(id)} />

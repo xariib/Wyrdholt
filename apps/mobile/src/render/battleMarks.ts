@@ -98,7 +98,8 @@ export class BattleMarks {
     this.tier = Math.max(0, ...Object.values(look?.slots ?? {}).map((item) => item.tier));
     this.tint = this.tier === 5 ? 0x87ffeb : 0xffdf89;
   }
-  draw(pose: Pose, index: number, now: number, since: number, quiet: boolean, body?: readonly [number, number]) {
+  draw(pose: Pose, index: number, now: number, since: number, quiet: boolean,
+    body?: readonly [number, number], aurora?: readonly [number, number]) {
     const g = this.ink;
     const style = this.style;
     const clock = Math.floor(now / 85);
@@ -108,7 +109,7 @@ export class BattleMarks {
     const attack = style && pose === "attack" && index <= 2;
     const hit = pose === "hit" && since < 155;
     const crumble = style && pose === "death" && since < 240;
-    if (quiet || !(shine || awaken || attack || hit || crumble)) {
+    if (quiet || !(shine || awaken || attack || hit || crumble || aurora)) {
       g.visible = false;
       return;
     }
@@ -120,6 +121,19 @@ export class BattleMarks {
     g.clear();
     const dot = (x: number, y: number, c: number, n = 1) => g.rect(Math.round(x), Math.round(y), n, n).fill(c);
     const color = style ? pigments[style] : this.tint;
+    if (aurora) {
+      // One short gold pulse, two quieter motes drifting away from the socket.
+      const x = Math.round(aurora[0]), y = Math.round(aurora[1]);
+      const size = [1, 2, 1, 1][clock % 15];
+      if (size) {
+        g.rect(x - size, y, 2 * size + 1, 1).rect(x, y - size, 1, 2 * size + 1).fill(0xffcb66);
+        dot(x, y, 0xfffdda);
+      }
+      for (const dir of [-1, 1]) {
+        const t = (clock + dir * 4) % 12;
+        if (t >= 0 && t < 8) dot(x + dir * (2 + Math.floor(t / 4)), y - t, t < 4 ? 0x7affdd : 0xfed475);
+      }
+    }
     if (shine) {
       // The clasp follows the actual shoulder instead of a fixed place in screen space.
       const u = Math.round(shine[0]) - 5,

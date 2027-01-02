@@ -51,12 +51,15 @@ function Gear({ source, build, change }: Props) {
     const options = content.snapshot.items.filter(item => item.slot === slot && canUseItem(item,cls))
       .sort((a,b) => content.rarity(b.rarity).order-content.rarity(a.rarity).order || a.name.localeCompare(b.name));
     const current = options.find(item => item.id === baseId);
-    return <label className="lab-row" key={slot}>
+    const awakened=build.awakened?.[slot]??(typeof value==="number"&&!!findInstance(source,value)?.awakened);
+    return <div key={slot}><label className="lab-row">
       {current && <ItemIcon item={current} icon={current.icon} rarityColor={rarityColor(content,current.rarity)} size={32}/>}
       <span>{SLOT_LABELS[slot]}</span>
       <select aria-label={SLOT_LABELS[slot]} value={current?.id ?? ""} onChange={e => {
         const pick = options.find(item => item.id === e.target.value);
-        change({ gear:{...build.gear,[slot]:pick ? choose(pick) : null} });
+        const overrides={...build.awakened};
+        delete overrides[slot];
+        change({ gear:{...build.gear,[slot]:pick ? choose(pick) : null}, awakened:overrides });
       }}>
         <option value="">Empty</option>
         {[true,false].map(owned => <optgroup key={String(owned)} label={owned ? "Owned" : "Preview"}>
@@ -64,7 +67,13 @@ function Gear({ source, build, change }: Props) {
             <option key={item.id} value={item.id}>{item.name} · {item.rarity}</option>)}
         </optgroup>)}
       </select>
-    </label>;
+    </label>
+    {current&&(current.rarity==="legendary"||current.rarity==="mythic")&&
+      <button className="btn block" aria-label={"Awaken "+SLOT_LABELS[slot]} aria-pressed={awakened}
+        onClick={()=>change({awakened:{...build.awakened,[slot]:!awakened}})}>
+        {awakened?"✦ Awakened":"Preview Awakening"} · +15% base stats
+      </button>}
+    </div>;
   };
   return <>
     {selected && <div className="lab-row">
@@ -76,7 +85,7 @@ function Gear({ source, build, change }: Props) {
         const gear = { ...build.gear };
         // inventorySets lists pieces from the lowest to highest tier.
         for (const item of selected.pieces) gear[item.slot] = choose(item);
-        change({gear});
+        change({gear,awakened:undefined});
       }}>Try top tier</button>
     </div>}
     {SLOT_ORDER.map(row)}
@@ -235,7 +244,7 @@ export function LabEditor(props: Props) {
     <div className="lab-classes">
       {[...content.classes.values()].filter(c => c.implemented && c.tier === 1).map(c =>
         <button key={c.id} aria-label={c.name} aria-pressed={cls === c.id} onClick={() => {
-          if (c.id !== cls) change({classId:c.id, masteryRank:undefined, gear:undefined, talentIds:undefined, riftArt:undefined});
+          if (c.id !== cls) change({classId:c.id, masteryRank:undefined, gear:undefined, awakened:undefined, talentIds:undefined, riftArt:undefined});
         }}><SpriteImage name={c.sprite} portrait/>{c.name}</button>)}
     </div>
     <label className="lab-row">Level

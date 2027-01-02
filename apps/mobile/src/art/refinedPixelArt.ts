@@ -171,6 +171,20 @@ function item(s: GearSkin): PixelRaster {
             paint(index, ridge < 17 ? 0x53797a : 0xa5eedf);
         }
     }
+    if (s.aurora) {
+        // Trace the weapon's actual edge once, before mounting any poses.
+        // Alpha and dimensions stay intact, including bowstring and both wraps.
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            const i = 4 * (y * width + x);
+            if (!rgba[i + 3]) continue;
+            const lip = !x || !y || !rgba[i - 1] || !rgba[i + 3 - stride];
+            const rim = x + 1 === width || y + 1 === height || !rgba[i + 7] || !rgba[i + 3 + stride];
+            const band = (x + 2 * y) % 17;
+            if (lip) paint(i, band < 4 ? 0xffe399 : band < 10 ? 0x9fffe6 : 0x37edc6);
+            else if (rim) paint(i, 0x1386ac);
+            else if (band < 3) paint(i, band === 0 ? 0x1b8c98 : 0x63efd0);
+        }
+    }
     ctx.putImageData(image, 0, 0);
     // Seat a class-specific rune inside an opaque area of the original piece.
     const marks = {
@@ -198,11 +212,13 @@ function illustration(s: GearSkin): PixelRaster {
     if (!result)
         throw new Error(`Missing refined item artwork: ${s.id}`);
     if (!s.dyed) return result;
-    let tinted = refinedItems.get(s.id);
+    // Aurora is applied after dyeing. Do not retain duplicate dye sources.
+    const dyeKey = s.aurora ? s.id.slice(0, -"/aurora".length) : s.id;
+    let tinted = refinedItems.get(dyeKey);
     if (!tinted) {
         tinted = dyedIllustration(result, ["#171820", s.shade, s.base, s.light, s.trim]);
         if (s.quarryMark) tinted = inlayQuarryMark(tinted, s.quarryMark, s.trim);
-        refinedItems.set(s.id, tinted);
+        refinedItems.set(dyeKey, tinted);
     }
     return tinted;
 }
@@ -654,6 +670,14 @@ function arrowTip(palm: Point, nock: Point): Point {
     const shelf = palm[1] - 1.5;
     const slope = (shelf - nock[1]) / Math.max(1, palm[0] - nock[0]);
     return [palm[0] + 9, shelf + 9 * slope];
+}
+/** The Aurora glint follows the actual crown, upper bow limb, blade or fist. */
+export function auroraSocket(look: HeroAppearance, pose: Pose, frame: number): Point {
+    const mount = weaponTransform(look, pose, frame);
+    if (!mount) return refinedBodySocket(look, pose, frame, "near");
+    if (mount.cut) return mount.point(...mount.cut.tip);
+    if (mount.bow) return mount.point(...mount.bow.upper);
+    return mount.point(opaqueRowCenter(mount.source, 2), 2);
 }
 /** Projectile origin and blade tip use the identical held-weapon transform. */
 export function refinedReleasePoint(look: HeroAppearance, frame = 2): Point | undefined {

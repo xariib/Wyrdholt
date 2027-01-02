@@ -233,6 +233,11 @@ export function FindSources({ item, profile }: Props) {
     {kind === "ordinary" && <AdventureOdds item={item} profile={profile}/>}
     {kind === "signature" && <Signature key={base.id} item={base} profile={profile}/>}
     {kind === "unique" && <Unique item={base} profile={profile}/>}
+    {kind === "ancient" && <>
+      <p>Ancient Forge · Gear or Challenges → Paths</p>
+      <p>{base.gearSetId ? "Spend 10 Wyrdsteel for a missing piece or 25 to choose this one." :
+        base.slot==="weapon" ? "Forge this class weapon for 60 Wyrdsteel." : "Forge this ring for 80 Wyrdsteel."} Your active class determines the design.</p>
+    </>}
     {kind === "path" && <>
       <strong>Guaranteed after wave 50 on any difficulty</strong>
       <p>Clear Greenfields stage 4, then enter The Last Stand in Challenges. Your first owned copy arrives locked.</p>

@@ -1,6 +1,7 @@
 import { canUseItem, findInstance, type ContentIndex, type Profile } from "@emberbound/game-core";
 import type { ItemDef, ItemInstance, SlotId, WeaponForm } from "@emberbound/shared-types";
 import { darkwoodIllustration } from "./darkwoodBenchmark";
+import { ancientCut } from "./ancientGear";
 import { namedGearDesign, WARDROBE_DYES, type GearDesign } from "./gearDesigns";
 
 /** Cosmetic data only: never stored in a save or used by the simulation. */
@@ -15,6 +16,8 @@ export interface GearSkin {
   tier: number;
   family: string;
   illustration: string;
+  ancientTile?: number;
+  aurora?: true;
   nativeOverride?: string;
   weaponForm?: WeaponForm;
   dyed?: true;
@@ -56,15 +59,17 @@ const quarryMaterials: Record<string, { colors: [string, string, string, string]
 /** Every named item has an authored class cut; rarity never selects its artwork. */
 export function gearSkin(item: ItemDef, classId: HeroClass): GearSkin {
   const tier = tiers[item.rarity] ?? 0;
-  const family = (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
+  const ancient = ancientCut(item, classId);
+  const family = ancient?.cut ?? (item.artworkBase ?? item.promotionBase ?? item.id).replace(/_(monk|mage|warrior|ranger)$/, "");
   const cut = namedGearDesign(family, classId, item.slot);
   const source = item.dungeonId ?? item.uniqueZoneId ?? item.huntId ??
     (item.signature?.source === "frostveil_peaks" || item.signature?.source === "sunken_kingdom" || item.signature?.source === "worldtree" || item.signature?.source === "hollow_realm" ? item.signature.source : undefined);
-  const quarry = source ? quarryMaterials[source] : undefined;
+  const quarry = ancient ?? (source ? quarryMaterials[source] : undefined);
   const dye = quarry?.colors ?? WARDROBE_DYES[item.id.split("_", 1)[0]!];
   const design = dye ? { ...cut, base: dye[0], shade: dye[1], light: dye[2], trim: dye[3] } : cut;
   const nativeOverride = darkwoodIllustration(classId, item.id);
   return { id: classId + "/" + item.id, slot: item.slot, classId, tier, family: design.shape, illustration: family, nativeOverride,
+    ...(ancient ? { ancientTile: ancient.tile } : {}),
     ...(item.weaponForm ? { weaponForm: item.weaponForm } : {}), ...(dye ? { dyed: true } : {}), ...(quarry ? { quarryMark: quarry.mark } : {}), design,
     base: design.base, shade: design.shade, light: design.light, trim: design.trim };
 }
@@ -97,6 +102,10 @@ export function equippedAppearance(profile: Profile, content: ContentIndex,
     const skin = design && content.items.get(design);
     slots[slot] = gearSkin(skin && skin.slot === slot && canUseItem(skin,hero) && profile.gearHistory?.includes(skin.id)
       ? skin : item, hero);
+    if (slot === "weapon" && profile.ancient?.aurora) {
+      slots.weapon!.aurora = true;
+      slots.weapon!.id += "/aurora";
+    }
   }
   return { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };
 }

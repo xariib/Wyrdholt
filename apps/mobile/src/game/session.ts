@@ -24,7 +24,7 @@ import {
   serializeSave,
   cloneProfile,
   upgradeClassGearIfSafe,
-  bestiaryContentValid, uniqueEncounterContentValid,
+  ancientContentValid, bestiaryContentValid, uniqueEncounterContentValid,
   type AdventureEvent,
   type BossFightCache,
   type Command,
@@ -303,7 +303,7 @@ export class GameSession {
       || !zone?.stages.length || !profile.equipment || typeof profile.equipment !== "object" || Array.isArray(profile.equipment)) return false;
     const run = adventure.run;
     if (run && (run.zoneId !== zone.id || !zone.stages[run.stageIndex])) return false;
-    if (!uniqueEncounterContentValid(profile, this.content) || !bestiaryContentValid(profile,this.content)) return false;
+    if (!uniqueEncounterContentValid(profile, this.content) || !bestiaryContentValid(profile,this.content) || !ancientContentValid(profile,this.content)) return false;
     if (profile.inventory.instances.some(item => !this.content.items.has(item.baseId))) return false;
     for (const slot of SLOT_ORDER) {
       const id = profile.equipment[slot];
@@ -956,6 +956,12 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
+  ancient(input:import("@emberbound/game-core").AncientOrder):Promise<CommandResult> {
+    return this.saveProfileAction({name:"Ancient Forge",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"ancient",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   legend(input:import("@emberbound/game-core").LegendChoice):Promise<CommandResult> {
     return this.saveProfileAction({name:"Legendary Encounter",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"legend",input},
@@ -1303,6 +1309,7 @@ export class GameSession {
       const candidate = cloneProfile(parsed.profile);
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
+      if (!ancientContentValid(candidate,this.content)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Ancient Forge order."};
       if (!bestiaryContentValid(candidate,this.content)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Bestiary entry."};
       if (!pathsContentValid(candidate,this.content,now)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Path or timestamp."};
       const failed = candidate.adventure.lastResult;

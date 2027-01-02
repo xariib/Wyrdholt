@@ -43,7 +43,7 @@ async function open(fs: ControlledFs, seed = false): Promise<GameSession> {
     profile.character.xp = c.levelTotals[29]!;
     profile.character.level = 30;
     profile.character.masteryXp.mage = c.masteryTotals(c.classDef("mage").masteryTrackId)[19]!;
-    for (const item of CONTENT.items.filter(item => item.rarity === "legendary")) {
+    for (const item of CONTENT.items.filter(item => !item.ancient && item.rarity === "legendary")) {
       profile.equipment[item.slot] = createInstance(profile, item.id, { isNew: false }).id;
     }
     Object.assign(profile.adventure.zones.ashen_mountains!, { unlocked: true, cleared: true, completions: 1, bestStage: 10 });
