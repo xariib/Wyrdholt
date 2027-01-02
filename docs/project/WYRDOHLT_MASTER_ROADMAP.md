@@ -10,9 +10,26 @@ Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.138 (177)](https:
 
 SHA-256 for den signerede APK 177 er `85ba395aaf986d5501344adb2760182750df586d6393dce1f8d673c38894439a`.
 
-1. **Fysisk efterprøve.** Ejeren godkendte en engangsundtagelse fra den fysiske prøve for 177. Afprøv fortsat opdateringen fra 153 med en disponibel figur og Play Protect aktivt på en fysisk telefon. Kontrollér versionsnummer, sikkerhedsprompt og bevaret figur efter genstart. [Udgivelsesproceduren](../technical/BUILD_AND_DEPLOY.md) gælder uændret fremover.
-2. **Menneskelig vurdering.** Indhent ejerens valg om Greenfields og gennemgå de resterende åbne punkter i fase 1. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
+1. **Fysisk efterprøve.** Ejeren godkendte en engangsundtagelse fra den fysiske prøve for 177. Afprøv fortsat opdateringen fra 153 med en disponibel figur og Play Protect aktivt på en fysisk telefon. Kontrollér versionsnummer, sikkerhedsprompt og bevaret figur efter genstart. Se undtagelsen nedenfor for de næste ti arbejdspakker og den normale [udgivelsesprocedure](../technical/BUILD_AND_DEPLOY.md) for øvrige udgivelser.
+2. **Menneskelig vurdering.** Brug den godkendte Greenfields-stil og gennemgå de resterende åbne punkter i fase 1. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
 3. **Balance.** Efterprøv især om den første økonomisynkronisering motiverer i omtrent fem måneder, og om 34,7 år til absolut alle våbenkøb er for lang tid. Mål spilleres faktiske deltagelse, før priser ændres. Før log over hurtige sejre på Worldtree og prøveforløb hvor de ti våben rammer samtidig.
+
+## Færdiggørelse · 10 arbejdspakker fra 932819b
+
+**Ejerens valg, 2. januar 2027.** Efterbilledet af Greenfields ved 390 px i mobilgalleriet er godkendt som visuel reference. Ejeren har bedt om selvstændig gennemførelse i nedenstående rækkefølge og godkendt udgivelse efter bestået fjernprøve og verifikation uden fysisk test for præcis disse ti pakker. Bevar projektets normale indstillinger. Undlad at attestere en fysisk test. Den særlige tilladelse gælder kun disse leverancer. Den afløser ingen krav til signatur, verifikation af den faktiske APK og checksum eller serverkompatibilitet. Kontrollér også opdatering via det offentlige feed efter udgivelse.
+
+| Nr. | Fase | Arbejde og konkret efterprøve | Status |
+|---|---|---|---|
+| 1 | 3–6 | Ret klasseskift og Mastery i Build Lab. Vis aktiveringer, valgfri synkroniseringsperiode og resultatforskelle. Gør Daily Chest tilgængelig efter tre færdige ordrer. Kontrollér køb, gentagelse, midnat, lagring og cloud | I gang |
+| 2 | 0 | Godkendt Greenfields som reference. Genafprøv udstyr, elite, boss, kontakt, kritisk, loot, Elder-forhåndsvisning og lav bevægelse ved mobilstørrelse | Godkendt af ejer, gentagelse planlagt |
+| 3 | 1, 10, 15 | Gennemgå fire helte, udstyrsmaterialer, dragter, særskilte klassevåben og greb. Afprøv tomme hænder, blandinger, alle angrebsnøgler og kølagt skift | Planlagt efter 2 |
+| 4 | 1, 8, 9, 14 | Gennemgå ni hovedregioner, monstre og bosser. Tegn bedre silhuetter, varsler, reaktioner, miljø og bevægelse. Efterprøv jordkontakt og budget | Planlagt efter 3 |
+| 5 | 2, 11 | Giv de fire almindelige Paths egne kampmiljøer og vogtere. Anvend samme steder i Build Lab og afprøv skjulte ruter | Planlagt efter 4 |
+| 6 | 1, 6, 7 | Gennemgå de resterende effekter og skærme i rækkefølge efter tekstmængde. Kontrollér trykflader, resultater, én hånd, ikoner, læsbarhed og reduceret visning | Planlagt efter 5 |
+| 7 | 9, 11, 14 | Udvid Bestiary med fund i hemmelige områder, skab varierede journalmål uden tab af tidligere præmier og giv eventfjender egen identitet | Planlagt efter 6 |
+| 8 | 2–15 | Isolér klasser, blandede sæt, forskning, relikvier, Crucible, ugeøkonomi, første synkronisering, Ascension og sværhedsgrad ved maksimal styrke. Dokumentér før/efter og konsekvens for bestående saves | Planlagt efter 7 |
+| 9 | 0–15 | Mobilkontrol, ydelse, intensiv kamp, offlineparitet, migration og serverfejl. Kør morgen- og aftenforløb med testprofiler. Angiv hvilke resultater der er automatiserede | Planlagt efter 8 |
+| 10 | 0–15 | Samlet kontrol og stabil distribution. Registrér hvert build, SHA-256, fjerninstallation og offentligt feed. Dokumentér resterende fysiske og menneskelige observationer separat | Løbende per opdatering, slutkontrol efter 9 |
 
 ## Genoptag arbejdet
 
@@ -23,8 +40,8 @@ SHA-256 for den signerede APK 177 er `85ba395aaf986d5501344adb2760182750df586d63
 
 | Fase | Leverance | Forudsætninger | Status |
 |---|---|---|---|
-| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
-| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Angreb for alle fire klasser, Matron, PixelFX, Forge, Challenges og Today testet. Bred grafikgennemgang og ejervurdering udestår |
+| 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i 177. Greenfields godkendt af ejer 2. januar. Fysisk test udestår |
+| 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Angreb for alle fire klasser, Matron, PixelFX, Forge, Challenges og Today testet. Bred grafikgennemgang i pakke 3–6 udestår |
 | 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Opskrifter implementeret i fase 10 |
 | 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 104 linjer efter fase 7, 9, 11 og 13 |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
@@ -68,7 +85,7 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 - [x] Byg en spilbar Greenfields-kamp med Warrior i synligt udstyr, almindelig fjende, elite, bossangreb, kritisk træffer, animeret baggrund og sjældent loot. Vis en Elder Arm-effekt som tydelig forhåndsvisning uden nye kampfordele, valuta eller falske belønninger.
 - [x] Sammenlign samme build, seed, tidspunkt og udsnit før og efter i mobilstørrelse. Åbn billeder, kontaktark og animationer, justér og gentag. Kontrollér reducerede effekter, determinisme og ressourcebudget.
 - [x] Forelæg benchmark for ejeren før masseproduktion. Fortsæt uafhængigt med testværktøjer, teknisk analyse og simulationsforsøg imens.
-- [ ] Registrér ejerens valg separat fra udviklerens observationer før bred udskiftning af grafik.
+- [x] Ejerens valg er registreret særskilt øverst under færdiggørelse. Greenfields efter ændringen er reference for den videre grafik.
 
 **Accept** kræver et faktisk spilforløb, læsbar våbenkontakt, kamp uden visuelle udfaldsændringer og en reproducerbar før/efter-sammenligning. Registrér separat hvilke hændelser der kom fra spillet og hvilke der blev fremvist kontrolleret.
 
@@ -157,7 +174,7 @@ Prøvesum 1.140 pr. lang gren og 190 for Pathfinder giver 5.890 Waystones. Under
 
 **Accept** kræver samme resultat opdelt og samlet over 1, 8, 24 og mere end 24 timer, også når en tidsbonus udløber midt i et projekt, Gold netop slipper op, eller næste projekt ændrer hastighed eller pris.
 
-### Forskningskatalog på 104 linjer, heraf 87 implementeret
+### Forskningskatalog på 104 implementerede linjer og 729 niveauer
 
 De 15 første navne og de ni angivne økonomivåbenlinjer følger opdraget. Øvrige engelske arbejdsnavne er **forslag**. Fastlæg virkning, opnåelighed, loft, Gold, varighed, ikon og test for hver linje før udgivelse. Introducér kun virksomme projekter sammen med deres system.
 
@@ -632,3 +649,9 @@ De tungere effektprøver ovenfor har også plads under 32 MiB. Undersøg især M
 - **Udgivelse.** Efter ejerens udtrykkelige godkendelse af en engangsundtagelse blev den eksisterende signerede [APK 177](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.138-177) gjort stabil uden genbygning. Der blev ikke attesteret en fysisk prøve. Automatisk distribution og arbejdsgange er uændrede.
 - **Offentlig kontrol.** Spillets [stabile feed](https://api.github.com/repos/xariib/Wyrdholt/releases/latest) returnerede `android-v0.17.138-177` som offentlig stabil version. Download fra feedets to adresser stemte med GitHubs SHA-256-værdier, og checksumfilen matchede APK'en på 34.279.141 byte. GitHubs generelle `latest/download` henviste kortvarigt til 153. Ved ny kontrol pegede begge omdirigeringer på 177, og APK og checksum blev hentet og verificeret på ny.
 - **Fjerninstallation efter udgivelse.** [Android API 35 på GitHub](https://github.com/xariib/Wyrdholt/actions/runs/53274100034) bestod. Testen oprettede UpdateFixture i 153. Spillet fandt 177 via det offentlige feed ved *Check for updates*, hentede opdateringen og åbnede Androids installationsdialog. Efter *Update* og *Open* indlæste spillet samme figur i 177. Der blev ikke anvendt forudindlæste versionsoplysninger. Fysisk telefon med Play Protect og menneskelig spiltest står åbne.
+
+### 2027-01-02 · Ny kontrol før arbejdspakke 1
+
+- Udgangspunktet er en ren main på 932819b og stabil Android 177. De 17 ekstra projekter i fase 13 er også med i den samlede optælling. Kroppen af kataloget indeholder stadig de oprindelige arbejdsnavne. Brug spillets RESEARCH_IDS og general-research.test.ts til den leverede optælling.
+- Forskning på Warrior kan blive hængende i en plan efter valg af Monk. Simulationskernen afviser korrekt den ugyldige kombination. Ret editoren. Sync Timeline bruger aktuelt 900 sekunder. Daily Chest kræver særskilt afhentning.
+- Wet Pixels 0.3.0 med Pillow 13 og PixelFX-kontaktarket for fire/torch fungerer lokalt. Produktion i Chrome 159 ved 360 × 640 gav p95 på 19,1 / 70,7 / 19,7 ms før, under og efter DevTools-optagelse. Ingen konsolfejl. Ingen telefon tilgængelig. Ingen lokal emulator.
