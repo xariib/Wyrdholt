@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Profile } from "@emberbound/game-core";
+import { BP, normalDropBonusBp, type Profile } from "@emberbound/game-core";
 import type { ZoneDef } from "@emberbound/shared-types";
 import { zoneScenery } from "../../art/scenery";
 import { session } from "../../game/session";
@@ -60,6 +60,7 @@ function StageGuide({ profile, creature, habitat }: Selection & { profile: Profi
   const fight = stages.find(s => s.role === "boss");
   const tactic = fight && bossGuide(content, zone.id, fight.index);
   const sources = stageSources(habitat, content);
+  const bonus = normalDropBonusBp(profile.paths?.shrine, profile.library?.levels);
   const scaled = sources.find(s => s.fullChanceMs);
   const progress = !unlocked ? "Locked" : cleared ? "Region cleared" : reached ? "Reached stage " + reached : "Region open";
   return <>
@@ -79,7 +80,7 @@ function StageGuide({ profile, creature, habitat }: Selection & { profile: Profi
       </div>
       {sources.map(({ role, ranges, table, fullChanceMs }) => <div key={role} className="creature-source">
         <b>{statNames[role]}</b><span>{ranges}</span>
-        <span>{fullChanceMs ? "Up to " : ""}{pct(table.dropChanceBp)}</span>
+        <span>{fullChanceMs ? "Up to " : ""}{pct(Math.min(BP, table.dropChanceBp + (role === "normal" ? bonus : 0)))}</span>
       </div>)}
       <small>One roll per group.{scaled && " “Up to” rates reach full odds at " + scaled.fullChanceMs / 1000 + "s."}
         {" "}Caches and targets roll separately.</small>

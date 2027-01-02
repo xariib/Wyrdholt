@@ -3,7 +3,7 @@ import { GearBook } from "../collection/GearBook";
 import { Bestiary } from "../collection/Bestiary";
 import { useId, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
-import { bossProgress, masteryRank, previewShrineMastery, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
+import { bossProgress, forgeGoldCost, masteryRank, previewShrineMastery, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
 import { RegionThumbnail, SpriteImage } from "../components/icons";
@@ -112,7 +112,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
           {title === "Fusion recipes" && FORGE_V1.rarities.slice(0, -1).map((rarity, i) => {
             const recipe = FORGE_V1.recipes[rarity]!;
             const gate = FORGE_V1.gates.find(g => FORGE_V1.rarities.indexOf(g.maxRarity) >= i + 1)!;
-            return <p className="small" key={rarity}><b>{content.rarity(FORGE_V1.rarities[i + 1]!).name}</b> · {recipe.count} {content.rarity(rarity).name} copies · {recipe.gold.toLocaleString()} Gold · Clear {content.zone(gate.zoneId).name}</p>;
+            return <p className="small" key={rarity}><b>{content.rarity(FORGE_V1.rarities[i + 1]!).name}</b> · {recipe.count} {content.rarity(rarity).name} copies · {forgeGoldCost(profile, recipe.gold).toLocaleString()} Gold · Clear {content.zone(gate.zoneId).name}</p>;
           })}
         </Entry>);
       break;

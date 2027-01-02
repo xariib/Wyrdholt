@@ -6,6 +6,7 @@ import { PATHS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { replayPathBattle, validPathBattleInput } from "./battle";
 import { counter, isPathCommand, PATH_IDS, PATH_ROWS, SHRINE_PRICES, type ShrineId } from "./catalog";
 import { PATH_DAY, pathUnlocked } from "./paths";
+import { slotSpending } from "../library/profile";
 import { validShrine } from "./shrine";
 
 const object = (v:unknown): v is Record<string,unknown> => !!v && typeof v==="object" && !Array.isArray(v);
@@ -45,10 +46,10 @@ export function pathsStateProblem(profile:Profile, buildProblem:(r:Record<string
     stones+=p.tiers*5+((id==="path" || id==="vault")?10*p.dailies:0);
   }
   const spent=Object.values(state.shrine).reduce((sum,n) => sum+SHRINE_PRICES.slice(0,n).reduce((a,b)=>a+b,0),0);
-  if (wins>state.revision || state.misses>wins || state.wyrdsteel>steel || state.waystones+spent>stones) return true;
+  if (wins>state.revision || state.misses>wins || state.wyrdsteel>steel || state.waystones+spent+slotSpending(profile)>stones) return true;
   const receipt=state.receipt;
   if (receipt!==undefined && (!object(receipt) || !PATH_IDS.includes(receipt.id) || !state.progress[receipt.id] ||
-    !counter(receipt.stones,15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)
+    (receipt.dust!==undefined && receipt.dust!==2) || !counter(receipt.stones,15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)
     || typeof receipt.first!=="boolean" || typeof receipt.daily!=="boolean"
     || (receipt.item!==undefined && (typeof receipt.item!=="string" || !profile.gearHistory?.includes(receipt.item))))) return true;
   const r=state.active;
@@ -83,6 +84,7 @@ function validFingerprint(record:import("@emberbound/shared-types").FightRecord,
 // require an actual, compatible fight before importing its pinned combat record.
 export function pathsContentValid(p:Profile, content:ContentIndex, now:number) {
   if (!p.paths) return true;
+  if (p.library && p.library.updatedAtMs>now+60_000) return false;
   if (p.paths.lastAt>now+60_000 || p.paths.lastAt<p.createdAtWallMs) return false;
   const day=Math.floor(now/PATH_DAY);
   if (Object.values(p.paths.progress).some(v => v.paidDay>day || v.dailies>day-Math.floor(p.createdAtWallMs/PATH_DAY)+1)) return false;

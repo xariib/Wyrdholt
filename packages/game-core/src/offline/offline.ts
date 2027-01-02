@@ -1,6 +1,7 @@
 import type { ContentIndex } from "../content";
 import { FightCache, upgradeClassGearIfSafe, type AdventureEvent } from "../adventure/run";
 import { ASHEN_KING_ID, activeBossAttempt } from "../boss/progress";
+import { settleLibrary } from "../library/profile";
 import { advanceGame } from "../game";
 import { findInstance } from "../items/inventory";
 import type { Activity, BossResult, Profile, RunMode, UniqueEncounterResult } from "../profile/types";
@@ -30,6 +31,7 @@ export interface OfflineSummary {
   gold: number;
   mastery: number;
   riftShards?: number;
+  research?: {completed:number; paidGold:number; dust:number};
   levelBefore: number;
   levelAfter: number;
   itemsFound: number;
@@ -55,6 +57,11 @@ export function simulateOffline(
 ): OfflineSummary {
   const firstNewId = profile.inventory.nextInstanceId;
   const goldBefore = profile.gold;
+  const dustBefore = profile.aetherDust??0;
+  const priorHistory = profile.library?.history.length??0;
+  const payments = () => profile.library ? profile.library.history.reduce((sum,row)=>sum+row.gold,0)
+    + profile.library.slots.reduce((sum,slot)=>sum+(slot.job?.gold??0),0) : 0;
+  const paidBefore=payments();
   upgradeClassGearIfSafe(profile, content);
   const cfg = content.snapshot.config;
   const simulatedMs = Math.max(0, Math.min(elapsedMs, cfg.offlineCapMs));
@@ -157,6 +164,7 @@ export function simulateOffline(
     } : null;
     const bossMs = advanceGame(profile, content, simulatedMs, {
       offline: true,
+      libraryThroughMs:contentTimeMs-(elapsedMs-simulatedMs),
       contentTimeMs,
       cache: new FightCache(2),
       reuseFights: false,
@@ -177,9 +185,17 @@ export function simulateOffline(
   } else if (adv.activity === "idle") {
     summary.stoppedReason = "idle";
   }
+  // Research continues even when Farm is idle or its offline cap has elapsed.
+  if (profile.library) settleLibrary(profile,contentTimeMs);
   // Authoritative totals (include completion caches and first-clear gold).
   summary.xp = profile.character.xp - xpBefore;
   summary.gold = profile.gold - goldBefore;
+  if (profile.library) {
+    const completed=profile.library.history.length-priorHistory;
+    const paidGold=payments()-paidBefore;
+    const dust=(profile.aetherDust??0)-dustBefore;
+    if (completed || paidGold || dust) summary.research={completed,paidGold,dust};
+  }
   const shardsEarned = (profile.rift?.shards ?? 0) - shardsBefore;
   if (shardsEarned > 0) summary.riftShards = shardsEarned;
   summary.mastery = sumValues(profile.character.masteryXp) - masteryBefore;

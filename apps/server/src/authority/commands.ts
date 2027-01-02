@@ -1,7 +1,7 @@
 import { FORGE_V1 } from "@emberbound/game-content";
 import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
-import { validTempering, isPathCommand } from "@emberbound/game-core";
+import { validTempering, isResearchCommand, isPathCommand } from "@emberbound/game-core";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
 
@@ -17,6 +17,7 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
   if (!record(value)) return false;
   const input = value.input;
   switch (value.type) {
+    case "research": return Object.keys(value).length===2 && isResearchCommand(input);
     case "paths": return Object.keys(value).length===2 && isPathCommand(input);
     case "appearance": return record(input) && id(input.classId) && slot(input.slot) && Object.keys(input).length===4 &&
       (input.from===null || id(input.from)) && (input.to===null || id(input.to));

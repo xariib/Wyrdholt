@@ -36,7 +36,7 @@ function Wallet({profile}:{profile:Profile}) {
   const balance = [
     ["Gold",profile.gold],["Forge Scrap",profile.forgeScrap],["Rift Shards",profile.rift?.shards],
     ["Vigil Seals",fieldMissionBoard(profile,Date.now()).state.seals],["Waystones",profile.paths?.waystones],
-    ["Wyrdsteel",profile.paths?.wyrdsteel],
+    ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],
   ] as const;
   return <details className="paths-wallet">
     <summary>Wallet <b>{balance[4][1]??0} Waystones · {balance[5][1]??0} Wyrdsteel</b></summary>
@@ -100,7 +100,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     {receipt && !detail && <div className="paths-receipt" role="status">
       <Treasure token="chest"/><div><strong>{receipt.wave===5 && receipt.id==="stand"?"Checkpoint":"Victory"}{receipt.first?" · First clear":""}</strong>
       <div>{[receipt.daily?"Daily reward":"",receipt.stones?"+"+receipt.stones+" Waystones":"",
-        receipt.steel?"+"+receipt.steel+" Wyrdsteel":"",receipt.mastery?"+"+receipt.mastery+" Mastery":"",
+        receipt.dust?"+"+receipt.dust+" Aether Dust":"",receipt.steel?"+"+receipt.steel+" Wyrdsteel":"",receipt.mastery?"+"+receipt.mastery+" Mastery":"",
         receipt.item?session.content.items.get(receipt.item)?.name:""].filter(Boolean).join(" · ") || "Journal updated"}</div></div>
     </div>}
     {!run && !detail && <>

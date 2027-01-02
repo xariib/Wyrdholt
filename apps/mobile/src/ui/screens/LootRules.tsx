@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { previewLootCleanup, type LootAction, type Profile } from "@emberbound/game-core";
+import { forgeGoldCost, previewLootCleanup, type LootAction, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { number } from "../format";
 
@@ -39,7 +39,7 @@ export function LootRules({ profile }: { profile: Profile }) {
             {recipe && <option value="merge">Auto-merge</option>}
           </select>
         </label>
-        {action === "merge" && recipe && <small>{recipe.count} of one slot · {number(recipe.gold)} Gold per merge</small>}
+        {action === "merge" && recipe && <small>{recipe.count} of one slot · {number(forgeGoldCost(profile, recipe.gold))} Gold per merge</small>}
       </div>;
     })}</div>
     <details className="guide-note small"><summary>Rewards &amp; protected gear</summary>

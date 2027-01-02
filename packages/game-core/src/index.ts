@@ -7,7 +7,10 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./library/research";
+export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
 export * from "./paths/catalog";
+export { pinResearch, validOwnedResearch, forgeGoldCost, normalDropBonusBp } from "./library/bonuses";
 export * from "./paths/paths";
 export * from "./paths/battle";
 export { pathsContentValid } from "./paths/validation";

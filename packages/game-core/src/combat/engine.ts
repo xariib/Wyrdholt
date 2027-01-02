@@ -135,6 +135,7 @@ interface StatusState {
 }
 
 interface ActorState {
+  healingBp?: number;
   behavior?: UniqueEnemyBehavior;
   id: string;
   isHero: boolean;
@@ -215,7 +216,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
 
   function initializeHero(stats: HeroStats, id: string, hp100: number): HeroRuntime {
     const actor: HeroRuntime = {
-      id, isHero: true, hp100, maxHp100: stats.maxHp100, attack100: stats.attack100,
+      id, isHero: true, hp100, maxHp100: stats.maxHp100, attack100: stats.attack100, healingBp: stats.healingBp,
       armor: stats.armor, attackRateMilli: stats.attackRateMilli, critBp: stats.critBp, damageType: stats.damageType,
       nextAttackAt: cfg.heroFirstAttackMs, alive: true, statuses: [], mechanics: stats.mechanics, sources: stats.mechanicSources,
       executes: [], pierceBp: 0, hasWard: false, ward100: 0, wardCap100: 0,
@@ -606,6 +607,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
   };
 
   const heal = (actor: ActorState, amount: number, via: string, cast?: { src: string; pulse: number }): void => {
+    if (actor.healingBp) amount = mulDivRound(amount, BP + actor.healingBp, BP);
     const before = actor.hp100;
     actor.hp100 = Math.min(actor.maxHp100, before + amount);
     const effective = actor.hp100 - before;

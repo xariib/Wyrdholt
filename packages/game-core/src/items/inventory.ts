@@ -4,6 +4,7 @@ import { canonicalJson } from "../hash/canonical";
 import { fieldEventAt } from "../progression/fieldMissions";
 import { refundRetiredTalents } from "../character/talents";
 import { SLOT_ORDER, type BuildSnapshot, type ItemDef, type ItemInstance, type SlotId } from "@emberbound/shared-types";
+import { fightResearch } from "../library/bonuses";
 import { ASHEN_CROWN, ashenCrownAt } from "../boss/artifact";
 import { promotionCleared } from "../boss/progress";
 import type { ContentIndex } from "../content";
@@ -230,7 +231,7 @@ export function reservedInstanceIds(profile: Profile): Set<number> {
 }
 
 /** Build snapshot of the CURRENT (not pending) build. */
-export function currentBuild(profile: Profile, shrine = profile.paths?.shrine): BuildSnapshot {
+export function currentBuild(profile: Profile, shrine = profile.paths?.shrine, levels = profile.library?.levels): BuildSnapshot {
   const classId = profile.character.activeClassId;
   const equipment: Partial<Record<SlotId, number>> = {};
   for (const slot of SLOT_ORDER) {
@@ -240,7 +241,9 @@ export function currentBuild(profile: Profile, shrine = profile.paths?.shrine): 
   const crown = profile.ashenKing && ashenCrownAt(profile.ashenKing.highestClearedTier);
   const talentIds = profile.character.talents?.[classId];
   const riftArt = profile.rift?.equipped[classId];
+  const research = fightResearch(levels);
   return {
+    ...(research ? { research } : {}),
     ...(shrine && Object.keys(shrine).length ? { shrine: { ...shrine } } : {}),
     characterLevel: profile.character.level,
     classId,
@@ -294,6 +297,7 @@ export function buildKey(build: BuildSnapshot, masteryPart: number = build.maste
   const art = build.riftArt;
   const talents = (build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "")
     + (art ? `|rift:${art.id}/${art.rank}` : "")
-    + (build.shrine ? `|shrine:${canonicalJson(build.shrine)}` : "");
+    + (build.shrine ? `|shrine:${canonicalJson(build.shrine)}` : "")
+    + (build.research ? `|library:${canonicalJson(build.research)}` : "");
   return `${build.classId}|${build.characterLevel}|${masteryPart}|${build.artifactId ?? "-"}|${e.weapon ?? "-"}|${e.head ?? "-"}|${e.chest ?? "-"}|${e.gloves ?? "-"}|${e.boots ?? "-"}|${e.ring ?? "-"}${build.artifactAttackBp === undefined ? "" : `|${build.artifactAttackBp}`}${build.promoted ? "|promoted" : ""}${talents}`;
 }

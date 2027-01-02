@@ -1,6 +1,7 @@
 import { activeBossAttempt } from "@emberbound/game-core";
 import { BeaconDestination } from "./ui/components/BeaconLink";
 import { Beacons } from "./ui/screens/Beacons";
+import { Library } from "./ui/screens/Library";
 import { Village } from "./ui/village/Village";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { registerBackAction } from "./platform/backNavigation";
@@ -34,7 +35,7 @@ import { UniqueEncounterScreen } from "./ui/screens/UniqueEncounter";
 import { SaveRecoveryScreen } from "./ui/screens/SaveRecovery";
 import { ResetSave } from "./ui/screens/ResetSave";
 
-type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village";
+type Tab = NavTab | "encyclopedia" | "encounter" | "beacons" | "village" | "library";
 
 const TABS: { id: NavTab; label: string }[] = [
   { id: "character", label: "Character" },
@@ -248,7 +249,7 @@ export function App() {
       {tab === "adventure" && ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
       {tab !== "beacons" && tab !== "village" && <main className="screen adventure-screen" hidden={tab !== "adventure"}>
         <AdventureScreen profile={profile} active={tab === "adventure" && !debugOpen}
-          dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
+          onLibrary={()=>setTab("library")} dailyReplay={dailyReplay} onDailyReplay={setDailyReplay} onChallenges={section => {
           const attempt = activeBossAttempt(profile);
           setChallengeSections([section ?? (attempt ? sectionForBoss(attempt.record.encounter.bossId) : "boss")]);
           scrollPositions.current.delete("challenges");
@@ -271,6 +272,7 @@ export function App() {
           scrollPositions.current.delete("challenges");
           setTab("challenges");
         }} />}
+      {tab==="library" && <main className="screen"><Library profile={profile} active={!ui.offline && !debugOpen && !runResult}/></main>}
       {tab === "character" && (
         <main className="screen character-screen">
           <CharacterScreen profile={profile} />
@@ -291,6 +293,9 @@ export function App() {
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
+          <button className="btn block menu-encyclopedia" onClick={()=>setTab("library")}>
+            <MenuBackdrop scene="archive" /><NavIcon name="book" /><b>The Grand Library</b>
+          </button>
           <button className="btn block menu-encyclopedia village-entry" onClick={() => setTab("village")}>
             <MenuBackdrop scene="greenfields" />
             <NavIcon name="clan" />
@@ -329,7 +334,7 @@ export function App() {
 
       <nav className="nav" aria-label="Game navigation">
         {TABS.map(({ id, label }) => {
-          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "beacons"));
+          const current = tab === id || (id === "menu" && (tab === "encyclopedia" || tab === "village" || tab === "library" || tab === "beacons"));
           const showSkillBadge = id === "character" && readySkills > 0;
           return (
             <button key={id} className={`nav-btn ${id === "adventure" ? "nav-adventure" : ""}${current ? " active" : ""}`}

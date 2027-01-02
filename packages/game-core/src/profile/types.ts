@@ -22,6 +22,8 @@ export interface ZoneProgress {
 }
 
 export interface RunState {
+  /** Captured before research advances during a fight. {} means none completed yet. */
+  research?: import("@emberbound/shared-types").ResearchRanks;
   /** A mid-fight purchase pins prior ranks until settlement. {} means no prior upgrades. */
   shrine?: ShrineRanks;
   /** Before a simultaneous Last Stand reward. */
@@ -189,6 +191,8 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  library?: import("../library/research").LibraryState;
+  aetherDust?: number;
   paths?: import("../paths/paths").PathsState;
   fieldMissions?: import("../progression/fieldMissions").FieldMissionState;
   uniqueEncounters?: UniqueEncounterState;

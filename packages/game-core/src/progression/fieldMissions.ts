@@ -196,6 +196,7 @@ function collectEventTiers(state: FieldMissionState, order: FieldOrder, count: n
   (state.claimedTiers ??= {})[order.id] = order.tier - 1 + count;
 }
 
+import { grantDust } from "../library/profile";
 export function fieldCommand(profile: Profile, command: FieldCommand, atMs: number, rules: 1 | 2 = 2): string | undefined {
   if (!Number.isSafeInteger(atMs) || Math.max(atMs, profile.clock.lastSettledWallMs) < FIRST_FIELD_EVENT) return "The mission board is closed.";
   const board = fieldMissionBoard(profile, atMs, rules);
@@ -249,6 +250,7 @@ export function fieldCommand(profile: Profile, command: FieldCommand, atMs: numb
       profile.gold = Math.min(Number.MAX_SAFE_INTEGER, profile.gold + chest.gold);
       profile.forgeScrap = Math.min(Number.MAX_SAFE_INTEGER, (profile.forgeScrap ?? 0) + chest.scrap);
       state.openedChests++;
+      grantDust(profile,"weekly");
       break;
     }
     case "wearStyle": {

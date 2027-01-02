@@ -1,7 +1,7 @@
 import { recordClan } from "../social/weekly";
 import { FORGE_V1 } from "@emberbound/game-content";
 import {
-  pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
+  settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
@@ -115,6 +115,7 @@ export class CloudSaves {
     if (input.requestId === cursor(state)) return state.cloud?.requestHash === requestHash ? receipt(state) : changed();
     if (input.cursor !== cursor(state)) return changed();
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
+    if (state.profile.library && input.libraryVersion!==1) return invalid("Update the game first.");
     if (state.profile.paths && input.pathsVersion !== 1) return invalid("Update the game first.");
     if (state.profile.schema >= 12 && input.workshopVersion !== 1) return invalid("Update the game first.");
     const profile = cloneProfile(state.profile);
@@ -169,7 +170,7 @@ export class CloudSaves {
         } else if (step.kind === "offline" || step.kind === "resume") {
           elapsed += at - profile.clock.lastSettledWallMs;
           if (step.kind === "offline") settleOffline(profile, rules, at, at, hooks);
-          else { upgradeClassGearIfSafe(profile, rules); profile.clock.lastSettledWallMs = at; }
+          else { upgradeClassGearIfSafe(profile, rules); settleLibrary(profile,at); profile.clock.lastSettledWallMs = at; }
         } else if (step.kind === "delivery" && id(step.id)) {
           const delivery = cloud.deliveries?.[0];
           if (!delivery || delivery.id !== step.id || !grantDelivery(profile,rules,delivery)) return invalid("Invalid world reward.");
@@ -180,6 +181,7 @@ export class CloudSaves {
         } else if (step.kind === "batch" && id(step.tier) && ["step", "target"].includes(step.mode) && id(step.key)) {
           if (!forgeBatch(profile, rules, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
         } else if (step.kind === "command" && isPlayerCommand(step.command, true)) {
+          if (step.command.type==="research" && input.libraryVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="paths" && input.pathsVersion!==1) return invalid("Update the game first.");
           if (["temper","appearance","craftBramble"].includes(step.command.type) && input.workshopVersion!==1)
             return invalid("Update the game first.");

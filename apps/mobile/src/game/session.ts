@@ -7,7 +7,7 @@ import {
   RULES_VERSION,
   ASHEN_KING_ID,
   activeBossAttempt,
-  advanceGame,
+  advanceGame, settleLibrary, pathsContentValid,
   applyCommand,
   bossProgress,
   canUseItem,
@@ -497,6 +497,7 @@ export class GameSession {
     if (elapsed === 0 || !activeBossAttempt(working) && !working.uniqueEncounters?.active && !working.uniqueEncounters?.preparation && (elapsed < 1_000 || working.adventure.activity === "idle")) {
       if (resumedRetry) setRetryTarget(working, resumedRetry);
       working.clock.lastSettledWallMs = Math.max(profile.clock.lastSettledWallMs, nowWallMs);
+      settleLibrary(working,at);
       this.cloud.record({ kind: "resume", at });
       this.bump({ profile: working, phase: "playing" });
       return;
@@ -938,6 +939,12 @@ export class GameSession {
       apply: candidate => this.playCommand(candidate, { type: "channelMana", runIndex, stageIndex }, { contentTimeMs: Date.now() }) });
   }
 
+  research(input: import("@emberbound/game-core").ResearchCommand): Promise<CommandResult> {
+    return this.saveProfileAction({ name:"Grand Library",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"research",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   paths(input: import("@emberbound/game-core").PathCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name: "Four Paths", preserveLiveTime: true,
       apply: candidate => this.playCommand(candidate,{ type:"paths",input },
@@ -1071,6 +1078,7 @@ export class GameSession {
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
+    if (command.type==="research") return {ok:false,error:"Save the research first."};
     if (command.type === "paths") return {ok:false,error:"Save the Path action first."};
     if (command.type === "appearance") return {ok:false,error:"Save the outfit from its preview."};
     if (command.type === "forge" || command.type === "craftBramble" || command.type === "temper") return { ok: false, error: "Use the saved Forge confirmation flow." };
@@ -1256,6 +1264,7 @@ export class GameSession {
       const candidate = cloneProfile(parsed.profile);
       if (!uniqueEncounterContentValid(candidate, this.content)) return { status: "rejected", reason: "invalid", message: "This backup references an unavailable unique encounter or reward." };
       const now = Date.now();
+      if (!pathsContentValid(candidate,this.content,now)) return {status:"rejected",reason:"invalid",message:"This backup contains an invalid Path or timestamp."};
       const failed = candidate.adventure.lastResult;
       startGearHistory(candidate, this.content);
       const resumed = resumeAfterDefeat(candidate, this.content, now);

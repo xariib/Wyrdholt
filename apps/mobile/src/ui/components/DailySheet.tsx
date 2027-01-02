@@ -3,6 +3,7 @@ import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type FieldCommand, typ
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
+import { RESEARCH, researchProgress } from "@emberbound/game-core";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
 import { Sheet } from "./Common";
@@ -83,7 +84,7 @@ function Finds({ profile, visit }: { profile: Profile; visit: () => void }) {
 type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnType<typeof zoneScenery>; name: string; improved: boolean; rule?: string };
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
-export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onTrain, onDailyReplay }: Props) {
+export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onTrain, onDailyReplay }: Props) {
   const [tab, switchTab] = useState<"Today" | "Goals">("Today");
   const [practice, watch] = useState<Practice>();
   const [finished, finish] = useState(false);
@@ -179,6 +180,13 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>
+        {profile.library && <button className="today-research" onClick={()=>go(onLibrary)}>
+          <b>Grand Library ›</b>
+          {profile.library.slots.every(row=>!row.job) && <span>Choose research</span>}
+          {profile.library.slots.map((row,i)=>row.job && <span key={i}>
+            {RESEARCH[row.job.id].name} · {row.paused?"Paused":Math.floor(researchProgress(profile.library!,i)!.progressBp/100)+"%"}
+          </span>)}
+        </button>}
         {duel && <div className="daily-practice">
           <button className="daily-duel" disabled={busy} onClick={() => play(false)} aria-label={"Practice against " + duel.enemy.name}>
             <MenuBackdrop scene={zoneScenery(duel.zone)} />
@@ -242,7 +250,7 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
             <details>
               <summary aria-label="Weekly chest rewards">
                 <strong>Weekly chest {chest && board.state.weekClaims + "/" + chest.required} ⌄</strong>
-                <span>{chest ? chest.gold + " Gold · " + chest.scrap + " Scrap" : "All opened ✓"}</span>
+                <span>{chest ? chest.gold + " Gold · " + chest.scrap + " Scrap" + (profile.library?" · 5 Dust":"") : "All opened ✓"}</span>
                 {chest && <progress aria-label="Weekly chest" value={Math.min(board.state.weekClaims, chest.required)} max={chest.required}/>}
               </summary>
               <p>Claim orders before they expire. Week resets in {remaining(board.weekEnd - at)}.</p>

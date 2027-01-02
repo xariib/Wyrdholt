@@ -6,6 +6,7 @@ import { deriveSeed, Prng } from "../math/prng";
 import { canDiscoverItem, canUseItem, createInstance, findInstance, reservedInstanceIds } from "./inventory";
 import { isItemLocked, ITEM_LOCK_SAVE_SCHEMA_VERSION } from "./locks";
 import { activeBossAttempt } from "../boss/progress";
+import { forgeGoldCost } from "../library/bonuses";
 
 const effectKeys = new WeakMap<ItemDef, string>();
 export function forgeEffectKey(item: ItemDef, boundClassId?: string): string | undefined {
@@ -81,7 +82,9 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
     if (item.uniqueEncounterId && !canUseItem(item, profile.character.activeClassId, instance)) return fail("Encounter materials must belong to your active class.");
     if (item.slot !== input.slot || item.rarity !== input.rarity) return fail("All materials must share the selected slot and rarity.");
   }
-  if (!Number.isSafeInteger(recipe.gold) || recipe.gold < 0 || profile.gold < recipe.gold) return fail("Not enough Gold.");
+  if (!Number.isSafeInteger(recipe.gold) || recipe.gold < 0) return fail("Invalid Forge price.");
+  const gold = forgeGoldCost(profile, recipe.gold);
+  if (profile.gold < gold) return fail("Not enough Gold.");
   // A preview reserves no items. Keep its random draw fixed until a fusion actually commits.
   const seed = authoritySeed ?? deriveSeed(profile.masterSeed, `${FORGE_RULES_VERSION}|${config.version}|draw|${input.transactionId}`);
   const rng = new Prng(seed);
@@ -115,10 +118,10 @@ export function fuse(profile: Profile, content: ContentIndex, config: ForgeConfi
   if (!Number.isSafeInteger(profile.inventory.nextInstanceId + requiredIds) || !Number.isSafeInteger(next + 1)) return fail("Inventory counter exhausted.");
   // All validation and random resolution precede this synchronous atomic mutation.
   profile.inventory.instances = profile.inventory.instances.filter(i => !selectedIds.has(i.id));
-  profile.gold -= recipe.gold;
+  profile.gold -= gold;
   const item = createInstance(profile, output.id, { isNew: true, provenance: { source: "forge-v1" } });
   const state = forgeState(profile);
-  const receipt: ForgeReceipt = { transactionId: next, inputKey, rulesVersion: FORGE_RULES_VERSION, configVersion: config.version, slot: input.slot, rarity: input.rarity, consumedIds: ids, count: recipe.count, gold: recipe.gold, seed, draws: rng.draws, critical, outputRarity, outputBaseId: item.baseId, outputInstanceId: item.id, mode };
+  const receipt: ForgeReceipt = { transactionId: next, inputKey, rulesVersion: FORGE_RULES_VERSION, configVersion: config.version, slot: input.slot, rarity: input.rarity, consumedIds: ids, count: recipe.count, gold, seed, draws: rng.draws, critical, outputRarity, outputBaseId: item.baseId, outputInstanceId: item.id, mode };
   state.nextTransactionId++; state.lastReceipt = receipt;
   if (state.devItemIds) state.devItemIds = state.devItemIds.filter(id => !selectedIds.has(id));
   return { ok: true, queued: false, forge: receipt, repeated: false,

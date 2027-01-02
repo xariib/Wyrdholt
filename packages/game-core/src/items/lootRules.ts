@@ -7,6 +7,7 @@ import type { Profile } from "../profile/types";
 import { forgeIngredients } from "./bulkForge";
 import { previewBulkSalvage, salvageItems } from "./bulkSalvage";
 import { forgeCeiling, fuse } from "./forge";
+import { forgeGoldCost } from "../library/bonuses";
 import { canUseItem, findInstance, reservedInstanceIds } from "./inventory";
 
 export type LootAction = "keep" | "salvage" | "merge";
@@ -71,9 +72,10 @@ function processRules(profile: Profile, content: ContentIndex, incoming?: number
   for (const rarity of config.rarities.slice(0, Math.max(0, cap))) {
     const recipe = config.recipes[rarity];
     if (!recipe) continue;
+    const gold = forgeGoldCost(profile, recipe.gold);
     for (const slot of SLOT_ORDER) {
       let ids = materials.get(rarity + "/" + slot) ?? [];
-      while (ids.length >= recipe.count && profile.gold >= recipe.gold) {
+      while (ids.length >= recipe.count && profile.gold >= gold) {
         const batch = forgeIngredients(profile, content, ids, recipe.count);
         if (batch.length !== recipe.count) break;
         const result = fuse(profile, content, config, { transactionId: profile.forge?.nextTransactionId ?? 1,

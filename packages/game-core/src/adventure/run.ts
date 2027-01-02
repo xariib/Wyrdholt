@@ -14,6 +14,7 @@ import { Prng, deriveSeed } from "../math/prng";
 import { grantRewards, stageReward } from "../progression/rewards";
 import { applyFieldReward } from "../progression/fieldMissions";
 import { shrineAdventureXp, shrineMastery } from "../paths/shrine";
+import { normalDropBonusBp } from "../library/bonuses";
 import type { Profile, RewardTotals, RunMode, RunResult, RunState, UniqueEncounterResult, ZoneProgress } from "../profile/types";
 import { executeRecord } from "../replay/replay";
 import { resolveActiveRuleIds } from "../rules/modifiers";
@@ -121,14 +122,14 @@ function resolveCachedHero(content: ContentIndex, build: ReturnType<typeof curre
 export function prepareFight(
   profile: Profile,
   content: ContentIndex,
-  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "masteryAtStart">,
+  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "research" | "masteryAtStart">,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
   content = content.forFightVersion(profile.contentVersion);
   const zone = content.zone(run.zoneId);
   const stage = zone.stages[run.stageIndex];
   if (!stage) throw new Error(`Run points at missing stage ${run.stageIndex}`);
-  const build = currentBuild(profile, run.shrine);
+  const build = currentBuild(profile, run.shrine, run.research);
   if (run.masteryAtStart !== undefined) build.masteryXp = run.masteryAtStart;
   const instances = equippedInstances(profile, build);
   const gear = options.cache ? equippedKey(instances) : "";
@@ -462,7 +463,8 @@ function settleFight(
   const zp = zoneProgress(profile, zone.id);
   const summary = fight.summary;
   const fightClassId = fight.record.build.classId;
-  const shrine = fight.record.build.shrine;
+  const { shrine, research } = fight.record.build;
+  if (run.research) delete run.research;
   delete run.surgeAtMs;
   if (run.shrine) delete run.shrine;
   delete run.masteryAtStart;
@@ -475,8 +477,8 @@ function settleFight(
     const reward = stageReward(fightContent, zone, stage);
     reward.xp = applyBp(reward.xp, xpRate);
     applyFieldReward(profile, reward);
-    reward.xp = shrineAdventureXp(profile, reward.xp, shrine?.scholar);
-    reward.mastery = shrineMastery(profile, fightClassId, reward.mastery, shrine?.wisdom);
+    reward.xp = shrineAdventureXp(profile, reward.xp, shrine?.scholar, research?.adventure);
+    reward.mastery = shrineMastery(profile, fightClassId, reward.mastery, shrine?.wisdom, research?.mastery);
     const goldBefore = profile.gold;
     const itemIds: number[] = [];
     if (zone.stages.length === 20 && stage.role === "elite" && (zp.milestone ?? 0) < stage.index + 1) {
@@ -514,7 +516,7 @@ function settleFight(
       elite ? BP : lootChanceScaleBp(cfg.lootFullChanceMs, summary.durationMs),
       fightClassId,
       fight.record.build.characterLevel,
-      stage.role === "normal" ? (shrine?.pathfinder ?? 0) * 100 : 0,
+      stage.role === "normal" ? normalDropBonusBp(shrine, research) : 0,
     );
     if (drop) {
       const handled = handleLootDrop(profile, content, drop.id, fightClassId);
@@ -552,8 +554,8 @@ function settleFight(
     const clearedEvents: AdventureEvent[] = [];
     if (isFinal && !isTrail) {
       const cache = zone.cache;
-      const cacheXp = shrineAdventureXp(profile, applyBp(cache.xp, xpRate), shrine?.scholar);
-      const cacheMastery = shrineMastery(profile, fightClassId, cache.mastery, shrine?.wisdom);
+      const cacheXp = shrineAdventureXp(profile, applyBp(cache.xp, xpRate), shrine?.scholar, research?.adventure);
+      const cacheMastery = shrineMastery(profile, fightClassId, cache.mastery, shrine?.wisdom, research?.mastery);
       const beforeGold = profile.gold, beforeXp = profile.character.xp;
       cacheLevels = grantRewards(
         profile,

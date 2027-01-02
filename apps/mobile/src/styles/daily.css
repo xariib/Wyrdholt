@@ -130,3 +130,6 @@
   .daily-duel > span > strong { font-size:16px; }
   .daily-sheet .daily-duel .hunt-figure { height:54px; }
 }
+
+.today-research {display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap;width:100%;min-height:38px;padding:5px 9px;border:1px solid #827350;background:#1c3135;color:#dee8d2;font-size:12px}
+.today-research b {color:#ffd780}

@@ -1,5 +1,6 @@
 import type { BossFightRecord, CombatEvent, CombatRecord, FightRecord, ItemInstance } from "@emberbound/shared-types";
 import { validShrine } from "../paths/shrine";
+import { validResearchRanks } from "../library/bonuses";
 import { temperingOptions } from "../items/tempering";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
@@ -104,6 +105,9 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     throw new ReplayMismatchError("Invalid promotion for this fight record");
   }
   const { talentIds, huntTalentPoint, classId } = record.build;
+  if (record.build.research !== undefined && (!validResearchRanks(record.build.research) || !Object.keys(record.build.research).length)) {
+    throw new ReplayMismatchError("Invalid Library research ranks");
+  }
   if (record.build.shrine !== undefined && (!validShrine(record.build.shrine) || !Object.keys(record.build.shrine).length)) {
     throw new ReplayMismatchError("Invalid Waystone Shrine ranks");
   }

@@ -3,6 +3,7 @@ import type { Profile } from "../profile/types";
 import { activeBossAttempt } from "../boss/progress";
 import { createInstance, findInstance, reservedInstanceIds } from "./inventory";
 import { isItemLocked, setItemLock } from "./locks";
+import { forgeGoldCost } from "../library/bonuses";
 
 export const BRAMBLE_RECIPE = { version: 1, gold: 80, scrap: 3 } as const;
 export type BrambleInput = { version: number; materialId: number; keepId: number; output: string };
@@ -22,7 +23,7 @@ export function brambleRecipe(p: Profile, content: ContentIndex) {
   const fight = activeBossAttempt(p);
   const reserve = fight && content.hunts.has(fight.record.encounter.bossId) ? 2 : 1;
   const scrap = p.forgeScrap ?? 0;
-  const { gold, scrap: fee } = BRAMBLE_RECIPE;
+  const gold = forgeGoldCost(p, BRAMBLE_RECIPE.gold), fee = BRAMBLE_RECIPE.scrap;
   const reason = !p.adventure.zones[zone.id]?.cleared ? "Clear " + zone.name + " first."
     : p.pending?.activeClassId ? "Finish switching class first."
     : copies.length < 2 ? "Win two matching Signets from the Brambleback Hunt."

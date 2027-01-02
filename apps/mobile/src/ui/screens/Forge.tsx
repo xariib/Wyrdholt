@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { SLOT_ORDER, type ForgeInput, type ForgeMode, type ForgeReceipt, type ItemDef, type SlotId } from "@emberbound/shared-types";
-import { cloneProfile, eligibleForgeIds, findInstance, forgeCeiling, fuse, isItemLocked, previewForgeBatch, type ForgeBatch, type ForgeSelection, type Profile } from "@emberbound/game-core";
+import { cloneProfile, eligibleForgeIds, findInstance, forgeCeiling, forgeGoldCost, fuse, isItemLocked, previewForgeBatch, type ForgeBatch, type ForgeSelection, type Profile } from "@emberbound/game-core";
 import { FORGE_V1 } from "@emberbound/game-content";
 import { session } from "../../game/session";
 import { DEV_TOOLS } from "../../platform/device";
@@ -47,6 +47,10 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   const working = useRef(false);
 
   const cap = forgeCeiling(profile, FORGE_V1, DEV_TOOLS);
+  function recipeFor(rarity: string) {
+    const base = FORGE_V1.recipes[rarity];
+    return base && { ...base, gold: forgeGoldCost(profile, base.gold) };
+  }
   const valid = new Set(eligibleForgeIds(profile, content, slotFilter, rarityFilter));
   const selected = ids.filter(id => valid.has(id));
   const materials = selected.map(id => ({ id, item: content.item(findInstance(profile, id)!.baseId) }));
@@ -67,7 +71,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
   // a modified piece or the final copy of a trait for the player.
   const stacks = [...groups].map(([base, copies]) => {
     const item = content.item(base);
-    const cost = FORGE_V1.recipes[item.rarity]!;
+    const cost = recipeFor(item.rarity)!;
     const tier = FORGE_V1.rarities.indexOf(item.rarity);
     const eligible = totals.get(item.slot + "/" + item.rarity)!;
     const shortage = cost.count - eligible;
@@ -80,7 +84,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
     || a.item.name.localeCompare(b.item.name));
   const suggested = material ?? rows[0]?.item;
   const slot = slotFilter || suggested?.slot || "weapon", rarity = rarityFilter || suggested?.rarity || "common";
-  const recipe = FORGE_V1.recipes[rarity], index = FORGE_V1.rarities.indexOf(rarity);
+  const recipe = recipeFor(rarity), index = FORGE_V1.rarities.indexOf(rarity);
   const nextRarity = FORGE_V1.rarities[index + 1];
   const unlocked = !!recipe && cap > index;
   const gate = FORGE_V1.gates.find(g => FORGE_V1.rarities.indexOf(g.maxRarity) >= index + 1);
@@ -223,7 +227,7 @@ export function ForgeSheet({ profile, onClose, onCompare }: { profile: Profile; 
       {mode !== "configured" && <span className="small">DEV · Force {mode}</span>}
       {error && <p role="alert">{error}</p>}
       <button className="btn gold" data-testid="forge-submit" disabled={submitting || !preview?.ok} onClick={() => void submit()}>
-        {submitting ? "Saving fusion…" : `Forge · ${FORGE_V1.recipes[confirmation.rarity]!.gold.toLocaleString()} Gold`}
+        {submitting ? "Saving fusion…" : `Forge · ${recipeFor(confirmation.rarity)!.gold.toLocaleString()} Gold`}
       </button>
       <button className="forge-text-action" disabled={submitting} onClick={() => setConfirmation(null)}>Change materials</button>
     </div>}

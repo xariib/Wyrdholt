@@ -56,13 +56,16 @@ export const RIFT_SAVE_SCHEMA_VERSION = 8;
 export const UNIQUE_ENCOUNTER_SAVE_SCHEMA_VERSION = 9;
 export const UNIQUE_PREPARATION_SAVE_SCHEMA_VERSION = 10;
 export const GEAR_HISTORY_SAVE_SCHEMA_VERSION = 11;
+export const LIBRARY_SAVE_SCHEMA_VERSION = 14;
 export const PATHS_SAVE_SCHEMA_VERSION = 13;
 export const WORKSHOP_SAVE_SCHEMA_VERSION = 12;
 export const WORKSHOP_RULES_VERSION = "emberbound-rules/0.4.4-workshop";
 export const SHRINE_RULES_VERSION = "emberbound-rules/0.4.5-shrine";
+export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
+  if (build.research) return RESEARCH_RULES_VERSION;
   if (build.shrine) return SHRINE_RULES_VERSION;
   for (const item of items) if (item.tempering) return WORKSHOP_RULES_VERSION;
   return undefined;

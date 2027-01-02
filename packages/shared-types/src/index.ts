@@ -762,8 +762,12 @@ export interface ItemInstance {
 // ---------------------------------------------------------------------------
 
 export type ShrineRanks = Partial<Record<"oak" | "edge" | "roots" | "scholar" | "wisdom" | "pathfinder", number>>;
+export type ResearchRanks = Partial<Record<"weapon" | "haste" | "precision" | "vitality" | "armor"
+  | "healing" | "adventure" | "mastery" | "discovery", number>>;
 
 export interface BuildSnapshot {
+  /** Completed combat and stage reward research at the start of this fight. */
+  research?: ResearchRanks;
   /** Permanent Waystone Shrine investments at fight start. Absent before the first purchase. */
   shrine?: ShrineRanks;
   characterLevel: number;

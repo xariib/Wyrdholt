@@ -2,6 +2,7 @@ import type { FightRecord } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { startGearHistory } from "../items/gearHistory";
 import { canDiscoverItem, createInstance } from "../items/inventory";
+import { grantDust } from "../library/profile";
 import { deriveSeed } from "../math/prng";
 import type { Profile } from "../profile/types";
 import { grantRewards } from "../progression/rewards";
@@ -44,6 +45,7 @@ export interface PathReceipt {
   id: PathId;
   wave: number;
   daily: boolean;
+  dust?: number;
   first: boolean;
   stones: number;
   steel: number;
@@ -122,20 +124,22 @@ function forgeGear(profile:Profile, content:ContentIndex, classId:string, room:n
 }
 
 function credit(profile: Profile, content: ContentIndex, state: PathsState, run: PathRun,
-  progress: PathProgress, classId: string, now:number, complete:boolean, wisdom = 0) {
+  progress: PathProgress, classId: string, now:number, complete:boolean, wisdom = 0, research = 0) {
   const day = Math.floor(now/PATH_DAY);
   const daily = day > progress.paidDay;
   const first = complete && progress.tiers===run.difficulty;
   const reward: PathReceipt = { id:run.id, wave:run.step, daily, first, stones:first?5:0, steel:0, mastery:0 };
   const earned = (id:string) => { if (!progress.deeds.includes(id)) progress.deeds.push(id); };
   if (daily) {
+    const dust=grantDust(profile,"path");
+    if (dust) reward.dust=dust;
     progress.paidDay = day;
     progress.dailies++;
     if (run.id==="stand") {
       const before = profile.character.masteryXp[classId] ?? 0;
       const farm = profile.adventure.run;
       if (farm?.phase==="fight" && classId===profile.character.activeClassId) farm.masteryAtStart ??= before;
-      grantRewards(profile,content,{ xp:0,gold:0,mastery:shrineMastery(profile,classId,50*(1+run.difficulty),wisdom) },classId);
+      grantRewards(profile,content,{ xp:0,gold:0,mastery:shrineMastery(profile,classId,50*(1+run.difficulty),wisdom,research) },classId);
       reward.mastery = (profile.character.masteryXp[classId] ?? 0)-before;
     }
     if (run.id==="path") reward.stones += 5 + roll(profile,run,day,"daily")%6;
@@ -198,14 +202,14 @@ function settle(profile: Profile, content: ContentIndex, state: PathsState, run:
   if (run.id==="stand") p.best=Math.max(p.best,run.step);
   const last = { path:7, stand:50, forge:1, vault:run.curses.length>=3 ? 2 : 1 }[run.id];
   if (run.step===last) {
-    credit(profile,content,state,run,p,f.record.build.classId,now,true,f.record.build.shrine?.wisdom);
+    credit(profile,content,state,run,p,f.record.build.classId,now,true,f.record.build.shrine?.wisdom,f.record.build.research?.mastery);
     delete state.active;
     return;
   }
   if (run.id==="stand") {
     if (run.step%5===0) {
       run.checkpoint={ step:run.step,hp:run.hp,maxHp:run.maxHp,attack:run.attack,armor:run.armor };
-      if (Math.floor(now/PATH_DAY)>p.paidDay) credit(profile,content,state,run,p,f.record.build.classId,now,false,f.record.build.shrine?.wisdom);
+      if (Math.floor(now/PATH_DAY)>p.paidDay) credit(profile,content,state,run,p,f.record.build.classId,now,false,f.record.build.shrine?.wisdom,f.record.build.research?.mastery);
     }
     if (run.step%3===0) return;
   }

@@ -36,6 +36,7 @@ function status(file, registered) {
 function provenance(file) {
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file.startsWith('art/four-paths/')) return 'tools/art/wandering-map.py';
+  if (file.startsWith('art/library/')) return 'tools/art/library.py';
   if (file.startsWith('art/refined-pixel/enemies/brood-')) return 'tools/art/matron-brood.mjs';
   if (file === 'art/greenfields-reference/effects.png') return 'tools/art/greenfields-effects.mjs';
   if (file.startsWith('art/greenfields-reference/')) return 'tools/art/greenfields-scenery.py';

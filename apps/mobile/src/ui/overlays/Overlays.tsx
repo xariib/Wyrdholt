@@ -86,6 +86,11 @@ export function OfflineOverlay({ data, onChallenge, onReview, retryZone, onRetry
         </svg> XP</span><b>{s.xp > 0 ? "+" : ""}{number(s.xp)}</b></div>
         <div className="return-mastery-xp"><span><MasteryIcon /> Mastery XP</span> <b>{s.mastery > 0 ? "+" : ""}{number(s.mastery)}</b></div>
       </div>
+      {s.research && <div className="small" role="status">
+        Grand Library · {s.research.completed} completed
+        {!!s.research.paidGold && " · "+number(s.research.paidGold)+" Gold spent (included above)"}
+        {!!s.research.dust && " · +"+s.research.dust+" Aether Dust"}
+      </div>}
       <div className="return-growth">
         <div><span>Wins</span> <b>{number(s.victories)}</b></div>
         <div><span>Level</span> <b>{s.levelBefore}{s.levelAfter !== s.levelBefore && <> → <em>{s.levelAfter}</em></>}</b></div>

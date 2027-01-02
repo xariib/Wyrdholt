@@ -6,6 +6,7 @@ import { canonicalJson } from "../hash/canonical";
 import { sha256Hex } from "../hash/sha256";
 import { eligibleForgeIds, fuse, forgeCeiling, forgeEffectKey } from "./forge";
 import { canUseItem } from "./inventory";
+import { forgeGoldCost } from "../library/bonuses";
 
 export interface ForgeSelection { tier: string; mode: "step" | "target" }
 export interface ForgeBatch {
@@ -43,7 +44,7 @@ export function autoForgeReady(profile: Profile, content: ContentIndex, config: 
   if (cap < 1) return false;
   const available = config.rarities.slice(0, cap).filter(rarity => {
     const recipe = config.recipes[rarity];
-    return recipe && recipe.gold <= profile.gold && recipe.count <= profile.inventory.instances.length;
+    return recipe && forgeGoldCost(profile, recipe.gold) <= profile.gold && recipe.count <= profile.inventory.instances.length;
   });
   if (!available.length) return false;
   const eligible = new Set(eligibleForgeIds(profile, content));
@@ -91,6 +92,7 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
       let smallestGap = Infinity;
       for (let tier = target - 1; tier >= lowest && !made; tier--) {
         const rarity = config.rarities[tier]!, recipe = config.recipes[rarity]!;
+        const gold = forgeGoldCost(profile, recipe.gold);
         for (const slot of SLOT_ORDER) {
           const ids = forgeIngredients(profile, content, eligibleForgeIds(profile, content, slot, rarity), recipe.count);
           const missing = recipe.count - ids.length;
@@ -102,10 +104,10 @@ function plan(profile: Profile, content: ContentIndex, config: ForgeConfig, sele
             }
             continue;
           }
-          if (recipe.gold > profile.gold) {
+          if (gold > profile.gold) {
             smallestGap = 0;
-            shortage = { kind: "gold", slot, rarity, available: profile.gold, required: recipe.gold };
-            reason = "Need " + (recipe.gold - profile.gold) + " more Gold for " + rarity + " " + slot + ".";
+            shortage = { kind: "gold", slot, rarity, available: profile.gold, required: gold };
+            reason = "Need " + (gold - profile.gold) + " more Gold for " + rarity + " " + slot + ".";
             continue;
           }
           const result = fuse(profile, content, config, { transactionId: profile.forge?.nextTransactionId ?? 1, configVersion: config.version, slot, rarity, instanceIds: ids }, dev);

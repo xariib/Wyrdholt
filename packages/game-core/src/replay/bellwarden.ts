@@ -9,6 +9,8 @@ import { sha256Hex } from "../hash/sha256";
 import { HP_SCALE, mulDivFloor, mulDivRound } from "../math/fixed";
 import { combineRuleEffects } from "../rules/modifiers";
 import { ReplayMismatchError } from "./replay";
+import { validResearchRanks } from "../library/bonuses";
+import { validShrine } from "../paths/shrine";
 
 export type BellwardenPhase = 1 | 2 | 3;
 
@@ -74,6 +76,8 @@ export function replayBellwarden(content: ContentIndex, record: BellwardenRecord
     throw new ReplayMismatchError("Invalid Bellwarden encounter or catalog");
   }
   if (build.seasonRelicAttackBp !== undefined || !Number.isInteger(build.characterLevel) ||
+      (build.research !== undefined && !validResearchRanks(build.research)) ||
+      (build.shrine !== undefined && !validShrine(build.shrine)) ||
       build.characterLevel < 1 || build.characterLevel > content.levelTotals.length ||
       (build.talentIds && talentsForBuild(content, build).length !== build.talentIds.length)) {
     throw new ReplayMismatchError("Invalid Bellwarden build");

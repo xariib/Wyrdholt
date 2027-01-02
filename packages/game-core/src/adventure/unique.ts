@@ -1,4 +1,5 @@
 import type { ItemInstance } from "@emberbound/shared-types";
+import { grantDust } from "../library/profile";
 import type { ContentIndex } from "../content";
 import { currentBuild, equippedInstances, findInstance } from "../items/inventory";
 import { setItemLock } from "../items/locks";
@@ -139,6 +140,7 @@ function finish(profile: Profile, attempt: UniqueEncounterAttempt, outcome: Uniq
     uniqueId: attempt.record.encounter.uniqueId!, outcome,
   };
   if (outcome === "victory") {
+    grantDust(profile,"unique");
     const item = deliverGear(profile, attempt, bindLegacy);
     result.reward = { baseId: item.baseId, instanceId: item.id };
     profile.stats.itemsFound += 1;

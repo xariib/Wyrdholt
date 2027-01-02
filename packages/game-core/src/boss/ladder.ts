@@ -122,7 +122,9 @@ function beginAttempt(profile: Profile, content: ContentIndex, state: BossProgre
   state.attemptCount = attemptIndex;
 }
 
+import { grantDust } from "../library/profile";
 interface AdvanceBossOptions {
+  onBossTime?: (ms:number)=>void;
   offline: boolean;
   recordEvents?: boolean;
   bossCache?: BossFightCache;
@@ -142,6 +144,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
     attempt.elapsedMs += elapsed;
     profile.clock.simulatedMs += elapsed;
     remaining -= elapsed;
+    options.onBossTime?.(elapsed);
     if (fight && attempt.elapsedMs < fight.summary.durationMs) break;
 
     const tier = attempt.record.encounter.tier;
@@ -170,6 +173,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
           if (boss.endless && tier > boss.tiers.length) grantRewards(profile, content, { xp: 0, mastery: 0, gold: boss.endless.goldStep * Math.min(tier, 100000) }, attempt.record.build.classId);
         }
         else if (payoutDue) {
+          grantDust(profile,"hunt");
           const classId = attempt.record.build.classId;
           if (hunt.rift) {
             profile.rift!.shards += hunt.rift.shards;
@@ -177,7 +181,7 @@ export function advanceBoss(profile: Profile, content: ContentIndex, deltaMs: nu
             const best = bests[classId], level = attempt.record.build.characterLevel, durationMs = fight.summary.durationMs;
             if (!best || level > best.level || level === best.level && durationMs < best.durationMs) bests[classId] = { level, durationMs };
           }
-          const mastery = shrineMastery(profile, classId, hunt.mastery, attempt.record.build.shrine?.wisdom);
+          const mastery = shrineMastery(profile, classId, hunt.mastery, attempt.record.build.shrine?.wisdom, attempt.record.build.research?.mastery);
           grantRewards(profile, fightContent, { xp: hunt.xp, gold: hunt.gold, mastery }, classId);
           result.huntRewardId = createInstance(profile, hunt.rewards[classId]!, { isNew: true, provenance: { source: bossId } }).id;
           if (fightContent.snapshot.previousCatalog) {

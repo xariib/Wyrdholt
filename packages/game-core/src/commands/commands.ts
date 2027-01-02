@@ -33,8 +33,10 @@ import type { Profile } from "../profile/types";
  * Player commands. Every state change the player can make goes through here,
  * so a future server can validate a command log by replaying it.
  */
+import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 export type Command =
+  | { type:"research"; input: import("../library/research").ResearchCommand }
   | { type:"paths"; input: import("../paths/catalog").PathCommand }
   | FieldCommand
   | { type: "channelMana"; runIndex: number; stageIndex: number }
@@ -82,6 +84,10 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "research": {
+      const error=playResearch(profile,content,command.input,options.contentTimeMs);
+      return error?{ok:false,error}:OK;
+    }
     case "paths": {
       const error = pathCommand(profile,content,command.input,options.contentTimeMs);
       return error ? { ok:false,error } : OK;

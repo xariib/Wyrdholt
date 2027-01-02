@@ -2,6 +2,7 @@ import type { ItemDef, StageDef, ZoneDef } from "@emberbound/shared-types";
 import { lootChanceScaleBp } from "../adventure/run";
 import type { ContentIndex } from "../content";
 import { forgeCeiling } from "../items/forge";
+import { forgeGoldCost, normalDropBonusBp } from "../library/bonuses";
 import { canDiscoverItem, canUseItem } from "../items/inventory";
 import { BP, mulDivFloor } from "../math/fixed";
 import type { Profile } from "../profile/types";
@@ -87,11 +88,11 @@ export interface ItemChance {
 
 export function ordinaryDropChance(content: ContentIndex, item: ItemDef, roll: {
   tableId: string; encounterLevel: number; classId: string; characterLevel: number;
-  chanceScaleBp?: number; gateBp?: number;
+  chanceScaleBp?: number; gateBp?: number; bonusChanceBp?: number;
 }): ItemChance | undefined {
   const { groups, total, dropBp } = pools(content, roll.tableId, roll.encounterLevel, roll.classId, roll.characterLevel);
   const group = groups.find(g => g.items.some(i => i.id === item.id));
-  const scaled = mulDivFloor(dropBp, roll.chanceScaleBp ?? BP, BP);
+  const scaled = mulDivFloor(Math.min(BP, dropBp + (roll.bonusChanceBp ?? 0)), roll.chanceScaleBp ?? BP, BP);
   const gate = roll.gateBp ?? BP;
   if (!group || !scaled || !gate) return undefined;
   return {
@@ -166,6 +167,7 @@ export function ordinarySources(content: ContentIndex, item: ItemDef, profile: P
         && milestoneGear(content, zone.order, n, classId)?.id === item.id) milestones.push(n);
       const chance = ordinaryDropChance(content, item, {
         tableId, encounterLevel: stage.level, classId, characterLevel, chanceScaleBp: timed ? scale : BP,
+        bonusChanceBp: kind === "normal" ? normalDropBonusBp(profile.paths?.shrine, profile.library?.levels) : 0,
         gateBp: kind === "cache" && progress?.cleared ? zone.cache.repeatRollChanceBp : BP,
       });
       if (!chance) continue;
@@ -196,6 +198,7 @@ export function collectionForge(content: ContentIndex, item: ItemDef, profile: P
   const poolSize = inPool ? content.snapshot.items.filter(other => other.slot === item.slot
     && other.rarity === item.rarity && canDiscoverItem(other, classId, level)).length : 0;
   const gate = config.gates.find(g => config.rarities.indexOf(g.maxRarity) >= rank);
-  return { input, recipe: config.recipes[input], anchor, poolSize, gate: gate?.zoneId,
+  const recipe = config.recipes[input];
+  return { input, recipe: { ...recipe, gold: forgeGoldCost(profile, recipe.gold) }, anchor, poolSize, gate: gate?.zoneId,
     unlocked: forgeCeiling(profile, config) >= rank };
 }

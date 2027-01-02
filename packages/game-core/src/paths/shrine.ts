@@ -25,31 +25,31 @@ export function pinShrine(profile: Profile): void {
   if (run?.phase === "fight") run.shrine ??= { ...profile.paths?.shrine };
 }
 
-function masteryBonus(profile: Profile, classId: string, mastery: number, rank: number): number {
-  return mastery * 200 * rank + (profile.paths?.shrineRemainders?.mastery?.[classId] ?? 0);
+function masteryBonus(profile: Profile, classId: string, mastery: number, rank: number, research: number): number {
+  return mastery * (200 * rank + 100 * research) + (profile.paths?.shrineRemainders?.mastery?.[classId] ?? 0);
 }
 
 /** Project a new Hunt or Rift without consuming this class's fractional credit. */
 export function previewShrineMastery(profile: Profile, classId: string, mastery: number): number {
-  const bonus = masteryBonus(profile, classId, mastery, profile.paths?.shrine.wisdom ?? 0);
+  const bonus = masteryBonus(profile, classId, mastery, profile.paths?.shrine.wisdom ?? 0, profile.library?.levels.mastery ?? 0);
   return mastery + Math.floor(bonus / BP);
 }
 
 /** Carry fractions between victories. Rounding each 2–4 Mastery award would
  * otherwise erase the first several levels of Ancient Wisdom in Greenfields. */
-export function shrineMastery(profile: Profile, classId: string, mastery: number, rank = 0): number {
-  if (!rank || !mastery || !profile.paths) return mastery;
+export function shrineMastery(profile: Profile, classId: string, mastery: number, rank = 0, research = 0): number {
+  if ((!rank && !research) || !mastery || !profile.paths) return mastery;
   const remainders = profile.paths.shrineRemainders ??= {};
   const byClass = remainders.mastery ??= {};
-  const bonus = masteryBonus(profile, classId, mastery, rank);
+  const bonus = masteryBonus(profile, classId, mastery, rank, research);
   byClass[classId] = bonus % BP;
   return mastery + Math.floor(bonus / BP);
 }
 
-export function shrineAdventureXp(profile: Profile, xp: number, rank = 0): number {
-  if (!rank || !xp || !profile.paths) return xp;
+export function shrineAdventureXp(profile: Profile, xp: number, rank = 0, research = 0): number {
+  if ((!rank && !research) || !xp || !profile.paths) return xp;
   const remainders = profile.paths.shrineRemainders ??= {};
-  const bonus = xp * 200 * rank + (remainders.xp ?? 0);
+  const bonus = xp * (200 * rank + 100 * research) + (remainders.xp ?? 0);
   remainders.xp = bonus % BP;
   return xp + Math.floor(bonus / BP);
 }

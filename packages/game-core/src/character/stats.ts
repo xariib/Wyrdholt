@@ -1,11 +1,13 @@
 import { SLOT_ORDER, type BuildSnapshot, type DamageType, type ItemEffectDef, type ItemInstance, type MechanicDef } from "@emberbound/shared-types";
 import type { ContentIndex } from "../content";
 import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
+import { researchEffects } from "../library/research";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
 
 export interface HeroStats {
+  healingBp?: number;
   classId: string;
   level: number;
   masteryRank: number;
@@ -165,10 +167,15 @@ export function resolveHeroStats(
   if (build.seasonRelicAttackBp !== undefined) attack100 = mulDivRound(attack100, BP + build.seasonRelicAttackBp, BP);
   if (attackRune) attack100 = mulDivRound(attack100, 10200, BP);
   let maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
-  if (build.shrine?.oak) maxHp100 = applyBp(maxHp100, BP + 100 * build.shrine.oak);
-  if (build.shrine?.edge) attack100 = applyBp(attack100, BP + 50 * build.shrine.edge);
-  if (build.shrine?.roots) armor = applyBp(armor, BP + 100 * build.shrine.roots);
+  // Shrine and research are additive. Round once after all flat gear bonuses.
+  const study = build.research && researchEffects({ levels: build.research });
+  if (build.shrine?.oak || study?.hpBp) maxHp100 = applyBp(maxHp100, BP + 100 * (build.shrine?.oak ?? 0) + (study?.hpBp ?? 0));
+  if (build.shrine?.edge || study?.attackBp) attack100 = applyBp(attack100, BP + 50 * (build.shrine?.edge ?? 0) + (study?.attackBp ?? 0));
+  if (build.shrine?.roots || study?.armorBp) armor = applyBp(armor, BP + 100 * (build.shrine?.roots ?? 0) + (study?.armorBp ?? 0));
+  if (study?.attackSpeedBp) attackRateMilli = applyBp(attackRateMilli, BP + study.attackSpeedBp);
+  if (study?.criticalBp) critBp = Math.min(BP, critBp + study.criticalBp);
   return {
+    ...(study?.healingBp ? { healingBp: study.healingBp } : {}),
     classId: cls.id,
     level,
     masteryRank: rank,

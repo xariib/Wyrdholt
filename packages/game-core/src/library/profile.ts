@@ -1,0 +1,81 @@
+import type { ContentIndex } from "../content";
+import type { Profile } from "../profile/types";
+import { startGearHistory } from "../items/gearHistory";
+import { LIBRARY_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { pinResearch,validOwnedResearch } from "./bonuses";
+import {
+  createLibrary, researchCommand, advanceLibrary, validLibrary, LIBRARY_SLOTS,
+  type LibraryProgress, type LibraryWallet, type ResearchCommand,
+} from "./research";
+
+export function libraryProgress(profile:Profile):LibraryProgress {
+  const zones=profile.adventure.zones;
+  return { greenfieldsStage:Math.max(0,(zones.greenfields?.bestStage??1)-1),
+    cleared:Object.keys(zones).filter(id=>zones[id]!.cleared) };
+}
+
+function balances(p:Profile):LibraryWallet {
+  return { gold:p.gold,waystones:p.paths?.waystones??0,dust:p.aetherDust??0 };
+}
+
+// Research has an independent wall clock. Do not feed resources earned at a
+// future battle boundary into a project that was waiting for funds earlier.
+export function settleLibrary(p:Profile, at:number):void {
+  const state=p.library;
+  if (!state || at<state.updatedAtMs) return;
+  const wallet=balances(p);
+  const completed=state.history.length;
+  const run=p.adventure.run;
+  const alreadyPinned=run?.research;
+  pinResearch(p);
+  const error=advanceLibrary(state,wallet,at);
+  if (error) throw Error(error);
+  if (run && !alreadyPinned && completed===state.history.length) delete run.research;
+  p.gold=wallet.gold;
+}
+
+export function playResearch(p:Profile,content:ContentIndex,command:ResearchCommand,at:number) {
+  if (at<p.createdAtWallMs || at<(p.paths?.lastAt??0) || !Number.isSafeInteger(at)) return "Check the device clock.";
+  const state=p.library??createLibrary(at);
+  const wallet=balances(p);
+  const run=p.adventure.run;
+  const alreadyPinned=run?.research;
+  const completed=state.history.length;
+  pinResearch(p);
+  const error=researchCommand(state,wallet,libraryProgress(p),command,at);
+  if (run && !alreadyPinned && completed===state.history.length) delete run.research;
+  if (error) return error;
+  startGearHistory(p,content);
+  p.schema=Math.max(p.schema,LIBRARY_SAVE_SCHEMA_VERSION);
+  p.library=state;
+  p.gold=wallet.gold;
+  p.aetherDust=wallet.dust;
+  const paths=p.paths??={revision:1,lastAt:at,waystones:0,wyrdsteel:0,progress:{},shrine:{},misses:0};
+  if (paths.waystones!==wallet.waystones) {
+    paths.waystones=wallet.waystones;
+    paths.revision++;
+    paths.lastAt=at;
+  }
+}
+
+export function libraryProblem(p:Profile) {
+  const run=p.adventure?.run;
+  if (run?.research!==undefined && (run.phase!=="fight" || !validOwnedResearch(p,run.research))) return true;
+  if (p.library===undefined) return p.aetherDust!==undefined || p.schema>=LIBRARY_SAVE_SCHEMA_VERSION;
+  if (p.schema<LIBRARY_SAVE_SCHEMA_VERSION || !p.paths || !Number.isSafeInteger(p.aetherDust)
+    || p.aetherDust!<0 || !validLibrary(p.library,libraryProgress(p)) || !p.library.slots.length
+    || p.library.updatedAtMs<p.createdAtWallMs || p.library.history.some(row=>row.atMs<p.createdAtWallMs)) return true;
+  return false;
+}
+export function slotSpending(p:Profile) {
+  return LIBRARY_SLOTS.slice(0,p.library?.slots?.length??0).reduce((sum,s)=>sum+s.waystones,0);
+}
+
+export const DUST_AWARDS={path:2,hunt:3,unique:4,weekly:5} as const;
+export function grantDust(p:Profile, source:keyof typeof DUST_AWARDS) {
+  if (!p.library) return 0;
+  const amount=DUST_AWARDS[source];
+  if (!Number.isSafeInteger((p.aetherDust??0)+amount)) return 0;
+  p.aetherDust=(p.aetherDust??0)+amount;
+  return amount;
+}
