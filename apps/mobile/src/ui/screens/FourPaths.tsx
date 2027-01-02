@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CURSE_DETAILS, vaultPayout, fieldMissionBoard, hiddenTrails, mapQuest, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
+  CURSE_DETAILS, vaultPayout, hiddenTrails, mapQuest, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
   pathChoices, pathRows, pathUnlocked, replayPathBattle, SHRINE, SHRINE_PRICES, STAND_BOONS, STEEL_CHANCES, WORKSHOPS,
   type Difficulty, type PathCommand, type PathCurse, type PathId, type Profile, type ShrineId,
 } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { pathBackground } from "../../art/pathBackground";
-import { compactNumber, hp } from "../format";
+import { hp } from "../format";
+import { ChallengeGuide } from "../components/ChallengeGuide";
 import { ChallengeJournal, HiddenRoute, JournalEntry } from "../components/ChallengeJournal";
 import { CombatView } from "../components/CombatView";
 import { Treasure } from "../components/FieldMissionBoard";
@@ -22,20 +23,6 @@ const workshops = ["Weapon","Armor","Ring"];
 const names = { frailty:"Frailty", silence:"Silence", fury:"Fury", ironhide:"Ironhide", swarm:"Swarm", bloodMoon:"Blood Moon" };
 type WithoutRevision<T> = T extends unknown ? Omit<T,"revision"> : never;
 type Action = WithoutRevision<PathCommand>;
-
-function Wallet({profile}:{profile:Profile}) {
-  const balance = [
-    ["Gold",profile.gold],["Forge Scrap",profile.forgeScrap],["Rift Shards",profile.rift?.shards],
-    ["Vigil Seals",fieldMissionBoard(profile,Date.now()).state.seals],["Waystones",profile.paths?.waystones],
-    ["Wyrdsteel",profile.paths?.wyrdsteel],["Aether Dust",profile.aetherDust],["Elder Sparks",profile.elderSparks],
-  ] as const;
-  return <details className="paths-wallet">
-    <summary>Wallet <b><i className="shrine-price" aria-hidden="true"/>{compactNumber(balance[4][1]??0)}<span className="sr-only"> Waystones </span>
-      <Wyrdsteel/>{compactNumber(balance[5][1]??0)}<span className="sr-only"> Wyrdsteel</span></b></summary>
-    <dl>{balance.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{(value??0).toLocaleString("en-US")}</dd></div>)}</dl>
-    <p>Wyrdsteel in at most {20-(profile.paths?.misses??0)} more clears. Daily rewards reset at 00:00 UTC.</p>
-  </details>;
-}
 
 export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const state=profile.paths;
@@ -107,18 +94,19 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const destination=run?.hidden ? hiddenTrails(profile,run.id) : undefined;
   const background=run ? pathBackground(run.id,run.hidden,run.room) : "greenfields";
   const returnToPaths=<button className="btn small" onClick={()=>{setDetail(null);setConfirm(null);}}>All paths</button>;
+  const purpose = {path:"Choose a route",stand:"Survive 50 waves",forge:"Target gear",vault:"Stack curses"};
   const daily=(path:PathId)=>(state?.progress[path]?.paidDay??-1)>=day?"Daily claimed":PATHS[path].daily;
   const rows=run?.id==="path" ? pathRows(run).map((row,i)=>i===4 && !run.visited.some(k=>k==="briar" || k==="thicket")
     ? row.filter(n=>n.kind!=="secret") : row) : [];
 
   const ledger=<div className="paths-ledger">
-    <Wallet profile={profile}/>
+    <ChallengeGuide section="paths" path={id ?? undefined} key={detail ?? "paths"}/>
     <JournalEntry profile={profile} path={id??undefined} open={openBook}/>
   </div>;
   const secretGate=id && <HiddenRoute profile={profile} id={id} chosen={hidden} onToggle={()=>secret(!hidden)}/>;
   return <><section className="four-paths" data-room={!run ? detail : undefined} aria-label="The Four Paths">
     {error && <div role="alert">{error} {fight && <button className="btn" onClick={()=>void send({action:"finish"})}>Retry save</button>}</div>}
-    {!run && !id && ledger}
+    {!run && !detail && ledger}
     {receipt && !detail && <div className="paths-receipt" role="status">
       <Treasure token="chest"/><div><strong>{receipt.wave===5 && receipt.id==="stand"?"Checkpoint":"Victory"}{receipt.first?" · First clear":""}</strong>
       <div>{[receipt.hidden?hiddenTrails(profile,receipt.id).name:"",receipt.gold?"+"+receipt.gold+" Gold":"",
@@ -131,7 +119,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
         const ready=pathUnlocked(profile,k);
         return <button key={k} className="path-gate" disabled={!ready} onClick={()=>{setDetail(k);tier(0);secret(false);}}>
           <Treasure token={pathIcon[k]} size={36}/>
-          <span><strong>{PATHS[k].name}</strong><small>{ready?daily(k):"Clear Greenfields stage "+PATHS[k].stage}</small>
+          <span><strong>{PATHS[k].name}</strong><small>{purpose[k]} · {ready?daily(k):"Greenfields stage "+PATHS[k].stage}</small>
             {quest?.id===k && <small>{quest.ready ? "Cache open · Collect in Maps" : "Treasure Map · Win once"}</small>}
           </span>
           {ready && <span aria-hidden="true">›</span>}
@@ -146,6 +134,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     </>}
     {detail==="shrine" && !run && <>
       <header><strong>Waystone Shrine</strong>{returnToPaths}</header>
+      <p className="earned"><i className="shrine-price" aria-hidden="true"/>{(state?.waystones ?? 0).toLocaleString("en-US")} Waystones available</p>
       <div className="shrine-blessings">{(Object.keys(SHRINE) as ShrineId[]).map(k=>{
         const [name,stat,bonus,max]=SHRINE[k];
         const rank=state?.shrine[k]??0, price=SHRINE_PRICES[rank]!;
@@ -156,13 +145,14 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
         </button>;
       })}</div>
       <p>Permanent blessings apply from the next battle. Tap the price twice to spend Waystones.</p>
+      {ledger}
     </>}
     {id && !run && <>
       <header><strong>{PATHS[id].name}</strong>{returnToPaths}</header>
-      <p>{id==="vault" ? "3 curses unlock a second chamber." : PATHS[id].goal}</p>
+      <p>{id==="vault" ? "+1 Waystone per curse. 3 unlock chamber two." : PATHS[id].goal}</p>
       <label className="paths-level">Difficulty
         <select value={difficulty} onChange={e=>tier(Number(e.target.value) as Difficulty)}>
-          {PATH_DIFFICULTIES.map((name,i)=><option value={i} key={name} disabled={i>(progress?.tiers??0)}>{name}{!vault && " · "+STEEL_CHANCES[i]+"% steel"}</option>)}
+          {PATH_DIFFICULTIES.map((name,i)=><option value={i} key={name} disabled={i>(progress?.tiers??0)}>{name}{!vault && " · "+((state?.misses??0)===19 ? 100 : STEEL_CHANCES[i])+"% Wyrdsteel"}</option>)}
         </select>
       </label>
       {id==="forge" && <div className="paths-options">{WORKSHOPS.map((name,i)=>

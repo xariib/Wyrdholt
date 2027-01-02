@@ -46,7 +46,6 @@ try {
     const { p, now } = fixture(cls,count,events,rank);
     const elder = page.getByRole("region", { name:"Elder Arms" });
     const codex = page.getByRole("region", { name:"Synergy Codex" });
-    const lab = page.getByRole("region", { name:"Build Lab" });
     const navigation = page.getByRole("navigation", { name:"Game navigation" });
     const btn = (screen,name) => screen.getByRole("button", { name,exact:typeof name === "string" });
     const open = async () => {
@@ -77,7 +76,6 @@ try {
         await expect(btn(elder,/^Review rank/)).toHaveCount(0);
         assert.deepEqual((await save()).elder,p.elder);
         await photo("locked");
-        await btn(elder,/^Try rank 1/).tap();
       } else {
         await btn(elder,/^Review rank/).tap();
         await photo("review");
@@ -99,32 +97,10 @@ try {
         await btn(elder,/^Synergy Codex/).tap();
         await expect(codex).toContainText("+"+4*(rank+1)+"% stage Gold");
         await btn(codex,"Elder Ascension").tap();
-        await btn(codex,/^Try one more/).scrollIntoViewIfNeeded();
+        await expect(codex).toContainText("Per rank");
         await photo("codex",codex);
-        await btn(codex,/^Try one more/).tap();
       }
-      await expect(lab).toBeVisible();
-      const before = await save();
-      await btn(lab,"Elder Arms").tap();
-      const field = lab.getByRole("combobox",{name:"Ascension rank"});
-      if(count===10) await expect(field).toHaveValue(String(Math.min(rank+2,5)));
-      await btn(lab,"Starfall").tap();
-      await expect(field).toHaveValue("1");
-      await field.selectOption("5");
-      await photo("lab",lab);
-      await btn(lab,"Done").tap();
-      await btn(lab,width === 412 ? "30m Farm" : "100 fights").tap();
-      await btn(lab,"Compare builds").tap();
-      await expect(lab).toContainText("Preview only",{timeout:30000});
-      if (width === 412) {
-        const damage = lab.getByRole("row",{name:/^Arm damage/}).locator("td").last();
-        await expect(damage).not.toHaveText("0");
-      } else await expect(lab).toContainText("same timers");
-      await lab.locator("summary").filter({hasText:/^Plan/}).tap();
-      await expect(lab).toContainText("Skybreaker 5/5");
-      await lab.getByText(/Skybreaker 5/).scrollIntoViewIfNeeded();
-      await photo("results",lab);
-      assert.deepEqual(await save(),before);
+      await expect(page.getByText(/Build Lab/)).toHaveCount(0);
       console.log("PASS",cls,width);
     } catch (e) {
       await page.screenshot({path:resolve(out,width+"-failure.png")});

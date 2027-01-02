@@ -18,6 +18,7 @@ import { Hunts } from "./Hunts";
 import { Rifts } from "./Rifts";
 import { BeaconLink } from "../components/BeaconLink";
 
+import { ChallengeGuide, Wallet } from "../components/ChallengeGuide";
 import { FourPaths } from "./FourPaths";
 import { Crucible, CrucibleMark } from "./Crucible";
 
@@ -32,14 +33,14 @@ export function sectionForBoss(id: string): ChallengeSection {
   return [...content.promotions.values()].some(path => path.boss.id === id) ? "trials" : "seasons";
 }
 
-export function ChallengesScreen({ profile, active, onLab, onReviewGear, sections, setSections }: {
+export function ChallengesScreen({ profile, active, onReviewGear, sections, setSections }: {
   profile: Profile;
   active: boolean;
-  onLab:()=>void;
   onReviewGear: () => void;
   sections: ChallengeSection[];
   setSections: Dispatch<SetStateAction<ChallengeSection[]>>;
 }) {
+  const [wallet, showWallet] = useState(false);
   const [autoPush, setAutoPush] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -113,8 +114,10 @@ export function ChallengesScreen({ profile, active, onLab, onReviewGear, section
           <button key={id} className="btn" aria-label={label} aria-pressed={section === id} onClick={() => selectSection(id)}>
             {icon === "crucible" ? <CrucibleMark/> : <Treasure token={icon} size={24} />}{id === "boss" ? "Boss" : label}
           </button>)}
-        <button className="btn" aria-label="Build Lab" onClick={onLab}><i className="lab-scales" aria-hidden="true"/>Lab</button>
+        <button className="btn" aria-haspopup="dialog" onClick={() => showWallet(true)}><Treasure token="chest" size={22}/>Wallet</button>
       </div>
+      {wallet && <Wallet profile={profile} onClose={() => showWallet(false)}/>}
+      {section !== "paths" && section !== fightingSection && <ChallengeGuide key={section} section={section}/>}
       {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
         <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}
       {section === "boss" && !unlocked && <section className="panel" aria-label="Ashen King ladder">

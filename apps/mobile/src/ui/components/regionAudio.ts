@@ -15,7 +15,7 @@ interface Score {
 // Phrases leave room for metal strikes, page turns and combat cues.
 export const screenMusic = {
   create:"hearth", village:"hearth", menu:"hearth", online:"hearth",
-  character:"oath", gear:"smithy", lab:"smithy", challenges:"march", encounter:"march",
+  character:"oath", gear:"smithy", challenges:"march", encounter:"march",
   library:"scriptorium", encyclopedia:"scriptorium", beacons:"watch", legends:"watch", elder:"stars",
   rest:"rest",
 } as const;

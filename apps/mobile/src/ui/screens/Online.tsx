@@ -256,6 +256,7 @@ function OnlineSocial({ profileId, social, busy, mutate, missionBoard, now, gold
           </DetailPage>}
         </article>}
         <details className="world-settings"><summary>Clan hall · Raid training {guild.training ?? 0}/5</summary><div className="stack">
+        <p className="small">Daily clan duty and dungeons earn shared marks. The leader spends them on the Expedition Table and raid training.</p>
         <p className="small">+{4 * (guild.training ?? 0)}% party Attack in raids</p>
         {leader && (guild.training ?? 0) < 5 && <button className="btn" disabled={busy || guild.marks < 36 * (1 + (guild.training ?? 0))}
           onClick={() => void mutate("guilds/training", { rank: 1 + (guild.training ?? 0) })}>Train raid party · {36 * (1 + (guild.training ?? 0))} marks</button>}
@@ -370,6 +371,7 @@ function ClanBoard({week,page,busy,mutate,now,guildId}:{week:ClanWeekView;page:s
   const hours=(reset:number)=>Math.max(0,Math.ceil((reset-now)/3600000))+"h";
   const next=CHESTS.find(c=>c.target*week.n>week.total);
   if (page==="Shop") return <section><h3>{week.tokens} Clan Tokens</h3>
+    <p className="small">Earn personal Tokens from clan missions and weekly chests. Spend them here on supplies and collectibles.</p>
     <p className="small">Supplies · {hours(week.resets)} · Collection · {hours(huntResetAt(week.week+7-week.week%8))}</p>
     {clanStock(week.week).map(o=>{
       const paid=week.purchases[o.id]??0, price=o.costs[paid], owned=week.owned.includes(o.id);

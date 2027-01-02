@@ -51,7 +51,6 @@ function provenance(file) {
   if (/^art\/buried-forge\/(legendary|encounters)\.png$/.test(file)) return 'tools/art/legendary.py';
   if (file.startsWith('art/buried-forge/') || /\/enemies\/(hollow_smith|cinder_mite|bellows_wight|slagbound_guard)-v1\.png$/.test(file))
     return 'tools/art/buried-forge.py';
-  if (file.startsWith('art/build-lab/')) return 'tools/art/build-lab.py';
   if (file === 'art/refined-pixel/vfx/elder-arms.png') return 'tools/art/elder-arms.mjs';
   if (file === 'art/refined-pixel/vfx/elder-sigils.png') return 'tools/art/elder-sigils.mjs';
   if (file.startsWith('art/elder/')) return 'tools/art/elder-shrine.py';

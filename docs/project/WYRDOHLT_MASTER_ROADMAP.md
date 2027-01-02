@@ -2,6 +2,15 @@
 
 Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
 
+## Challenges og Wallet · 2. januar 2027
+
+Denne ændring erstatter kravet om en spillerrettet Build Lab i fase 6 og de senere henvisninger til den. Tidligere leverancer nedenfor er historik.
+
+- [x] Fjern Build Lab fra Gear, Challenges, Elder Arms, Synergy Codex og Library samt den separate skærm, worker og grafik. Bevar gemte udstyrssæt, Sync Timeline, opgraderingsplaner og kompatibilitet med tidligere cloudkommandoer. Simulationer i udviklingsværktøjerne bevares.
+- [x] Giv alle syv Challenge-kategorier en kort forklaring og en guide med mål og belønninger. Forklar de fire ruter, Journal, Shrine, Ancient Forge og Maps. Vis den garanterede Wyrdsteel-chance ved 19 missede rul.
+- [x] Åbn Wallet fra alle kategorier. Vis saldo og formål for otte valutaer med kilder ved et tryk. Brug samme Spark-saldo som Elder Arms. Forklar personlige Clan Tokens og fælles marks i Clan. Ingen ændring af køb, priser, dropchancer eller saveformat.
+- [ ] Kontrollér mobilvisning, kampe og køb, lukning uden saveændringer, signeret Android-kandidat og opdatering fra 187.
+
 ## Opfølgning efter de 16 faser · 2. januar 2027
 
 Ejeren har bedt om kortere progression, bedre slutkamp, ydelse, de øvrige fjender og lyd gennem hele spillet. Den nye udgivelse må gå til stabilt feed efter verificeret fjerninstallation uden fysisk telefon. Godkendelsen gælder denne opdatering. Projektets normale indstillinger bevares.

@@ -1,5 +1,5 @@
 // Exercise the real Journal, inventory save and hidden routes on loopback.
-// --distinctions follows the cosmetic crest before/after a clear instead of the Build Lab detour.
+// --distinctions follows the cosmetic crest before/after a clear instead of starting research.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -50,7 +50,7 @@ function play(p,stopAtBoss=false) {
   }
 }
 
-async function verifyTrial(page,profile,id,width,out,read) {
+async function verifyStudy(page,profile,id,width,out,read) {
   const title={path:"Trail Reading",stand:"Thorn Guard",forge:"Guardian Studies",vault:"Curse Reading"}[id];
   const nav=page.getByRole("navigation",{name:"Game navigation"});
   const visit=name=>nav.getByRole("button",{name,exact:true}).tap();
@@ -71,35 +71,7 @@ async function verifyTrial(page,profile,id,width,out,read) {
   await expect(page.getByRole("progressbar",{name:title})).toBeVisible();
   const before=await read();
   assert.equal(before.paths.progress[id].wins,profile.paths.progress[id].wins);
-  await visit("Gear");
-  await tap("Build Lab");
-  const lab=page.getByRole("region",{name:"Build Lab"});
-  await lab.getByLabel("Region",{exact:true}).selectOption("path/"+id);
-  await lab.getByLabel("Challenge difficulty").selectOption("4");
-  if(id==="vault"){
-    await expect(lab.getByRole("button",{name:/^Hidden route/})).toBeDisabled();
-    for(const name of ["Frailty","Fury","Ironhide","Swarm"]) await tap(new RegExp("^"+name));
-  }
-  await tap(/^Hidden route/);
-  assert.equal(await lab.locator(".event-treasure").evaluate(el=>el.clientWidth),24);
-  await shot("trial");
-  await tap("Research");
-  await page.getByLabel("Research group").selectOption("challenge");
-  await page.getByLabel(title,{exact:true}).selectOption("5");
   await shot("study");
-  await tap("Done");
-  await tap("Compare builds");
-  await expect(lab.locator("[data-background=secret_"+id+"] canvas").first()).toBeVisible();
-  await shot("practice");
-  await tap("Results");
-  await tap("Edit plan");
-  await tap("100 fights");
-  await tap("Compare builds");
-  await expect(lab).toHaveAttribute("aria-busy","false",{timeout:30000});
-  await expect(lab).toContainText("Preview only");
-  await expect(lab).toContainText("Mythic");
-  assert.deepEqual(await read(),before);
-  await shot("results");
 }
 
 async function checkCrests(sheet, profile, id, select, shot, save, cleared = false) {
@@ -263,7 +235,7 @@ try {
         await tap(/^Challenge Journal/);
         assert(challengeCrest(won,id).level>challengeCrest(p,id).level);
         await checkCrests(sheet,won,id,select,shot,save,true);
-      }else await verifyTrial(page,won,id,width,out,save);
+      }else await verifyStudy(page,won,id,width,out,save);
       console.log(width,cls,id,"passed",due);
     } catch (e) {
       console.log(width,errors,(await page.locator("body").innerText()).slice(-900));

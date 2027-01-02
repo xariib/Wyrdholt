@@ -68,16 +68,7 @@ try {
       await expect(page.getByRole("button",{name:/^Queue · Slot/})).toBeEnabled();
       await photo("region");
       await page.getByRole("navigation",{name:"Game navigation"}).getByRole("button",{name:"Gear"}).tap();
-      await tap("Build Lab");
-      await tap("Research");
-      await page.getByLabel("Research group").selectOption("class");
-      await page.getByLabel(RESEARCH[lines[0]].name,{exact:true}).selectOption("2");
-      await photo("plan");
-      await page.getByLabel("Research group").selectOption("monster");
-      await page.getByLabel("Root Anatomy",{exact:true}).selectOption("3");
-      await page.getByLabel("Research group").selectOption("general");
-      await page.getByLabel("Ward Weaving",{exact:true}).selectOption("3");
-      await photo("general");
+      await expect(page.getByRole("button",{name:"Runes & Relics"})).toBeVisible();
       console.log("PASS",cls,width);
     } catch (error) {await photo("failure");throw error;}
     finally {await page.close();}

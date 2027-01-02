@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ASCENSIONS, ASCENSION_COSTS, ELDER_ARMS, ELDER_RESEARCH, RESEARCH, economyAt, elderClock, elderRanks, effectiveElderClock,
-  syncPreview, type LabBuild, type Profile, type ElderResearchId } from "@emberbound/game-core";
+  syncPreview, type Profile, type ElderResearchId } from "@emberbound/game-core";
 import type { ElderId, ElderClock } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
 import { number } from "../format";
@@ -23,7 +23,7 @@ const entries: {name:string; ids:ElderId[]; research:ElderResearchId; effect:str
     effect:"Burning Ground adds a three-second scorch to a meteor strike. Its ticks and Inferno burn independently without triggering new volleys."},
 ];
 
-type Props={profile:Profile;onLab:(build:LabBuild)=>void;onBack:()=>void};
+type Props={profile:Profile;onBack:()=>void};
 const span=(ms:number)=>ms<60000 ? ms/1000+"s" : number(Math.floor(ms/60000))+"m"+(ms%60000?" "+(ms%60000)/1000+"s":"");
 function emblem(id:ElderId) {
   return <i className="elder-sigil" key={id} aria-hidden="true" style={{
@@ -31,7 +31,7 @@ function emblem(id:ElderId) {
   }}/>;
 }
 
-export function SynergyCodex({profile,onLab,onBack}:Props){
+export function SynergyCodex({profile,onBack}:Props){
   const [index,show]=useState(0);
   const [section,open]=useState<"effect"|"study"|"ascend">();
   const detail = useRef<HTMLDivElement>(null);
@@ -41,10 +41,8 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
   const toggle=(choice:typeof section)=>open(section===choice?undefined:choice);
   const entry=entries[index]!;
   const known=(ids:ElderId[])=>ids.every(id=>profile.elder?.owned[id]);
-  const arms:NonNullable<LabBuild["arms"]>={};
   const owned=profile.elder?.owned??{};
   const clocks:ElderClock[]=entry.ids.map(id=>{
-    arms[id]={enabled:true};
     const c=elderClock(id,owned);
     const study=elderRanks(profile,id);
     if(study.some(Boolean))c.study=study;
@@ -55,9 +53,6 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
   const project=entry.research;
   const rank=profile.library?.levels[project]??0;
   const {name,effect}=RESEARCH[project];
-  const tryStudy=()=>onLab({arms,align:true,research:{[project]:Math.min(5,rank+1)}});
-  const tryAscension=()=>onLab({align:true,arms:Object.fromEntries(entry.ids.map(id=>
-    [id,{enabled:true,ascension:Math.min(ASCENSION_COSTS.length,1+(owned[id]?.ascension??0))}]))});
   return <section className="synergy" aria-label="Synergy Codex">
     <div className="codex-cover">
       <button className="codex-back" aria-label="Back to Elder Arms" onClick={onBack}>‹ Arms</button>
@@ -82,7 +77,6 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
         {reward.discoveryBp ? " · +"+reward.discoveryBp/100+" points before the loot roll" : ""}</p>}
       <small>Shared start · First together in {span(result.firstMs!)}
         {clocks.every(c=>c.durationMs>0) && " · "+span(result.overlapMs)+" overlap in 15m"}</small>
-      <button className="elder-main" onClick={()=>onLab({arms,align:true})}>Try in Build Lab</button>
       <div className="codex-tabs" role="group" aria-label="Combination details">
         <button aria-expanded={section==="effect"} onClick={()=>toggle("effect")}>How it works</button>
         <button aria-expanded={section==="study"} onClick={()=>toggle("study")} aria-label={name+" · "+rank+"/5"}>
@@ -97,7 +91,6 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
       {section==="study" && <div>
         <b>{name} · {rank}/5</b>
         <p>{effect} per level</p>
-        <button onClick={tryStudy}>Try level {Math.min(5,rank+1)} in Build Lab</button>
         <small>Study at the Grand Library after unlocking the Arm.</small>
       </div>}
       {section==="ascend" && <div>
@@ -109,7 +102,6 @@ export function SynergyCodex({profile,onLab,onBack}:Props){
             <p>{ASCENSIONS[id].effect}</p>
           </div>
         </div>)}
-        <button onClick={tryAscension}>Try one more rank each in Build Lab</button>
         <small>Unlock all ten Arms to ascend. Maxed Arms stay at rank {ASCENSION_COSTS.length}.</small>
       </div>}
       </div>}

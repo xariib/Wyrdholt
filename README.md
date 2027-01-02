@@ -7,6 +7,7 @@ Wyrdholt is a portrait idle RPG for Android and the browser. Take one hero from 
 ## Playing Wyrdholt
 
 - **Character** — Choose two classes from Warrior, Monk, Mage and Ranger. Switch between them to try different skills and equipment. Each class earns its own Mastery.
+- **Challenges** — Tap the question mark for the selected activity’s rules and rewards. Open **Wallet** from any category to see balances and uses. Tap a currency to learn how to earn it.
 - **Gear → Inventory** — Select a set to see which pieces you wear, own or still need. Brass badges mark sets and silver shields mark special gear. In **Forge**, tap a stack to preview the result and cost.
 - **Village → Beacons** — Clear a region to light its central fire. Collect unique gear with your current class to light the other two and reveal the story along the road.
 - **Clan → The Bellwarden** — Fight solo to help your clan complete a phase, even when your clanmates are offline.

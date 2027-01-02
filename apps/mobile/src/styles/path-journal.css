@@ -4,11 +4,6 @@
   align-items: start;
   gap: 5px;
 }
-.paths-ledger .paths-wallet { padding: 0 7px; }
-.paths-ledger .paths-wallet[open] { grid-column: 1 / -1; padding-bottom: 6px; }
-.paths-ledger .paths-wallet summary { min-height: 46px; gap: 1px 5px; }
-.paths-ledger .paths-wallet b { display: flex; align-items: center; gap: 4px; }
-.paths-ledger .paths-wallet .wyrdsteel { margin-left: 2px; }
 .path-medal {
   display: inline-block;
   width: 20px;
@@ -167,10 +162,8 @@
 .journal-note small { font-size: 12px; }
 .journal-end { text-align: center; font-size: 14px; color: #c0e0cb; line-height: 44px; }
 @media (max-width: 359px), (max-height: 615px) {
-  .paths-ledger .paths-wallet summary, .hidden-trail, .journal-entry { font-size: 12px; gap: 3px; }
-  .paths-ledger .paths-wallet { padding-inline: 5px; }
+  .hidden-trail, .journal-entry { font-size: 12px; gap: 3px; }
   .journal-entry { padding-inline: 4px; }
-  .paths-ledger .paths-wallet b { gap: 2px; }
   .immersive .sheet.path-journal { gap: 5px; }
   .journal-book { margin-top: -5px; }
   .journal-note { padding: 6px; }

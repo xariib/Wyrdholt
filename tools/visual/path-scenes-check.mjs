@@ -64,26 +64,10 @@ function fixture(cls, { id, role, room, hidden }) {
   return { p, sprite };
 }
 
-async function openLab(page, { id, room, role, hidden }) {
-  await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Gear" }).tap();
-  await page.getByRole("button", { name: "Build Lab", exact: true }).tap();
-  const lab = page.getByRole("region", { name: "Build Lab" });
-  const tap = name => lab.getByRole("button", { name }).tap();
-  await lab.getByLabel("Region", { exact: true }).selectOption("path/" + id);
-  await lab.getByLabel("Challenge difficulty").selectOption("4");
-  if (hidden) {
-    if (id === "vault") for (const label of ["Frailty", "Silence", "Fury", "Ironhide"]) await tap(new RegExp("^" + label));
-    await tap(/^Hidden route/);
-  } else if (id === "forge") {
-    await lab.getByLabel("Workshop").selectOption(String(room));
-  } else if (role === "boar") await tap("Flinttusk");
-  await tap("Compare builds");
-}
-
 async function inspect(page, phase, { location, hidden, sprite }, label) {
   const path = "art/four-paths/" + location;
   const enemy = hidden ? asset("enemies/" + sprite).file : "art/refined-pixel/enemies/" + location + "-" + sprite + ".png";
-  const container = phase === "lab" ? page.getByRole("region", { name: "Build Lab" }) : page.locator(".four-paths");
+  const container = page.locator(".four-paths");
   const field = container.locator('[data-background="' + location + '"]');
   await expect(field.locator("canvas").first()).toBeVisible({ timeout: 15000 });
   // Wait for Pixi's actual consumer. A request or a mounted canvas alone
@@ -167,12 +151,10 @@ try {
       await openFixtureSave(page, site.base, p, p.clock.lastSettledWallMs);
       await page.getByRole("navigation", { name: "Game navigation" }).getByRole("button", { name: "Challenges" }).tap();
       await page.getByRole("group", { name: "Challenge categories" }).getByRole("button", { name: "Paths" }).tap();
-      for (const phase of ["encounter", "lab"]) {
-        if (phase === "lab") await openLab(page, scene);
-        const info = await inspect(page, phase, { ...scene, sprite }, label);
-        rows.push({ label, phase, width, height, cls, ...info });
-      }
-      console.log(label, "encounter and Lab passed");
+      const phase = "encounter";
+      const info = await inspect(page, phase, { ...scene, sprite }, label);
+      rows.push({ label, phase, width, height, cls, ...info });
+      console.log(label, "encounter passed");
     } catch (error) {
       await page.screenshot({ path: resolve(out, label + "-failure.png") });
       console.error(label, errors, (await page.locator("body").innerText()).slice(-540));

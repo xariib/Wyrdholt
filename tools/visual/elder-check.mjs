@@ -136,14 +136,9 @@ try {
           assert.deepEqual((await save()).elder,p.elder);
           await btn(/^Starfall ·/).tap();
           await tap("Preview restart");
-          await btn("Build Lab").tap();
-          const lab = page.getByRole("region", {name:"Build Lab"});
-          await expect(lab).toContainText("Restart preview · Worldtree's Blessing, Treasure Rift");
-          await lab.getByRole("button",{name:"Elder Arms",exact:true}).tap();
-          await expect(lab.getByRole("checkbox",{name:"Restart selected Arms"})).toBeChecked();
-          await expect(lab.getByRole("checkbox",{name:"Restart all cooldowns together"})).not.toBeChecked();
+          await expect(elder.getByText(/Build Lab/)).toHaveCount(0);
           assert.deepEqual((await save()).elder,p.elder);
-          console.log("PASS",cls,width,"long forecast and selected restart in Lab");
+          console.log("PASS",cls,width,"long forecast and selected restart");
           continue;
         }
         await tap("Arms");

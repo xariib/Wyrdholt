@@ -10,11 +10,11 @@
   letter-spacing:0;
 }
 .four-paths {display:grid; gap:7px; color:#f8ebc7; min-width:0; grid-template-columns:minmax(0,1fr); font-size:14px}
-.four-paths header, .paths-level, .paths-wallet summary, .paths-wallet dl div, .path-gate, .paths-receipt {
+.four-paths header, .paths-level, .path-gate, .paths-receipt {
   display:flex; align-items:center; gap:8px; justify-content:space-between;
 }
 .four-paths header {padding:0 3px}
-.four-paths p,.four-paths small,.paths-receipt,.paths-wallet {font-size:12px; line-height:1.35; color:#cee0ce; margin:0}
+.four-paths p,.four-paths small,.paths-receipt {font-size:12px; line-height:1.35; color:#cee0ce; margin:0}
 .path-gate,.paths-receipt,.four-paths details,.four-paths .paths-level {
   border-radius:5px; background:linear-gradient(100deg,#243535,#142226); border:1px solid #576259;
   padding:9px; box-shadow:inset 0 2px #ffffff08; text-align:left; color:inherit;
@@ -22,18 +22,13 @@
 .four-paths .path-gate {font:inherit; border-left:3px solid #c69352; min-height:53px; width:100%}
 .path-gate strong,.path-gate small {display:block}
 .path-gate span:nth-child(2) {flex:1}
-.path-gate small,.paths-receipt strong,.paths-wallet b,.four-paths .earned {color:#ffd98e}
+.path-gate small,.paths-receipt strong,.four-paths .earned {color:#ffd98e}
 .four-paths .path-gate:disabled {opacity:1; border-color:#465052; background:#192325}
 .path-gate:disabled span,.path-gate:disabled small {color:#a5b7b7}
 .path-gate:active:not(:disabled), .four-paths .btn[aria-pressed=true] {border-color:#f6cb81; background:#435044}
 .four-paths details,.four-paths .paths-level {font-size:13px}
 .four-paths summary {cursor:pointer; min-height:24px; line-height:24px}
-.paths-wallet summary {flex-wrap:wrap; gap:0 6px}
-.paths-wallet summary::before {content:"▸"; color:#ffc871}
-.paths-wallet[open] summary::before {content:"▾"}
-.paths-wallet b {margin-left:auto}
-.paths-wallet dd {margin:0}
-.four-paths ul,.paths-wallet dl,.paths-curses {display:grid;grid-template-columns:1fr 1fr;gap:6px;list-style:none;padding:0}
+.four-paths ul,.paths-curses {display:grid;grid-template-columns:1fr 1fr;gap:6px;list-style:none;padding:0}
 .four-paths select {font:inherit; background:#142429;color:#ffdc95;border:1px solid #52675c;min-height:36px;border-radius:4px}
 .paths-options {display:flex;gap:4px}
 .four-paths :is(.paths-options,.paths-curses) .btn {display:flex;flex-direction:column;align-items:center; justify-content:center;
@@ -46,10 +41,8 @@
   .four-paths p {margin:0}
   .four-paths .path-gate {padding:6px;min-height:46px}
   .four-paths .paths-curses .btn {padding:3px}
-  .four-paths .paths-wallet {padding-block:3px}
 }
-.lab-scales {display:inline-block; flex:none; width:16px; height:16px; background:url('/art/build-lab/actions.png') no-repeat -96px 0 / 128px 16px; image-rendering:pixelated}
-.loadout-overview .btn.armory-lab {white-space:nowrap; width:auto; display:inline-flex; align-items:center; gap:4px; min-height:40px; font-size:12px; padding:2px 6px}
+.loadout-overview .btn.armory-lore {white-space:nowrap; width:auto; display:inline-flex; align-items:center; gap:4px; min-height:40px; font-size:12px; padding:2px 6px}
 @media(max-width:449px) {
   .immersive .menu-sections.challenge-sections[role] {grid-template-columns:1fr 1.24fr 1.24fr 1fr}
   .immersive .menu-sections.challenge-sections[role] .btn {
@@ -67,7 +60,6 @@
 @media(max-height:610px) {
   .four-paths .path-gate {padding-block:3px;min-height:44px}
   .four-paths .paths-receipt {padding:4px 6px}
-  .four-paths .paths-ledger .paths-wallet {padding-block:0}
 }
 @media(max-width:375px) {
   .four-paths .paths-options .btn {font-size:12px}

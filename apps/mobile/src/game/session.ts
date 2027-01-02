@@ -999,12 +999,6 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
-  lab(build:import("@emberbound/game-core").LabBuild, action:"apply"|"save", slot?:number): Promise<CommandResult> {
-    return this.saveProfileAction({ name:"Build Lab",preserveLiveTime:true,
-      apply:candidate=>this.playCommand(candidate,{type:"lab",action,build,...(slot===undefined?{}:{slot})},
-        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
-  }
-
   elder(input: import("@emberbound/game-core").ElderCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name:"Elder Arms",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"elder",input},

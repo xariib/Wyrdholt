@@ -8,6 +8,7 @@ Set `EMBERBOUND_QA_DIST` to an absolute path to the isolated QA build for the br
 
 | Inspector | What to verify |
 |---|---|
+| `challenge-guide-check` | All seven categories, four Path guides and eight Wallet balances on four phone widths. Open the sources, check visibility and compare the save before and after viewing. |
 | `cold-hero-check` | First drawn hero on four cold starts. A deliberately held sprite sheet must cause a temporary fallback and then recover. The test reports real browser frames |
 | `progress-seals-check` | Level-up while playing, simultaneous offline level-up and completed research, reduced motion and a reloadable save. The game clock is controlled |
 | `today-paths-check` | Five slots, three goals, Daily Orders, chests and activity links on four phone widths |

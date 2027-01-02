@@ -75,7 +75,7 @@ try {
       await page.screenshot({path:resolve(out,width+"-"+name+".png")});
     };
     await nav.getByRole("button",{name:"Gear"}).tap();
-    await expect(page.getByRole("button",{name:"Build Lab"})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Runes & Relics"})).toBeVisible();
     await capture("gear");
     await nav.getByRole("button",{name:"Challenges"}).tap();
     await page.getByRole("button",{name:"Crucible",exact:true}).tap();

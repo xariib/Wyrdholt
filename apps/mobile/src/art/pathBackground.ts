@@ -9,7 +9,7 @@ const sites = {
 
 export const PATH_SCENES = Object.values(sites).flat();
 
-/** Replays in the Build Lab and the real encounter share the same scenery. */
+/** Use the route and workshop saved with the encounter. */
 export function pathBackground(id: PathId, hidden?: boolean, room = 0) {
   if (hidden) return "secret_" + id;
   return sites[id][room] ?? sites[id][0];

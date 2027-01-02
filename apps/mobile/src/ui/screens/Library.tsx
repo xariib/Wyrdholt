@@ -155,7 +155,7 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
           <select aria-label="Research Arm" value={arm} onChange={e=>chooseArm(e.target.value as ElderId)}>
             {ELDER_IDS.map(key=><option key={key} value={key}>{ELDER_ARMS[key].name}{profile.elder?.owned[key]?"":" · Locked"}</option>)}
           </select>
-          {!profile.elder?.owned[arm] && <small>Unlock this Arm to start its projects. You can try them now in Build Lab.</small>}
+          {!profile.elder?.owned[arm] && <small>Unlock this Arm to start its projects.</small>}
         </>}
         {!list.length && <p>Open a project and mark it as a favorite to keep it here.</p>}
         {list.map(id => {

@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "r
 import {
   ASCENSIONS, TEMPERED_COSTS as ASCENSION_COSTS, temperedOffer, ascensionQuote,
   ELDER_ARMS, ELDER_IDS, effectiveElderClock, elderRanks, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
-  type ElderCommand, type ElderStep, type LabBuild, type Profile,
+  type ElderCommand, type ElderStep, type Profile,
 } from "@emberbound/game-core";
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
@@ -129,8 +129,8 @@ function Timeline({ live, planned, restart, simulate, hasPlan }: {
   </div>;
 }
 
-export function ElderArms({ profile, active, onLab }: {
-  profile: Profile; active: boolean; onLab: (build: LabBuild) => void;
+export function ElderArms({ profile, active }: {
+  profile: Profile; active: boolean;
 }) {
   const revision = profile.elder?.revision ?? 0;
   const levels = profile.elder?.owned ?? {};
@@ -346,10 +346,6 @@ export function ElderArms({ profile, active, onLab }: {
       </div>
       {!order && <div className="elder-actions">
         <button onClick={() => go("Codex")} disabled={busy}>Synergy Codex ›</button>
-        <button disabled={busy} aria-label={"Try rank " + next + " in Build Lab"}
-          onClick={() => onLab({arms:{[id]:{enabled:true,ascension:next}}})}>
-          Rank {next} in Build Lab ›
-        </button>
       </div>}
     </>;
   }
@@ -398,7 +394,7 @@ export function ElderArms({ profile, active, onLab }: {
   }
 
   if(panel==="Codex")return <div className="elder-arms" data-quiet={quiet || !active}>
-    <SynergyCodex profile={profile} onLab={onLab} onBack={home}/>
+    <SynergyCodex profile={profile} onBack={home}/>
   </div>;
   return <section className="elder-arms" data-panel={panel} data-quiet={quiet || !active} aria-label="Elder Arms" aria-busy={busy}>
     <header>
@@ -433,14 +429,7 @@ export function ElderArms({ profile, active, onLab }: {
     </>}
     {!review && panel !== "Goal" && panel !== "Ascend" && <div className="elder-actions">
       <button onClick={()=>go("Codex")} disabled={busy}>Synergy Codex ›</button>
-      <button aria-label="Build Lab" disabled={busy || !!preview.error} onClick={() => {
-      const arms: LabBuild["arms"] = {};
-      for (const id of owned) {
-        const { enabled, power, secondary, cooldown } = preview.levels[id]!;
-        arms[id] = { enabled, power, secondary, cooldown };
-      }
-      onLab({ arms, ...(panel === "Sync" && restart && chosen.length > 0 ? { align: chosen } : {}) });
-    }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button></div>}
+    </div>}
     {!review && panel !== "Goal" && <details className="elder-rules">
       <summary>How Elder Arms work</summary>
       <p>Own all ten Arms to unlock five permanent Ascension ranks each. Ranks keep your timers intact.</p>
