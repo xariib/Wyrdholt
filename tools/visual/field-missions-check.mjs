@@ -19,7 +19,7 @@ const site = await adventureTestSite(process.argv[2] ?? process.env.EMBERBOUND_Q
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
-  for (const [width, height] of [[320, 568], [390, 844]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915]]) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -105,7 +105,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("PASS: grouped missions, three tiers, collecting, delivery, weekly chest, purchasing and save reload at 320px and 390px.");
+  console.log("PASS grouped missions, three tiers, collecting, delivery, weekly chest, purchasing and save reload at 320/360/390/412 px.");
 } finally {
   await browser?.close();
   await site.close();

@@ -14,6 +14,13 @@ Set `EMBERBOUND_QA_DIST` to an absolute path to the isolated QA build for the br
 | `combat-pulses-check` | Impact anchors, stationary dust, weapon contact, effect reduction and decoded texture use. Controlled events exercise each effect independently |
 | `attack-readability-check` | Full catalogue and playback. Use `--armory` for a shorter iteration. Inspect the eight poses and video under `tools/smoke/out/attack-readability` |
 | `gear-skins-check` | Alpha masks, monochrome icons, four class-specific Thornbound settings, mixed equipment, deferred swaps and reload |
+| `combat-reactions-check` | Five contact or fall cues at four widths, fallback, full absorption, flash reduction, burst limits and teardown |
+| `forgotten-check --bestiary` | Play through the earlier regions on a disposable save. Inspect only revealed trails, rooms and boss tells. The 320 px case stops before the last boss |
+| `challenge-journal-check --distinctions` | Four illustrated crests and 28 permanent distinctions. An inspection leaves the save unchanged. Complete a hidden route and check its actual payment |
+| `world-events-check` | Six world conditions and enemy trophies. Check the first cel in reduced motion and that the Battle and Village views agree |
+| `collection-check` | Inspect, try on and track equipment, open Forge, switch classes and reload. Supply a QA build with local test hooks |
+
+Use `node --import tsx tools/sim/daily-return.mjs` to earn Farm and a research slot on four new profiles. It runs eight hours of offline simulation, five minutes of active play and a separate one-hour active window with Build Lab and duplicate purchase checks. The two active windows are adjacent. For measured weekly outcomes, pass `--participation` to the Ascension study. For the last campaign boss, see [the paired build comparison](../design/WORLDTREE_LOADOUT_STUDY.md).
 
 Use `node --import tsx tools/sim/ascension-study.mjs` for isolated long-term savings comparisons. The assumptions and tradeoffs are in the [master roadmap](../project/WYRDOHLT_MASTER_ROADMAP.md). No browser check certifies physical Play Protect, thermal behavior or human playability.
 
@@ -106,6 +113,12 @@ For the [attack effects comparison](../art/VISUAL_AUDIT.md), run `node --import 
 After changing [hero art](../design/REFINED_PIXEL_CHARACTERS.md) or idle poses, rebuild the packaged portraits with `node --import tsx tools/art/build-hero-portraits.mjs`. See also the [enemy art contract](../design/REFINED_PIXEL_ENEMIES.md).
 
 ## Performance and review
+
+For two player builds, set `WYRDHOLT_PERF_DIST` to each absolute web root in turn and run `npm run check:devtools -- --compare-trace`. Compare the five-second samples before and after each trace. Reset the variable afterwards. Capturing the trace can itself delay frames.
+
+For a separate Chromium Canvas lifetime check, run `node --import tsx tools/perf/elder-stress.mjs <qa-dist> chromium --observe-gc`. This watches IDs of retired Pixi graphics during two minutes of replay. The test only reads the installed Pixi version's resource registry. Do not retain object references, force a collection or shorten the normal timeouts during this measurement. On a library upgrade, check the registry and cleanup schedule before comparing samples.
+
+Run `node --import tsx tools/perf/elder-stress.mjs <qa-dist> chromium` and repeat with `webkit` in isolation. The test replays ten rank-five activations at 580 ms and records frame spacing, drawing time, decoded art and scene resources under `tools/perf/out`. Only Chromium exposes heap samples through CDP. Use `--long` for 128 scene switches and an extra control with final drawing suppressed. A stable texture count establishes a narrower result than a stable heap. Record the actual Pixi backend and keep results separate from device measurements.
 
 - **Player build** — Run `npm run build:web`, then `npm run check:devtools` with Chrome 149 or newer. The check records five seconds of Adventure at 360 × 640 in a fresh profile. Open the trace from `tools/perf/out` in DevTools. Compare callback intervals across repeated runs on the same machine.
 - **QA build** — After `npm run build:web:qa`, run `node tools/perf/combat-profile.mjs` for all four classes at sixfold CPU throttling. Use `COMBAT_GPU=native` for the system adapter or `COMBAT_CLASSES=Monk,Mage` for a subset. Compare an earlier build with `node tools/perf/combat-profile.mjs artifacts/performance/before-dist before`.

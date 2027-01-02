@@ -122,6 +122,10 @@ Open Adventure → Today for [daily practice, orders, weekly chests and personal
 
 ### Targeted rewards and collections
 
+The Bestiary derives Forgotten Paths records from the two cleared-room counters in each region. Only victories reveal a route or boss tell. One room can introduce several species. Three creatures of the same kind in that room mark a single sighting. These records grant neither extra knowledge nor Farm access. The Journal keeps its 48 paid objectives and existing claim bits. Four illustrated crests each have seven further cosmetic distinctions based on persistent deeds, collection history and research. Viewing either collection never writes progress.
+
+The Vault displays the Waystones for a full clear at the current UTC day. The first clear at each difficulty and first hidden clear each add five independently of the daily payment. Each curse contributes one percentage point to the normal Wyrdsteel roll. After 19 eligible clears without a find the displayed probability is 100%. The actual receipt uses the day of settlement.
+
 Challenge screens and Encyclopedia → Regions show the selected weapon, eligible clears, next chance and remaining guarantee. Each class keeps separate progress for each item. Eligible encounters resolve in simulation order during offline farming. [Progression, loot and balance measurements](PROGRESSION_OVERHAUL.md)
 
 ## Skill trees and daily Hunts

@@ -23,8 +23,8 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-  for (const width of [320,360,390,430]) {
-    const cls=locks ? ({320:"warrior",360:"mage",390:"ranger",430:"monk"})[width] : "mage";
+  for (const width of [320,360,390,412,430]) {
+    const cls=locks ? ({320:"warrior",360:"mage",390:"ranger",412:"monk",430:"monk"})[width] : "mage";
     const tree=content.talentTrees.get(cls);
     const profile=createProfile(content,{name:"Birch",activeClassId:cls,alternateClassId:cls==="mage"?"warrior":"mage",masterSeed:39,nowWallMs:Date.now()});
     profile.character.level=40;

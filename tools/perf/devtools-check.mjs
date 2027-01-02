@@ -8,6 +8,8 @@ import { preview } from "vite";
 // Exercise the same stdio entry point as Codex, with one request in flight.
 const web = await preview({
   root: resolve("apps/mobile"), configFile: false,
+  // Optionally compare an archived player build without replacing dist.
+  build: { outDir: resolve(process.env.WYRDHOLT_PERF_DIST ?? "apps/mobile/dist") },
   preview: { host: "127.0.0.1", port: 0 },
 });
 const mcp = spawn(process.execPath, ["tools/perf/devtools-server.mjs"], { stdio: ["pipe", "pipe", "inherit"] });
