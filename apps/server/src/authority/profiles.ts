@@ -38,6 +38,8 @@ export interface AuthorityProfile {
   cloud?: {
     /** Set only after authority replay of the matching saved Crucible transcript. */
     crucibleWeek?: number;
+    /** Validated scores received on time. Never import these from a device. */
+    podium?:Record<string,import("@emberbound/game-core").CrucibleScore>;
     salt?: string;
     cursor: string;
     requestHash?: string;

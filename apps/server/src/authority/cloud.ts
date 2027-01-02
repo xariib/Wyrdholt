@@ -90,7 +90,9 @@ export class CloudSaves {
     const tiers = Object.fromEntries([...this.content.seasons.keys()].map(id => [id, bossProgress(profile, id)?.highestClearedTier ?? 0]));
     const record: AuthorityProfile = {
       accountId, profileId: crypto.randomUUID(), profile, revision: 0, leaderboard: {},
-      cloud: { ...(profile.crucible && {crucibleWeek:profile.crucible.submission.week}), cursor: crypto.randomUUID(), salt: input.salt, pendingGold: 0, leadMs: 0,
+      cloud: { ...(profile.crucible && {crucibleWeek:profile.crucible.submission.week}),
+        ...(profile.crucible?.submission.week===crucibleWeekAt(now) && {podium:{["w"+crucibleWeekAt(now)]:profile.crucible.score}}),
+        cursor: crypto.randomUUID(), salt: input.salt, pendingGold: 0, leadMs: 0,
         imported: { event: board.event, seals: board.earnedSeals, tiers } },
     };
     if (!fits(record)) return invalid("Save is too large to link.");
@@ -186,6 +188,7 @@ export class CloudSaves {
           if ((step.command.type==="submitCrucible" || step.command.type==="openDailyChest" ||
             ("specials" in step.command && step.command.specials===1)) && input.crucibleVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="submitCrucible" && step.command.input.week>crucibleWeekAt(now)) return invalid("Check the Crucible week.");
+          if (step.command.type==="lab" && input.labVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="elder" && input.elderVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="research" && input.libraryVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="paths" && input.pathsVersion!==1) return invalid("Update the game first.");
@@ -196,7 +199,16 @@ export class CloudSaves {
           const claims = profile.fieldMissions?.totalDailyClaims ?? 0;
           const result = applyCommand(profile, rules, step.command, { contentTimeMs: at, forgeConfig: FORGE_V1 });
           if (!result.ok) return invalid(result.error);
-          if (step.command.type==="submitCrucible" && profile.crucible) cloud.crucibleWeek=profile.crucible.submission.week;
+          if (step.command.type==="submitCrucible" && profile.crucible) {
+            cloud.crucibleWeek=profile.crucible.submission.week;
+            const week=crucibleWeekAt(now);
+            // Late journals keep their single-player rewards but cannot replace
+            // the verified result frozen at Monday 00:00 UTC.
+            if(cloud.crucibleWeek===week) {
+              const last=cloud.podium?.["w"+(week-1)];
+              cloud.podium={...(last&&{["w"+(week-1)]:last}),["w"+week]:profile.crucible.score};
+            }
+          }
           if (legacy && profile.fieldMissions) delete profile.fieldMissions.carry;
           if (hooks===observe && (profile.fieldMissions?.totalDailyClaims ?? 0)>claims) work.orders=(work.orders??0)+1;
           if (step.command.type === "startBoss") profile.clock.lastSettledWallMs = at;

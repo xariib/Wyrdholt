@@ -19,13 +19,29 @@ export interface CrucibleQuery {
   offset: number;
   /** Null means the whole world. Only the server derives this list. */
   members: string[] | null;
+  podium?:boolean;
 }
 
 // A best and its verification marker live in the same revision. Legacy imports
 // cannot opt themselves in by adding Crucible fields to their device profile.
 // Rank before paging. Identical scores share a place, with a stable page order.
 // Returning the caller's row alongside the page avoids a second global ranking.
-export function crucibleQuery({ accountId, week, offset, members }: CrucibleQuery) {
+export function crucibleQuery({ accountId, week, offset, members, podium }: CrucibleQuery) {
+  if(podium){
+    // No names or other players' rows leave the store for this lookup.
+    const path="$.cloud.podium.w"+week;
+    return {
+      sql:`WITH scores AS (
+        SELECT account_id = ? AS me, json_extract(body, ?) AS score FROM profiles
+        WHERE json_type(body, ?) = 'object'
+      ), places AS (
+        SELECT me,rank() OVER (ORDER BY json_extract(score,'$.completed') DESC,
+          json_extract(score,'$.enemyHp100'), json_extract(score,'$.durationMs')) AS rank FROM scores
+      ) SELECT me, rank, 0 AS position, '' AS displayName, '' AS classId,
+        0 AS completed, 0 AS enemyHp100, 0 AS durationMs FROM places WHERE me AND rank<=3`,
+      values:[accountId,path,path]
+    };
+  }
   const values: (string | number)[] = [accountId, week, week, CRUCIBLE_RULES, CRUCIBLE_CONTENT];
   if (members) values.push(JSON.stringify(members));
   values.push(offset + 1, offset + PAGE_SIZE + 1);
@@ -76,11 +92,14 @@ export async function crucibleStandings(store: AuthorityStore, accountId: string
   const week = crucibleWeekAt(now);
   const members = scope === "global" ? null : await memberIds(store, accountId, scope);
   const rows = members?.length === 0 ? [] : await store.crucible({ accountId, week, offset, members });
+  const awards=scope==="global" && offset===0 && params.get("honors")==="1"
+    ? await store.crucible({accountId,week:week-1,offset:0,members:null,podium:true}) : [];
   const page = rows.filter(row => row.position > offset && row.position <= offset + PAGE_SIZE + 1);
   const entries = page.slice(0, PAGE_SIZE).map(({ rank, displayName, classId, completed, enemyHp100, durationMs, me }) =>
     ({ rank, displayName, classId, completed, enemyHp100, durationMs, me: !!me }));
   return {
     week, resetAtMs: crucibleResetAt(week), entries,
+    ...(awards[0]&&{honor:{week:week-1,rank:awards[0].rank}}),
     nextOffset: page.length > PAGE_SIZE ? offset + PAGE_SIZE : null,
     myRank: rows.find(row => row.me)?.rank ?? null,
   };

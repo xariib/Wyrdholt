@@ -69,3 +69,10 @@
   .immersive .crucible .combat-host { min-height:200px }
   .crucible .crucible-combat ~ .crucible-arms summary { min-height:29px; line-height:29px }
 }
+
+.crucible-laurel {display:flex; align-items:center; padding:7px; gap:9px; color:#ffdd85; background:#392926; border:1px solid currentColor}
+.crucible-laurel[data-rank="2"] {color:#dcf4ff; background:#29303e}
+.crucible-laurel[data-rank="2"] > :first-child {filter:grayscale(1) brightness(1.16)}
+.crucible-laurel[data-rank="3"] {color:#f5ae86; background:#372627}
+.crucible-laurel[data-rank="3"] > :first-child {filter:hue-rotate(-22deg) brightness(.9)}
+.crucible-laurel small {display:block; color:#e7d8c5}

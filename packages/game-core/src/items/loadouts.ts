@@ -40,6 +40,14 @@ export function changeLoadout(profile: Profile, content: ContentIndex, action: "
     return { ok: true, queued: false };
   }
   if (action !== "equip") return { ok: false, error: "Choose a loadout action." };
+  return applyOwnedLoadout(profile, content, outfit, settings);
+}
+
+export function applyOwnedLoadout(
+  profile: Profile, content: ContentIndex, outfit: Profile["equipment"],
+  settings?: NonNullable<Profile["loadoutBuilds"]>[string],
+): CommandResult {
+  const cls = profile.character.activeClassId;
   for (const [equipmentSlot, id] of Object.entries(outfit)) {
     const copy = findInstance(profile, id);
     const item = copy && content.items.get(copy.baseId);

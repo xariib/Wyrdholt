@@ -7,6 +7,8 @@
  * this package with `lib: ["ES2022"]` and no ambient types.
  */
 
+export * from "./lab/buildLab";
+export { isLabCommand, type LabCommand } from "./lab/loadout";
 export * from "./elder/arms";
 export * from "./elder/timeline";
 export * from "./crucible";

@@ -34,10 +34,12 @@ import type { Profile } from "../profile/types";
  * so a future server can validate a command log by replaying it.
  */
 import { elderCommand, isElderCommand } from "../elder/arms";
+import { playLabCommand, type LabCommand } from "../lab/loadout";
 import { beginSpecials, creditSpecial,openDailyChest,submitCrucible } from "../crucible/rewards";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 export type Command =
+  | LabCommand
   | {type:"elder";input:import("../elder/arms").ElderCommand}
   | { type:"submitCrucible";input:import("../crucible").CrucibleSubmission }
   | { type:"openDailyChest";day:number }
@@ -89,6 +91,7 @@ export function applyCommand(
   // Authority journals replayed against the pre-event catalog have no mission side effects.
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
+    case "lab": return playLabCommand(profile, content, command);
     case "elder": {
       if (!profile.special && isElderCommand(command.input) && command.input.action==="goal" && !command.input.revision)
         beginSpecials(profile,content,options.contentTimeMs);

@@ -210,6 +210,11 @@ describe("server-verified Crucible saves", () => {
     expect((await cloud.sync(account, sync)).ok).toBe(true);
     expect(await (await page(7)).json()).toMatchObject({ week: week + 1, entries: [{ ...p.crucible!.score, me: true }] });
     expect((await readPage(await page(8))).myRank).toBeNull();
+    const honors=await readPage(await page(7,"?honors=1"));
+    expect(honors.honor).toEqual({week,rank:1});
+    expect((await readPage(await page(8,"?honors=1"))).honor).toBeUndefined();
+    expect((await readPage(await page(7,"?scope=clan&honors=1"))).honor).toBeUndefined();
+    expect((await readPage(await route(store,crucibleResetAt(week+2))(7,"?honors=1"))).honor).toBeUndefined();
     expect(p.elderSparks).toBeGreaterThan(first);
     // Keep the correct current score and totals but corrupt its prior week's transcript.
     const forgedHistory = structuredClone(p);

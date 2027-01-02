@@ -53,8 +53,8 @@ function ArmoryPortrait({ profile }: { profile: Profile }) {
   </div>;
 }
 
-export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction }: {
-  profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | "inventory" | null; onFocusHandled: () => void; retryAction: ReactNode;
+export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retryAction }: {
+  onLab:()=>void; profile: Profile; slots: ReturnType<typeof slotViews>; focus: GearFocus | "new" | "inventory" | null; onFocusHandled: () => void; retryAction: ReactNode;
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number; compare?: GearFocus } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
@@ -119,6 +119,7 @@ export function GearScreen({ profile, slots, focus, onFocusHandled, retryAction 
         </div>}
         <div className="loadout-overview">
           <span className="small muted symbol-row"><GameSymbol name="gear" />{equippedCount}/{slots.length}<span className="sr-only"> equipped</span></span>
+          <button type="button" className="btn armory-lab" onClick={onLab}><i className="lab-scales" aria-hidden="true"/>Build Lab</button>
           {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery
             ? <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>
             : <span className="small muted symbol-row"><GameSymbol name="swap" />Tap to compare</span>}

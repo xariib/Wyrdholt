@@ -32,9 +32,10 @@ export function sectionForBoss(id: string): ChallengeSection {
   return [...content.promotions.values()].some(path => path.boss.id === id) ? "trials" : "seasons";
 }
 
-export function ChallengesScreen({ profile, active, onReviewGear, sections, setSections }: {
+export function ChallengesScreen({ profile, active, onLab, onReviewGear, sections, setSections }: {
   profile: Profile;
   active: boolean;
+  onLab:()=>void;
   onReviewGear: () => void;
   sections: ChallengeSection[];
   setSections: Dispatch<SetStateAction<ChallengeSection[]>>;
@@ -112,6 +113,7 @@ export function ChallengesScreen({ profile, active, onReviewGear, sections, setS
           <button key={id} className="btn" aria-pressed={section === id} onClick={() => selectSection(id)}>
             {icon === "crucible" ? <CrucibleMark/> : <Treasure token={icon} size={24} />}{label}
           </button>)}
+        <button className="btn" aria-label="Build Lab" onClick={onLab}><i className="lab-scales" aria-hidden="true"/>Lab</button>
       </div>
       {currentAttempt && currentAttempt !== attempt && section === fightingSection &&
         <LongTermCombat profile={profile} active={active} attempt={currentAttempt} />}

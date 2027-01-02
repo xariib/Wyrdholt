@@ -955,6 +955,12 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
+  lab(build:import("@emberbound/game-core").LabBuild, action:"apply"|"save", slot?:number): Promise<CommandResult> {
+    return this.saveProfileAction({ name:"Build Lab",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"lab",action,build,...(slot===undefined?{}:{slot})},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   elder(input: import("@emberbound/game-core").ElderCommand): Promise<CommandResult> {
     return this.saveProfileAction({ name:"Elder Arms",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"elder",input},
@@ -1101,6 +1107,7 @@ export class GameSession {
       return { ok: false, error: "Developer commands are disabled." };
     }
     if (command.type==="openDailyChest" || command.type==="submitCrucible") return {ok:false,error:"Save the event first."};
+    if (command.type==="lab") return {ok:false,error:"Save the build first."};
     if (command.type==="elder") return {ok:false,error:"Save the Elder Arm first."};
     if (command.type==="research") return {ok:false,error:"Save the research first."};
     if (command.type === "paths") return {ok:false,error:"Save the Path action first."};

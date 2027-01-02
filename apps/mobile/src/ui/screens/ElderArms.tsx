@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import {
   ELDER_ARMS, ELDER_IDS, elderClock, elderOffers, elderPreview, nextElderCost, syncPreview, unlockCost,
-  type ElderCommand, type ElderStep, type Profile,
+  type ElderCommand, type ElderStep, type LabBuild, type Profile,
 } from "@emberbound/game-core";
 import type { ElderClock, ElderId } from "@emberbound/shared-types";
 import { elderOrder } from "../../art/elderFx";
@@ -92,7 +92,9 @@ function Timeline({ live, planned, restart }: { live: ElderClock[]; planned: Eld
   </div>;
 }
 
-export function ElderArms({ profile, active }: { profile: Profile; active: boolean }) {
+export function ElderArms({ profile, active, onLab }: {
+  profile: Profile; active: boolean; onLab: (build: LabBuild) => void;
+}) {
   const revision = profile.elder?.revision ?? 0;
   const levels = profile.elder?.owned ?? {};
   const owned = ELDER_IDS.filter(id => levels[id]);
@@ -322,6 +324,14 @@ export function ElderArms({ profile, active }: { profile: Profile; active: boole
         </button>
       </div>
     </>}
+    {!review && panel !== "Goal" && <button aria-label="Build Lab" disabled={busy || !!preview.error} onClick={() => {
+      const arms: LabBuild["arms"] = {};
+      for (const id of owned) {
+        const { enabled, power, secondary, cooldown } = preview.levels[id]!;
+        arms[id] = { enabled, power, secondary, cooldown };
+      }
+      onLab({ arms });
+    }}>{steps.length ? "Try plan in Build Lab" : "Build Lab"} ›</button>}
     {!review && panel !== "Goal" && <details className="elder-rules">
       <summary>How Elder Arms work</summary>
       {panel === "Sync" && <p>Gold ticks mark activations. Green bars show duration. Instant hits have no overlap time.</p>}

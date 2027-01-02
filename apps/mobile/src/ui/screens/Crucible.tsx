@@ -108,6 +108,7 @@ function Contender({ week, id }: { week: number; id: CrucibleClass }) {
 const scopes = { global: "Global", friends: "Friends", clan: "Clan" };
 type Scope = keyof typeof scopes;
 interface Rankings {
+  honor?:{week:number;rank:1|2|3};
   week: number;
   entries: (CrucibleScore & { rank: number; displayName: string; classId: string; me: boolean })[];
   myRank: number | null;
@@ -125,7 +126,7 @@ function Standings({ week }: { week: number }) {
     let current = true;
     setList(undefined);
     setError("");
-    if (linked) void authorityRequest<Rankings>(account, "crucible?scope=" + scope + "&offset=" + offset)
+    if (linked) void authorityRequest<Rankings>(account, "crucible?scope=" + scope + "&offset=" + offset + "&honors=1")
       .then(data => {
         if (!current) return;
         if (data.week !== week) setError("The server week has changed. Check your device clock.");
@@ -146,6 +147,12 @@ function Standings({ week }: { week: number }) {
           <span>{list.myRank ? "Your rank · #" + list.myRank : "Unranked"}</span>
           {list.nextOffset !== null && <button className="btn" onClick={() => setOffset(list.nextOffset!)}>Next</button>}
         </div>
+        {scope==="global" && !offset && (list.honor?.week===week-1
+          ? <div className="crucible-laurel" data-rank={list.honor.rank} role="status">
+            <Sigil id="trophy"/><span><b>{["Crown of Cinders","Silver Sentinel","Bronze Vanguard"][list.honor.rank-1]}</b>
+              <small>Last week · Global #{list.honor.rank} · Worn this week</small></span>
+          </div>
+          : <small>Finish in the global top three for a title and trophy next week. Sync before Monday at 00:00 UTC.</small>)}
         {!list.entries.length && <p>No scores in this group yet.</p>}
         <ol className="crucible-ranks">
           {list.entries.map((entry, i) => <li key={i} data-me={entry.me}>
