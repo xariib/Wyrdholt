@@ -18,6 +18,23 @@ Fire særskilte signerede udgivelser på main i denne rækkefølge. Ejeren har g
 
 For alle fire opdateringer er installation og genåbning automatiseret på GitHub Actions med disponible karakterer. Ingen lokal emulator, fysisk telefon eller menneskelig spiltest. Browserprøver brugte en separat QA-side. Balanceprøver er isolerede builds med optjent milepælsudstyr og fordelt talentvalg. De måler ikke faktisk fastholdelse eller samlet spilletid fra en ny karakter. Næste målepunkt er overgangen fra træningsbonus til almindelig XP ved level 25 samt klassernes spredning på level 23.
 
+### Første måned på 0.17.156 · 2. januar 2027
+
+- [x] 100 nye karakterer fra level 1, 25 pr. klasse, forskellige seeds 1–100. 30 døgn pr. karakter, 21.459.032 kampe i profilernes tællere. 30 minutter ved start, derefter fem minutter hver morgen, 30 minutter hver aften fra dag 1. Offline Farm, optjent udstyr, første talentgren, Hunts, Forge, udvalgte Challenges, forskning, Shrine og 14 Days. Ingen klasseskift. Validering og gem/genindlæs på dag 1, 7, 14 og 30. Automatiseret effektiv spillestil uden tab af Farm-tid til loftet. Ingen måling af menneskelig fastholdelse.
+
+| Klasse | Worldtree inden 7 døgn | Inden 30 døgn | Median til sejr blandt vindere | Medianlevel dag 30 | Median 25 → 26 |
+|---|---:|---:|---:|---:|---:|
+| Warrior | 12/25 | 24/25 | 6,77 d | 27 | 10,05 d |
+| Mage | 21/25 | 25/25 | 5,53 d | 27 | 8,44 d |
+| Ranger | 11/25 | 25/25 | 10,00 d | 28 | 7,23 d |
+| Monk | 24/25 | 25/25 | 4,52 d | 28 | 7,14 d |
+
+- 97 ventede mindst 48 timer ved Darkwoods boss. Efter Darkwood tog det typisk 8,4 minutter at klare begge nye regioner og 12 timer at klare Ashen regnet fra samme tidspunkt. Cinder-bossen tog typisk 1,5 døgn. Ni karakterer tilbragte mindst 72 timer på samme kamptrin, fire mindst en uge, alle fire Warrior. Seed 73 tabte 96 gange over 15 døgn til Skadiir og stod ved Hollow Realm på dag 30.
+- 92 klarede Worldtree før sidste gave i 14 Days. Medianen steg fra 11 timer for 24 → 25 til 7,62 og 7,75 døgn for de næste to levels. Ved level 25 ophører træningsbonussen i de relevante regioner, og Adventure anvender 54 % af grundsatsen. 84 brugte mindst en uge på 25 → 26. Fire kontrolforløb med fem minutter dagligt efter start og færre sideaktiviteter klarede Worldtree efter 12–25 døgn. De fire eksempler kan ikke isolere effekten af spilletid.
+- [ ] Afprøv en gradvis XP-overgang ved level 25, kortere ventetid i Darkwood og målrettede ændringer for Warrior ved Skadiir og Hollow Realm. Sammenlign Ranger og Monk i de sidste fire regioner med samme seeds og flere talentvalg. Ingen balanceændringer besluttet i denne måling.
+
+Gentag med [first-month.mjs](../../tools/sim/first-month.mjs) via `node --import tsx tools/sim/first-month.mjs 25 7 active first-month` og `1 4 light first-month` som kontrolparametre. Brug et nyt outputnavn efter ændringer i spilmotoren, da eksisterende profiler genbruges. Kør [rapporten](../../tools/sim/first-month-report.mjs) med `node --import tsx` og hver resultatmappe samt forventet antal 100 eller 4. [HTML-visningen](../../tools/sim/first-month-view.mjs) tager de to mapper og en HTML-sti. Hold rå resultater i artifacts.
+
 ## Challenges og Wallet · 2. januar 2027
 
 Denne ændring erstatter kravet om en spillerrettet Build Lab i fase 6 og de senere henvisninger til den. Tidligere leverancer nedenfor er historik.
