@@ -1,5 +1,14 @@
-.immersive .menu-sections.challenge-sections[role] {grid-template-columns:1fr 1.14fr 1.2fr 1fr 1fr 1fr 1.16fr .88fr; gap:2px}
-.immersive .menu-sections.challenge-sections[role] .btn {font-size:clamp(10px,2.75vw,12px); padding-inline:1px; letter-spacing:0}
+.app.immersive[data-screen=challenges] main.screen {padding-top:0}
+.immersive .menu-sections.challenge-sections[role] {
+  grid-template-columns:1fr 1.2fr 1fr 1fr 1fr 1fr 1.2fr 1fr;
+  gap:2px;
+}
+.immersive .menu-sections.challenge-sections[role] .btn {
+  min-width:0;
+  padding-inline:1px;
+  font-size:12px;
+  letter-spacing:0;
+}
 .four-paths {display:grid; gap:7px; color:#f8ebc7; min-width:0; grid-template-columns:minmax(0,1fr); font-size:14px}
 .four-paths header, .paths-level, .paths-wallet summary, .paths-wallet dl div, .path-gate, .paths-receipt {
   display:flex; align-items:center; gap:8px; justify-content:space-between;
@@ -41,8 +50,25 @@
 }
 .lab-scales {display:inline-block; flex:none; width:16px; height:16px; background:url('/art/build-lab/actions.png') no-repeat -96px 0 / 128px 16px; image-rendering:pixelated}
 .loadout-overview .btn.armory-lab {white-space:nowrap; width:auto; display:inline-flex; align-items:center; gap:4px; min-height:40px; font-size:12px; padding:2px 6px}
+@media(max-width:449px) {
+  .immersive .menu-sections.challenge-sections[role] {grid-template-columns:1fr 1.24fr 1.24fr 1fr}
+  .immersive .menu-sections.challenge-sections[role] .btn {
+    gap:2px;
+    flex-direction:row;
+    min-height:44px;
+    white-space:nowrap;
+  }
+  .immersive .menu-sections.challenge-sections[role] .btn:nth-child(-n+4) {border-bottom:1px solid #53615b}
+  .app[data-screen=challenges] .combat-frame {scroll-margin-top:94px}
+}
+@media(max-width:339px) {
+  .immersive .menu-sections.challenge-sections[role] .btn {font-size:11.5px}
+}
+@media(max-height:610px) {
+  .four-paths .path-gate {padding-block:3px;min-height:44px}
+  .four-paths .paths-receipt {padding:4px 6px}
+  .four-paths .paths-ledger .paths-wallet {padding-block:0}
+}
 @media(max-width:375px) {
-  .immersive .menu-sections.challenge-sections[role] {grid-template-columns:repeat(12,minmax(0,1fr))}
-  .immersive .menu-sections.challenge-sections[role] .btn {grid-column:span 3; gap:3px; flex-direction:row; min-height:40px; font-size:11px}
   .four-paths .paths-options .btn {font-size:12px}
 }

@@ -94,6 +94,21 @@ const sinceLaunch = (ms: number) => Math.floor((ms - FIRST_FIELD_EVENT) / WAVE);
 const waveStart = (wave: number) => FIRST_FIELD_EVENT + wave * WAVE;
 const period = (wave: number, days: number) => Math.floor(wave / (3 * days));
 
+/** Inclusive wall-clock interval. A character can claim both orders in its
+ * creation wave, even if it joins one millisecond before the next wave. */
+export function availableDailyOrders(from: number, through: number) {
+  if (through < from || through < FIRST_FIELD_EVENT) return 0;
+  const first = Math.max(0, sinceLaunch(from));
+  return (sinceLaunch(through) - first + 1) * DAILY[0]!.length;
+}
+
+export function plausibleDailyClaims(p: Profile, through: number) {
+  const field = p.fieldMissions;
+  if (!field) return true;
+  const end = Math.min(through, waveStart(field.wave + 1) - 1);
+  return field.totalDailyClaims <= availableDailyOrders(p.createdAtWallMs, end);
+}
+
 export function fieldEventAt(atMs: number) {
   if (!Number.isSafeInteger(atMs) || atMs < FIRST_FIELD_EVENT) return null;
   const event = period(sinceLaunch(atMs), 14);

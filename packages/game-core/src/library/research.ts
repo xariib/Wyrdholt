@@ -405,6 +405,27 @@ function validPayment(state: LibraryState, id: ResearchId, level: number, gold: 
   return false;
 }
 
+/** Necessary timing bound for first cloud enrollment, after validLibrary.
+ * The scheduler carries no excess work from one job into the next. Slots and
+ * speed ranks never decrease. Applying today's best speed and uninterrupted
+ * ×4 Dust to the entire past is therefore at least as fast as any legal queue,
+ * including offline work, pauses and simultaneous finishes on other slots.
+ * Retain these historical minima if a later release makes projects slower. */
+export function feasibleLibraryHistory(state: LibraryState, createdAt: number) {
+  const slots = state.slots.map(() => createdAt);
+  const projects = new Map<ResearchId, number>();
+  const readyAt = (slot: number, id: ResearchId) => Math.max(slots[slot]!, projects.get(id) ?? createdAt);
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const { slot, id, level, atMs } = state.history[i]!;
+    const minimumMs = Math.ceil(required(id, level) * BP / rate(state, level, 40));
+    if (atMs - readyAt(slot, id) < minimumMs) return false;
+    slots[slot] = atMs;
+    projects.set(id, atMs);
+  }
+  // validLibrary already bounds each active job's work since its start time.
+  return state.slots.every(({ job }, index) => !job || job.startedAtMs >= readyAt(index, job.id));
+}
+
 /** Structural and bookkeeping checks for persisted state. The server still
  * replays actions to verify that timing, funds and unlocks were earned. */
 export function validLibrary(value: unknown, progress?: LibraryProgress, throughMs = Number.MAX_SAFE_INTEGER): value is LibraryState {

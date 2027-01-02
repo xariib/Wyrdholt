@@ -4,7 +4,11 @@ import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
 import { LegendSeal } from "../screens/Legends";
-import { ANCIENT_SETS, legendView, RESEARCH, researchProgress, crucibleWeekAt } from "@emberbound/game-core";
+import { CrucibleMark } from "../screens/Crucible";
+import { Initial as ResearchIcon } from "../screens/Library";
+import {
+  ANCIENT_SETS, CRUCIBLE_WAVES, legendView, PATH_DAY, PATH_IDS, pathUnlocked, RESEARCH, researchProgress, crucibleWeekAt,
+} from "@emberbound/game-core";
 import { EventRewards } from "./EventRewards";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
@@ -84,10 +88,43 @@ function Finds({ profile, visit }: { profile: Profile; visit: () => void }) {
   </div>;
 }
 
+function Activities({profile, at, onLibrary, onChallenges}: Pick<Props,"profile"|"at"|"onLibrary"|"onChallenges">) {
+  const paths = PATH_IDS.filter(id => pathUnlocked(profile,id));
+  const day = Math.floor(at / PATH_DAY);
+  const claimed = paths.filter(id => (profile.paths?.progress[id]?.paidDay ?? -1) >= day).length;
+  const weekly = profile.crucible?.submission.week === crucibleWeekAt(at) ? profile.crucible.score.completed : undefined;
+  const library = profile.library;
+  if (!paths.length && !library && weekly === undefined) return null;
+  const projects = library?.slots.map((slot,i) => {
+    if (!slot.job) return { label:"Idle" };
+    const progress = researchProgress(library,i)!.progressBp;
+    const label = RESEARCH[slot.job.id].name + " " + Math.floor(progress/100) + "%" + (slot.paused ? " paused" : "");
+    return { label, id:slot.job.id, paused:slot.paused, progress };
+  });
+  return <div className="daily-activities">
+    {projects && <button className="today-research" onClick={onLibrary}
+      aria-label={"Grand Library · " + projects.map(row=>row.label).join(", ")}>
+      <strong>Grand Library ›</strong>
+      <span>{projects.map((row,i)=><span key={i} title={row.label} data-paused={row.paused}>
+        {row.id ? <><ResearchIcon id={row.id} small/>
+          <progress aria-hidden="true" value={row.progress} max={10000}/></> : "+"}
+      </span>)}</span>
+    </button>}
+    {!!paths.length && <button onClick={()=>onChallenges("paths")}
+      aria-label={"Daily Path rewards · "+claimed+" of "+paths.length+" claimed"}>
+      <Treasure token="compass" size={24}/><span><strong>Paths</strong>{claimed}/{paths.length}</span>
+    </button>}
+    <button onClick={()=>onChallenges("crucible")} aria-label={"The Crucible · "+(weekly===undefined ?
+      "Play this week" : "Best wave "+weekly+" of "+CRUCIBLE_WAVES+" this week")}>
+      <CrucibleMark/><span><strong>Crucible</strong>{weekly===undefined ? "Play ›" : weekly+"/"+CRUCIBLE_WAVES}</span>
+    </button>
+  </div>;
+}
+
 type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnType<typeof zoneScenery>; name: string; improved: boolean; rule?: string };
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
-export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay }: Props) {
+export function DailySheet({ profile, board, orders, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay, onChallenges }: Props) {
   const [tab, switchTab] = useState<"Today" | "Goals">("Today");
   const [practice, watch] = useState<Practice>();
   const [finished, finish] = useState(false);
@@ -183,53 +220,7 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>
-        {arrival.id!==undefined && <button className="btn block today-legend" onClick={()=>go(onLegends)}>
-          <LegendSeal id={arrival.id}/> {arrival.story!.name} · {arrival.pending} waiting ›
-        </button>}
         <EventRewards profile={profile} at={at} />
-        {profile.crucible?.submission.week===crucibleWeekAt(at) && <div className="small">The Crucible · Wave {profile.crucible.score.completed} / 50</div>}
-        {profile.library && <button className="today-research" onClick={()=>go(onLibrary)}>
-          <b>Grand Library ›</b>
-          {profile.library.slots.every(row=>!row.job) && <span>Choose research</span>}
-          {profile.library.slots.map((row,i)=>row.job && <span key={i}>
-            {RESEARCH[row.job.id].name} · {row.paused?"Paused":Math.floor(researchProgress(profile.library!,i)!.progressBp/100)+"%"}
-          </span>)}
-        </button>}
-        {duel && <div className="daily-practice">
-          <button className="daily-duel" disabled={busy} onClick={() => play(false)} aria-label={"Practice against " + duel.enemy.name}>
-            <MenuBackdrop scene={zoneScenery(duel.zone)} />
-            <span className="hunt-figure"><SpriteImage name={duel.enemy.sprite} portrait /></span>
-            <span>
-              <small>{!duel.best && "Daily duel · "}{duel.zone.name} {duel.target.stageIndex + 1}</small>
-              <strong>{duel.enemy.name}{duel.count > 1 && " +" + (duel.count - 1)}</strong>
-              <small>{duel.best ? "Best " + seconds(duel.best) : "Win to try " + (duel.rule?.name.split(" · ")[0] ?? "a new build")}</small>
-              <b>Practice · No loot ›</b>
-            </span>
-          </button>
-          {duel.best && duel.rule && <button className="daily-hard" disabled={busy} onClick={() => play(true)}>
-            <strong>{duel.rule.name}</strong><span>{duel.challengeBest ? seconds(duel.challengeBest) : "Try"} ›</span>
-          </button>}
-        </div>}
-        {pins.length ? <div className="daily-pins" role="group" aria-label="Pinned goals">
-          {pins.map(g => {
-            const reached = g.value >= g.target;
-            const action = reached ? (g.next ? "Next · " + number(g.next) : "All reached") :
-              g.action === "Today" ? "Goals" : g.action;
-            const short = pins.length > 1 ? compactNumber : number;
-            return <button key={g.id} onClick={() => visit(g)}
-              aria-label={g.name + " · " + number(g.value) + " / " + number(g.target) + " · " + action}>
-              <GoalIcon icon={g.icon}/>
-              <span><strong>{g.name}</strong>{reached ? "✓ " + action : short(g.value) + " / " + short(g.target)}</span>
-              {pins.length === 1 && !reached && <b>{action} ›</b>}
-              <progress aria-hidden="true" value={Math.min(g.value,g.target)} max={g.target}/>
-            </button>;
-          })}
-        </div> : <div className="daily-row daily-pin">
-          <GoalIcon icon="compass"/>
-          <div><strong>Personal goals</strong><span>Track up to three</span></div>
-          <button className="btn" onClick={() => switchTab("Goals")}>Choose</button>
-        </div>}
-        <Finds profile={profile} visit={() => go(onGear)} />
         {board && orders && <>
           <div className="daily-caption"><strong>Orders</strong><span>Next pair in {remaining(board.waveEnd - at)}</span></div>
           {orders.rows.map(({ order: o, ready, count, outstanding }) => <div className="daily-row" key={o.work} data-highlight={ready > 0}>
@@ -268,6 +259,46 @@ export function DailySheet({ profile, board, orders, at, goals, choose, close, o
               onClick={() => submit({ type: "claimFieldChest", week: board.week, index: board.state.openedChests })}>Open</button>}
           </div>
         </>}
+        <Activities profile={profile} at={at} onLibrary={()=>go(onLibrary)}
+          onChallenges={section=>go(()=>onChallenges(section))} />
+        {arrival.id!==undefined && <button className="btn block today-legend" onClick={()=>go(onLegends)}>
+          <LegendSeal id={arrival.id}/> {arrival.story!.name} · {arrival.pending} waiting ›
+        </button>}
+        {pins.length ? <div className="daily-pins" role="group" aria-label="Pinned goals">
+          {pins.map(g => {
+            const reached = g.value >= g.target;
+            const action = reached ? (g.next ? "Next · " + number(g.next) : "All reached") :
+              g.action === "Today" ? "Goals" : g.action;
+            const short = pins.length > 1 ? compactNumber : number;
+            return <button key={g.id} onClick={() => visit(g)}
+              aria-label={g.name + " · " + number(g.value) + " / " + number(g.target) + " · " + action}>
+              <GoalIcon icon={g.icon}/>
+              <span><strong>{g.name}</strong>{reached ? "✓ " + action : short(g.value) + " / " + short(g.target)}</span>
+              {pins.length === 1 && !reached && <b>{action} ›</b>}
+              <progress aria-hidden="true" value={Math.min(g.value,g.target)} max={g.target}/>
+            </button>;
+          })}
+        </div> : <div className="daily-row daily-pin">
+          <GoalIcon icon="compass"/>
+          <div><strong>Personal goals</strong><span>Track up to three</span></div>
+          <button className="btn" onClick={() => switchTab("Goals")}>Choose</button>
+        </div>}
+        <Finds profile={profile} visit={() => go(onGear)} />
+        {duel && <div className="daily-practice">
+          <button className="daily-duel" disabled={busy} onClick={() => play(false)} aria-label={"Practice against " + duel.enemy.name}>
+            <MenuBackdrop scene={zoneScenery(duel.zone)} />
+            <span className="hunt-figure"><SpriteImage name={duel.enemy.sprite} portrait /></span>
+            <span>
+              <small>{!duel.best && "Daily duel · "}{duel.zone.name} {duel.target.stageIndex + 1}</small>
+              <strong>{duel.enemy.name}{duel.count > 1 && " +" + (duel.count - 1)}</strong>
+              <small>{duel.best ? "Best " + seconds(duel.best) : "Win to try " + (duel.rule?.name.split(" · ")[0] ?? "a new build")}</small>
+              <b>Practice · No loot ›</b>
+            </span>
+          </button>
+          {duel.best && duel.rule && <button className="daily-hard" disabled={busy} onClick={() => play(true)}>
+            <strong>{duel.rule.name}</strong><span>{duel.challengeBest ? seconds(duel.challengeBest) : "Try"} ›</span>
+          </button>}
+        </div>}
       </>}
     </>}
   </Sheet>;

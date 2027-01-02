@@ -7,6 +7,7 @@ import {
 } from "@emberbound/game-core";
 import type { ElderId } from "@emberbound/shared-types";
 import { StudyIcon, type IllustratedStudy } from "../components/StudyIcon";
+import { ProgressSeal } from "../components/Common";
 import { session } from "../../game/session";
 import { quietCombat, watchMotion } from "../../platform/combatMotion";
 import { compactNumber, duration, number } from "../format";
@@ -24,7 +25,7 @@ const empty = createLibrary(0);
 const clock = (ms: number) => duration(Math.ceil(ms / 1000) * 1000);
 const categories = [...new Set(RESEARCH_IDS.map(id => RESEARCH[id].category))];
 
-function Initial({ id, small }: { id: Token; small?: boolean }) {
+export function Initial({ id, small }: { id: Token; small?: boolean }) {
   if (!(id in signs)) return <StudyIcon id={id as IllustratedStudy} small={!!small}/>;
   const size = small ? 16 : 32;
   return <i className="library-initial" aria-hidden="true" style={{
@@ -278,6 +279,7 @@ export function Library({ profile, active }: { profile: Profile; active: boolean
       </div>
       {first && <button key={first.id + first.level} className="library-row library-completed" onClick={() => go("History")}>
         <Initial id={first.id} /><span><small>Last completed</small><strong>{RESEARCH[first.id].name} · {first.level}</strong></span>
+        <ProgressSeal kind="research" />
       </button>}
     </>;
   }

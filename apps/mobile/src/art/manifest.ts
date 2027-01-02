@@ -8,6 +8,7 @@ import { ascendedClips, elderClips, elderSigils } from "./elderFx";
 import { buriedAssets } from "./buriedForge";
 import { chamberAssets, indoorScenes } from "./chambers";
 import { loreClips } from "./loreFx";
+import { combatPulses } from "./combatPulses";
 import { regionalEnemyAssets } from "./regionalArt";
 import { SPRITES } from "../render/pixelArt";
 import { validateArt, type ArtAsset, type ArtId, type EnvironmentLayer } from "./types";
@@ -19,6 +20,7 @@ export const SLOT_ICONS = { weapon: "blade", head: "hood", chest: "tunic", glove
 export const ENEMIES = Object.keys(SPRITES).filter(name => !(HEROES as readonly string[]).includes(name));
 export const productionAssets = [...(approved as ArtAsset[]), ...darkwoodAssets.filter(a => !a.id.startsWith("enemies/")), ...refinedEnemyAssets, ...regionalEnemyAssets(refinedEnemyAssets), ...sceneryAssets, ...combatSceneryAssets];
 productionAssets.push(windmill, ...greenfieldsEffects, ...heroImpacts, elderSigils, ...elderClips, ...ascendedClips, ...buriedAssets, ...chamberAssets, ...loreClips);
+productionAssets.push(...combatPulses);
 const errors = validateArt(productionAssets);
 if (errors.length) throw new Error(`Invalid art manifest: ${errors.join("; ")}`);
 const byId = new Map(productionAssets.map(a => [a.id, a]));

@@ -1,5 +1,22 @@
 # Gameplay systems
 
+## Master roadmap implementation
+
+The [development record](../project/WYRDOHLT_MASTER_ROADMAP.md) tracks implementations and release candidates separately. The sections below on older features describe the rules at the time they were introduced. Use the record and the current game-core code for later interactions.
+
+| Where to play | Persistent decisions | Try first |
+|---|---|---|
+| Adventure → Today | Pin up to three goals, collect Daily Orders and chests, check event points and track an Elder Sparks target | Open each project, missing set or encounter from its summary |
+| Challenges → Paths | Clear Greenfields stages 2, 4, 10 and 15 for the four activities. Each pays its daily base reward once per UTC day. Progress and the Challenge Journal survive retries | Select a difficulty or change routes while Adventure continues |
+| Grand Library | Five slots unlock through regional progress. Auto Research respects each slot's Gold reserve. Time continues past the Adventure offline limit. Aether Dust counts down during active work | Pause a slot or change its queue |
+| Challenges → Crucible | A weekly common character, seed and temporary equipment replace the player's build. Only server-replayed runs qualify for the boards | Retry freely and choose a different upgrade every three fights |
+| Elder Arms | A purchased cooldown cannot be undone. Turning an Arm back on starts a full interval. Elder Sparks come from events, including the Crucible, and the Daily Chest | Compare the timeline before buying. The 60-second economy trio costs 440 Sparks beyond unlocks |
+| Gear, Challenges or Elder Arms → Build Lab | Only explicitly applying or saving an eligible build affects the character | Compare one fight, 100 seeded fights, 30 minutes or eight hours on copies |
+| Ancient Forge and Runes & Relics | Awaken individual copies. Socketed gear is protected from dismantling and fusion. One Ancient Relic can be active per class | Move stones for free. Check discovered combinations in Encyclopedia |
+| Village and Forgotten Paths | Finish Greenfields, bring Brann home and clear all three Forgotten Forge routes for The Buried Forge. Keep discoveries from all nine regions | Read Tavern and Beacon clues and choose a route |
+
+Simulation outcomes stay in game-core. New saves can reach schema 26. The [version selectors](../../packages/game-core/src/rules/version.ts) retain previous combat rules for historical records. Load a known-good older save into a disposable profile when testing a change. Do not copy a progressed candidate save back to an older client.
+
 ## Clan expedition · The Bellwarden
 
 Clan previews the flooded nave when the selected world advertises support. See [the expedition journal](EXPEDITION_JOURNAL.md) for eight lasting keepsakes. A login links the current character to a world. Adventure and its offline settlement work independently. Start or join a clan, then tap **Fight solo**. No Expedition Table, party, simultaneous presence or class requirement. Each attempt uses the synced class, equipment and training at full HP against a level-based formation. The expedition does not advance Adventure, spend its HP or move the player into another zone.

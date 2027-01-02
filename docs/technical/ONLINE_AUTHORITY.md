@@ -1,5 +1,11 @@
 # Online authority and seasonal configuration
 
+## Historical saves and first enrollment
+
+Realms version 39 adds time bounds to the first import of a local save. Each partial eight-hour wave counts, including the wave containing creation. Event points are capped by the available orders and four daily Path payouts. Server time includes the existing 60-second clock allowance. Chest dates must be reachable and their seeded currency totals must agree. Before slot one there are no other Aether Dust sources or expenses, so the exact balance can be checked.
+
+Once research starts, historical saves lack a complete ledger for Dust. The import checks a lower bound on elapsed research per slot and per project using the highest earned speed and continuous ×4 acceleration. These checks can rule out impossible histories. They cannot reconstruct all offline purchases. Keep historical minimum durations when rebalancing projects. The linked profile uses the server's command replay and retry receipts going forward. See [enrollment tests](../../apps/server/test/enrollment-time.test.ts) and [research tests](../../packages/game-core/test/library-research.test.ts).
+
 `npm run authority` starts the Node 24 service on loopback with SQLite storage. **Menu → Cloud save & login** links the current adventure to a login. The start screen can restore the same character on a new installation. **World settings** selects a test server while signed out.
 
 | Variable | Purpose |

@@ -13,6 +13,7 @@ import { actorPack, productionActorId } from "../art/actors";
 import { formationArt } from "../art/regionalArt";
 import { buriedActors, delveScene } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
+import type { PulseCut } from "../art/combatPulses";
 import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
@@ -38,7 +39,7 @@ import { GLYPHS, glyphCanvas } from "./pixelArt";
 import { animationFrame, ART_BUDGET, type Pose } from "../art/types";
 import { TextureBank, type SpriteTextures } from "./textures";
 import { quietCombat } from "../platform/combatMotion";
-import { attackStyle, drawAttackCharge, drawAttackImpact, drawAttackTrail, drawBladeTrail, drawHammerImpact, type EffectPoint } from "./attackEffects";
+import { attackStyle, drawAttackGesture, drawAttackImpact, drawAttackTrail, drawBladeTrail, drawHammerImpact, type EffectPoint } from "./attackEffects";
 import { drawCinders, drawFireRing, drawMirrorHit, drawMirrorWard, mageSpellKit, type SpellCharge } from "./mageSpells";
 
 /**
@@ -129,7 +130,7 @@ const CLASS_PROCS = new Set(["combo_strike", "flowing_combo", "retaliation", "re
 /** Item-owned status lines are named `status:mechanic` (bleed:rend); colour by the family. */
 const STATUS_FAMILIES: Record<string, string> = {
   talent_bleed: "bleed", gale_step: "haste", adder_venom: "poison", briar_venom: "poison",
-  nightshade: "poison", talent_ember_burn: "ember_burn", momentum_burn: "burn", splinter: "bleed",
+  nightshade: "poison", talent_ember_burn: "ember_burn", momentum_burn: "burn", coal_burn: "burn", splinter: "bleed",
   quickening: "haste", iron_rhythm: "haste", silkstep: "haste", watercourse: "haste", ghost_step: "haste", stillwater_rhythm: "haste",
   rune_venom: "poison", rune_embers: "burn", word_wovenOath: "haste",
   relic_ashenHourglass: "delay", word_strikingGlass: "delay",
@@ -172,6 +173,8 @@ interface ActorView {
   bodySockets?: { head: EffectPoint; chest: EffectPoint; aurora?: EffectPoint };
   strikeTip?: EffectPoint;
   bladeFrame?: number;
+  gestureFrame?: number;
+  dustSerial?: number;
   deathAt: number;
   spawnAt: number;
   phase: number;
@@ -630,6 +633,11 @@ export class CombatRenderer {
     const production = actorPack[spriteName];
     let minX = leftWidth + 2;
     let maxX = this.W - 2 - (tex.width * displayScale - leftWidth);
+    if (production && isHero && !quietCombat()) {
+      // One shared sheet. Warm the cuts before a first hit, without reading ahead.
+      for (const cut of ["salve", "siphon", "guard", "bile", "brand", "dust"] as const)
+        this.sprites.optional(`vfx/pulse/${cut}`);
+    }
     if (production) {
       const clips = Object.values(production.animations);
       const left = Math.max(...clips.map(c => c.anchor[0]!)) + (isHero ? HERO_ATTACK_PADDING.left : 0);
@@ -865,6 +873,8 @@ export class CombatRenderer {
         tgt.flashAt = now;
         const absorbed = Number(e.abs ?? 0);
         tgt.flashAbsorbed = absorbed > 0 && Number(e.eff) === 0;
+        if (absorbed > 0 && tgt.isHero && !cue && (tgt.spriteName !== "mage" || e.shield100 !== undefined))
+          this.pulse(tgt, now, "guard");
         tgt.motion?.hit(now, tgt.flashAbsorbed);
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
         const illustrated = src?.motion && e.via === "basic" && this.events.includes(e)
@@ -897,7 +907,10 @@ export class CombatRenderer {
         const tgt = this.actors.get(String(e.tgt));
         if (!tgt) break;
         tgt.hp100 = Number(e.hp);
-        if (!fastForward && Number(e.eff) > 0) tgt.healAt = now;
+        if (!fastForward && Number(e.eff) > 0) {
+          tgt.healAt = now;
+          if (!cue && e.via !== "root_pulse") this.pulse(tgt, now, e.via === "elder_blood" ? "siphon" : "salve");
+        }
         if (!fastForward && Number(e.eff) > 0) this.floatNumber(tgt, Math.round(Number(e.eff) / 100), COLORS.heal, 1, now, "", "+");
         if (fastForward) tgt.shownHp100 = tgt.hp100;
         break;
@@ -916,6 +929,12 @@ export class CombatRenderer {
         const color = (COLORS as Record<string, string>)[family] ?? COLORS.burn;
         if (!fastForward) {
           if (cinder) tgt.cinderTickAt = now;
+          if (Number(e.abs) > 0 && tgt.isHero && (tgt.spriteName !== "mage" || e.shield100 !== undefined))
+            this.pulse(tgt, now, "guard");
+          if (Number(e.eff) > 0 && !cinder && !loreClip(e.status)) {
+            if (family === "poison") this.pulse(tgt, now, "bile");
+            if (family === "burn" || family === "ember_burn" || family === "elder_inferno") this.pulse(tgt, now, "brand");
+          }
           this.floatDamage(tgt, Number(e.amt), Number(e.abs ?? 0), color, now, false, cinder ? "♨" : "");
         }
         else tgt.shownHp100 = tgt.hp100;
@@ -1013,9 +1032,10 @@ export class CombatRenderer {
         a.root.alpha = a.alive && a.spawnAt > 0 ? Math.max(0, Math.min(1, (now - a.spawnAt) / 250)) : 1;
         this.animateProduction(a, now);
         this.animateMageStatus(a, now, quiet);
-        // The swordsman's step crosses the enemy lane. Keep the blade, hand
-        // and its trail together in the foreground through the return.
-        a.root.zIndex = a.groundOffset + (a.isHero && a.attackName === "warrior" && a.motion.pose === "attack" ? 1 : 0);
+        // A melee step crosses the enemy lane. Keep the weapon, striking
+        // hand and its trail together in the foreground through the return.
+        const melee = a.attackName === "warrior" || a.attackName === "monk" || a.attackName === "unarmed";
+        a.root.zIndex = a.groundOffset + (a.isHero && melee && a.motion.pose === "attack" ? 1 : 0);
         // Keep health/status labels steady while the character steps into an attack.
         a.hud.position.set(a.baseX, ground + a.groundOffset);
         a.body.tint = 0xffffff; a.aura.alpha = 0;
@@ -1452,14 +1472,25 @@ export class CombatRenderer {
     }
     a.strikeTip = undefined;
     const swinging = a.isHero && sample.pose === "attack" && !quietCombat();
-    if (swinging && sample.index === 0 && (a.attackName === "mage" || a.attackName === "ranger" || a.attackName === "monk")) {
+    if (swinging && sample.index < 3 && this.heroAppearance &&
+      (a.attackName === "mage" || a.attackName === "ranger" || a.attackName === "monk")) {
       a.charge ??= a.root.addChild(this.attackInk());
       a.charge.visible = true;
-      const p = Math.max(0, Math.min(1, (now - motion.start) / Math.max(1, motion.windupMs)));
-      const key = heroAttackFrame(0, now - motion.start, motion.attackTiming);
-      const point: EffectPoint = (this.heroAppearance ? refinedReleasePoint(this.heroAppearance, key) : undefined)
-        ?? (this.heroAppearance && a.attackName === "monk" ? refinedBodySocket(this.heroAppearance, "attack", key, "far") : [15, -36]);
-      drawAttackCharge(a.charge, p, attackStyle(a.attackName), point);
+      // Keep even short windups legible without rebuilding the geometry on
+      // every display refresh. Two accent cels per authored body key.
+      const durations = motion.attackTiming;
+      const start = sample.index === 0 ? 0 : motion.windupMs + (sample.index === 2 ? durations[1]! : 0);
+      const fraction = (now - motion.start - start) / Math.max(1, durations[sample.index]!);
+      const cel = sample.index * 4 + Math.max(0, Math.min(3, Math.floor(fraction*4)));
+      if (a.gestureFrame !== cel) {
+        const key = Math.floor(cel/2);
+        const look = this.heroAppearance;
+        const grip = a.attackName === "ranger" && look.slots.weapon?.weaponForm !== "crossbow" && key !== 1;
+        const point = (!grip ? refinedReleasePoint(look, key) : undefined)
+          ?? refinedBodySocket(look, "attack", key, a.attackName === "monk" ? "near" : "far");
+        drawAttackGesture(a.charge, cel, attackStyle(a.attackName), point);
+        a.gestureFrame = cel;
+      }
     } else if (swinging && a.attackName === "warrior" && this.heroAppearance && (sample.index === 1 || sample.index === 2)) {
       const key = heroAttackFrame(sample.index, now - motion.start, motion.attackTiming);
       const tip = refinedReleasePoint(this.heroAppearance, key);
@@ -1479,6 +1510,11 @@ export class CombatRenderer {
       const key = heroAttackFrame(1, now - motion.start, motion.attackTiming);
       const hand = a.spriteName === "mage" || a.spriteName === "ranger" ? "far" : "near";
       a.strikeTip = refinedReleasePoint(this.heroAppearance, key) ?? refinedBodySocket(this.heroAppearance, "attack", key, hand);
+    }
+    if (swinging && sample.impact && a.dustSerial !== motion.attackSerial &&
+      (a.attackName === "monk" || a.attackName === "warrior" || a.attackName === "unarmed")) {
+      a.dustSerial = motion.attackSerial;
+      this.pulse(a, now, "dust");
     }
     if (sample.impact && !this.events.length && a.emittedAttack !== motion.attackSerial) {
       a.emittedAttack = motion.attackSerial;
@@ -1634,12 +1670,22 @@ export class CombatRenderer {
     return [a.root.x + a.body.x + x * a.body.scale.x, a.root.y + a.body.y + y * a.body.scale.y];
   }
 
+  /** Production actors bypass the legacy status sprites. Keep a single
+   * reaction of each kind per target and leave room for contacts. */
+  private pulse(target: ActorView, now: number, cut: PulseCut): void {
+    if (!target.motion || quietCombat() || this.artEffects.length >= ART_BUDGET.maxVfx / 2) return;
+    const name = `pulse/${cut}` as const;
+    if (this.artEffects.some(fx => fx.target === target.id && fx.name === name && now - fx.start < fx.duration)) return;
+    this.mountedArt(target, now, `vfx/${name}`, name);
+  }
+
   private mountedArt(target: ActorView, now: number, id: `vfx/${string}`, name: string): boolean {
     if (this.artEffects.length >= ART_BUDGET.maxVfx) return false;
     const tex = this.sprites.optional(id);
     if (!tex?.asset) return false;
     const frameMs = tex.asset.frames[0]!.durationMs;
-    const point = this.actorContact(target);
+    // Footfall dust stays at the footprint while the hero steps back.
+    const point: [number, number] = name === "pulse/dust" ? [target.root.x, target.root.y] : this.actorContact(target);
     const node = this.fxLayer.addChild(new Sprite(tex.normal));
     node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
     this.artEffects.push({ node, tex, name, start: now, duration: frameMs * tex.frames.length,
@@ -1697,7 +1743,7 @@ export class CombatRenderer {
       e.node.texture = e.tex.frames[index]!.normal;
       const p = Math.max(0, Math.min(1, elapsed / e.duration));
       const target = e.target ? this.actors.get(e.target) : undefined;
-      const destination: EffectPoint = !target ? e.to : e.atFeet ? [target.root.x, target.root.y] : this.actorContact(target);
+      const destination: EffectPoint = !target || e.name === "pulse/dust" ? e.to : e.atFeet ? [target.root.x, target.root.y] : this.actorContact(target);
       const point = target && !e.owner ? destination : [e.from[0] + (destination[0] - e.from[0]) * p, e.from[1] + (destination[1] - e.from[1]) * p];
       e.node.position.set(Math.round(point[0]!), Math.round(point[1]!));
       return true;

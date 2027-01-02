@@ -6,6 +6,14 @@ import { curveProgress, masteryRank, type Profile } from "@emberbound/game-core"
 import { equippedStyle, paint, Regalia } from "./Collection";
 import { MasteryIcon, NavIcon, SpriteImage } from "./icons";
 import { compactNumber, number } from "../format";
+import { quietCombat, watchMotion } from "../../platform/combatMotion";
+import "../../styles/progress-seal.css";
+
+/** Twelve baked PixelFX frames. The final icon also serves as the reduced-motion version. */
+export function ProgressSeal({kind,small=false}:{kind:"level"|"research";small?:boolean}) {
+  const quiet = useSyncExternalStore(watchMotion,quietCombat);
+  return <i className="progress-seal" data-kind={kind} data-small={small} data-quiet={quiet} aria-hidden="true"/>;
+}
 
 export function Bar({ value, max, kind, label }: { value: number; max: number; kind?: "mastery" | "hp"; label?: string }) {
   const width = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 100;
@@ -226,6 +234,7 @@ export function ToastView({ toast, inAdventure, inEncounter, kingReceipt }: {
   if (!toast?.text || (inAdventure && toast.milestone) || duplicate) return null;
   return (
     <div key={toast.id} className={`toast ${toast.tone}`} role="status">
+      {toast.milestone === "level" && <ProgressSeal kind="level" small/>}
       {toast.milestoneTitle && <strong>{toast.milestoneTitle} </strong>}
       {toast.text}
     </div>

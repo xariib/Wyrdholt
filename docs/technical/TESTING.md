@@ -2,6 +2,21 @@
 
 Run commands from the repository root with Node 24 after [installing dependencies](../../README.md#build-and-test). Use an isolated local site, disposable saves and test accounts. Keep credentials, traces and screenshots out of commits.
 
+## Master roadmap checks
+
+Set `EMBERBOUND_QA_DIST` to an absolute path to the isolated QA build for the browser checks below. Leave `WYRDHOLT_ADVENTURE_TEST_SITE` unset. Use `node --import tsx tools/visual/<name>.mjs` for one browser run at a time. The gear and animation inspectors also start their own loopback fixtures.
+
+| Inspector | What to verify |
+|---|---|
+| `cold-hero-check` | First drawn hero on four cold starts. A deliberately held sprite sheet must cause a temporary fallback and then recover. The test reports real browser frames |
+| `progress-seals-check` | Level-up while playing, simultaneous offline level-up and completed research, reduced motion and a reloadable save. The game clock is controlled |
+| `today-paths-check` | Five slots, three goals, Daily Orders, chests and activity links on four phone widths |
+| `combat-pulses-check` | Impact anchors, stationary dust, weapon contact, effect reduction and decoded texture use. Controlled events exercise each effect independently |
+| `attack-readability-check` | Full catalogue and playback. Use `--armory` for a shorter iteration. Inspect the eight poses and video under `tools/smoke/out/attack-readability` |
+| `gear-skins-check` | Alpha masks, monochrome icons, four class-specific Thornbound settings, mixed equipment, deferred swaps and reload |
+
+Use `node --import tsx tools/sim/ascension-study.mjs` for isolated long-term savings comparisons. The assumptions and tradeoffs are in the [master roadmap](../project/WYRDOHLT_MASTER_ROADMAP.md). No browser check certifies physical Play Protect, thermal behavior or human playability.
+
 ## Browser save tests
 
 ```sh

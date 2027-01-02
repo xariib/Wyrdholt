@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fieldMissionBoard, FIRST_FIELD_EVENT, type Profile } from "@emberbound/game-core";
+import { fieldMissionBoard, FIRST_FIELD_EVENT, specialRewards, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { dailyOrders, deviceKey, personalGoals, readLocal, writeLocal, type Goal } from "../dailyModel";
 import { compactNumber, number } from "../format";
@@ -18,6 +18,7 @@ export interface DailyRoutes {
   onBook: () => void;
   onLibrary: () => void;
   onLegends: () => void;
+  onChallenges: (section:"paths"|"crucible") => void;
   onDailyReplay: (watching: boolean) => void;
 }
 
@@ -39,7 +40,8 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
   const goals = personalGoals(profile, session.content, pin);
   const pinned = goals.filter(g => g.pinned);
   const goal = pinned[0];
-  const ready = orders?.available ?? 0;
+  const daily = profile.special && specialRewards(profile,at);
+  const ready = (orders?.available ?? 0) + (daily && !daily.chest && daily.dayClaims >= 3 ? 1 : 0);
   useEffect(() => {
     const update = () => refresh(Date.now());
     const clock = setTimeout(update, Math.max(1, 60000 - Date.now() % 60000));
@@ -63,7 +65,7 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
   const close = () => show(false);
   return <>
     <button className="daily-entry" aria-label={"Today · Daily adventures and player goals" +
-      (ready ? " · " + ready + " rewards ready" : "") +
+      (ready ? " · " + ready + (ready === 1 ? " reward ready" : " rewards ready") : "") +
       pinned.map(g => " · " + g.name + " " + number(g.value) + "/" + number(g.target)).join("")}
       onClick={() => { refresh(Date.now()); fail(false); show(true); }}>
       {goal ? <><span><GoalIcon icon={goal.icon} />Today</span>

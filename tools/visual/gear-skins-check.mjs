@@ -62,6 +62,28 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1040 }, deviceScaleFactor: 1 });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/gear-review`);
+  const rings = HERO_CLASSES.map(cls => gearSkin(CONTENT.items.find(item => item.id === 'thornbound_ring_' + cls), cls));
+  const cuts = await page.evaluate(async skins => {
+    const { gearIcon } = await import('/src/art/gearArt.ts');
+    const sheet = document.createElement('section');
+    sheet.style.cssText = 'background:#101d23;color:#dfddc7;font:14px system-ui;display:flex;width:max-content;text-align:center;padding:12px';
+    document.body.append(sheet);
+    return skins.map(skin => {
+      const cell = document.createElement('div');
+      cell.textContent = skin.classId;
+      sheet.append(cell);
+      for (const [size,filter] of [[128,'none'],[32,'none'],[64,'grayscale(1)']]) {
+        const icon = gearIcon(skin);
+        icon.style.cssText = 'display:block;margin:10px auto;image-rendering:pixelated;width:' + size + 'px;filter:' + filter;
+        cell.append(icon);
+      }
+      const icon = cell.querySelector('canvas');
+      return icon.getContext('2d').getImageData(0,0,icon.width,icon.height).data.filter((_,i) => i%4===3).join();
+    });
+  }, rings);
+  await page.locator('section').screenshot({path: resolve(out, 'thornbound.png')});
+  await page.locator('section').evaluate(e => e.remove());
+  assert.equal(new Set(cuts).size, HERO_CLASSES.length, 'Thornbound settings must have distinct outlines');
   const report = await page.evaluate(async ({ looks, items, slots }) => {
     const { gearAtlas, portraitAtlas, gearIcon } = await import('/src/art/gearArt.ts');
     const { gearSkin } = await import('/src/art/gearSkins.ts');

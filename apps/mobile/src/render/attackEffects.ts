@@ -92,29 +92,69 @@ function crescent(g: PixelInk, x: number, y: number, side: number, height: numbe
   g.fill(color);
 }
 
-/** Converge on the actual drawn hand, bow or staff crown. */
-export function drawAttackCharge(g: PixelInk, p: number, style: AttackStyle, point: EffectPoint): void {
+/** Keyed accents at the drawn hand, grip or staff crown. Four cels per
+ * playback phase. No extra playback clock and no early damage information. */
+export function drawAttackGesture(g: PixelInk, cel: number, style: AttackStyle, point: EffectPoint): void {
   g.clear();
   const ramp = ramps[style], [x, y] = point;
-  g.alpha = Math.min(1, p * 3);
+  const [ink, shade, face, light] = ramp;
+  const ready = cel < 4, age = cel - 4;
+  g.alpha = ready ? Math.min(1, .52 + .2*cel) : Math.min(1, .46+(8-age)*.095);
   if (style === "arrow") {
-    const reach = 4 + p * 6;
-    for (const side of [-1, 1]) {
-      line(g, x - reach, y + side * 4, x - 2, y + side, ramp[2]);
-      pixel(g, x - reach - 3, y + side * 5, ramp[1]);
+    // At first the fingers close on the grip. Light moves to the nocked
+    // arrowhead at full draw. After release it stays with the bracer.
+    if (ready) {
+      for (const d of [-1,1]) {
+        const length = 4 + cel*2;
+        line(g, x-length, y+d*3, x-2, y+d, face);
+        pixel(g, x-length-2, y+d*4, shade);
+      }
+      if (cel >= 2) glint(g,x,y,cel===2?2:1,ramp);
+    } else for (const d of [-1,1]) {
+      const u=x+6-age*2, v=y+d*(3+Math.min(5,age));
+      const length = Math.max(1,7-age);
+      line(g,u-length,v+d,u,v,age<4 ? face : shade);
+      if (age<5) {
+        line(g,u-2,v,u,v,light);
+        pixel(g,u-length-3,v+d*2,face);
+        if (age<2) line(g,u-5,v+d*2,u-3,v+d,face);
+      }
     }
-    if (p > .68) glint(g, x, y, p < .9 ? 2 : 1, ramp);
   } else if (style === "palm") {
-    crescent(g, x + 7 - p * 4, y, 1, Math.round(7 - p * 4), ramp);
-    if (p > .5) crescent(g, x + 6, y, 1, 5, ramp);
-  } else {
-    for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI * 2 / 3 + p * 3, r = 9 - 6 * p;
-      const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r;
-      line(g, x + Math.cos(a - .55) * r, y + Math.sin(a - .55) * r, u, v, ramp[1]);
-      pixel(g, u, v, ramp[2], 2);
+    // The pair of winds compress into the leading fist. The wake follows
+    // the knuckles back into guard, leaving the sleeve and face uncovered.
+    if (ready) {
+      const reach=7-cel;
+      crescent(g,x+reach,y,1,7-cel,ramp);
+      if (cel>=2) crescent(g,x+reach+3,y,1,4,ramp);
+      pixel(g,x+reach-2,y+5,face);
+      if (cel===3) pixel(g,x+reach+3,y,light);
+    } else for (const d of [-1,1]) {
+      const u=x+4+Math.min(4,age), v=y+d*(3+Math.min(3,age));
+      const span=Math.max(2,14-2*age);
+      line(g,u-span,v+d*2,u-2,v,shade);
+      if (age<3) line(g,u-span*.75,v+d*3,u-3,v+d*2,face);
+      line(g,u-span*.58,v+d,u-2,v,face);
+      if (age<4) line(g,u-4,v,u,v-d,light);
+      if (age<5) pixel(g,u-span-2,v+d*3,face);
     }
-    glint(g, x, y, 1 + Math.round(3 * p * p), ramp);
+  } else {
+    // A three-leaf knot tightens over the focus. Each petal separates on
+    // release, then falls away from the crown as the staff comes down.
+    for(let i=0;i<3;i++) {
+      const a=i*Math.PI*2/3 + (ready ? cel*.47 : 1.8+.17*age);
+      const r=ready ? 10-cel*2 : Math.min(11,4+age*2);
+      const u=x+Math.cos(a)*r, v=y+Math.sin(a)*r+(ready ? 0 : age*age*.12);
+      if (ready || age<5) {
+        if (cel<7) line(g,x+Math.cos(a-.62)*(r+2),y+Math.sin(a-.62)*(r+2),u,v,face);
+        line(g,x+Math.cos(a-.62)*r,y+Math.sin(a-.62)*r,u,v,shade);
+        pixel(g,u-1,v-1,ink,3);
+        pixel(g,u-1,v-1,face,2);
+      }
+      if (age===5 && i===1) glint(g,u,v,1,ramp);
+      else pixel(g,u,v,light);
+    }
+    if (ready || age<3) glint(g,x,y,ready ? cel+1 : 3-age,ramp);
   }
 }
 

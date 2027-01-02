@@ -1,0 +1,24 @@
+.progress-seal {
+  --seal-size:40px;
+  display:inline-block;
+  width:var(--seal-size);
+  height:var(--seal-size);
+  flex:none;
+  vertical-align:middle;
+  image-rendering:pixelated;
+  background:url("/art/rewards/rise.png") no-repeat right top / 1200% 100%;
+  pointer-events:none;
+}
+.progress-seal[data-kind=research] { background-image:url("/art/rewards/insight.png"); }
+.progress-seal[data-small=true] { --seal-size:20px; margin-right:3px; }
+.return-growth .progress-seal[data-small=true] { margin-right:0; }
+.first-moment .goal-primary > .progress-seal[data-quiet=true] { animation:none; }
+@keyframes progress-seal {
+  from { background-position:0 0; }
+  to { background-position:100% 0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .progress-seal[data-quiet=false], .first-moment .goal-primary > .progress-seal[data-quiet=false] {
+    animation:progress-seal 990ms steps(11);
+  }
+}

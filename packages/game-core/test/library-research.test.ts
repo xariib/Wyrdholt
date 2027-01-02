@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceLibrary, canUnlockResearchSlot, createLibrary, DUST_PRICES, isResearchCommand, LIBRARY_SLOTS,
+  advanceLibrary, canUnlockResearchSlot, createLibrary, DUST_PRICES, feasibleLibraryHistory, isResearchCommand, LIBRARY_SLOTS,
   RESEARCH, RESEARCH_IDS, researchCommand, researchEffects, researchProgress, researchQuote, validLibrary,
   type DustFactor, type LibraryProgress, type LibraryState, type LibraryWallet, type ResearchCommand, type ResearchId,
 } from "../src/library/research";
@@ -17,6 +17,7 @@ function act({ state, wallet }: Fixture, action: Action, at = state.updatedAtMs)
   const command: ResearchCommand = { ...action, revision: state.revision };
   expect(researchCommand(state, wallet, progress, command, at)).toBeUndefined();
   expect(validLibrary(state, progress, at)).toBe(true);
+  expect(feasibleLibraryHistory(state, 0)).toBe(true);
 }
 function fixture(slots = 1, gold = 100_000_000): Fixture {
   const f = { state: createLibrary(0), wallet: { gold, waystones: 875, dust: 2000 } };
@@ -26,6 +27,7 @@ function fixture(slots = 1, gold = 100_000_000): Fixture {
 function advance({ state, wallet }: Fixture, at: number) {
   expect(advanceLibrary(state, wallet, at)).toBeUndefined();
   expect(validLibrary(state, progress, at)).toBe(true);
+  expect(feasibleLibraryHistory(state, 0)).toBe(true);
 }
 function deny(f: Fixture, c: Action, at = f.state.updatedAtMs) {
   const before = copy(f);
@@ -226,6 +228,30 @@ describe("Library persistence and long-term progression", () => {
       }
     }
   }, 15000);
+
+  it("allows exact ×4 boundaries, parallel jobs, an idle pause and queued work after a long offline interval", () => {
+    const f = fixture(2);
+    for (const [slot, id] of (["weapon", "armor"] as const).entries()) {
+      act(f, { action: "start", slot, id });
+      act(f, { action: "boost", slot, factor: 40, hours: 24 });
+      act(f, { action: "auto", slot, enabled: true });
+    }
+    advance(f, 75_000);
+    expect(f.state.history.map(e => e.atMs)).toEqual([75_000, 75_000]);
+    expect(feasibleLibraryHistory(f.state, 1)).toBe(false);
+    act(f, { action: "pause", slot: 1 });
+    advance(f, DAY);
+    act(f, { action: "resume", slot: 1 });
+    advance(f, 365 * DAY);
+    expect(f.state.history).toHaveLength(40);
+    const forged = copy(f.state);
+    // At most one job can finish in a given slot at this instant.
+    const adjacent = forged.history.findIndex((e, i) => i > 0 && e.slot === forged.history[i - 1]!.slot);
+    expect(adjacent).toBeGreaterThan(0);
+    forged.history[adjacent - 1]!.atMs = forged.history[adjacent]!.atMs;
+    expect(validLibrary(forged, progress)).toBe(true);
+    expect(feasibleLibraryHistory(forged, 0)).toBe(false);
+  });
 
   it("completes all 15 original projects, caps each rank at 30 days and stops Auto Research at the cap", () => {
     const f = fixture(5);

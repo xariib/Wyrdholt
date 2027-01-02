@@ -110,8 +110,8 @@ export function ChallengesScreen({ profile, active, onLab, onReviewGear, section
     <>
       <div ref={categoryBar} className="menu-sections challenge-sections" role="group" aria-label="Challenge categories">
         {SECTIONS.map(([id, label, icon]) =>
-          <button key={id} className="btn" aria-pressed={section === id} onClick={() => selectSection(id)}>
-            {icon === "crucible" ? <CrucibleMark/> : <Treasure token={icon} size={24} />}{label}
+          <button key={id} className="btn" aria-label={label} aria-pressed={section === id} onClick={() => selectSection(id)}>
+            {icon === "crucible" ? <CrucibleMark/> : <Treasure token={icon} size={24} />}{id === "boss" ? "Boss" : label}
           </button>)}
         <button className="btn" aria-label="Build Lab" onClick={onLab}><i className="lab-scales" aria-hidden="true"/>Lab</button>
       </div>

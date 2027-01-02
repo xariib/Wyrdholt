@@ -35,6 +35,7 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file === 'art/refined-pixel/vfx/combat-pulses.png') return 'tools/art/combat-pulses.mjs';
   if (file === 'art/refined-pixel/vfx/elder-ascended.png') return 'tools/art/elder-arms.mjs';
   if (/^art\/elder\/(bough|crowns|gleam)\.png$/.test(file)) return 'tools/art/ascension.py';
   if (file.startsWith('art/delves/')) return 'tools/art/forgotten.py';
@@ -136,7 +137,7 @@ const sections = [
     enemyFallback: 'apps/mobile/src/render/pixelArt.ts',
     enemyFinish: 'apps/mobile/src/art/enemyFinish.ts',
     enemyVariants: 'apps/mobile/src/art/monsterVariants.ts',
-    heroFinish: ['apps/mobile/src/art/heroDetails.ts', 'apps/mobile/src/art/refinedPixelArt.ts', 'apps/mobile/src/art/regalia.ts'],
+    heroFinish: ['apps/mobile/src/art/heroDetails.ts', 'apps/mobile/src/art/refinedPixelArt.ts', 'apps/mobile/src/art/guardCels.ts', 'apps/mobile/src/art/regalia.ts'],
     classCutDrawings: ['apps/mobile/src/art/classMantles.ts', 'apps/mobile/src/art/cocoonMitts.ts', 'apps/mobile/src/art/armory.ts', 'apps/mobile/src/art/thornbound.ts', 'apps/mobile/src/art/ancientGear.ts'],
     environmentFallback: 'apps/mobile/src/render/background.ts',
     expedition: ['apps/mobile/src/ui/components/BellwardenScene.tsx', 'apps/mobile/src/render/bellwarden.ts',
@@ -144,9 +145,10 @@ const sections = [
     effects: ['apps/mobile/src/render/battleMarks.ts', 'apps/mobile/src/render/attackEffects.ts', 'apps/mobile/src/render/CombatRenderer.ts', 'apps/mobile/src/render/elderRoot.ts', 'apps/mobile/src/render/frostMantle.ts',
       'apps/mobile/src/render/finisherArt.ts', 'apps/mobile/src/render/finisherMotifs.ts', 'apps/mobile/src/render/labelLayout.ts',
       'apps/mobile/src/art/elderFx.ts', 'apps/mobile/src/render/elderArms.ts', 'apps/mobile/src/art/buriedForge.ts', 'apps/mobile/src/art/loreFx.ts',
+      'apps/mobile/src/art/combatPulses.ts',
       'apps/mobile/src/art/greenfieldsEffects.ts', 'apps/mobile/src/art/heroImpacts.ts', 'apps/mobile/src/render/greenfieldsClips.ts', 'apps/mobile/src/ui/components/BattleEffects.tsx'],
     ui: ['apps/mobile/src/ui/components/GameSymbol.tsx', 'apps/mobile/src/ui/components/TabIcon.tsx', 'apps/mobile/src/ui/components/Outfit.tsx', 'apps/mobile/src/styles/pixel-finish.css', 'apps/mobile/src/styles/field-guide.css', 'apps/mobile/src/ui/components/icons.tsx', 'apps/mobile/src/art/skillArt.ts', 'apps/mobile/src/art/masteryArt.ts', 'apps/mobile/src/art/finisherGlyphs.ts', 'apps/mobile/src/art/placeholderIcons.ts',
-      'apps/mobile/src/ui/screens/Crucible.tsx', 'apps/mobile/src/ui/components/EventRewards.tsx', 'apps/mobile/src/ui/screens/ElderArms.tsx',
+      'apps/mobile/src/ui/screens/Crucible.tsx', 'apps/mobile/src/ui/components/EventRewards.tsx', 'apps/mobile/src/ui/components/Common.tsx', 'apps/mobile/src/ui/screens/ElderArms.tsx',
       'apps/mobile/src/ui/screens/BuildLab.tsx', 'apps/mobile/src/ui/components/LabEditor.tsx', 'apps/mobile/src/ui/screens/Library.tsx',
       'apps/mobile/src/ui/components/SynergyCodex.tsx', 'apps/mobile/src/ui/components/StudyIcon.tsx', 'apps/mobile/src/ui/components/AscensionMark.tsx',
       'apps/mobile/src/ui/screens/BuriedForge.tsx', 'apps/mobile/src/ui/components/BossTell.tsx',

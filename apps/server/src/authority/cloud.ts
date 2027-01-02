@@ -3,7 +3,7 @@ import { FORGE_V1 } from "@emberbound/game-content";
 import {
   ASCENSION_SAVE_SCHEMA_VERSION, FORGOTTEN_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION, generalProject, RELIC_SAVE_SCHEMA_VERSION, relicContentValid, CHALLENGE_SAVE_SCHEMA_VERSION, challengeProject, ANCIENT_SAVE_SCHEMA_VERSION, ancientContentValid, classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
   LEGEND_SAVE_SCHEMA_VERSION, BURIED_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
-  findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
+  feasibleLibraryHistory, findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
   startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
 import { LEGACY_CATALOG_MARKERS, SLOT_ORDER } from "@emberbound/shared-types";
@@ -41,6 +41,7 @@ function readInitialSave(text: unknown, content: ContentIndex, now: number): Pro
     const parsed = parseSave(text);
     if (!parsed.ok || parsed.profile.rulesVersion !== RULES_VERSION) return null;
     const p = parsed.profile;
+    if (p.library && !feasibleLibraryHistory(p.library, p.createdAtWallMs)) return null;
     if (!verifiedCompetition(p,content,now) || !pathsContentValid(p,content,now) || !bestiaryContentValid(p,content) || !ancientContentValid(p,content) || !relicContentValid(p,content)) return null;
     const { name, activeClassId, alternateClassId, level, xp, masteryXp } = p.character;
     const pair = [activeClassId, alternateClassId];

@@ -247,6 +247,7 @@ try {
     assert.equal(p.frames.length, 8, `${p.classId}: missing playback keys`);
     assert(p.decodedBytes < 32 * 1024 * 1024, `${p.classId}: texture memory budget`);
   }
+  const designs = CONTENT.items.filter(item => item.weaponForm && !item.promotionBase);
   const armory = await movie.evaluate(async items => {
     const { gearSkin } = await import('/src/art/gearSkins.ts');
     const results = [];
@@ -270,8 +271,11 @@ try {
       results.push({ weapon: item.weaponForm, keys: [...keys], decodedBytes: renderer.sprites.decodedBytes });
     }
     return results;
-  }, CONTENT.items.filter(item => item.weaponForm && !item.promotionBase));
-  assert.equal(armory.length, 9);
+  }, designs);
+  assert.equal(armory.length, designs.length);
+  assert.deepEqual(new Set(armory.map(item=>item.weapon)),new Set([
+    "knuckles","quarterstaff","wand","ritualKnife","axe","mace","greataxe","greatsword","crossbow",
+  ]), "every distinct attack grip has a playback fixture");
   for (const item of armory) {
     assert.deepEqual(item.keys, [0,1,2,3,4,5,6,7], item.weapon + ' playback');
     assert(item.decodedBytes < 32 * 1024 * 1024, item.weapon + ' texture memory');

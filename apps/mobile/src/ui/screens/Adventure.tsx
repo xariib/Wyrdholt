@@ -6,6 +6,7 @@ import { playableZones, safeFarmZone } from "../adventureModel";
 import { CombatView } from "../components/CombatView";
 import { AdventureGoals } from "../components/AdventureGoals";
 import { DailyEntry } from "../components/DailyEntry";
+import { ProgressSeal } from "../components/Common";
 import { BossTactics, bossGuide } from "../components/BossTell";
 import type { ChallengeSection } from "./Challenges";
 import { GameSymbol } from "../components/GameSymbol";
@@ -96,7 +97,8 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
       <section className="adventure-world">
         <div className="zone-card world-zone zone-context" data-zone={zone.id}>
           {active && <DailyEntry key={[profile.createdAtWallMs, profile.masterSeed, profile.character.activeClassId].join("/")}
-            profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onLibrary={onLibrary} onLegends={onLegends} onDailyReplay={onDailyReplay} />}
+            profile={profile} onGear={() => onGear("inventory")} onTrain={onTrain} onBook={onBook} onLibrary={onLibrary} onLegends={onLegends}
+            onChallenges={onChallenges} onDailyReplay={onDailyReplay} />}
           {showAshenKing && (
             <section className="boss-unlock" aria-label={`${ashenKing.name} unlocked`}>
               <button type="button" aria-label={`View ${ashenKing.name} challenge`} onClick={() => onChallenges("boss")}>
@@ -131,7 +133,7 @@ export function AdventureScreen({ profile, active, retryZoneId, pastStage, onCha
             }}>
               {item ? <ItemIcon item={item} icon={item.icon} size={34} rarityColor={rarityColor(content, item.rarity)} />
                 : victor ? <AbilityIcon id={victor.icon} />
-                : milestone.milestone === "level" ? <NavIcon name="stats" />
+                : milestone.milestone === "level" ? <ProgressSeal kind="level" />
                 : <AbilityIcon id={milestone.milestone === "rift" ? "rift" : "crown"} />}
               <span className="goal-copy"><strong>{milestone.milestoneTitle ?? milestone.text}</strong>
                 {cache && victor && <small>{victor.name} cache · {number(cache.xp)} XP · {number(cache.gold)} gold</small>}

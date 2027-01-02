@@ -60,8 +60,9 @@ const arms = {
     },
     ranger: {
         ready: bowReady,
-        // The extended keys already contain the illustrated bow and draw arms.
-        attack: [bowArm([85, 60], [99, 56]), null, null, null, null, null, bowArm([85, 62], [99, 60]), bowReady],
+        // The elbow unlocks after release. The bow settles ahead of the wrist.
+        attack: [bowArm([85, 60], [99, 56]), null, null, null, bowArm([85,56],[99,51]),
+            bowArm([86,60],[99,56]), bowArm([85, 62], [99, 60]), bowReady],
         art: {
             source: arm([71, 50], [82, 50], [96, 47]),
             sleeve: [[68,48],[70,44],[75,44],[79,46],[83,45],[85,45],[85,52],[82,55],[75,55],[69,54]],
@@ -72,7 +73,7 @@ const arms = {
     mage: {
         ready: staffReady,
         attack: [staffArm([84, 59], [93, 60]), staffArm([84, 53], [94, 49]),
-            null, null, null, null, staffArm([84, 58], [92, 57]), staffReady],
+            null, null, staffArm([83, 53], [91, 48]), staffArm([85, 56], [93, 55]), staffArm([84, 58], [92, 57]), staffReady],
         art: {
             source: arm([72, 47], [84, 47], [93, 39]),
             // Keep the open bell sleeve and the hand inside it as one piece.

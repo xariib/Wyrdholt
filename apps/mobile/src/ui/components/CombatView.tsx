@@ -3,7 +3,8 @@ import { session, type CombatFrame } from "../../game/session";
 import type { CombatRenderer } from "../../render/CombatRenderer";
 import { perfMonitor } from "../../platform/perfMonitor";
 import { DEV_TOOLS } from "../../platform/device";
-import { equippedAppearance, GEAR_SLOTS } from "../../art/gearSkins";
+import { equippedAppearance, GEAR_SLOTS, isHeroClass } from "../../art/gearSkins";
+import { loadRefinedHero, refinedReady } from "../../art/refinedPixelAssets";
 import type { SpellCharge } from "../../render/mageSpells";
 import { SpellChargeRunes } from "./SpellChargeRunes";
 import { AdventureLoot } from "./AdventureLoot";
@@ -44,6 +45,20 @@ function loadRendererModule() {
     throw error;
   });
   return rendererModule;
+}
+
+// Start the body and gear decode alongside the Pixi chunk. A slow or missing
+// sheet must still allow the renderer's fallback and must never gate simulation.
+async function prepareRenderer(hero: string) {
+  const module = loadRendererModule();
+  if (!isHeroClass(hero) || refinedReady(hero)) return module;
+  const artwork = new Promise<void>(resolve => {
+    const timer = setTimeout(resolve, 220);
+    const finish = () => { clearTimeout(timer); resolve(); };
+    void loadRefinedHero(hero).then(finish, finish);
+  });
+  const [renderer] = await Promise.all([module, artwork]);
+  return renderer;
 }
 
 /**
@@ -87,7 +102,7 @@ export function CombatView({ active, heroSprite, background, practice, practiceS
     const debug = window as Window & { __emberRenderer?: CombatRenderer };
     let unsubscribe: (() => void) | null = null;
     session.ready
-      .then(() => loadRendererModule())
+      .then(() => prepareRenderer(heroRef.current))
       .then(({ CombatRenderer }) => (disposed ? Promise.reject(new DisposedError()) : CombatRenderer.create(host, {
         background: backgroundRef.current, canvasParent: planeRef.current!,
       })))

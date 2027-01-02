@@ -1,7 +1,7 @@
 import { ASHEN_KING_ID, plannedTalentIds, type Profile, type RunResult } from "@emberbound/game-core";
 import { useMemo, useState } from "react";
 import { session, type OfflineView } from "../../game/session";
-import { Bar, Modal } from "../components/Common";
+import { Bar, Modal, ProgressSeal } from "../components/Common";
 import { returnFind } from "../returnFind";
 import { useTracked } from "../components/GearSources";
 import { FarmIcon, PushIcon, NavIcon, MasteryIcon } from "../components/icons";
@@ -87,13 +87,15 @@ export function OfflineOverlay({ data, onChallenge, onReview, retryZone, onRetry
         <div className="return-mastery-xp"><span><MasteryIcon /> Mastery XP</span> <b>{s.mastery > 0 ? "+" : ""}{number(s.mastery)}</b></div>
       </div>
       {s.research && <div className="small" role="status">
+        {s.research.completed > 0 && <ProgressSeal kind="research" small/>}
         Grand Library · {s.research.completed} completed
         {!!s.research.paidGold && " · "+number(s.research.paidGold)+" Gold spent (included above)"}
         {!!s.research.dust && " · +"+s.research.dust+" Aether Dust"}
       </div>}
       <div className="return-growth">
         <div><span>Wins</span> <b>{number(s.victories)}</b></div>
-        <div><span>Level</span> <b>{s.levelBefore}{s.levelAfter !== s.levelBefore && <> → <em>{s.levelAfter}</em></>}</b></div>
+        <div><span>{s.levelAfter > s.levelBefore && <ProgressSeal kind="level" small/>}Level</span>
+          <b>{s.levelBefore}{s.levelAfter !== s.levelBefore && <> → <em>{s.levelAfter}</em></>}</b></div>
         <div><span><MasteryIcon /> Mastery</span> <b>{telemetry.masteryRankBefore}{telemetry.masteryRankAfter !== telemetry.masteryRankBefore && <> → <em>{telemetry.masteryRankAfter}</em></>}</b></div>
       </div>
       <div className="return-options">

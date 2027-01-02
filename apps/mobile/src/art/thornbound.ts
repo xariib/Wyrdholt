@@ -1,10 +1,11 @@
 import { Pixels } from "./pixels";
+import type { HeroClass } from "./gearSkins";
 
 export const THORNBOUND_ART = "thornbound_ring";
 export const THORNBOUND_SIZE = 28;
 
 /** Split bronze briars clasp a six-sided piece of living amber. Native 28 × 28. */
-export function drawThornbound(ctx: CanvasRenderingContext2D) {
+export function drawThornbound(ctx: CanvasRenderingContext2D, hero: HeroClass) {
   const p = new Pixels(ctx);
   const shadow = "#191929", bark = "#58403c", copper = "#ae6943", rim = "#ebac64", edge = "#ffe5a0";
   p.poly(shadow, [[3,11],[7,7],[20,5],[25,9],[26,18],[21,25],[16,28],[9,27],[4,23],[2,17]]);
@@ -22,14 +23,45 @@ export function drawThornbound(ctx: CanvasRenderingContext2D) {
   p.poly(shadow, [[8,15],[12,12],[19,12],[20,13],[20,18],[15,22],[11,22],[7,18]]);
   ctx.globalCompositeOperation = "source-over";
 
-  // Two thorns sweep around the stone and grow back into the band.
+  // The same band and six-sided amber, with a different pair of shoulders.
   for (const flip of [false, true]) {
     ctx.save();
     if (flip) { ctx.translate(28, -1); ctx.scale(-1, 1); }
-    p.poly(shadow, [[1,2],[9,7],[14,11],[10,15],[6,18],[0,11],[5,12],[2,8]]);
-    p.poly(copper, [[2,4],[12,10],[10,13],[5,10]]);
-    p.poly(rim, [[2,4],[10,9],[9,11],[5,9]]);
-    p.line(edge,[3,5],[6,8]);
+    if (hero === "warrior") {
+      // Riveted axe heads shelter the stone.
+      p.poly(shadow, [[0,4],[4,2],[7,4],[7,7],[12,8],[10,14],[4,16],[0,12]]);
+      p.poly(copper, [[1,5],[4,3],[6,5],[6,8],[11,9],[9,12],[4,14],[1,11]]);
+      p.poly(rim, [[1,5],[4,3],[3,7],[3,11],[1,10]]);
+      p.line(edge,[1,5],[1,9]);
+      p.rect(shadow,4,8,3,3);
+      p.rect(edge,4,8,2,2);
+    } else if (hero === "mage") {
+      // A detached star above a crescent of silver.
+      p.poly(shadow, [[0,7],[3,9],[7,9],[12,5],[11,14],[5,16],[1,12]]);
+      p.poly("#79a0c1", [[1,9],[5,11],[10,8],[9,12],[5,14],[2,12]]);
+      p.line("#daf5ff",[2,10],[5,11]);
+      p.line("#daf5ff",[5,11],[9,9]);
+      p.poly(shadow, [[5,1],[7,4],[10,5],[7,6],[5,9],[3,6],[0,5],[3,4]]);
+      p.line("#9ccfe7",[2,5],[8,5]);
+      p.line("#dffbff",[5,2],[5,7]);
+      p.rect("#ffffff",4,4,2,2);
+    } else if (hero === "monk") {
+      // Two prayer beads and a folded lotus petal.
+      p.poly(shadow, [[3,11],[6,9],[7,2],[12,6],[11,15],[6,17]]);
+      p.poly(rim, [[7,10],[8,4],[11,8],[10,12]]);
+      p.line(edge,[8,5],[9,9]);
+      for (const [x,y] of [[4,7],[3,12]] as const) {
+        p.poly(shadow, [[x-3,y-1],[x-1,y-3],[x+2,y-3],[x+3,y],[x+2,y+3],[x-2,y+3],[x-3,y+1]]);
+        p.rect("#ad5555",x-2,y-2,4,4);
+        p.rect("#ff9a68",x-2,y-2,3,2);
+        p.rect(edge,x-1,y-2,1,1);
+      }
+    } else {
+      p.poly(shadow, [[1,2],[9,7],[14,11],[10,15],[6,18],[0,11],[5,12],[2,8]]);
+      p.poly(copper, [[2,4],[12,10],[10,13],[5,10]]);
+      p.poly(rim, [[2,4],[10,9],[9,11],[5,9]]);
+      p.line(edge,[3,5],[6,8]);
+    }
     p.poly(bark, [[6,13],[11,10],[9,14],[6,17],[2,12]]);
     p.line(rim,[3,13],[6,15]);
     p.line(edge,[7,14],[10,11]);

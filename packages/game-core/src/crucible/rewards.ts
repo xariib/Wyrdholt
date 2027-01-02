@@ -5,7 +5,7 @@ import { deriveSeed } from "../math/prng";
 import { PATH_DAY } from "../paths/paths";
 import { counter } from "../paths/catalog";
 import type { Profile } from "../profile/types";
-import { FIRST_FIELD_EVENT } from "../progression/fieldMissions";
+import { availableDailyOrders, FIRST_FIELD_EVENT, plausibleDailyClaims } from "../progression/fieldMissions";
 import { SPECIAL_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { crucibleSparksFor, isCrucibleSubmission, CRUCIBLE_CONTENT, CRUCIBLE_RULES,
   crucibleResetAt, crucibleWeekAt, recordCrucibleBest, verifyCrucible, type CrucibleSubmission } from "./index";
@@ -159,17 +159,38 @@ export function specialProblem(p:Profile) {
     || s.fullClears>s.priorWeeks.length+Number(b.score.completed===50);
 }
 
+// Fortnights start on a weekly reset, so no daily order can cross into one
+// from an earlier event. Allow all four daily Path payouts even on a partial day.
+function possiblePoints(created: number, through: number, event: number, points: number) {
+  const start = FIRST_FIELD_EVENT + event * FORTNIGHT;
+  const from = Math.max(created, start);
+  const end = Math.min(through, start + FORTNIGHT - 1);
+  if (end < from) return points === 0;
+  const days = Math.floor(end / PATH_DAY) - Math.floor(from / PATH_DAY) + 1;
+  return points <= availableDailyOrders(from, end) * 10 + days * 4 * 5;
+}
+
 /** Initial enrollment must meet the same replay test as a submitted attempt.
  * A prior week's result is eligible only for that historical week. */
 export function verifiedCompetition(p:Profile,content:ContentIndex,now:number) {
-  if (p.special && p.special.day>Math.floor((now+60_000)/PATH_DAY)) return false;
+  const through = now + 60_000;
+  if (!plausibleDailyClaims(p, through)) return false;
   if (p.special) {
-    let sparks=0, stones=0;
+    const s = p.special;
+    const end = Math.min(through, (s.day + 1) * PATH_DAY - 1);
+    if (s.day > Math.floor(through / PATH_DAY)
+      || !possiblePoints(p.createdAtWallMs, end, s.event, s.points)
+      || s.priorEvents.some(e => !possiblePoints(p.createdAtWallMs, end, e.event, e.points))) return false;
+    let sparks=0, stones=0, dust=0;
     for (const day of p.special.chestDays) {
+      if (availableDailyOrders(p.createdAtWallMs, Math.min(end, (day + 1) * PATH_DAY - 1)) < 3) return false;
       const drop=dailyDrop(p.masterSeed,day);
       sparks+=drop.sparks;
       stones+=drop.stones;
+      dust+=drop.dust;
     }
+    // Until the first Library slot opens, no other Dust source or sink exists.
+    if (!p.library && (p.aetherDust ?? 0) !== dust) return false;
     if (p.special.chestSparks!==sparks || p.special.chestStones!==stones) return false;
   }
   const best=p.crucible;

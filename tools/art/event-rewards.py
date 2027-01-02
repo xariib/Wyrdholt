@@ -1,4 +1,4 @@
-"""Daily Chest and Elder Sparks, hand-drawn on a native Wet Pixels grid.
+"""Daily rewards and one-shot progress seals on a native Wet Pixels grid.
 
 python -B tools/art/event-rewards.py [--ship | --check] [--proof PATH]
 """
@@ -121,6 +121,65 @@ for (let i=0; i<8; i++) {
     return d
 
 
+def progress_seal(kind):
+    """Two separate motions. The level rune springs up, a folio releases its light."""
+    doc = Drawing(20,20,count=12,ms=90,pivot=(10,17),clip=kind,loop=False)
+    doc.add_layer("light")
+    for i in range(doc.count):
+        b=doc.cel("ink",i)
+        if kind=="rise":
+            y=(5,6,6,4,2,0,1,2,3,4,4,4)[i]
+            hot=i in (4,5,6)
+            for h in (y+4,y):
+                b.poly(LEATHER,(2,h+6),(9,h),(11,h),(17,h+6),(17,h+9),(10,h+5),(2,h+9))
+                b.line("#ff9439",(3,h+6),(10,h+1),(16,h+6),width=2)
+                b.line("#fffbe7" if hot else LIT,(3,h+5),(10,h),(16,h+5))
+            b.poly("#1d6173",(10,y+6),(13,y+9),(10,y+13),(7,y+9))
+            b.line("#ffcb50",(10,y+6),(13,y+9),(10,y+13),(7,y+9),(10,y+6))
+            b.line("#adfff1",(10,y+8),(10,y+10))
+            if 1<i<9:
+                for x in (4,15):
+                    b.line(BRONZE,(x,y+11),(x,18-i//3))
+                    b.dot(GILT,(x,y+10))
+        else:
+            w=(3,3,5,7,8,8,8,8,8,8,8,8)[i]
+            h=(6,5,6,7,8,8,9,10,10,10,10,10)[i]
+            for sign in (-1,1):
+                def q(x,y):
+                    return (10+sign*x,y)
+                b.poly(LEATHER,q(0,12),q(w,h),q(w,16),q(0,18))
+                b.line(GILT,q(0,18),q(w,16),q(w,h+1))
+                b.poly("#d18449",q(0,12),q(w-1,h),q(w-1,15),q(0,17))
+                b.poly("#fff0b2",q(0,12),q(w-1,h),q(w-1,13),q(0,16))
+                if w>5:
+                    b.line("#97472e",q(1,13),q(5,11))
+                    b.dot("#aa5a32",q(2,14),q(4,13))
+            b.line("#95623a",(10,13),(10,17))
+            if i>=3:
+                y=(10,8,5,4,3,3,4,4,4)[i-3]
+                b.poly("#2d699c",(10,y-2),(14,y+1),(10,y+6),(6,y+1))
+                b.line("#62e5db",(10,y-2),(13,y+1),(10,y+5),(7,y+1),(10,y-2))
+                b.line("#f9ffff",(10,y),(10,y+3))
+    code = """
+import { createFrame, painterFor, sparkle, hex } from "./.agents/skills/pixelfx/src/core/index.js";
+const level = process.argv[1] === "rise";
+for (let i=0; i<12; i++) {
+  const f=createFrame(20,20);
+  const lights = level ? [[4,7,4],[15,5,5],[10,10,6],[3,12,8],[17,9,9]] :
+    [[10,10,3],[6,7,5],[14,6,7],[3,4,8],[17,3,9]];
+  for (const [x,y,t] of lights) {
+    const r=[1,2,3,1][i-t+2] ?? 0;
+    if (r) sparkle(painterFor(f),x,y,r,hex("#fffffc"),hex(level?"#ffdb6a":"#76fbd4"),0);
+  }
+  process.stdout.write(new Uint8Array(f.color.buffer));
+}"""
+    rgba = subprocess.check_output(["node","--input-type=module","-e",code,kind],cwd=ROOT)
+    size=doc.width*doc.height*4
+    for i in range(doc.count):
+        doc.cel("light",i).image.frombytes(rgba[i*size:(i+1)*size])
+    return doc
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -133,7 +192,8 @@ def main():
     print(out)
     size = 0
     chest_doc = chest()
-    for doc in (chest_doc, spark(), scrap()):
+    seals=progress_seal("rise"),progress_seal("insight")
+    for doc in (chest_doc, spark(), scrap(), *seals):
         doc.save(out / doc.clip, sheets=(doc.count, 1))
         dest = out / (doc.clip+"-atlas")
         meta = export(doc, dest, columns=doc.count, godot=False)
@@ -161,6 +221,15 @@ def main():
     frames[0].save(out / "opening.webp", save_all=True, append_images=frames[1:],
                    duration=[450, 90, 90, 90, 90, 90, 900], lossless=True, loop=0)
     ImageOps.grayscale(Image.open(out / "chest.png")).save(out / "value.png")
+    sheet=Image.new("RGBA",(240,40),"#14252c")
+    frames=[]
+    for i in range(12):
+        for j,seal in enumerate(seals):
+            sheet.alpha_composite(seal.flatten(i),(20*i,20*j))
+        frames.append(sheet.crop((20*i,0,20*i+20,40)).resize((40,80),Image.Resampling.NEAREST))
+    sheet.resize((960,160),Image.Resampling.NEAREST).save(out / "progress.png")
+    frames[0].save(out / "progress.webp",save_all=True,append_images=frames[1:],
+                   duration=[90]*11+[900],lossless=True,loop=0)
     print(f"{size:,} decoded RGBA bytes")
 
 
