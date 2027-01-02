@@ -43,7 +43,12 @@ describe("Rift Hunts and zone guardians", () => {
       encounter: { kind: "dungeon", id: "briar_vault", wave: 1 }, members: [member("monk"), member("mage"), member("ranger")] };
     expect(replayPartyFight(content, record).hash).toBe(replayPartyFight(prior, record).hash);
   });
-  it.each([["greenfields", 9], ["darkwood", 18], ["ashen_mountains", 25]] as const)("raises %s boss pressure progressively and preserves its old replay catalog", (zone, target) => {
+  it.each([["greenfields", 9], ["darkwood", 15], ["ashen_mountains", 25]] as const)("raises %s boss pressure progressively and preserves its old replay catalog", (zone, target) => {
+    if(zone==="darkwood") {
+      const prior=content.forFightVersion("emberbound-content/0.39.0-long-road");
+      expect(prior.zone(zone).stages[19]!.levelPressure).toEqual({level:18,damageBpPerLevel:9000});
+      expect(content.zone(zone).stages[19]!.levelPressure).toEqual({level:15,damageBpPerLevel:3700});
+    }
     const archived = content.forFightVersion("emberbound-content/0.13.0-build-progression");
     expect(archived.hash).toBe("ae981912f2baf844e0b6e56e7914dc180ba89c98744b81b53d39fcc002e9e16f");
     expect(archived.riftArts.size).toBe(0);
