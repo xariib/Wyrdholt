@@ -780,7 +780,9 @@ export type ClassResearchId =
   | "stoneBreathing" | "dawnReach" | "galeSteps" | "quietGuard" | "hollowResonance" | "rhythmOfRenewal";
 export type ChallengeResearchId = "trailReading" | "altarLore" | "campcraft" | "thornGuard" | "endurance"
   | "guardianStudies" | "smelting" | "curseReading" | "hiddenChambers";
-export type ResearchRanks = Partial<Record<ClassResearchId | MonsterResearchId | ChallengeResearchId | "weapon" | "haste" | "precision" | "vitality" | "armor"
+export type GeneralBuildId = "keenEdge" | "openingStrike" | "brokenGuard" | "finisherTiming" | "echoControl"
+  | "wardWeaving" | "campRecovery" | "lastBreath" | "emberResistance" | "venomResistance" | "cacheAppraisal";
+export type ResearchRanks = Partial<Record<ClassResearchId | MonsterResearchId | ChallengeResearchId | GeneralBuildId | "weapon" | "haste" | "precision" | "vitality" | "armor"
   | "healing" | "adventure" | "mastery" | "discovery", number>>;
 
 export type ElderId = "worldtree"|"treasure"|"starfall"|"storm"|"eclipse"|"inferno"|"guardian"|"winter"|"blood"|"pack";

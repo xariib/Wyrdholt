@@ -257,7 +257,10 @@ export function fieldCommand(profile: Profile, command: FieldCommand, atMs: numb
       const offer = styleFor(command.id);
       if (!offer || !state.collection?.includes(command.id)) return "Appearance unavailable.";
       state.wearing = (state.wearing ?? []).filter(id=>styleFor(id)?.style !== offer.style);
-      if (command.equip) state.wearing.push(command.id);
+      if (command.equip) {
+        state.wearing.push(command.id);
+        if(offer.style==="familiar" && profile.town) delete profile.town.active;
+      }
       break;
     }
     case "buyFieldOffer": {

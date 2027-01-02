@@ -57,6 +57,11 @@ try {
       assert.equal(before.library.slots[0].job.id,lines[0]);
       assert.equal(before.schema,20);
       await tap(/^Choose project|^Add project/);
+      await page.getByLabel("Research category").selectOption("Economy");
+      await tap(/^Village Trade/);
+      await expect(page.getByRole("button",{name:/^Queue · Slot/})).toBeEnabled();
+      await photo("village-trade");
+      await tap("Back");
       await page.getByLabel("Research category").selectOption("Monster");
       await photo("monster");
       await tap(/^Root Anatomy/);
@@ -70,6 +75,9 @@ try {
       await photo("plan");
       await page.getByLabel("Research group").selectOption("monster");
       await page.getByLabel("Root Anatomy",{exact:true}).selectOption("3");
+      await page.getByLabel("Research group").selectOption("general");
+      await page.getByLabel("Ward Weaving",{exact:true}).selectOption("3");
+      await photo("general");
       console.log("PASS",cls,width);
     } catch (error) {await photo("failure");throw error;}
     finally {await page.close();}

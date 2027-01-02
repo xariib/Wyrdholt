@@ -44,6 +44,10 @@ function provenance(file) {
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file === 'art/four-paths/ancient.png') return 'tools/art/ancient-gear.py';
   if (file === 'art/four-paths/lore.png') return 'tools/art/lore.py';
+  if (file === 'art/village/familiars.png') return 'tools/art/companions.py';
+  if (file === 'art/library/general-studies.png' || /^art\/village\/(market|traders)\.png$/.test(file))
+    return 'tools/art/market.py';
+  if (/^art\/village\/(town|district|fireflies)\.png$/.test(file)) return 'tools/art/wharf.py';
   if (file === 'art/refined-pixel/vfx/lore.png') return 'tools/art/lore-fx.mjs';
   if (/^art\/four-paths\/(sockets|needle|fjord)\.png$/.test(file)) return 'tools/art/relic-compass.py';
   if (/^art\/four-paths\/(journal|medals|trace)\.png$/.test(file)) return 'tools/art/path-journal.py';
@@ -153,7 +157,7 @@ const sections = [
       'apps/mobile/src/art/village/beacon.ts', 'apps/mobile/src/ui/screens/Beacons.tsx',
       'apps/mobile/src/ui/village/TavernArt.tsx', 'apps/mobile/src/ui/village/lanternArt.ts',
       'apps/mobile/src/ui/village/ShopScene.tsx', 'apps/mobile/src/ui/village/VillageMap.tsx',
-      'apps/mobile/src/ui/village/VillageCompanion.tsx'],
+      'apps/mobile/src/ui/village/VillageCompanion.tsx', 'apps/mobile/src/ui/village/Town.tsx'],
     combatAudio: 'apps/mobile/src/ui/components/AdventureAudio.tsx',
   }],
   ['fileColumns', ['publicPath', 'use', 'dimensions', 'bytes', 'sha256', 'manifestIds', 'provenance']],

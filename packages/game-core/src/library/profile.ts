@@ -3,6 +3,8 @@ import type { Profile } from "../profile/types";
 import { startGearHistory } from "../items/gearHistory";
 import { beginBestiary } from "../bestiary/knowledge";
 import { classProject } from "./classes";
+import { generalProject } from "./general";
+import { TOWN_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { challengeProject, studiedChallenges } from "../paths/studies";
 import { CHALLENGE_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { pinElder } from "../elder/arms";
@@ -58,6 +60,7 @@ export function playResearch(p:Profile,content:ContentIndex,command:ResearchComm
   if (run && !alreadyPinned && completed===state.history.length) delete run.research;
   if (error) return error;
   if ("id" in command && classProject(command.id)) beginBestiary(p, content);
+  if ("id" in command && generalProject(command.id)) p.schema=Math.max(p.schema,TOWN_SAVE_SCHEMA_VERSION);
   if ("id" in command && challengeProject(command.id)) p.schema = Math.max(p.schema, CHALLENGE_SAVE_SCHEMA_VERSION);
   startGearHistory(p,content);
   const studiesArm = "id" in command && elderProject(command.id);
@@ -94,6 +97,10 @@ export function libraryProblem(p:Profile) {
   if (p.schema < CHALLENGE_SAVE_SCHEMA_VERSION && (
     Object.keys(p.library.levels).some(challengeProject) || p.library.favorites.some(challengeProject) ||
     p.library.slots.some(s => s.queue.some(challengeProject) || (s.job && challengeProject(s.job.id)) || (s.repeat && challengeProject(s.repeat)))
+  )) return true;
+  if (p.schema < TOWN_SAVE_SCHEMA_VERSION && (
+    Object.keys(p.library.levels).some(generalProject) || p.library.favorites.some(generalProject) ||
+    p.library.slots.some(s => s.queue.some(generalProject) || (s.job && generalProject(s.job.id)) || (s.repeat && generalProject(s.repeat)))
   )) return true;
   return false;
 }

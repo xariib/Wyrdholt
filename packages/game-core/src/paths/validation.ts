@@ -11,6 +11,7 @@ import { challengeProject } from "./studies";
 import { slotSpending } from "../library/profile";
 import { buriedContentValid, buriedProblem } from "./forge";
 import { validShrine } from "./shrine";
+import { COMPANION_COST } from "../village/town";
 import { relicSpending } from "../items/relics";
 
 const object = (v:unknown): v is Record<string,unknown> => !!v && typeof v==="object" && !Array.isArray(v);
@@ -59,7 +60,8 @@ export function pathsStateProblem(profile:Profile, buildProblem:(r:Record<string
   }
   const spent=Object.values(state.shrine).reduce((sum,n) => sum+SHRINE_PRICES.slice(0,n).reduce((a,b)=>a+b,0),0);
   if (wins>state.revision || state.misses>wins || state.wyrdsteel+(profile.ancient?.spent??0)>steel
-    || state.waystones+spent+slotSpending(profile)+relicSpending(profile.relics)>stones+(profile.special?.chestStones??0)) return true;
+    || state.waystones+spent+slotSpending(profile)+relicSpending(profile.relics)
+      +(profile.town?.companions.length??0)*COMPANION_COST>stones+(profile.special?.chestStones??0)) return true;
   const receipt=state.receipt;
   if (receipt!==undefined && (!object(receipt) || !PATH_IDS.includes(receipt.id) || !state.progress[receipt.id] ||
     (receipt.dust!==undefined && receipt.dust!==2) || !counter(receipt.stones,receipt.hidden?20:15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)

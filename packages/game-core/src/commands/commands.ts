@@ -40,9 +40,11 @@ import { resolveLegend, type LegendChoice } from "../adventure/legends";
 import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 import { playAncient, type AncientOrder } from "../items/ancient";
+import { playTown, type TownOrder } from "../village/town";
 import { playRelic, type RelicOrder } from "../items/relics";
 export type Command =
   | { type: "ancient"; input: AncientOrder }
+  | { type: "town"; input: TownOrder }
   | { type: "relic"; input: RelicOrder }
   | {type:"legend";input:LegendChoice}
   | LabCommand
@@ -98,6 +100,7 @@ export function applyCommand(
   const fieldTime = content.snapshot.previousChallengeCatalog ? options.contentTimeMs : undefined;
   switch (command.type) {
     case "ancient": return playAncient(profile, content, command.input, options.contentTimeMs);
+    case "town": return playTown(profile, content, command.input, options.contentTimeMs);
     case "relic": return playRelic(profile, content, command.input, options.contentTimeMs);
     case "lab": return playLabCommand(profile, content, command);
     case "legend": {

@@ -1,0 +1,23 @@
+/* Percents keep the same eight source frames in 32 and 64 pixel displays. */
+.trail-sprite {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+  image-rendering: pixelated;
+  background: url("/art/village/familiars.png") no-repeat;
+  background-size: 800% 1200%;
+}
+.trail-companion[data-trail] { padding: 0 4px }
+@media (prefers-reduced-motion:no-preference) {
+  .trail-sprite:not([data-still="true"]) {
+    animation-name: trail-poses;
+    animation-timing-function: steps(8);
+    animation-iteration-count: infinite;
+  }
+}
+@keyframes trail-poses {
+  to { background-position-x: calc(800% / 7) }
+}

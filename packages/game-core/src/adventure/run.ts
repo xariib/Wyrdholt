@@ -577,11 +577,12 @@ function settleFight(
       const cache = zone.cache;
       const cacheXp = shrineAdventureXp(profile, applyBp(cache.xp, xpRate), shrine?.scholar, research?.adventure);
       const cacheMastery = shrineMastery(profile, fightClassId, cache.mastery, shrine?.wisdom, research?.mastery);
+      const cacheGold = research?.cacheAppraisal ? applyBp(cache.gold,BP + research.cacheAppraisal*400) : cache.gold;
       const beforeGold = profile.gold, beforeXp = profile.character.xp;
       cacheLevels = grantRewards(
         profile,
         content,
-        { xp: applyBp(cacheXp, economy.xp), gold: cache.gold + (zp.cleared ? 0 : zone.firstClearGold), mastery: applyBp(cacheMastery, economy.xp) },
+        { xp: applyBp(cacheXp, economy.xp), gold: cacheGold + (zp.cleared ? 0 : zone.firstClearGold), mastery: applyBp(cacheMastery, economy.xp) },
         fightClassId,
         run.totals,
       );
@@ -685,7 +686,7 @@ function settleFight(
       options.onEvent?.({ type: "runStarted", zoneId: zone.id, mode: "farm", runIndex: next.runIndex, stageIndex: 0 });
       return;
     }
-    const recovery = applyBp(maxHp100, zone.recoveryBp ?? cfg.recoveryBp);
+    const recovery = applyBp(maxHp100, (zone.recoveryBp ?? cfg.recoveryBp) + 100*(research?.campRecovery ?? 0));
     run.hp100 = Math.min(maxHp100, endHp + recovery);
     run.stageIndex += 1;
     run.phase = "rest";

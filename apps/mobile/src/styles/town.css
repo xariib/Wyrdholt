@@ -1,0 +1,221 @@
+.town-house, .town-mark, .town-stone, .town-scrap, .town .coin {
+  display: inline-block;
+  flex: none;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+}
+.town-house { background-image: url('/art/village/town.png'); }
+.town-mark { width: 16px; height: 16px; background-image: url('/art/village/traders.png'); }
+.town-stone, .town .coin {
+  width: 16px;
+  height: 16px;
+  background: url('/art/library/initials.png') -256px 0 no-repeat;
+  border-radius: 0;
+  box-shadow: none;
+}
+.town .coin { background-position: -240px 0; }
+.town-scrap { width: 32px; height: 32px; background: url('/art/rewards/scrap.png') 0 0 / 32px 32px no-repeat; }
+.village-title .town-entry {
+  min-width: 62px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 4px;
+  border: 1px solid #7e7758;
+  border-radius: 4px;
+  background: #243537;
+  color: #ffde9a;
+  font: 700 14px/1 var(--font-body);
+}
+.village-title .town-entry .town-mark { margin-right: 5px; }
+.village-title .town-entry .town-house { margin: -4px 1px 0 -3px; }
+.village-title .town-entry + .village-progress { gap: 5px; padding: 0; }
+.village-title .town-entry + .village-progress i { width: 8px; height: 8px; }
+.town {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  color: #f5e8ca;
+  font-size: 15px;
+}
+.town :is(p,h3) { margin: 0; padding: 0; }
+.town p { font: 400 13px/1.3 var(--font-body); color: #bed6d3; }
+.town h3 { font: 700 16px/1.15 var(--font-body); color: #ffe2af; }
+.town h3 i { margin-right: 6px; vertical-align: middle; }
+.town .btn { padding: 5px; min-height: 46px; font-size: 14px; white-space: normal; }
+.town-tabs, .town-pets { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+.town .town-tabs .btn {
+  overflow: hidden;
+  position: relative;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.town .town-tabs button[aria-pressed=true], .town-pets button[aria-pressed=true] {
+  background: #423624;
+  color: #ffde98;
+  border-color: var(--gold);
+}
+.town-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+  font: 700 14px/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.town-wallet span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fbd282;
+}
+.town-wallet span:last-child { color: #96eed1; }
+.town-layout {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  background: #11191f;
+  border-block: 1px solid #786448;
+}
+.town-district {
+  position: relative;
+  flex: 0 0 296px;
+  height: 176px;
+  image-rendering: pixelated;
+  background: url('/art/village/district.png') 0 0 / 296px 176px no-repeat;
+}
+.town-district::before, .town-district::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+  width: 64px;
+  height: 64px;
+  background: url('/art/village/fireflies.png') 0 0 / 1024px 64px no-repeat;
+}
+.town-district::before { left: 0; top: 42px; }
+.town-district::after { right: 2px; top: 50px; }
+@media (prefers-reduced-motion:no-preference) {
+  .town-district[data-quiet=false]::before, .town-district[data-quiet=false]::after {
+    animation: town-light 1920ms steps(16) infinite;
+  }
+  .town-district[data-quiet=false]::after { animation-delay: -840ms; }
+}
+@keyframes town-light { to { background-position-x: -1024px; } }
+.town-district button {
+  position: absolute;
+  display: grid;
+  cursor: pointer;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+}
+.town-district button[aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px #ffd871, 0 0 0 1px #442e24;
+  background: #ffe3941a;
+}
+.town-district button span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  font: 700 12px/1 var(--font-body);
+  color: #ffe2a8;
+  background: #121b26ee;
+  border: 1px solid #a69266;
+  border-radius: 9px;
+}
+.town-district button[aria-pressed=true] span { color: #321b16; background: #ffe19a; }
+.town-info {
+  padding: 8px;
+  display: grid;
+  gap: 5px;
+  background: #192b32;
+  border: 1px solid #425454;
+  border-radius: 5px;
+}
+.town-info > div, .town-trader { display: flex; align-items: center; gap: 8px; }
+.town-info strong, .town-level { margin-left: auto; display: flex; gap: 3px; align-items: center; }
+.town-level i { width: 10px; height: 7px; background: #0c151d; border: 1px solid #648076; }
+.town-level i[data-built=true] { border-color: #b98f54; background: #ffdf97; }
+.town-info progress { width: 100%; accent-color: #9edb7d; }
+.town-market {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 8px;
+  gap: 4px;
+  height: 104px;
+  background: #121923 url('/art/village/market.png') center / 384px 104px no-repeat;
+  text-shadow: 1px 1px #151324;
+  image-rendering: pixelated;
+}
+.town-market h3 { font: 700 18px/1.1 var(--font-display); color: #fff3cc; }
+.town-market span, .town-trader span { font-size: 12px; }
+.town-trader span { margin-left: auto; }
+.town-goods { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.town-offer, .town-pets button {
+  position: relative;
+  display: flex;
+  min-height: 62px;
+  text-align: left;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 5px;
+  border: 1px solid #53675c;
+  border-radius: 4px;
+  background: #17252a;
+  color: #dce5d2;
+  font: 650 13px/1.18 var(--font-body);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.town-offer:disabled { opacity: .7; border-color: #485659; }
+.town-offer { padding-block: 7px; }
+.town-offer > span:last-child { min-width: 0; }
+.town-offer strong { display: flex; gap: 4px; align-items: center; margin-top: 2px; color: #ffde93; }
+.town-pets button {
+  text-align: center;
+  padding: 3px 1px;
+  min-height: 70px;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+.town-pets button[data-owned=true] { border-color: #aad7ad; color: #bdffcd; }
+.town-pets button b { position: absolute; top: 3px; right: 3px; }
+.town p[role=status], .town-complete { color: #a4ebb3; }
+.town p[role=alert] { color: #ffb59c; }
+.town-review > .town-house, .town-review > .trail-sprite { align-self: center; }
+.town-review > .trail-sprite { width: 64px; height: 64px; }
+@media (max-width: 375px) {
+  .village-outside .village-title { gap: 5px; padding-inline: 5px; }
+  .village-title .town-entry + .village-progress { gap: 4px; }
+  .village-title .town-entry + .village-progress i { width: 7px; height: 7px; }
+  .town .town-tabs .btn { gap: 2px; font-size: 12px; }
+  .town-offer { font-size: 12px; padding-inline: 3px; gap: 3px; }
+}
+@media (max-width: 340px) {
+  .village-title .town-entry .town-house { margin-inline: -6px 0; }
+  .village-title .town-entry { font-size: 13px; }
+  .town .town-tabs .btn { font-size: 11px; }
+  .town-trader h3 { font-size: 14px; }
+  .town-pets button { font-size: 11px; min-height: 66px; }
+  .town-wallet { font-size: 13px; }
+}
+@media (max-height: 650px) {
+  .town { gap: 5px; }
+  .town-market { height: 72px; }
+  .town-market h3 { font-size: 16px; }
+}

@@ -203,6 +203,7 @@ export interface Profile {
   library?: import("../library/research").LibraryState;
   aetherDust?: number;
   paths?: import("../paths/paths").PathsState;
+  town?: import("../village/town").TownState;
   relics?: import("../items/relics").RelicState;
   fieldMissions?: import("../progression/fieldMissions").FieldMissionState;
   uniqueEncounters?: UniqueEncounterState;

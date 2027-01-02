@@ -956,6 +956,12 @@ export class GameSession {
         {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
   }
 
+  town(input:import("@emberbound/game-core").TownOrder):Promise<CommandResult> {
+    return this.saveProfileAction({name:"Village",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"town",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   relic(input:import("@emberbound/game-core").RelicOrder):Promise<CommandResult> {
     return this.saveProfileAction({name:"Runes & Relics",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"relic",input},

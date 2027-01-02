@@ -14,7 +14,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 0 | Teknisk gennemgang og spilbar Greenfields-reference | Eksisterende kamp, grafikkontrakter, isoleret testside | Med i kandidat 157, afventer ejervurdering og fysisk test |
 | 1 | Kamp, fire helte, udstyr, UI og Today | 0 og ejerens vurdering før bred udskiftning af grafik | Warrior, Forge og Today i kandidat 157. Matron og seks træfeffekter testet. Øvrige animationsopgaver åbne |
 | 2 | The Four Paths, Wallet, Waystones og Wyrdsteel | 1, parallel Farm, sikre køb og kvitteringer | Fire aktiviteter, Wallet, Shrine og Thornbound Ring testet. Opskrifter implementeret i fase 10 |
-| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 87 linjer efter fase 7, 9 og 11 |
+| 3 | The Grand Library, Research Slots og Aether Dust | 2, separat tidsafregning og Gold-reserver | 15 projekter i kandidat 160. I alt 104 linjer efter fase 7, 9, 11 og 13 |
 | 4 | The Crucible, Daily Chest og Special Events | 2–3, servervalidering og fælles regler for midlertidige våben | Kandidat 161. Top tre-titler og ugentlige pokaler testet i næste ændring |
 | 5 | Elder Awakening | 4, permanente køb, kampregistre og tidsmodel | Ti våben, køb og kampregistrering i kandidat 162 |
 | 6 | Sync Timeline, Upgrade Planner og Build Lab | 5, isoleret simulation og samlede køb | Planner og Timeline i kandidat 162. Fire Build Lab-tilstande testet |
@@ -24,7 +24,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Fire sæt, fire våben, Dawncoil, Awakening og Aurora testet |
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 mål og ni projekter testet |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Otte relikvier, kompas, 24 kort, otte runer og 12 ord testet |
-| 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Planlagt |
+| 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Fem bygninger, markeder, 12 ledsagere, forsyninger og 17 nye studier testet |
 | 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Planlagt |
 | 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Planlagt |
 
@@ -306,10 +306,10 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 13 · Village Construction, markeder og Companions
 
-- [ ] Brug Gold til Black Market med fire dagligt roterende tilbud, Travelling Merchant fredag–søndag, Expedition Supplies, forskning og permanent byggeri. Skalér markedspriser med regionsprogression og dokumentér forholdet til faste grundpriser. Fasthold tilbud ved genstart.
-- [ ] Giv Blacksmith, Marketplace, Tavern, Cartographer og Shrine fem synlige niveauer hver. Trin koster 50.000, 150.000, 500.000, 1.500.000 og 5.000.000 Gold. Samlet 7,2 mio. pr. bygning og 36 mio. Gold for alle fem. Bevar eksisterende adgang til funktioner.
-- [ ] Treasure Map koster 15 Waystones **og** 50.000 Gold, Enchanted Compass 25 Waystones, en Companion 75 Waystones og et Ancient Relic 150 Waystones.
-- [ ] Tegn og animér 12 kosmetiske Companions individuelt. Moonfox, Ember Wolf, Tiny Treant, Frost Owl, Crystal Beetle, Shadow Lynx, Golden Hare, Ancient Dragonling, Mushroom Sprite, Storm Raven, Lantern Deer og Starborn Wisp. Bevar de eksisterende ledsagere.
+- [x] Brug Gold til Black Market med fire dagligt roterende tilbud, Travelling Merchant fredag–søndag, Expedition Supplies, forskning og permanent byggeri. Skalér markedspriser med regionsprogression og dokumentér forholdet til faste grundpriser. Fasthold tilbud ved genstart.
+- [x] Giv Blacksmith, Marketplace, Tavern, Cartographer og Shrine fem synlige niveauer hver. Trin koster 50.000, 150.000, 500.000, 1.500.000 og 5.000.000 Gold. Samlet 7,2 mio. pr. bygning og 36 mio. Gold for alle fem. Bevar eksisterende adgang til funktioner.
+- [x] Treasure Map koster 15 Waystones **og** 50.000 Gold, Enchanted Compass 25 Waystones, en Companion 75 Waystones og et Ancient Relic 150 Waystones.
+- [x] Tegn og animér 12 kosmetiske Companions individuelt. Moonfox, Ember Wolf, Tiny Treant, Frost Owl, Crystal Beetle, Shadow Lynx, Golden Hare, Ancient Dragonling, Mushroom Sprite, Storm Raven, Lantern Deer og Starborn Wisp. Bevar de eksisterende ledsagere.
 
 **Accept** kræver pris og saldo på samme skærm, korrekt weekend og rotation ved UTC-grænser, atomiske betalinger med to valutaer, synlige bygningsændringer og uændrede kampresultater med hver Companion.
 
@@ -507,3 +507,13 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Sikkerhed.** Skema 23 ved første køb. Fastlåsning ved kampstart, valideret replay og serverjournal for kopier, materialer og kort. Gendannelse efter mistet svar og gentaget betaling testet. Realms v34 og efter balancejustering v35 med relicVersion 1. Ingen frigivet klient i mellemtiden.
 - **Kontrol.** Alle 2.572 tests i 150 filer bestod. Efter balanceændring bestod 10 målrettede kerne- og serverprøver. tools/visual/runestones-check.mjs og rune-lab-check.mjs på alle fire klasser ved 320/360/390/412 med isolerede saves. Rettede rulning til ord og ledetråde samt fjernede text-wrap af hensyn til WebView 97. Phoenix Feather fik tydeligere vingefang ved heltens bryst. tools/visual/lore-fx-check.mjs registrerede redning ved 1 HP, 9.878.408 afkodede byte og ingen effekt ved reduceret visning. Næste fase er landsbyudbygning.
 - **Android.** [0.17.130 (169)](https://github.com/xariib/Wyrdholt/actions/runs/53233097728) fra 58d2276 med SHA-256 8c612958f542d29a7d665150dbd505bccebc90eac84c95e767de55904219cdf8 og [0.17.131 (170)](https://github.com/xariib/Wyrdholt/actions/runs/53234354968) fra 562265a med 87ad9353494b65b86aa33fc2b060d1ab58a400ccc78f3bdc1c591ac92cb259d5 er begge verificeret mod udgivet checksum og fjerninstalleret over 153 med bevaret UpdateFixture. Stabil kanal serverer 153. Fysisk test og menneskelig spiltest afventer.
+
+### 2027-01-02 · Fase 13 · Landsby, markeder og flere studier
+
+- **Town.** Fem bygninger fra grundtrin til femte udbygning koster præcis 36 mio. Gold. Blacksmith øger Forge Scrap i tilbud, Marketplace sænker priser, Tavern forbedrer udbyttet af nye ekspeditioner, Cartographer forkorter ruten og Shrine sænker prisen. Pr. gennemført hovedregion stiger grundpriserne med 25 procentpoint før rabatter. Ingen adgang til sjældne valutaer via Gold. Fire tilbud hver dag og to ekstra fra fredag 00.00 til mandag 00.00 UTC. Separat dagligt seed med klasserelevant normalt gear og Forge Scrap. Solgte pladser er fælles for klasserne. Uændret tilbud kræver samme klasse, adgang til gear og pris. Køb valideres igen før betaling.
+- **Forsyninger.** 2.500 Gold ved start, 100 nye sejre giver 40 Forge Scrap. Krav og belønning fastlåses ved køb. Kun én aktiv ekspedition. Ingen gratis gentagelse eller medregning af sejre før købet. Ved femte byggetrin er kravet 50. Offline Farm tæller.
+- **Ledsagere.** 12 animerede ledsagere med hver otte håndtegnede billeder og en købspris på 75 Waystones. Skift mellem dem og tidligere Lantern Spirits uden tab af ejerskab. Alle tolv gav identisk offline-afregning. Ingen kampbonus.
+- **Library.** 17 flere projekter, heraf 11 relevante for Build Lab. I alt 104 linjer med 729 niveauer. Nye linjer har fem trin på 1, 4, 16, 48 og 120 timer. 424.700 Gold ved fuld pris for de nye trin. Undersøgelse med 11.200 Lab-kampe fandt for stærkt gentaget skjold fra Ward Weaving. Ved femte trin giver det nu 5 % HP som startskjold og 1,25 % af angreb hver ottende træffer. L40/M25 Legendary uden anden forskning, maks. nye studier, Worldtree 20 endte med 8/31/9/29 % HP for Warrior/Mage/Ranger/Monk mod tidligere 65/100/58/96 %. Alle fire vandt 100/100.
+- **Save.** Skema 24 ved første landsbykøb eller nyt forskningsvalg. Realms v36 med townVersion 1. Prøvede forfalsket pris, gentaget betaling, tabt svar, gendannet salg og ledsager i den lokale autoritet. 400 uafhængige figurer ved weekendens grænser. Kontrollerede genindlæsning og udbygning efter køb.
+- **Visuel kontrol.** Wet Pixels i tools/art/wharf.py, companions.py og market.py. tools/visual/town-check.mjs og field-studies-check.mjs ved 320/360/390/412, samt companions-check.mjs med Frost Owl og Ember Wolf i bosskamp ved 390 og 320. Rettede prisplacering for lange navne. Testede 46, 48, 52 og 54 Scrap i forskellige ekspeditioner. Næste fase er verdensbegivenheder og de otte øvrige hemmelige regioner.
+- **Regression.** 2.585 tests i 153 filer bestod. Typekontrol, purity, grafik og webbuild til WebView 97 bestod. [0.17.132 (171)](https://github.com/xariib/Wyrdholt/actions/runs/53235947362) fra 9ce8422 er verificeret mod SHA-256 feed4356cd2fbe6210cd5bbc14699de9bae4e584b652d97fa070cfa3a6018d56. Stabil 153 er uændret. Fjernprøve af 171 kører.

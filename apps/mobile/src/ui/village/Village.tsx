@@ -14,6 +14,7 @@ import { VillageMap, type VillagePlace } from "./VillageMap";
 import { VillageTavern } from "./VillageTavern";
 import { VillageShops } from "./VillageShops";
 import { TrophyHall } from "./TrophyHall";
+import { Town, TownEntry } from "./Town";
 import "../../styles/village.css";
 
 interface Props {
@@ -30,6 +31,7 @@ interface Props {
 const destinations = {
   tavern: "Tavern", trophy: "Trophy Hall", guild: "Adventurer’s Guild",
   alchemy: "Alchemist", sanctuary: "Beast Sanctuary", market: "Vigil Market",
+  town: "Town",
 };
 type Room = keyof typeof destinations;
 
@@ -64,11 +66,13 @@ export function Village({ profile, active, onBack, onAdventure, onBook, onClan, 
       <SheetBack label={place === "market" ? rooms[0] === "alchemy" ? "Back to alchemist" : "Back to sanctuary"
         : place ? "Back to village" : "Back"} onBack={back} />
       <h2>{place ? destinations[place] : "Village"}</h2>
+      {!place && <TownEntry profile={profile} onOpen={()=>setRooms(["town"])}/>}
       {!place && <div className="village-progress" role="img" aria-label={progress + " of " + VILLAGE_CHAPTERS.length + " chapters cleared"}>
         {VILLAGE_CHAPTERS.map((part, i) => <i key={part.zoneId} data-cleared={i < progress} />)}
       </div>}
     </header>
     {!place && <VillageMap profile={profile} level={progress} onOpen={enter} />}
+    {place === "town" && <Town profile={profile} active={active}/>}
     {place === "tavern" && <VillageTavern profile={profile} onAdventure={onAdventure} onChallenge={onChallenge} />}
     {place === "trophy" && <TrophyHall profile={profile} onBook={onBook} onHunts={onHunts} />}
     {(place === "alchemy" || place === "sanctuary") && <VillageShops profile={profile} shop={place}

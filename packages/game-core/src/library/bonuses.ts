@@ -5,9 +5,10 @@ import type { Profile } from "../profile/types";
 import { RESEARCH, researchEffects } from "./research";
 import { MONSTER_IDS } from "../bestiary/research";
 import { CHALLENGE_IDS } from "../paths/studies";
+import { GENERAL_BUILD_IDS } from "./general";
 
 const ranks = ["weapon", "haste", "precision", "vitality", "armor", "healing", "adventure", "mastery", "discovery",
-  ...MONSTER_IDS, ...CLASS_PROJECT_IDS] as const;
+  ...MONSTER_IDS, ...CLASS_PROJECT_IDS, ...GENERAL_BUILD_IDS] as const;
 const allRanks = [...ranks, ...CHALLENGE_IDS];
 
 /** Leave pre-research records byte-identical. Library operations and Forge prices

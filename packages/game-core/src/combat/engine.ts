@@ -143,6 +143,7 @@ interface StatusState {
 }
 
 interface ActorState {
+  studyCombat?: HeroStats["studyCombat"];
   healingBp?: number;
   behavior?: UniqueEnemyBehavior;
   id: string;
@@ -224,6 +225,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
 
   function initializeHero(stats: HeroStats, id: string, hp100: number): HeroRuntime {
     const actor: HeroRuntime = {
+      studyCombat: stats.studyCombat,
       id, isHero: true, hp100, maxHp100: stats.maxHp100, attack100: stats.attack100, healingBp: stats.healingBp,
       armor: stats.armor, attackRateMilli: stats.attackRateMilli, critBp: stats.critBp, damageType: stats.damageType,
       nextAttackAt: cfg.heroFirstAttackMs, alive: true, statuses: [], mechanics: stats.mechanics, sources: stats.mechanicSources,
@@ -538,7 +540,7 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     let crit = 0;
     if (!fixedPower && rng.rollBp(src.critBp)) {
       crit = 1;
-      dmg = mulDivRound(dmg, cfg.critMultiplierBp, BP);
+      dmg = mulDivRound(dmg, cfg.critMultiplierBp + (src.studyCombat?.critBonusBp ?? 0), BP);
       if (src.isHero) counters.crits += 1;
     }
     const defense = tgt.armor + (mantle && pulseBoss === tgt && pulseAt !== NEVER ? mantle.armor : 0);
@@ -569,6 +571,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (shell?.kind === "shell" && t % shell.cycleMs < shell.closedMs) {
       dmg = mulDivRound(dmg, BP - shell.reductionBp, BP);
       bump("kiln_shell");
+    }
+    if (damageType==="magic" && tgt.studyCombat?.magicReductionBp) {
+      dmg = mulDivRound(dmg, BP - tgt.studyCombat.magicReductionBp, BP);
     }
     const raw = dmg;
     dmg = exposed(tgt, Math.max(cfg.minDamage100, mulDivRound(dmg, 100, 100 + armor)));
@@ -1316,10 +1321,13 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
       for (const s of [...actor.statuses]) {
         if (!actor.alive) break;
         if (s.kind !== "dot" || s.nextTickAt !== t) continue;
-        const amount = exposed(actor, Math.max(
+        let amount = exposed(actor, Math.max(
           cfg.minDamage100,
           mulDivRound(s.perStack100 * s.stacks, effects.dotDamageBp, BP),
         ));
+        if (actor.studyCombat?.dotReductionBp && s.sourceKind==="enemy") {
+          amount = Math.max(cfg.minDamage100, mulDivRound(amount, BP - actor.studyCombat.dotReductionBp, BP));
+        }
         const defender = asHero(actor);
         const guardian = defender === hero && elder?.shield100;
         const toHp = defender && (defender.hasWard || guardian) ? absorb(defender, amount) : absorbCocoon(actor, amount);

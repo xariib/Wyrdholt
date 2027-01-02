@@ -4,6 +4,7 @@ import { monsterProject, MONSTER_PROJECTS } from "../bestiary/research";
 import { CLASS_PROJECTS, classProject, meetsClassGate, type ClassResearchId } from "./classes";
 import { CHALLENGE_PROJECTS, challengeProject } from "../paths/studies";
 import type { PathId } from "../paths/catalog";
+import { GENERAL_PROJECTS, generalProject } from "./general";
 import { applyBp, BP, mulDivRound } from "../math/fixed";
 
 const HOUR = 3_600_000;
@@ -52,6 +53,7 @@ export const RESEARCH = {
   ...MONSTER_PROJECTS,
   ...CLASS_PROJECTS,
   ...CHALLENGE_PROJECTS,
+  ...GENERAL_PROJECTS,
 } as const;
 export type ResearchId = keyof typeof RESEARCH;
 export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[];
@@ -105,7 +107,7 @@ export interface LibraryState {
   slots: ResearchSlot[];
   levels: Partial<Record<ResearchId, number>>;
   favorites: ResearchId[];
-  /** Newest first. The finite level caps bound the full log to 644 entries. */
+  /** Newest first. The finite level caps bound the full log to 729 entries. */
   history: ResearchCompletion[];
 }
 export type ResearchCommand = { revision: number } & (
@@ -156,11 +158,12 @@ export function canUnlockResearchSlot(progress: LibraryProgress, slot: number): 
 }
 
 /** Bonuses in basis points. A caller can snapshot the combat and economy fields at fight entry. */
-export function researchEffects(state: Pick<LibraryState, "levels">) {
+export function researchEffects(state: Pick<LibraryState, "levels"> & Partial<Pick<LibraryState,"slots">>) {
   const rank = (id: ResearchId) => state.levels[id] ?? 0;
   return {
-    speedBp: rank("speed") * 200, costDiscountBp: rank("cost") * 100,
-    queueCapacity: 1 + rank("queue"), boostDurationBp: rank("scholar") * 200,
+    speedBp: rank("speed") * 200 + rank("twinLecterns") * 100 * Math.max(0,(state.slots?.length ?? 0)-1),
+    costDiscountBp: rank("cost") * 100, queueCapacity: 1 + rank("queue"),
+    boostDurationBp: rank("scholar") * 200 + rank("dustPreservation") * 300,
     manuscriptsBp: rank("manuscripts") * 100,
     attackBp: rank("weapon") * 50, attackSpeedBp: rank("haste") * 50, criticalBp: rank("precision") * 25,
     hpBp: rank("vitality") * 100, armorBp: rank("armor") * 100, healingBp: rank("healing") * 100,
@@ -171,13 +174,16 @@ export function researchEffects(state: Pick<LibraryState, "levels">) {
 
 function rate(state: LibraryState, level: number, factor = 10) {
   const effects = researchEffects(state);
-  return mulDivRound(BP + effects.speedBp + (level >= 6 ? effects.manuscriptsBp : 0), factor, 10);
+  const levelBonus = level >= 6 ? effects.manuscriptsBp : (state.levels.marginalNotes ?? 0) * 300;
+  return mulDivRound(BP + effects.speedBp + levelBonus, factor, 10);
 }
 const ELDER_HOURS = [6, 24, 72, 168, 336];
 const MONSTER_HOURS = [1, 4, 12, 36, 96];
 const CLASS_HOURS = [2, 8, 24, 72, 168];
 const CHALLENGE_HOURS = [1, 6, 24, 72, 168];
+const GENERAL_HOURS = [1, 4, 16, 48, 120];
 function required(id: ResearchId, level: number): number {
+  if (generalProject(id)) return GENERAL_HOURS[level - 1]! * HOUR;
   if (challengeProject(id)) return CHALLENGE_HOURS[level - 1]! * HOUR;
   if (elderProject(id)) return ELDER_HOURS[level - 1]! * HOUR;
   if (monsterProject(id)) return MONSTER_HOURS[level - 1]! * HOUR;
@@ -271,7 +277,7 @@ export function advanceLibrary(
       if (elderProject(id)) {
         beforeElderCompletion?.();
         state.revision++;
-      } else if (monsterProject(id) || classProject(id) || challengeProject(id)) state.revision++;
+      } else if (monsterProject(id) || classProject(id) || challengeProject(id) || generalProject(id)) state.revision++;
       state.levels[id] = level;
       state.history.unshift({ id, level, gold, slot: index, atMs: state.updatedAtMs });
       delete slot.job;

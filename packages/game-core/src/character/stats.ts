@@ -3,6 +3,7 @@ import type { ContentIndex } from "../content";
 import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { researchEffects } from "../library/research";
 import { applyClassStudies } from "../library/classes";
+import { applyGeneralStudies, type CombatStudy } from "../library/general";
 import { awakenedItem } from "../items/awakening";
 import { resolveRunestones, type RuneId } from "../items/runestones";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
@@ -10,6 +11,7 @@ import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
 
 export interface HeroStats {
+  studyCombat?: CombatStudy;
   healingBp?: number;
   classId: string;
   level: number;
@@ -169,6 +171,13 @@ export function resolveHeroStats(
     }
     activeEffects.push({name,source:"item"});
   }) : undefined;
+  const studyCombat = build.research && applyGeneralStudies(build, (name,mechanic)=>{
+    if (mechanic) {
+      mechanics.push(mechanic);
+      mechanicSources.push("class");
+    }
+    activeEffects.push({name,source:"class"});
+  });
   claimStatusOwnership(mechanics);
 
   let attack100 = attack * HP_SCALE + foundation100;
@@ -194,6 +203,7 @@ export function resolveHeroStats(
   if (speedBp) attackRateMilli = applyBp(attackRateMilli, BP + speedBp);
   if (criticalBp) critBp = Math.min(BP, critBp + criticalBp);
   return {
+    ...(studyCombat && {studyCombat}),
     ...(study?.healingBp ? { healingBp: study.healingBp } : {}),
     classId: cls.id,
     level,

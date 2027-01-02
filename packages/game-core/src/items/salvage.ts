@@ -40,7 +40,8 @@ export function previewSalvage(profile: Profile, content: ContentIndex, instance
   const rarity = content.item(instance.baseId).rarity;
   const gold = salvageGoldForRarity(rarity);
   if (gold === undefined) return { ok: false, error: "This rarity has no salvage reward." };
-  const scrap = content.rarity(rarity).order + 1;
+  const sorting = rarity==="legendary" || rarity==="mythic" ? profile.library?.levels.salvageSorting ?? 0 : 0;
+  const scrap = content.rarity(rarity).order + 1 + sorting;
   if (!Number.isSafeInteger((profile.forgeScrap ?? 0) + scrap)) return { ok: false, error: "Scrap balance is full." };
   return { ok: true, queued: false, salvage: { instanceId, baseId: instance.baseId, scrap, rulesVersion: SALVAGE_RULES_VERSION, gold } };
 }

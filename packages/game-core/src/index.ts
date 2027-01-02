@@ -31,6 +31,8 @@ export * from "./elder/timeline";
 export * from "./crucible";
 export * from "./crucible/rewards";
 export * from "./library/research";
+export { TOWN_SAVE_SCHEMA_VERSION, GENERAL_RULES_VERSION } from "./rules/version";
+export { GENERAL_PROJECTS, GENERAL_IDS, GENERAL_BUILD_IDS, generalProject, type GeneralResearchId, type GeneralBuildId } from "./library/general";
 export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsClassGate,
   type StudyClassId, type ClassResearchId } from "./library/classes";
 export { libraryProgress, settleLibrary, DUST_AWARDS } from "./library/profile";
@@ -194,4 +196,5 @@ export { previewForgeBatch, forgeBatch, autoForgeReady, type ForgeBatch, type Fo
 export { targetsFor, selectedTarget, targetOdds, firstZoneSignature, milestoneGear, zoneMilestoneGold } from "./loot/targets";
 
 export { previewLootCleanup, type LootAction } from "./items/lootRules";
+export * from "./village/town";
 export { villageLevel, villageVisit } from "./village";

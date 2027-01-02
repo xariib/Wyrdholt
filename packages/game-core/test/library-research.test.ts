@@ -5,6 +5,7 @@ import {
   type DustFactor, type LibraryProgress, type LibraryState, type LibraryWallet, type ResearchCommand, type ResearchId,
 } from "../src/library/research";
 import { Prng } from "../src/math/prng";
+import { generalProject } from "../src/library/general";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const progress: LibraryProgress = { greenfieldsStage: 20, cleared: LIBRARY_SLOTS.map(gate => gate.zone) };
@@ -228,7 +229,7 @@ describe("Library persistence and long-term progression", () => {
 
   it("completes all 15 original projects, caps each rank at 30 days and stops Auto Research at the cap", () => {
     const f = fixture(5);
-    const original = RESEARCH_IDS.filter(id => ["Library", "Combat", "Survival", "Economy"].includes(RESEARCH[id].category));
+    const original = RESEARCH_IDS.filter(id => !generalProject(id) && ["Library", "Combat", "Survival", "Economy"].includes(RESEARCH[id].category));
     for (let i = 0; i < original.length; i += 5) {
       for (const [slot, id] of original.slice(i, i + 5).entries()) {
         act(f, { action: "start", slot, id });
