@@ -22,11 +22,14 @@ def launch():
 def find(pattern, timeout=90, installer=False):
     deadline = time.monotonic() + timeout
     labels = []
+    previous = None
     while time.monotonic() < deadline:
+        candidate = None
         try:
             dump = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
                                   capture_output=True, text=True, timeout=40)
         except subprocess.TimeoutExpired:
+            previous = None
             print("Android UI dump stalled, retrying within the original timeout.", flush=True)
             continue
         if "dumped to:" in dump.stdout:
@@ -39,7 +42,16 @@ def find(pattern, timeout=90, installer=False):
                 if installer and "packageinstaller" not in node.get("package", ""):
                     continue
                 if node.get("enabled") == "true" and re.fullmatch(pattern, label, re.IGNORECASE):
-                    return node
+                    if not installer:
+                        return node
+                    # The installer can publish the Open button while the dialog
+                    # is moving. A tap at the first bounds can dismiss the whole
+                    # dialog. Require consecutive, matching native touch targets.
+                    candidate = (node.get("package"), label, node.get("bounds"))
+                    if candidate == previous:
+                        return node
+                    break
+        previous = candidate
         time.sleep(1)
     raise RuntimeError(f"Could not find {pattern!r}. Visible labels: {labels}")
 

@@ -425,6 +425,10 @@ try {
   await bossPage.clock.runFor(tierTwoDuration + 1000);
   await bossPage.getByRole("button", { name: "Challenges", exact: true }).tap();
   await bossPage.getByRole("region", { name: "Ashen King tier 3 combat" }).waitFor();
+  // Isolate the pagehide rename. Otherwise a periodic save can enter the gap
+  // first and the queued pagehide snapshot can legitimately be one frame newer.
+  // Drain that writer before arming the delay and keep both byte checks below.
+  await bossPage.clock.pauseAt(await bossPage.evaluate(() => Date.now() + 500));
   const chained = await readBossSave();
   assert.equal(chained.ashenKing.highestClearedTier, 2);
   assert.equal(chained.ashenKing.active.record.encounter.tier, 3);
