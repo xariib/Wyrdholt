@@ -229,6 +229,17 @@ try {
     await page.close();
     console.log("PASS",zone,sizes[i][0],"regional scheduling, tab stop and re-entry");
   }
+  for (const [place,theme] of [["library","scriptorium"],["elder","stars"],["legends","watch"],["village","hearth"]]) {
+    const page = await open("greenfields",360,640);
+    await press(page,"Menu");
+    await region(page,"hearth");
+    await page.locator('[data-place="'+place+'"]').tap();
+    await expect(page.locator(".app")).toHaveAttribute("data-screen",place);
+    await region(page,theme);
+    await page.screenshot({path:resolve(out,place+".png")});
+    await page.close();
+    console.log("PASS",place,theme);
+  }
   const camp = await open("cinder_spire",390,844,"camp");
   const campPlaying = () => expect.poll(async () => (await running(camp)).filter(r => r.effects >= 16).length).toBe(1);
   await campPlaying();
