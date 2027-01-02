@@ -10,6 +10,10 @@ import { selectedTalents } from "../character/talents";
 import type { ContentIndex } from "../content";
 import { ELDER_IDS, nextElderCost, type ElderState } from "../elder/arms";
 import { canUseItem, createInstance, findInstance } from "../items/inventory";
+import { validRelicGear, type RelicGear } from "../items/relicGear";
+import { socketCapacity } from "../items/awakening";
+import { validSocketBuild } from "../items/runestones";
+import { currentBuild, equippedInstances } from "../items/inventory";
 import { elderProject, type ElderResearchId } from "../elder/research";
 import { monsterProject } from "../bestiary/research";
 import { CLASS_RESEARCH, classProject, meetsClassGate, type ClassResearchId, type StudyClassId } from "../library/classes";
@@ -26,7 +30,7 @@ import { checkLabSelection, labSelection } from "./loadout";
 
 export type LabMode = "fight" | "hundred" | "farm" | "offline";
 export type LabArm = Partial<Pick<NonNullable<ElderState["owned"][ElderId]>, "power" | "secondary" | "cooldown" | "enabled">>;
-export interface LabBuild {
+export interface LabBuild extends RelicGear {
   classId?: string;
   level?: number;
   masteryRank?: number;
@@ -204,6 +208,26 @@ function project(profile: Profile, content: ContentIndex, request: LabRequest) {
       if (enabled) item.awakened = true;
       else delete item.awakened;
     }
+  }
+  check(validRelicGear(build), "Choose a valid Ancient Relic and different stones per item.");
+  if (build.relic !== undefined) {
+    if (build.relic) {
+      if (!copy.relics?.owned.includes(build.relic)) owned=false;
+      (copy.relics ??= {owned:[],active:{},finds:[],history:[],words:[]}).active[id]=build.relic;
+    } else if (copy.relics) delete copy.relics.active[id];
+  }
+  for (const slot of SLOT_ORDER) {
+    const stones=build.runes?.[slot];
+    if (!stones) continue;
+    const item=findInstance(copy,copy.equipment[slot]??0);
+    check(item && stones.length<=socketCapacity(content.item(item.baseId),item), "Choose gear with enough sockets.");
+    if (stones.length && !copy.relics) owned=false;
+    if (stones.length) item.runes=[...stones];
+    else delete item.runes;
+  }
+  if (build.runes || build.awakened || copy.relics) {
+    const worn=currentBuild(copy);
+    check(validSocketBuild(content,worn,[...equippedInstances(copy,worn).values()]), "Check socket limits and use at most three copies of each stone.");
   }
   if (build.riftArt === null) {
     if (copy.rift) delete copy.rift.equipped[id];

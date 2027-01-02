@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   CHALLENGE_IDS, MONSTER_IDS, CLASS_RESEARCH, type StudyClassId, ELDER_RESEARCH, effectiveElderClock, type ElderStudyRanks, type ElderResearchId,
-  canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
+  socketCapacity, canUseItem, ELDER_ARMS, ELDER_IDS, elderClock, findInstance, masteryRank, nextElderCost, RESEARCH, RESEARCH_IDS,
   TALENT_TIER_LEVELS, type LabBuild, type Profile,
 } from "@emberbound/game-core";
 import { SLOT_ORDER, type ElderId, type ItemDef, type ResearchRanks, type SlotId } from "@emberbound/shared-types";
@@ -12,6 +12,7 @@ import { inventorySets } from "../inventoryModel";
 import { ItemIcon, SpriteImage } from "./icons";
 import { AbilityIcon } from "./AbilityIcon";
 import { StudyIcon, type IllustratedStudy } from "./StudyIcon";
+import { TrialRelic, TrialRunes } from "./LabRelics";
 import { SetCrest } from "./SetCrest";
 
 export const editors = ["Class", "Gear", "Skills & stats", "Rift Art", "Elder Arms", "Research"] as const;
@@ -51,7 +52,8 @@ function Gear({ source, build, change }: Props) {
     const options = content.snapshot.items.filter(item => item.slot === slot && canUseItem(item,cls))
       .sort((a,b) => content.rarity(b.rarity).order-content.rarity(a.rarity).order || a.name.localeCompare(b.name));
     const current = options.find(item => item.id === baseId);
-    const awakened=build.awakened?.[slot]??(typeof value==="number"&&!!findInstance(source,value)?.awakened);
+    const copy=typeof value==="number"?findInstance(source,value):undefined;
+    const awakened=build.awakened?.[slot]??!!copy?.awakened;
     return <div key={slot}><label className="lab-row">
       {current && <ItemIcon item={current} icon={current.icon} rarityColor={rarityColor(content,current.rarity)} size={32}/>}
       <span>{SLOT_LABELS[slot]}</span>
@@ -59,7 +61,9 @@ function Gear({ source, build, change }: Props) {
         const pick = options.find(item => item.id === e.target.value);
         const overrides={...build.awakened};
         delete overrides[slot];
-        change({ gear:{...build.gear,[slot]:pick ? choose(pick) : null}, awakened:overrides });
+        const runes={...build.runes};
+        delete runes[slot];
+        change({ gear:{...build.gear,[slot]:pick ? choose(pick) : null}, awakened:overrides, runes });
       }}>
         <option value="">Empty</option>
         {[true,false].map(owned => <optgroup key={String(owned)} label={owned ? "Owned" : "Preview"}>
@@ -70,12 +74,20 @@ function Gear({ source, build, change }: Props) {
     </label>
     {current&&(current.rarity==="legendary"||current.rarity==="mythic")&&
       <button className="btn block" aria-label={"Awaken "+SLOT_LABELS[slot]} aria-pressed={awakened}
-        onClick={()=>change({awakened:{...build.awakened,[slot]:!awakened}})}>
+        onClick={()=>{
+          const planned=build.runes?.[slot]??copy?.runes;
+          const capacity=socketCapacity(current);
+          const reduce=awakened&&planned&&planned.length>capacity;
+          change({awakened:{...build.awakened,[slot]:!awakened},
+            ...(reduce&&{runes:{...build.runes,[slot]:planned.slice(0,capacity)}})});
+        }}>
         {awakened?"✦ Awakened":"Preview Awakening"} · +15% base stats
       </button>}
+    {current&&<TrialRunes {...{source,build,change,slot,copy,awakened}} item={current}/>}
     </div>;
   };
   return <>
+    <TrialRelic source={source} build={build} change={change}/>
     {selected && <div className="lab-row">
       <SetCrest id={selected.id}/>
       <select aria-label="Gear set" value={selected.id} onChange={e => chooseSet(e.target.value)}>
@@ -85,7 +97,7 @@ function Gear({ source, build, change }: Props) {
         const gear = { ...build.gear };
         // inventorySets lists pieces from the lowest to highest tier.
         for (const item of selected.pieces) gear[item.slot] = choose(item);
-        change({gear,awakened:undefined});
+        change({gear,awakened:undefined,runes:undefined});
       }}>Try top tier</button>
     </div>}
     {SLOT_ORDER.map(row)}
@@ -245,7 +257,7 @@ export function LabEditor(props: Props) {
     <div className="lab-classes">
       {[...content.classes.values()].filter(c => c.implemented && c.tier === 1).map(c =>
         <button key={c.id} aria-label={c.name} aria-pressed={cls === c.id} onClick={() => {
-          if (c.id !== cls) change({classId:c.id, masteryRank:undefined, gear:undefined, awakened:undefined, talentIds:undefined, riftArt:undefined});
+          if (c.id !== cls) change({classId:c.id, masteryRank:undefined, gear:undefined, awakened:undefined, relic:undefined, runes:undefined, talentIds:undefined, riftArt:undefined});
         }}><SpriteImage name={c.sprite} portrait/>{c.name}</button>)}
     </div>
     <label className="lab-row">Level

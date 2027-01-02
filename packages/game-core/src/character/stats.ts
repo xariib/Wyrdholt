@@ -4,6 +4,7 @@ import { applyBp, BP, HP_SCALE, mulDivRound } from "../math/fixed";
 import { researchEffects } from "../library/research";
 import { applyClassStudies } from "../library/classes";
 import { awakenedItem } from "../items/awakening";
+import { resolveRunestones, type RuneId } from "../items/runestones";
 import { applyTechniqueBonus, masteryRank, resolveClassMechanics } from "./progression";
 import { talentsForBuild } from "./talents";
 import { canUseItem } from "../items/inventory";
@@ -116,6 +117,7 @@ export function resolveHeroStats(
 
   const sets = equippedSetCounts(content, build, instances);
   let attackRune = false, lifeRune = false;
+  let sockets: RuneId[][] | undefined;
   function addGearEffect(effect: ItemEffectDef) {
     for (const mechanic of effect.mechanics) {
       mechanics.push({ ...mechanic });
@@ -133,6 +135,7 @@ export function resolveHeroStats(
     if (item.slot !== slot) throw new Error(`Item ${item.id} cannot be equipped in ${slot}`);
     if ((item.uniqueZoneId || instance.boundClassId || (item.classId && content.talentTrees.get(cls.id)?.branches[0]?.hunt)) && !canUseItem(item, cls.id, instance)) continue;
     hp += item.stats.hp ?? 0;
+    if (instance.runes) (sockets ??= []).push(instance.runes);
     attack += item.stats.attack ?? 0;
     armor += item.stats.armor ?? 0;
     attackRateMilli += item.stats.attackRateMilli ?? 0;
@@ -159,6 +162,13 @@ export function resolveHeroStats(
     }
   }
 
+  const stones = build.relic || sockets ? resolveRunestones(build.relic, sockets ?? [], (name,mechanic)=>{
+    if (mechanic) {
+      mechanics.push(mechanic);
+      mechanicSources.push("item");
+    }
+    activeEffects.push({name,source:"item"});
+  }) : undefined;
   claimStatusOwnership(mechanics);
 
   let attack100 = attack * HP_SCALE + foundation100;
@@ -174,10 +184,10 @@ export function resolveHeroStats(
   let maxHp100 = lifeRune ? mulDivRound(hp * HP_SCALE, 10300, BP) : hp * HP_SCALE;
   // Shrine and research are additive. Round once after all flat gear bonuses.
   const study = build.research && researchEffects({ levels: build.research });
-  const healthBp = 100 * (build.shrine?.oak ?? 0) + (study?.hpBp ?? 0) + (classStudy?.hpBp ?? 0);
-  const armorBp = 100 * (build.shrine?.roots ?? 0) + (study?.armorBp ?? 0) + (classStudy?.armorBp ?? 0);
+  const healthBp = 100 * (build.shrine?.oak ?? 0) + (study?.hpBp ?? 0) + (classStudy?.hpBp ?? 0) + (stones?.hpBp ?? 0);
+  const armorBp = 100 * (build.shrine?.roots ?? 0) + (study?.armorBp ?? 0) + (classStudy?.armorBp ?? 0) + (stones?.armorBp ?? 0);
   const speedBp = (study?.attackSpeedBp ?? 0) + (classStudy?.hasteBp ?? 0);
-  const criticalBp = (study?.criticalBp ?? 0) + (classStudy?.criticalBp ?? 0);
+  const criticalBp = (study?.criticalBp ?? 0) + (classStudy?.criticalBp ?? 0) + (stones?.criticalBp ?? 0);
   if (healthBp) maxHp100 = applyBp(maxHp100, BP + healthBp);
   if (build.shrine?.edge || study?.attackBp) attack100 = applyBp(attack100, BP + 50 * (build.shrine?.edge ?? 0) + (study?.attackBp ?? 0));
   if (armorBp) armor = applyBp(armor, BP + armorBp);

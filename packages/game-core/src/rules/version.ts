@@ -51,6 +51,8 @@ export function adventureRulesVersion(
 
 /** Save schema version for the fresh TypeScript save format (no Godot import). */
 export const SAVE_SCHEMA_VERSION = 1;
+export const RELIC_SAVE_SCHEMA_VERSION = 23;
+export const RELIC_RULES_VERSION = "emberbound-rules/0.4.14-relics";
 export const CHALLENGE_SAVE_SCHEMA_VERSION = 22;
 export const CHALLENGE_RULES_VERSION = "emberbound-rules/0.4.13-challenge-research";
 export const ANCIENT_SAVE_SCHEMA_VERSION = 21;
@@ -81,12 +83,15 @@ export const RESEARCH_RULES_VERSION = "emberbound-rules/0.4.6-library";
 
 /** New build mechanics take precedence over the encounter's original version. */
 export function buildRulesVersion(build: BuildSnapshot, items: Iterable<ItemInstance>): string | undefined {
-  if (build.research && Object.keys(build.research).some(challengeProject)) return CHALLENGE_RULES_VERSION;
-  let tempered = false;
+  if (build.relic) return RELIC_RULES_VERSION;
+  let tempered = false, ancient = false;
   for (const item of items) {
-    if (item.awakened || item.baseId.startsWith("ancient_")) return ANCIENT_RULES_VERSION;
+    if (item.runes) return RELIC_RULES_VERSION;
+    if (item.awakened || item.baseId.startsWith("ancient_")) ancient = true;
     if (item.tempering) tempered = true;
   }
+  if (build.research && Object.keys(build.research).some(challengeProject)) return CHALLENGE_RULES_VERSION;
+  if (ancient) return ANCIENT_RULES_VERSION;
   if (build.research && (MONSTER_IDS.some(id => build.research?.[id]) || Object.keys(build.research).some(classProject))) {
     return MONSTER_RESEARCH_RULES_VERSION;
   }

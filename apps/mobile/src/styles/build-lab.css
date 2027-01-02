@@ -159,3 +159,11 @@
 @media (max-height:600px) {
   .build-lab[data-panel="Setup"] header {height:48px}
 }
+
+.build-lab .lab-sockets {padding:4px 6px;border-left:2px solid #6fc1be;background:#152229}
+.build-lab .lab-sockets summary {min-height:44px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.build-lab .lab-sockets summary:after {margin-left:auto;content:"⌄"}
+.build-lab .lab-sockets[open] summary:after {content:"⌃"}
+.build-lab .lab-sockets select {width:100%;max-width:100%}
+.lab-rune-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-block:5px}
+.lab-rune-grid button {display:flex;align-items:center;gap:5px;font-size:12px;padding:4px}

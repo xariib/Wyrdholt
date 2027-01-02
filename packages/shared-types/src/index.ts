@@ -743,7 +743,10 @@ export interface ContentSnapshot {
  * None of them are used by gameplay in the spike.
  */
 export type Tempering = "ember" | "oak" | "vitality" | "legend" | "legend_ember" | "legend_oak";
+export type RelicId = "bloodfang" | "thornheart" | "stormglass" | "ashenHourglass" | "moonstone" | "ironSoul" | "executionersEye" | "phoenixFeather";
+export type RuneId = "thorns" | "venom" | "embers" | "shelter" | "precision" | "hunger" | "echoes" | "unity";
 export interface ItemInstance {
+  runes?: RuneId[];
   /** Permanent Wyrdsteel purchases. These flags survive compact saves and snapshots. */
   ancientOrder?: "random" | "piece" | "weapon" | "ring";
   awakened?: true;
@@ -795,6 +798,7 @@ export interface ElderClock {
 }
 
 export interface BuildSnapshot {
+  relic?: RelicId;
   elder?:ElderClock[];
   /** Completed combat and stage reward research at the start of this fight. */
   research?: ResearchRanks;
@@ -930,6 +934,7 @@ export type FightOutcome = "victory" | "defeat" | "timeout";
 export interface CombatEvent {
   t: number;
   /**
+   * A lethal strike that consumed the Phoenix Feather carries `phoenix:1`.
    * "ward" (C2): the hero's ward changed by a gain (`amt`, `via` = mechanic id); `ward` = ward after it.
    * With a ward in the kit, "hit" and "tick" events on the hero also carry `abs` (absorbed by the ward)
    * and `ward` (ward left); `eff` stays the HP actually lost. Without a ward these fields are absent.

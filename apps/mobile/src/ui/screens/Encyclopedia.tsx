@@ -1,6 +1,7 @@
 import { RewardTarget } from "../components/RewardTarget";
 import { GearBook } from "../collection/GearBook";
 import { Bestiary } from "../collection/Bestiary";
+import { Runewords } from "../collection/Runewords";
 import { useId, useState, type ReactNode } from "react";
 import type { TalentTreeDef } from "@emberbound/shared-types";
 import { bossProgress, forgeGoldCost, masteryRank, previewShrineMastery, riftUnlocked, TALENT_TIER_LEVELS, type Profile } from "@emberbound/game-core";
@@ -15,7 +16,7 @@ import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { inventoryPage } from "../inventoryModel";
 import { skillArt } from "../../art/skillArt";
 
-const sections = ["Guide", "Classes", "Gear", "Bestiary", "Regions", "Challenges"] as const;
+const sections = ["Guide", "Classes", "Gear", "Bestiary", "Regions", "Challenges", "Runewords"] as const;
 type Section = typeof sections[number];
 
 function Entry({ name, detail, art, children }: { name: string; detail: string; art?: ReactNode; children: ReactNode }) {
@@ -131,6 +132,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
       });
       break;
     case "Gear":
+    case "Runewords":
     case "Bestiary":
       entries = [];
       break;
@@ -197,6 +199,7 @@ export function EncyclopediaScreen({ profile, onBack, onFarm, region, collection
       {sections.map(category => <button key={category} className="btn" aria-pressed={category === section} onClick={() => browse(category)}>{category}</button>)}
     </div>
     {section === "Gear" ? <GearBook profile={profile} initialRegion={gearRegion} onFarm={onFarm} />
+      : section === "Runewords" ? <Runewords profile={profile}/>
       : section === "Bestiary" ? <Bestiary profile={profile} onFarm={onFarm}
           onZone={id => browse("Regions", id)} onGear={id => browse("Gear", id)} />
       : <>

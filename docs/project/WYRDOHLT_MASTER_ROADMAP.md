@@ -23,7 +23,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 9 | Living Bestiary og Monster Research | 3 og 8 | Bestiary, ni regioner og 24 klasseprojekter testet |
 | 10 | The Ancient Forge, klassevåben og sæt | 2, 6, 9 og eksisterende Workshop | Fire sæt, fire våben, Dawncoil, Awakening og Aurora testet |
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 mål og ni projekter testet |
-| 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Planlagt |
+| 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Otte relikvier, kompas, 24 kort, otte runer og 12 ord testet |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Planlagt |
 | 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Planlagt |
 | 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Planlagt |
@@ -297,10 +297,10 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 12 · Ancient Relics, skattekort og Runewords
 
-- [ ] Tilføj Bloodfang, Thornheart, Stormglass, Ashen Hourglass, Moonstone, Iron Soul, Executioner's Eye og Phoenix Feather. Man kan eje alle otte og aktivere ét pr. klasse. Hold adskilt fra Seasonal Relics og Ashen Crown.
-- [ ] Tilføj Treasure Maps og Enchanted Compass med priserne i fase 13, læselige spor, entydig betaling og gemt fremdrift.
-- [ ] Legendary får én sokkel, Mythic to og Awakened tre. Tilføj Runestones for Thorns, Venom, Embers, Shelter, Precision, Hunger, Echoes og Unity. Bevar eksisterende Workshop-modifikationer og kontrollér udtagning, forbrug, lås og opgradering pr. kopi.
-- [ ] Design 12 originale Runewords med hver sin mekaniske synergi og ledetråde i Encyclopedia. De kræver tre forskellige runer i én Awakened-genstand. Gør rækkefølgereglen entydig og vis virkningerne i Build Lab.
+- [x] Tilføj Bloodfang, Thornheart, Stormglass, Ashen Hourglass, Moonstone, Iron Soul, Executioner's Eye og Phoenix Feather. Man kan eje alle otte og aktivere ét pr. klasse. Hold adskilt fra Seasonal Relics og Ashen Crown.
+- [x] Tilføj Treasure Maps og Enchanted Compass med priserne i fase 13, læselige spor, entydig betaling og gemt fremdrift.
+- [x] Legendary får én sokkel, Mythic to og Awakened tre. Tilføj Runestones for Thorns, Venom, Embers, Shelter, Precision, Hunger, Echoes og Unity. Bevar eksisterende Workshop-modifikationer og kontrollér udtagning, forbrug, lås og opgradering pr. kopi.
+- [x] Design 12 originale Runewords med hver sin mekaniske synergi og ledetråde i Encyclopedia. De kræver tre forskellige runer i én Awakened-genstand. Gør rækkefølgereglen entydig og vis virkningerne i Build Lab.
 
 **Accept** kræver tests af alle gyldige ord, ukendte kombinationer, dubletter, for få sokler, gamle kopier og mulige uendelige kæder med klasseskills, sæt, relikvier og Elder Arms.
 
@@ -499,3 +499,11 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Browser.** tools/visual/challenge-journal-check.mjs og artifacts/paths/journal-ui/screens dækker alle fire klasser ved 320/360/390/412, dobbeltafhentning, genstart, registrerede kampe, skjulte vogtere, 48 mål, forskning og isolerede Lab-prøver. Rettede for bredt ikon i Lab og gav mere plads til knappen ved 320. Næste fase er Ancient Relics og Runewords.
 - **Android.** Living Bestiary `a6534e2` blev [0.17.129 (168)](https://github.com/xariib/Wyrdholt/actions/runs/53231958230). SHA-256 `c3e81ac3a5987693abf7a1120b5c84dee0a57ced3999122b29b82a08c8c57e83` og fjerninstallation over 153 inklusive genåbning af UpdateFixture er verificeret. Ingen fysisk Android- eller menneskelig spiltest. Stabil kanal serverer fortsat 153.
 - **Automatisk kontrol.** Alle 2.562 tests i 148 filer bestod. Typekontrol, purity, grafik og webbuild bestod også. Den sidste browserkørsel målte fuld synlighed af adgangsknappen og korrekt bossmateriale ved fire bredder.
+
+### 2027-01-02 · Fase 12 · Ancient Relics og Runestones
+
+- **Spil.** Gear og Challenges åbner Runes & Relics. Otte relikvier til 150 Waystones hver, ét aktivt pr. klasse. Kompas købes en gang for 25 og målretter næste fund. Ét kort ad gangen til 15 og 50.000 Gold med en af de åbne aktiviteter som mål. Første efterfølgende sejr gør skatten klar. Hver gruppe på otte kort giver alle runer en gang. Ved tre komplette sæt stopper kortsalget. Man kan flytte sten gratis. En kopi med sten er låst mod ophugning og fusion. Tre forskellige i vilkårlig rækkefølge på en Awakened-kopi kan udløse et af 12 ord. Hvert ord udløses højst én gang pr. build. Encyclopedia husker fund. Fremtidige valg kan afprøves i Build Lab.
+- **Balance.** L40, M25, Legendary, ét Awakened hovedstykke uden studier mod Worldtree 20. I 100 forsøg pr. klasse med seed 82517 vandt ingen uden relikvier, alle vandt alt med det oprindelige Bloodfang eller Moonstone alene. Reducerede de gentagne effekter fra 15 og 10 % til 3 og 2 % af angreb, Hunger fra 5 til 1 % og dæmpede Cinder Veil, Dusk Feast og Black Sun. Nye sejre for Warrior/Mage/Ranger/Monk med Bloodfang var 17/100/0/100 og med Moonstone 0/100/0/100. Bør følges op med forskelligt udstyr til Ranger og Warrior. Beholdt levedygtige builds fra fase 10 og 11.
+- **Sikkerhed.** Skema 23 ved første køb. Fastlåsning ved kampstart, valideret replay og serverjournal for kopier, materialer og kort. Gendannelse efter mistet svar og gentaget betaling testet. Realms v34 og efter balancejustering v35 med relicVersion 1. Ingen frigivet klient i mellemtiden.
+- **Kontrol.** Alle 2.572 tests i 150 filer bestod. Efter balanceændring bestod 10 målrettede kerne- og serverprøver. tools/visual/runestones-check.mjs og rune-lab-check.mjs på alle fire klasser ved 320/360/390/412 med isolerede saves. Rettede rulning til ord og ledetråde samt fjernede text-wrap af hensyn til WebView 97. Phoenix Feather fik tydeligere vingefang ved heltens bryst. tools/visual/lore-fx-check.mjs registrerede redning ved 1 HP, 9.878.408 afkodede byte og ingen effekt ved reduceret visning. Næste fase er landsbyudbygning.
+- **Android.** [0.17.130 (169)](https://github.com/xariib/Wyrdholt/actions/runs/53233097728) fra 58d2276 med SHA-256 8c612958f542d29a7d665150dbd505bccebc90eac84c95e767de55904219cdf8 og [0.17.131 (170)](https://github.com/xariib/Wyrdholt/actions/runs/53234354968) fra 562265a med 87ad9353494b65b86aa33fc2b060d1ab58a400ccc78f3bdc1c591ac92cb259d5 er begge verificeret mod udgivet checksum og fjerninstalleret over 153 med bevaret UpdateFixture. Stabil kanal serverer 153. Fysisk test og menneskelig spiltest afventer.

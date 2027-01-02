@@ -2,6 +2,7 @@ import type { BossFightRecord, CombatEvent, CombatRecord, FightRecord, ItemInsta
 import { validShrine } from "../paths/shrine";
 import { validResearchRanks } from "../library/bonuses";
 import { temperingOptions } from "../items/tempering";
+import { validSocketBuild } from "../items/runestones";
 import type { ContentIndex } from "../content";
 import { resolveHeroStats, type HeroStats } from "../character/stats";
 import { talentsForBuild } from "../character/talents";
@@ -142,6 +143,7 @@ export function checkRecordCompatibility(content: ContentIndex, record: CombatRe
     || record.surgeAtMs! < MANA_SURGE.chargeMs || record.surgeAtMs! >= content.snapshot.config.maxFightMs)) {
     throw new ReplayMismatchError("Invalid Channel Mana input for this fight");
   }
+  if (!validSocketBuild(content, record.build, record.itemInstances)) throw new ReplayMismatchError("Invalid Ancient Relic or Runestones");
   for (const i of record.itemInstances) {
     if (i.awakened !== undefined && (i.awakened !== true || !content.gearSets.has("wayfarer") ||
       !["legendary", "mythic"].includes(content.item(i.baseId).rarity))) {

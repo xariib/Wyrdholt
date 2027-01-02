@@ -22,6 +22,7 @@ export interface ZoneProgress {
 }
 
 export interface RunState {
+  relicGear?: import("../items/relicGear").RelicGear;
   /** Captured before research advances during a fight. {} means none completed yet. */
   research?: import("@emberbound/shared-types").ResearchRanks;
   /** A mid-fight purchase pins prior ranks until settlement. {} means no prior upgrades. */
@@ -202,11 +203,14 @@ export interface Profile {
   library?: import("../library/research").LibraryState;
   aetherDust?: number;
   paths?: import("../paths/paths").PathsState;
+  relics?: import("../items/relics").RelicState;
   fieldMissions?: import("../progression/fieldMissions").FieldMissionState;
   uniqueEncounters?: UniqueEncounterState;
   savedLoadouts?: Record<string, Partial<Record<SlotId, number>>>;
   /** A missing entry denotes a legacy equipment-only loadout. */
-  loadoutBuilds?: Record<string, { elder?:import("@emberbound/shared-types").ElderId[]; name: string; talentIds: string[]; riftArt: EquippedRiftArt | null }>;
+  loadoutBuilds?: Record<string, import("../items/relicGear").RelicGear & {
+    elder?:import("@emberbound/shared-types").ElderId[]; name: string; talentIds: string[]; riftArt: EquippedRiftArt | null
+  }>;
   forgeScrap?: number;
   lootRules?: Record<string, { action: "salvage" | "merge"; firstId: number }>;
   discoveries?: Record<string, { misses: number; copies: number }>;

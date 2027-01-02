@@ -18,6 +18,7 @@ import { Prng, deriveSeed } from "../math/prng";
 import { grantRewards, stageReward } from "../progression/rewards";
 import { applyFieldReward } from "../progression/fieldMissions";
 import { shrineAdventureXp, shrineMastery } from "../paths/shrine";
+import { restoreRelicGear } from "../items/relicGear";
 import { normalDropBonusBp } from "../library/bonuses";
 import type { Profile, RewardTotals, RunMode, RunResult, RunState, UniqueEncounterResult, ZoneProgress } from "../profile/types";
 import { executeRecord } from "../replay/replay";
@@ -126,7 +127,7 @@ function resolveCachedHero(content: ContentIndex, build: ReturnType<typeof curre
 export function prepareFight(
   profile: Profile,
   content: ContentIndex,
-  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "research" | "masteryAtStart" | "elder"> & Partial<Pick<RunState, "elapsedMs">>,
+  run: RunState | Pick<RunState, "zoneId" | "stageIndex" | "runIndex" | "hp100" | "surgeAtMs" | "shrine" | "research" | "masteryAtStart" | "elder" | "relicGear"> & Partial<Pick<RunState, "elapsedMs">>,
   options: { contentTimeMs: number; recordEvents: boolean; cache?: FightCache; reuseFights?: boolean; extraRuleIds?: readonly string[] },
 ): PreparedFight {
   content = content.forFightVersion(profile.contentVersion);
@@ -138,6 +139,7 @@ export function prepareFight(
   if (clocks.length) build.elder=clocks;
   if (run.masteryAtStart !== undefined) build.masteryXp = run.masteryAtStart;
   const instances = equippedInstances(profile, build);
+  if (run.relicGear) restoreRelicGear(run.relicGear,build,instances);
   const gear = options.cache ? equippedKey(instances) : "";
   const seed = fightSeed(profile.masterSeed, run.runIndex, run.stageIndex);
   const ruleIds = resolveActiveRuleIds(content, zone, stage, options.contentTimeMs, options.extraRuleIds);
@@ -478,6 +480,7 @@ function settleFight(
   const economy=economyAt(elder,summary.durationMs);
   if (run.elder) delete run.elder;
   if (run.research) delete run.research;
+  if (run.relicGear) delete run.relicGear;
   delete run.surgeAtMs;
   if (run.shrine) delete run.shrine;
   delete run.masteryAtStart;

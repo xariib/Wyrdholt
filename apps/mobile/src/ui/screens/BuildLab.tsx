@@ -153,7 +153,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
     const arms = source.elder?.owned ?? {};
     const enabled = settings?.elder;
     update({ classId:cls, gear:Object.fromEntries(SLOT_ORDER.map(s => [s,gear[s] ?? null])),
-      talentIds:settings?.talentIds, riftArt:settings?.riftArt,
+      talentIds:settings?.talentIds, riftArt:settings?.riftArt, relic:settings?.relic, runes:settings?.runes,
       arms:enabled && Object.fromEntries(Object.keys(arms).map(id => [id,{ enabled:enabled.some(key => key === id) }])) });
   }
   function setup() {

@@ -11,6 +11,10 @@ export * from "./adventure/legends";
 export { ancientQuote, ancientPiece, ancientWeapon, ancientRing, canAwaken, isAncientOrder, ancientContentValid,
   ANCIENT_PRICES, ANCIENT_SETS, type AncientOrder, type AncientSetId, type AncientState } from "./items/ancient";
 export { awakenedItem, socketCapacity } from "./items/awakening";
+export { RELIC_SAVE_SCHEMA_VERSION, RELIC_RULES_VERSION } from "./rules/version";
+export { RELIC_IDS, RELICS, RUNE_IDS, RUNES, RUNEWORDS, runeword, type RelicId, type RuneId } from "./items/runestones";
+export { availableRunes, isRelicOrder, mapQuest, mapTargets, relicQuote, relicContentValid, RELIC_PRICES,
+  type RelicOrder, type RelicState, type TreasureMap } from "./items/relics";
 export { ANCIENT_SAVE_SCHEMA_VERSION, ANCIENT_RULES_VERSION } from "./rules/version";
 export { LEGEND_SAVE_SCHEMA_VERSION } from "./rules/version";
 export * from "./lab/buildLab";

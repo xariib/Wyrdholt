@@ -8,6 +8,7 @@ import { applyOwnedLoadout, loadoutKey, validLoadoutSlot } from "../items/loadou
 import type { Profile } from "../profile/types";
 import { TALENTS_AND_HUNTS_SAVE_SCHEMA_VERSION } from "../rules/version";
 import type { LabBuild } from "./buildLab";
+import { checkRelicGear, relicGear, validRelicGear } from "../items/relicGear";
 
 export interface LabCommand {
   type: "lab";
@@ -27,7 +28,7 @@ export function isLabCommand(value: unknown): value is LabCommand {
     || Object.keys(value).some(k => !["type", "action", "build", "slot"].includes(k))
     || (value.action === "apply" ? value.slot !== undefined : value.action !== "save" || !validLoadoutSlot(value.slot))) return false;
   const b = value.build;
-  if (!id(b.classId) || Object.keys(b).some(k => !["classId", "gear", "talentIds", "riftArt", "arms"].includes(k))) return false;
+  if (!id(b.classId) || !validRelicGear(b) || Object.keys(b).some(k => !["classId", "gear", "talentIds", "riftArt", "arms", "relic", "runes"].includes(k))) return false;
   if (b.gear !== undefined && (!object(b.gear) || Object.entries(b.gear).some(([slot, item]) =>
     !SLOT_ORDER.includes(slot as SlotId) || (item !== null && !positive(item))))) return false;
   if (b.talentIds !== undefined && (!Array.isArray(b.talentIds) || b.talentIds.length > 100 || !b.talentIds.every(id))) return false;
@@ -42,6 +43,7 @@ export function labSelection(copy: Profile): LabBuild {
   const art = copy.rift?.equipped[cls];
   return {
     classId: cls,
+    ...relicGear(copy),
     gear: Object.fromEntries(SLOT_ORDER.map(slot => [slot, copy.equipment[slot] ?? null])),
     talentIds: [...(copy.character.talents?.[cls] ?? [])],
     riftArt: art ? { ...art } : null,
@@ -82,6 +84,15 @@ export function checkLabSelection(p: Profile, content: ContentIndex, build: LabB
     return "Unlock this Rift Art rank first.";
   }
   if (Object.keys(build.arms ?? {}).some(id => !p.elder?.owned[id as ElderId])) return "Unlock the selected Elder Arms first.";
+  if (build.relic!==undefined || build.runes!==undefined) {
+    const outfit={...p.equipment};
+    for (const slot of SLOT_ORDER) {
+      const id=build.gear?.[slot];
+      if (id===null) delete outfit[slot];
+      if (typeof id==="number") outfit[slot]=id;
+    }
+    return checkRelicGear(p,content,outfit,build);
+  }
 }
 
 export function playLabCommand(p: Profile, content: ContentIndex, command: LabCommand): CommandResult {
@@ -99,6 +110,8 @@ export function playLabCommand(p: Profile, content: ContentIndex, command: LabCo
   const key = loadoutKey(cls, command.slot ?? 1);
   const art = b.riftArt === undefined ? p.rift?.equipped[cls] : b.riftArt;
   const settings = {
+    ...(b.relic!==undefined && {relic:b.relic}),
+    ...(b.runes!==undefined && {runes:Object.fromEntries(Object.entries(b.runes).map(([s,ids])=>[s,[...ids]]))}),
     name: p.loadoutBuilds?.[key]?.name ?? "Loadout " + (command.slot ?? 1),
     talentIds: [...(b.talentIds ?? p.character.talents?.[cls] ?? [])].sort(),
     riftArt: art ? { ...art } : null,

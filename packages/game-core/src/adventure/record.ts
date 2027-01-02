@@ -8,6 +8,7 @@ import { adventureRulesVersion, buildRulesVersion } from "../rules/version";
  * values too, even on the fast path used for offline outcome records. */
 function snapshot(item: ItemInstance): ItemInstance {
   const copy = { ...item };
+  if (item.runes) copy.runes = [...item.runes];
   if (item.rolls) copy.rolls = { ...item.rolls };
   if (item.modifiers) copy.modifiers = [...item.modifiers];
   if (item.upgrade) copy.upgrade = { ...item.upgrade };

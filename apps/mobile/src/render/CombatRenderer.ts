@@ -12,6 +12,7 @@ import { actorPack, productionActorId } from "../art/actors";
 import { formationArt } from "../art/regionalArt";
 import { buriedActors } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
+import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
@@ -86,6 +87,7 @@ const PIP_COLORS: Record<string, number> = {
   king_haste: 0xf06e3a,
   king_exposed: 0xceeff0,
   death_knell: 0xffc35e,
+  delay: 0xffcc75,
 };
 const FAST_FORWARD_MS = 450;
 /** Brief recoil, then clear defeated enemies before the next formation arrives. */
@@ -121,6 +123,8 @@ const STATUS_FAMILIES: Record<string, string> = {
   talent_bleed: "bleed", gale_step: "haste", adder_venom: "poison", briar_venom: "poison",
   nightshade: "poison", talent_ember_burn: "ember_burn", momentum_burn: "burn", splinter: "bleed",
   quickening: "haste", iron_rhythm: "haste", silkstep: "haste", watercourse: "haste", ghost_step: "haste", stillwater_rhythm: "haste",
+  rune_venom: "poison", rune_embers: "burn", word_wovenOath: "haste",
+  relic_ashenHourglass: "delay", word_strikingGlass: "delay",
   [MANA_SURGE.statusId]: "haste",
 };
 const statusFamily = (status: unknown): string => {
@@ -557,6 +561,10 @@ export class CombatRenderer {
     }
     if (this.bossArt) this.fxLayer.addChild(this.bossArt.ink);
     this.setElderArt();
+    if (!quietCombat()) for (const mechanic of fight.hero.mechanics) {
+      const cue = loreClip(mechanic.id);
+      if (cue) this.sprites.optional(`vfx/lore/${cue}`);
+    }
     if (fight.hero.mechanics.some(m => m.kind === "path_finisher")) {
       this.release = new FinisherArt(new Graphics(), id => {
         const actor = this.actors.get(id);
@@ -774,6 +782,17 @@ export class CombatRenderer {
   private apply(e: CombatEvent, now: number, fastForward: boolean): void {
     this.bossArt?.event(e, now, fastForward);
     this.release?.event(e, now, fastForward);
+    const cue = !fastForward && loreCue(e);
+    if (cue && !quietCombat()) {
+      const target = this.actors.get(String(e.tgt));
+      const name = "lore/" + cue;
+      // Protect the silhouette when several socket effects coincide. A saving
+      // feather always takes priority. No extra timers or delayed combat events.
+      if (target && (cue === "phoenix" || !this.artEffects.some(fx =>
+        fx.target === target.id && fx.name.startsWith("lore/") && now - fx.start < 160))) {
+        this.mountedArt(target, now, `vfx/lore/${cue}`, name);
+      }
+    }
     switch (e.type) {
       case "spawn": {
         const a = this.actors.get(String(e.actor));
@@ -827,7 +846,7 @@ export class CombatRenderer {
         if (Number(e.abs ?? 0) > 0) { tgt.wardPhase = tgt.ward100 > 0 ? "absorb_hit" : "break"; tgt.wardAt = now; }
         const illustrated = src?.motion && e.via === "basic" && this.events.includes(e)
           ? this.contactArt(src, tgt, now, e.crit === 1) : false;
-        if (src && !e.elder && !(this.drake && e.via === "drake_eruption")
+        if (src && (!cue || cue === "phoenix") && !e.elder && !(this.drake && e.via === "drake_eruption")
           && !(this.tide && e.via === "tidal_surge")
           && !(this.frost && e.via === "frost_mantle")
           && !isFinisher(e.via))
@@ -1584,26 +1603,29 @@ export class CombatRenderer {
     return [a.root.x + a.body.x + x * a.body.scale.x, a.root.y + a.body.y + y * a.body.scale.y];
   }
 
+  private mountedArt(target: ActorView, now: number, id: `vfx/${string}`, name: string): boolean {
+    if (this.artEffects.length >= ART_BUDGET.maxVfx) return false;
+    const tex = this.sprites.optional(id);
+    if (!tex?.asset) return false;
+    const frameMs = tex.asset.frames[0]!.durationMs;
+    const point = this.actorContact(target);
+    const node = this.fxLayer.addChild(new Sprite(tex.normal));
+    node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
+    this.artEffects.push({ node, tex, name, start: now, duration: frameMs * tex.frames.length,
+      from: point, to: point, target: target.id, frameMs, atFeet: name === "boss" });
+    return true;
+  }
+
   private contactArt(src: ActorView, target: ActorView, now: number, crit: boolean): boolean {
     if (src.attackName === "unarmed" || quietCombat()) return false;
-    const point = this.actorContact(target);
     // Mirrorcraft retains its bespoke shattering glass. A cold or missing atlas
     // falls through to the existing effects, without delaying a logged strike.
     const hero = src.isHero && !(src.attackName === "mage" && this.mageCharge?.kit.path === "Mirrorcraft")
       ? heroImpact(src.attackName, crit) : null;
     const key = hero ?? (this.backgroundId !== "greenfields" ? null : src.spriteName === "root_boss"
       ? "boss" : src.attackName === "warrior" ? (crit ? "critical" : "slash") : null);
-    if (key && this.artEffects.length < ART_BUDGET.maxVfx) {
-      const tex = this.sprites.optional(`vfx/${hero ? "heroes" : "greenfields"}/${key}`);
-      if (tex?.asset) {
-        const frameMs = tex.asset.frames[0]!.durationMs;
-        const node = this.fxLayer.addChild(new Sprite(tex.normal));
-        node.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
-        this.artEffects.push({ node, tex, name: key, start: now, duration: frameMs * tex.frames.length,
-          from: point, to: point, target: target.id, frameMs, atFeet: key === "boss" });
-        return true;
-      }
-    }
+    if (key && this.mountedArt(target, now, `vfx/${hero ? "heroes" : "greenfields"}/${key}`, key)) return true;
+    const point = this.actorContact(target);
     const name = src.attackName === "mage" ? "arcane_bolt_hit" : src.attackName === "ranger" ? "arrow_hit" : src.attackName === "spider" ? "venom_splash" : src.attackName === "wolf" ? "wolf_bite" : `${src.attackName}_impact${crit ? "_crit" : ""}`;
     const before = this.artEffects.length;
     this.artBurst(name, point, point, now);

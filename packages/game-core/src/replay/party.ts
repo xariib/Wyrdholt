@@ -10,6 +10,7 @@ import { currentBuild, equippedInstances, upgradeClassGear } from "../items/inve
 import { mulDivRound } from "../math/fixed";
 import { deriveSeed } from "../math/prng";
 import { validShrine } from "../paths/shrine";
+import { validSocketBuild } from "../items/runestones";
 import { validResearchRanks } from "../library/bonuses";
 import { cloneProfile } from "../profile/clone";
 import type { Profile } from "../profile/types";
@@ -60,6 +61,7 @@ export function replayPartyFight(content: ContentIndex, record: PartyFightRecord
   if (!definition) throw new ReplayMismatchError("Unknown party encounter");
   const [lead, ...companions] = record.members;
   const statsFor = (member: PartyMemberSnapshot) => {
+    if (!validSocketBuild(content,member.build,member.itemInstances)) throw new ReplayMismatchError("Invalid party relics or runes");
     if (member.build.research !== undefined && !validResearchRanks(member.build.research, member.build)) throw new ReplayMismatchError("Invalid party research ranks");
     if (member.build.shrine !== undefined && !validShrine(member.build.shrine)) throw new ReplayMismatchError("Invalid party Shrine ranks");
     if (member.build.seasonRelicAttackBp !== undefined) throw new ReplayMismatchError("Season Relics apply in their own ladder");

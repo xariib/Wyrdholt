@@ -6,6 +6,7 @@ import type { CommandResult } from "../commands/commands";
 import type { ContentIndex } from "../content";
 import type { Profile } from "../profile/types";
 import { canUseItem, findInstance } from "./inventory";
+import { applyRelicGear, checkRelicGear, relicGear } from "./relicGear";
 
 export const LOADOUT_SLOTS = [1, 2, 3] as const;
 export const validLoadoutSlot = (slot: unknown): slot is number => LOADOUT_SLOTS.some(value => value === slot);
@@ -25,6 +26,7 @@ export function changeLoadout(profile: Profile, content: ContentIndex, action: "
     const art = profile.rift?.equipped[cls];
     (profile.savedLoadouts ??= {})[key] = { ...profile.equipment };
     (profile.loadoutBuilds ??= {})[key] = {
+      ...relicGear(profile),
       ...(profile.elder && {elder:ELDER_IDS.filter(id=>profile.elder?.owned[id]?.enabled)}),
       name: name ?? settings?.name ?? `Loadout ${slot}`,
       talentIds: [...(profile.character.talents?.[cls] ?? [])],
@@ -60,6 +62,11 @@ export function applyOwnedLoadout(
   const art = settings?.riftArt;
   if (art && (content.riftArts.get(art.id)?.classId !== cls || (profile.rift?.ranks[art.id] ?? 0) < art.rank)) {
     return { ok: false, error: "The saved Rift Art is unavailable." };
+  }
+  if (settings && (settings.runes!==undefined || settings.relic!==undefined)) {
+    const error=checkRelicGear(profile,content,outfit,settings);
+    if (error) return {ok:false,error};
+    applyRelicGear(profile,outfit,settings);
   }
   if (settings?.elder && profile.elder) {
     pinElder(profile);

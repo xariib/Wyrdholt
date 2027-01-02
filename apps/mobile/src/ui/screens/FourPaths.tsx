@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CURSE_DETAILS, fieldMissionBoard, hiddenTrails, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
+  CURSE_DETAILS, fieldMissionBoard, hiddenTrails, mapQuest, PATH_CURSES, PATH_DAY, PATH_DIFFICULTIES, PATH_IDS, PATHS,
   pathChoices, pathRows, pathUnlocked, replayPathBattle, SHRINE, SHRINE_PRICES, STAND_BOONS, STEEL_CHANCES, WORKSHOPS,
   type Difficulty, type PathCommand, type PathCurse, type PathId, type Profile, type ShrineId,
 } from "@emberbound/game-core";
@@ -12,6 +12,8 @@ import { CombatView } from "../components/CombatView";
 import { Treasure } from "../components/FieldMissionBoard";
 import { BuriedForge, BuriedGate } from "./BuriedForge";
 import { AncientForge, Wyrdsteel } from "./AncientForge";
+import { Runestones } from "./Runestones";
+import { LoreIcon } from "../components/LoreArt";
 import { WanderingMap } from "../components/WanderingMap";
 import "../../styles/four-paths.css";
 
@@ -42,6 +44,8 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const f=run?.fight;
   const [detail,setDetail]=useState<PathId|"shrine"|"buried"|null>(state?.buried?.fight ? "buried" : null);
   const [ancient,openAncient]=useState(false);
+  const [maps,openMaps]=useState(false);
+  const quest=mapQuest(profile);
   const [book,openBook]=useState<PathId>();
   const [hidden,secret]=useState(false);
   const routeReward=useRef<HTMLParagraphElement>(null);
@@ -124,13 +128,16 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
         const ready=pathUnlocked(profile,k);
         return <button key={k} className="path-gate" disabled={!ready} onClick={()=>{setDetail(k);tier(0);secret(false);}}>
           <Treasure token={pathIcon[k]} size={36}/>
-          <span><strong>{PATHS[k].name}</strong><small>{ready?daily(k):"Clear Greenfields stage "+PATHS[k].stage}</small></span>
+          <span><strong>{PATHS[k].name}</strong><small>{ready?daily(k):"Clear Greenfields stage "+PATHS[k].stage}</small>
+            {quest?.id===k && <small>{quest.ready ? "Cache open · Collect in Maps" : "Treasure Map · Win once"}</small>}
+          </span>
           {ready && <span aria-hidden="true">›</span>}
         </button>;
       })}
       <div className="paths-workshops">
         <button className="btn" onClick={()=>setDetail("shrine")}><Treasure token="lantern" size={24}/>Waystone Shrine</button>
         <button className="btn" onClick={()=>openAncient(true)}><Wyrdsteel/>Ancient Forge</button>
+        <button className={"btn"+(quest?.ready?" gold":"")} onClick={()=>openMaps(true)} aria-label="Treasure Maps"><LoreIcon index={28}/>{quest?.ready?"Collect":"Maps"}</button>
       </div>
       {pathUnlocked(profile,"forge") && <BuriedGate profile={profile} onOpen={()=>setDetail("buried")}/>}
     </>}
@@ -192,6 +199,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
     </>}
   </section>
     {!run && ancient && <AncientForge profile={profile} onClose={()=>openAncient(false)}/>}
+    {!run && maps && <Runestones initial="Maps" profile={profile} onClose={()=>openMaps(false)}/>}
     {!run && book && <ChallengeJournal profile={profile} path={book} onClose={()=>openBook(undefined)}/>}
   </>;
 }

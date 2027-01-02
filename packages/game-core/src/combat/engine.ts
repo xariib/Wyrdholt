@@ -596,7 +596,9 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     }
     const before = tgt.hp100;
     tgt.hp100 = Math.max(0, before - toHp);
+    let phoenix = false;
     if (defender?.lastStand && tgt.hp100 === 0 && before * BP > tgt.maxHp100 * defender.lastStand.thresholdBp) {
+      phoenix = defender.lastStand.id === "relic_phoenixFeather";
       tgt.hp100 = Math.min(before, HP_SCALE);
       bump(defender.lastStand.id);
       defender.lastStand = undefined;
@@ -611,10 +613,10 @@ export function simulateFight(input: FightInput, sink: EventSink): FightSummary 
     if (rec) {
       if (defender?.hasWard || blocked || toHp < dmg) {
         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100, abs: dmg - toHp, ward: defender?.ward100 ?? matron!.ward100,
-          ...(guardian ? { shield100: elder!.shield100 } : {}), ...(elderId ? { elder: elderId } : {}) });
+          ...(phoenix && {phoenix:1}), ...(guardian ? { shield100: elder!.shield100 } : {}), ...(elderId ? { elder: elderId } : {}) });
       } else {
         emit({ t, type: "hit", src: src.id, tgt: tgt.id, amt: dmg, eff: effective, crit, via, dmg: damageType, hp: tgt.hp100,
-          ...(elderId ? { elder: elderId } : {}) });
+          ...(phoenix && {phoenix:1}), ...(elderId ? { elder: elderId } : {}) });
       }
     }
     checkKing(tgt);

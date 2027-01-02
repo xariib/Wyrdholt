@@ -1,6 +1,8 @@
 import { specialLabel } from "../components/SpecialMark";
 import { Outfit, ResolvedSwap } from "../components/Outfit";
 import { CopyControls } from "./GearCopies";
+import { Runestones } from "./Runestones";
+import { LoreIcon, Sockets, socketLabel } from "../components/LoreArt";
 import { MenuBackdrop, SheetBack } from "../components/MenuArt";
 import { InventorySheet, type InventorySelection } from "./Inventory";
 import { ForgeSheet } from "../components/ForgeEntry";
@@ -58,6 +60,7 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
 }) {
   const [inventory, setInventory] = useState<{ newOnly: boolean; key: number; compare?: GearFocus } | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
+  const [loreOpen, setLoreOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [summaryPage, setSummaryPage] = useState<"Stats" | "Effects" | "Loadouts">("Stats");
   const [expandedEffect, setExpandedEffect] = useState<string>();
@@ -80,6 +83,7 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
   useEffect(() => {
     if (!focus) return;
     setForgeOpen(false);
+    setLoreOpen(false);
     setSummaryOpen(false);
     if (typeof focus === "string" || focus.viaInventory) {
       setOpenSlot(null);
@@ -120,9 +124,9 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
         <div className="loadout-overview">
           <span className="small muted symbol-row"><GameSymbol name="gear" />{equippedCount}/{slots.length}<span className="sr-only"> equipped</span></span>
           <button type="button" className="btn armory-lab" onClick={onLab}><i className="lab-scales" aria-hidden="true"/>Build Lab</button>
-          {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery
-            ? <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>
-            : <span className="small muted symbol-row"><GameSymbol name="swap" />Tap to compare</span>}
+          <button type="button" className="btn armory-lab" onClick={()=>setLoreOpen(true)}><LoreIcon index={7}/>Runes &amp; Relics</button>
+          {profile.adventure.zones.ashen_mountains?.cleared && nextDiscovery &&
+            <span className="small gold">Lv {nextDiscovery.minFindLevel} · Legendary {SLOT_LABELS[nextDiscovery.slot]}</span>}
         </div>
         <Outfit profile={profile} counts={setCounts}/>
         <div className="loadout compact-loadout">
@@ -138,7 +142,8 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
               <ItemPreviewButton item={item}
                 key={v.slot}
                 data-slot={v.slot}
-                aria-description={item ? specialLabel(item) : undefined}
+                aria-description={item && v.equipped ? [specialLabel(item),socketLabel(item,v.equipped.instance)].filter(Boolean).join(" · ") || undefined : undefined}
+                title="Tap to compare"
                 className={`slot-card${v.candidates.length ? " fresh-rarity" : ""}`}
                 aria-label={`${SLOT_LABELS[v.slot]}${v.candidates.length ? " · unseen higher rarity" : ""}: ${item ? `${content.rarity(item.rarity).name} ${item.name}` : "Empty"}${v.newCount ? ` · ${v.newCount} new` : ""}${locked ? " · Locked" : ""}${set ? ` · ${set.name} set · ${setCounts.get(set.id) ?? 0}/6` : ""}`}
                 onClick={() => {
@@ -148,7 +153,10 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
                 }}
               >
                 <span className="slot-item">
-                  {item ? <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
+                  {item && v.equipped ? <span className="socket-gear">
+                    <ItemIcon item={item} icon={item.icon} rarityColor={rarityColor(content, item.rarity)} size={32} />
+                    <Sockets item={item} copy={v.equipped.instance}/>
+                  </span>
                     : <EmptySlotIcon slot={v.slot} classId={profile.character.activeClassId} />}
                   <span className="item-name">{awakened?"✦ ":""}{shortName}</span>
                 </span>
@@ -251,6 +259,7 @@ export function GearScreen({ onLab, profile, slots, focus, onFocusHandled, retry
           initialInstanceId={focus.instanceId} selection={selection} onClose={back} onEquipped={equipped} />
       } />}
       {forgeOpen && <ForgeSheet profile={profile} onClose={() => setForgeOpen(false)} onCompare={(slot, base, instanceId) => { setForgeOpen(false); setInitialBase(base); setInitialInstance(instanceId); setOpenSlot(slot); }} />}
+      {loreOpen && <Runestones profile={profile} onClose={() => setLoreOpen(false)} />}
       {openSlot && (
         <SlotSheet
           key={`${openSlot}-${initialBase ?? ""}-${initialInstance ?? ""}`}

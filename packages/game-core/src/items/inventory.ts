@@ -227,7 +227,7 @@ export function referencedInstanceIds(profile: Profile): Set<number> {
 export function reservedInstanceIds(profile: Profile): Set<number> {
   const ids = referencedInstanceIds(profile);
   if (profile.gearHistory) for (const copy of profile.inventory.instances) {
-    if (copy.tempering || copy.ancientOrder || copy.awakened) ids.add(copy.id);
+    if (copy.tempering || copy.ancientOrder || copy.awakened || copy.runes) ids.add(copy.id);
   }
   return ids;
 }
@@ -244,7 +244,9 @@ export function currentBuild(profile: Profile, shrine = profile.paths?.shrine, l
   const talentIds = profile.character.talents?.[classId];
   const riftArt = profile.rift?.equipped[classId];
   const research = fightResearch(levels, classId);
+  const relic = profile.relics?.active[classId];
   return {
+    ...(relic && {relic}),
     ...(research ? { research } : {}),
     ...(shrine && Object.keys(shrine).length ? { shrine: { ...shrine } } : {}),
     characterLevel: profile.character.level,
@@ -274,9 +276,9 @@ export function equippedInstances(profile: Profile, build: BuildSnapshot): Map<n
 }
 
 /** Match the item fields used by Gear and Training. Omit cosmetic flags and provenance. */
-export function itemBonuses({ rolls, modifiers, upgrade, seasonal, tempering, awakened }: ItemInstance): string {
-  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined && !tempering && !awakened
-    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal, tempering, awakened });
+export function itemBonuses({ rolls, modifiers, upgrade, seasonal, tempering, awakened, runes }: ItemInstance): string {
+  return rolls === undefined && modifiers === undefined && upgrade === undefined && seasonal === undefined && !tempering && !awakened && !runes
+    ? "{}" : canonicalJson({ rolls, modifiers, upgrade, seasonal, tempering, awakened, runes });
 }
 
 /** A slot ID alone cannot distinguish changes to an owned copy between fights. */
@@ -299,6 +301,7 @@ export function buildKey(build: BuildSnapshot, masteryPart?: number): string {
   const art = build.riftArt;
   const talents = (build.talentIds?.length ? `|talents:${build.talentIds.join(",")}${build.huntTalentPoint ? "+hunt" : ""}` : "")
     + (art ? `|rift:${art.id}/${art.rank}` : "")
+    + (build.relic ? "|relic:" + build.relic : "")
     + (build.shrine ? `|shrine:${canonicalJson(build.shrine)}` : "")
     + (build.research ? `|library:${canonicalJson(build.research)}` : "")
     + (build.elder && masteryPart===undefined ? `|elder:${canonicalJson(build.elder)}` : "");
