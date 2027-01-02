@@ -1,6 +1,7 @@
 import { CloudSync, type CloudPreview, type Step } from "./cloudSync";
 import { CONTENT, DEV_SAMPLE_ITEMS, FORGE_V1 } from "@emberbound/game-content";
 import {
+  battleSeason, type WorldEvent,
   ContentIndex,
   forgeBatch, type ForgeBatch,
   FightCache,
@@ -109,6 +110,7 @@ function notableFrom(profile: Profile, summary: OfflineSummary): OfflineView["no
 
 export interface CombatFrame {
   activity: Profile["adventure"]["activity"];
+  season?: WorldEvent;
   run: RunState | null;
   /** Fight currently resolving (phase = fight). */
   fight: PreparedFight | PreparedBossFight | null;
@@ -711,6 +713,7 @@ export class GameSession {
     }
     const frame: CombatFrame = {
       activity: profile.adventure.activity,
+      season:attempt||unique ? undefined : battleSeason(wallNow,run?.elapsedMs??0),
       run,
       fight,
       lastFight: this.lastFight,

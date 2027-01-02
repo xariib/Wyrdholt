@@ -15,16 +15,18 @@ import type { PathsState } from "./paths";
 import type { Profile } from "../profile/types";
 import { checkRecordCompatibility, ReplayMismatchError } from "../replay/replay";
 import { combineRuleEffects } from "../rules/modifiers";
-import { BURIED_SAVE_SCHEMA_VERSION } from "../rules/version";
+import { BURIED_SAVE_SCHEMA_VERSION, FORGOTTEN_SAVE_SCHEMA_VERSION } from "../rules/version";
 import { villageVisit } from "../village";
+import { DELVES, DELVE_IDS, delveEnemy, delveZone, forgottenBoss, forgottenProgress, isDelve, type DelveId } from "./forgotten";
 
 export type ForgeRoute = 0 | 1;
 export interface BuriedState {
   /** One permanent checkpoint after each victory. The lantern and stories derive from these totals. */
   cleared: [number, number];
-  fight?: { route: ForgeRoute; at: number; record: FightRecord };
+  forgotten?: Partial<Record<DelveId, [number, number]>>;
+  fight?: { id?: DelveId; route: ForgeRoute; at: number; record: FightRecord };
 }
-export type BuriedAction = { action: "delve"; route: ForgeRoute } | { action: "resolveDelve" | "leaveDelve" };
+export type BuriedAction = { action: "delve"; id?: DelveId; route: ForgeRoute } | { action: "resolveDelve" | "leaveDelve" };
 
 export const FORGE_ROUTES = [
   { name: "Flooded Sluice", hazard: "Swarms and magic", phase: "Quench",
@@ -107,42 +109,53 @@ const routes = [
   ]),
 ] as const;
 
-function seed(p: Profile, route: ForgeRoute, step: number) {
-  return deriveSeed(p.masterSeed, "buried/1/" + route + "/" + step);
+function seed(p: Profile, route: ForgeRoute, step: number, id?: DelveId) {
+  const region = id ? "forgotten/1/" + id + "/" : "buried/1/";
+  return deriveSeed(p.masterSeed, region + route + "/" + step);
 }
 
-function startFight(p: Profile, content: ContentIndex, route: ForgeRoute, step: number): FightRecord {
+// Preserve the exact v18 hash. The extra discriminator is only in new records.
+function digest(base: FightRecord, route: ForgeRoute, id?: DelveId) {
+  return sha256Hex(canonicalJson(id ? [base, route, id] : [base, route]));
+}
+
+function startFight(p: Profile, content: ContentIndex, route: ForgeRoute, step: number, id?: DelveId): FightRecord {
   const build = currentBuild(p);
   const clocks = elderClocks(p);
   if (clocks.length) build.elder = clocks;
   const base = adventureFightRecord(p, content.forFightVersion(p.contentVersion), build,
-    { zoneId: "greenfields", stageIndex: step }, null, [], seed(p, route, step));
-  const fingerprint = sha256Hex(canonicalJson([base, route]));
-  return { ...base, rulesVersion: RULES + fingerprint + "/" + base.rulesVersion };
+    { zoneId: id ? DELVES[id].zoneId : "greenfields", stageIndex: step }, null, [], seed(p, route, step, id));
+  const prefix = id ? "emberbound-rules/forgotten/1/" + id + "/" : RULES;
+  return { ...base, rulesVersion: prefix + digest(base, route, id) + "/" + base.rulesVersion };
 }
 
 function baseFight(record: FightRecord, route: ForgeRoute) {
   if (typeof record.rulesVersion !== "string") return;
-  const match = /^emberbound-rules\/buried\/1\/([0-9a-f]{64})\/(.+)$/.exec(record.rulesVersion);
-  if (!match || typeof record.format !== "string" || !record.format.startsWith("emberbound-fight-record/") || !counter(route, 1)
-    || record.encounter.zoneId !== "greenfields" || !counter(record.encounter.stageIndex, FORGE_DEPTH - 1)
+  const match = /^emberbound-rules\/(?:buried\/1|forgotten\/1\/([a-z_]+))\/([0-9a-f]{64})\/(.+)$/.exec(record.rulesVersion);
+  if (!match) return;
+  const id = match[1];
+  if (id !== undefined && !isDelve(id)) return;
+  if (typeof record.format !== "string" || !record.format.startsWith("emberbound-fight-record/") || !counter(route, 1)
+    || record.encounter.zoneId !== (id ? DELVES[id].zoneId : "greenfields") || !counter(record.encounter.stageIndex, FORGE_DEPTH - 1)
     || record.encounter.uniqueId !== undefined || record.surgeAtMs !== undefined
     || record.startHp100 !== null || !Array.isArray(record.activeRuleIds) || record.activeRuleIds.length) return;
-  const base = { ...record, rulesVersion: match[2]! };
-  if (match[1] === sha256Hex(canonicalJson([base, route]))) return base;
+  const base = { ...record, rulesVersion: match[3]! };
+  if (match[2] === digest(base, route, id)) return { base, id };
 }
 
 export function replayDelve(content: ContentIndex, record: FightRecord, route: ForgeRoute, events = true): PreparedFight {
-  const base = baseFight(record, route);
-  if (!base) throw new ReplayMismatchError("Invalid Buried Forge replay");
+  const encounter = baseFight(record, route);
+  if (!encounter) throw new ReplayMismatchError("Invalid Forgotten Paths replay");
+  const { base, id } = encounter;
   const catalog = content.forFightVersion(base.contentVersion);
   checkRecordCompatibility(catalog, base);
   const hero = resolveHeroStats(catalog, base.build, new Map(base.itemInstances.map(i => [i.id, i])));
-  const zone = routes[route];
+  const zone = id ? delveZone(id, route) : routes[route];
   const stage = zone.stages[base.encounter.stageIndex]!;
   const effects = combineRuleEffects(catalog, []);
-  const enemies = buildWaveEnemies({ enemy: id => foes[id]! }, stage, effects);
-  if (stage.role === "boss") {
+  const enemies = buildWaveEnemies({ enemy: id ? delveEnemy : key => foes[key]! }, stage, effects);
+  if (id && stage.role === "boss") forgottenBoss(id, route, enemies, hero);
+  else if (stage.role === "boss") {
     const smith = enemies[0]!;
     smith.behavior = { kind: "charge", every: 3, windupMs: 1000, hitBp: 20000 };
     if (route === 0) smith.frostMantle = { thresholdBp: 5000, telegraphMs: 4000, hitBp: 16000, armor: 45 };
@@ -163,11 +176,15 @@ export function changeDelve(p: Profile, content: ContentIndex, paths: PathsState
   const s: BuriedState = paths.buried ?? { cleared: [0, 0] };
   if (c.action === "delve") {
     if (s.fight) return "Already fighting.";
-    const step = s.cleared[c.route];
+    const clue = c.id && forgottenProgress(p, content, c.id).clue;
+    if (clue) return clue;
+    const cleared: [number, number] = c.id ? s.forgotten?.[c.id] ?? [0, 0] : s.cleared;
+    const step = cleared[c.route];
     if (step === FORGE_DEPTH) return "Route complete.";
-    s.fight = { route: c.route, at: now, record: startFight(p, content, c.route, step) };
+    s.fight = { ...(c.id && { id: c.id }), route: c.route, at: now, record: startFight(p, content, c.route, step, c.id) };
+    if (c.id) (s.forgotten ??= {})[c.id] = cleared;
     paths.buried = s;
-    p.schema = Math.max(p.schema, BURIED_SAVE_SCHEMA_VERSION);
+    p.schema = Math.max(p.schema, c.id ? FORGOTTEN_SAVE_SCHEMA_VERSION : BURIED_SAVE_SCHEMA_VERSION);
     return;
   }
   const f = s.fight;
@@ -175,7 +192,10 @@ export function changeDelve(p: Profile, content: ContentIndex, paths: PathsState
   if (c.action === "resolveDelve") {
     const { summary } = replayDelve(content, f.record, f.route, false);
     if (now - f.at < summary.durationMs) return "Still fighting.";
-    if (summary.outcome === "victory") s.cleared[f.route]++;
+    if (summary.outcome === "victory") {
+      const cleared = f.id ? s.forgotten![f.id]! : s.cleared;
+      cleared[f.route]++;
+    }
   }
   delete s.fight;
 }
@@ -187,20 +207,41 @@ export function buriedProblem(p: Profile, buildProblem: (r: Record<string, unkno
   if (s === undefined) return p.schema === BURIED_SAVE_SCHEMA_VERSION;
   const fields = p.adventure?.zones?.greenfields;
   if (p.schema < BURIED_SAVE_SCHEMA_VERSION || !paths || !fields?.cleared || (fields.completions ?? 0) < 2
-    || !object(s) || Object.keys(s).some(k => k !== "cleared" && k !== "fight")
+    || !object(s) || Object.keys(s).some(k => k !== "cleared" && k !== "fight" && k !== "forgotten")
     || !Array.isArray(s.cleared) || s.cleared.length !== 2 || !s.cleared.every(n => counter(n, FORGE_DEPTH))
-    || (paths.progress.forge?.wins ?? 0) < WORKSHOPS.length || workshops(p).length
-    || paths.revision < 2 * (WORKSHOPS.length + s.cleared[0] + s.cleared[1]) + Number(!!s.fight)) return true;
+    || (paths.progress.forge?.wins ?? 0) < WORKSHOPS.length || workshops(p).length) return true;
+  let total = WORKSHOPS.length + s.cleared[0] + s.cleared[1];
+  if (s.forgotten !== undefined) {
+    if (p.schema < FORGOTTEN_SAVE_SCHEMA_VERSION || !object(s.forgotten)
+      || !Object.keys(s.forgotten).length || !Object.keys(s.forgotten).every(isDelve)) return true;
+    let open = s.cleared.includes(FORGE_DEPTH);
+    for (const id of DELVE_IDS) {
+      const pair = s.forgotten[id];
+      if (pair !== undefined) {
+        if (!open || !p.adventure.zones[DELVES[id].zoneId]?.cleared
+          || !Array.isArray(pair) || pair.length !== 2 || !pair.every(n => counter(n, FORGE_DEPTH))) return true;
+        total += pair[0] + pair[1];
+      }
+      open = pair?.includes(FORGE_DEPTH) ?? false;
+    }
+  }
+  if (paths.revision < 2 * total + Number(!!s.fight)) return true;
   const f = s.fight;
   if (f === undefined) return false;
-  return !!paths.active || !object(f) || Object.keys(f).length !== 3 || !counter(f.route, 1)
+  if (paths.active || !object(f) || (f.id !== undefined && !isDelve(f.id))
+    || Object.keys(f).length !== (f.id ? 4 : 3) || !counter(f.route, 1)
     || !counter(f.at, paths.lastAt) || f.at < p.createdAtWallMs
-    || !object(f.record) || !object(f.record.encounter) || f.record.encounter.stageIndex !== s.cleared[f.route]
-    || f.record.seed !== seed(p, f.route, s.cleared[f.route])
-    || buildProblem(f.record, p) || !baseFight(f.record, f.route);
+    || !object(f.record) || !object(f.record.encounter)) return true;
+  const pair = f.id ? s.forgotten?.[f.id] : s.cleared;
+  if (!pair || f.record.encounter.stageIndex !== pair[f.route]
+    || f.record.seed !== seed(p, f.route, pair[f.route], f.id) || buildProblem(f.record, p)) return true;
+  const checked = baseFight(f.record, f.route);
+  return !checked || checked.id !== f.id;
 }
 
 export function buriedContentValid(p: Profile, content: ContentIndex) {
+  const chapters = p.paths?.buried?.forgotten;
+  if (chapters && DELVE_IDS.some(id => chapters[id] && forgottenProgress(p, content, id).clue)) return false;
   const f = p.paths?.buried?.fight;
   if (!f) return true;
   try { replayDelve(content, f.record, f.route, false); return true; }

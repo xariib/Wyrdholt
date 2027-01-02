@@ -6,7 +6,7 @@ import { greenfieldsEffects } from "./greenfieldsEffects";
 import { heroImpacts } from "./heroImpacts";
 import { elderClips, elderSigils } from "./elderFx";
 import { buriedAssets } from "./buriedForge";
-import { chamberAssets, CHAMBERS } from "./chambers";
+import { chamberAssets, indoorScenes } from "./chambers";
 import { loreClips } from "./loreFx";
 import { regionalEnemyAssets } from "./regionalArt";
 import { SPRITES } from "../render/pixelArt";
@@ -27,5 +27,5 @@ export function actorId(name: string): ArtId {
   return `${(HEROES as readonly string[]).includes(name) ? "characters" : "enemies"}/${name}`;
 }
 export const environments: Record<string, readonly EnvironmentLayer[]> = Object.fromEntries(
-  [...sceneryIds, "buried_forge", ...CHAMBERS].map(id => [id, [{ asset: `backgrounds/${id}_combat_plate`, plane: "ground", opacity: 1 }]]),
+  [...sceneryIds, "buried_forge", ...indoorScenes].map(id => [id, [{ asset: `backgrounds/${id}_combat_plate`, plane: "ground", opacity: 1 }]]),
 );

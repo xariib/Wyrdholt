@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { VILLAGE_CHAPTERS } from "@emberbound/game-content";
-import { dailyHuntsAt, forgeLantern, riftWindowAt, villageLevel, villageVisit, type Profile } from "@emberbound/game-core";
+import { dailyHuntsAt, DELVE_IDS, DELVES, forgeLantern, forgottenProgress, riftWindowAt, villageLevel, villageVisit, type Profile } from "@emberbound/game-core";
 import { zoneScenery } from "../../art/scenery";
 import { session } from "../../game/session";
 import { NavIcon } from "../components/icons";
@@ -37,7 +37,11 @@ export function VillageTavern({ profile, onAdventure, onChallenge }: Props) {
     ...(visit.complete ? [chapter.homecoming] : [])];
   const reading = page !== null && page < pages.length;
   const more = reading && page + 1 < pages.length;
-  const objective = zone.id === "greenfields" && visit.complete
+  const hidden = visit.complete && DELVE_IDS.find(id=>DELVES[id].zoneId===zone.id);
+  const clue = hidden && forgottenProgress(profile,content,hidden);
+  const objective = hidden && clue ? clue.collected ? "See the "+DELVES[hidden].token+" in the Village."
+    : clue.clue || "Seek "+DELVES[hidden].name+" in Challenges → Paths."
+    : zone.id === "greenfields" && visit.complete
     ? forgeLantern(profile) ? "The Hart Lantern hangs at my forge." : "Hear that knock? Win at all three workshops in Challenges → Paths."
     : visit.cleared ? chapter.objective :
     visit.discovered ? "Clear " + zone.name : "Beat stage 10 in " + zone.name;

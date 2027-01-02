@@ -5,7 +5,7 @@ import { applyCommand, ContentIndex,createProfile,parseSave,replayDelve,replayPa
 import { CloudSaves } from "../src/authority/cloud";
 import { SqliteAuthorityStore } from "../src/authority/sqlite";
 
-it("admits a qualified delve, restores the exact active fight and credits a single checkpoint on retry",async()=>{
+it.each([false,true])("restores an active delve and credits a single checkpoint on retry (Watch %s)",async(watch)=>{
   const content=new ContentIndex(CONTENT);
   const store=new SqliteAuthorityStore(":memory:");
   try{
@@ -27,15 +27,27 @@ it("admits a qualified delve, restores the exact active fight and credits a sing
       now+=replayPathBattle(content,record,input,false).summary.durationMs;
       step({action:"finish",revision:p.paths!.revision});
     }
+    if(watch){
+      p.schema=Math.max(18,p.schema);
+      p.paths!.revision+=20;
+      p.paths!.buried={cleared:[10,0]};
+      p.adventure.zones.darkwood={unlocked:true,cleared:true,completions:2,bestStage:20,checkpoint:null};
+      p.longTerm={version:1,ladders:{hunt_gloamweaver:{version:1,highestClearedTier:0,attemptCount:1,
+        active:null,huntDay:0,huntCompletedDay:0,lastResult:{tier:1,outcome:"victory",enemyHp100:0,
+          enemyMaxHp100:93000,huntRewardId:1}}}};
+    }
     const save=()=>serializeSave(p,now);
+    const candidate=parseSave(save());
+    if(!candidate.ok)throw Error(candidate.reason);
     const account="login-"+sha256Hex("buried");
     const link=await cloud.link({username:"buried",salt:"a".repeat(32),save:save()},"fixture");
     if(!link.ok)throw Error(link.error);
-    const start=step({action:"delve",route:1,revision:p.paths!.revision});
+    const start=step({action:"delve",...(watch&&{id:"forgotten_watch" as const}),route:1,revision:p.paths!.revision});
     const req={historyVersion:1,workshopVersion:1,pathsVersion:1,libraryVersion:1,crucibleVersion:1,elderVersion:1,
-      studyVersion:1,cursor:link.cursor,requestId:"start",steps:[start],checksum:JSON.parse(save()).checksum};
+      studyVersion:1,...(watch&&{labVersion:1,delveVersion:1,worldVersion:2,ancientVersion:1,challengeVersion:1,relicVersion:1,townVersion:1}),cursor:link.cursor,requestId:"start",steps:[start],checksum:JSON.parse(save()).checksum};
     expect((await cloud.sync(account,req)).ok).toBe(false);
-    const opened=await cloud.sync(account,{...req,delveVersion:1});
+    const versions=watch?{forgottenVersion:1}:{delveVersion:1};
+    const opened=await cloud.sync(account,{...req,...versions});
     if(!opened.ok)throw Error(opened.error);
     const restored=await cloud.download(account);
     if(!restored.ok)throw Error(restored.error);
@@ -47,12 +59,12 @@ it("admits a qualified delve, restores the exact active fight and credits a sing
     expect(fight.summary.outcome).toBe("victory");
     now+=fight.summary.durationMs;
     const finish=step({action:"resolveDelve",revision:p.paths!.revision});
-    const pay={...req,delveVersion:1,requestId:"finish",cursor:opened.cursor,steps:[finish],checksum:JSON.parse(save()).checksum};
+    const pay={...req,...versions,requestId:"finish",cursor:opened.cursor,steps:[finish],checksum:JSON.parse(save()).checksum};
     expect((await cloud.sync(account,{...pay,steps:[{...finish,at:now-1}]})).ok).toBe(false);
     const receipt=await cloud.sync(account,pay);
     if(!receipt.ok)throw Error(receipt.error);
     expect(await cloud.sync(account,pay)).toEqual(receipt);
-    expect(p.paths!.buried!.cleared).toEqual([0,1]);
+    expect(watch?p.paths!.buried!.forgotten?.forgotten_watch:p.paths!.buried!.cleared).toEqual([0,1]);
     expect((await cloud.sync(account,{...pay,requestId:"again",cursor:receipt.cursor})).ok).toBe(false);
     expect(await cloud.download(account)).toMatchObject({save:save()});
   }finally{store.close();}

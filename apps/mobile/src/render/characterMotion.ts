@@ -13,7 +13,16 @@ export const UNARMED_ATTACK: ProductionClip = {
 // Visual weight comes from the silhouette and footing. A caster remains planted,
 // a hunter recoils before a long leap, a heavy shell has a late follow-through.
 const heavy=[-3,4,6,0], pounce=[-4,10,6,0], channel=[-1,1,1,0];
+const strike=[-1,-3,6,5,0], leap=[-2,-4,9,6,0], focus=[0,-1,1,1,0];
 const strides:Record<string,number[]> = {
+  forgotten_watch_scout:focus, forgotten_watch_guard:strike, forgotten_watch_boss:strike,
+  silent_kiln_scout:focus, silent_kiln_guard:strike, silent_kiln_boss:focus,
+  drowned_lanterns_scout:focus, drowned_lanterns_guard:strike, drowned_lanterns_boss:focus,
+  broken_crown_scout:leap, broken_crown_guard:focus, broken_crown_boss:strike,
+  white_silence_scout:leap, white_silence_guard:strike, white_silence_boss:focus,
+  city_below_scout:leap, city_below_guard:strike, city_below_boss:strike,
+  mirror_kingdom_scout:focus, mirror_kingdom_guard:strike, mirror_kingdom_boss:focus,
+  first_root_scout:focus, first_root_guard:strike, first_root_boss:focus,
   hollow_smith:[-1,-3,6,6,0], cinder_mite:[-2,-4,10,5,0],
   bellows_wight:[0,-1,1,1,0], slagbound_guard:[-2,-3,7,5,0],
   thorn_rat:pounce,wake_crow:channel,briar_squire:heavy,gallows_knight:heavy,aldren:channel,golden_hare:pounce,

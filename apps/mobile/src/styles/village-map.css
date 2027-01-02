@@ -80,3 +80,35 @@
 @media (max-height: 615px) {
   .village-place span { font-size: 12px; line-height: 16px; }
 }
+
+.sky-sign {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+.sky-sign summary { display: block; cursor: pointer; list-style: none; width: 48px; height: 48px; }
+.sky-sign summary::-webkit-details-marker { display:none; }
+.sky-sign i {
+  display:block;
+  width: 48px;
+  height: 48px;
+  background: url("/art/village/sky-signs.png") no-repeat;
+  background-size: 288px 48px;
+  image-rendering: pixelated;
+}
+.sky-sign[open] { z-index: 6; }
+.sky-sign div {
+  position: absolute;
+  width: 240px;
+  left: -96px;
+  padding: 10px 12px;
+  background: #101f27;
+  color: #e4ede8;
+  border: 2px solid #bc9456;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.sky-sign strong { color: #ffce75; font-size: 17px; }
+.sky-sign p { margin: 6px 0 0; }

@@ -32,6 +32,8 @@ export * from "./crucible";
 export * from "./crucible/rewards";
 export * from "./library/research";
 export { TOWN_SAVE_SCHEMA_VERSION, GENERAL_RULES_VERSION } from "./rules/version";
+export { FORGOTTEN_SAVE_SCHEMA_VERSION } from "./rules/version";
+export { DELVES, DELVE_IDS, delveTokens, forgottenProgress, type DelveId } from "./paths/forgotten";
 export { GENERAL_PROJECTS, GENERAL_IDS, GENERAL_BUILD_IDS, generalProject, type GeneralResearchId, type GeneralBuildId } from "./library/general";
 export { CLASS_PROJECTS, CLASS_PROJECT_IDS, CLASS_RESEARCH, classProject, meetsClassGate,
   type StudyClassId, type ClassResearchId } from "./library/classes";
@@ -56,6 +58,7 @@ export { activeBossAttempt, bossProgress, currentSeason, promotionCleared, seaso
 export { MANA_SURGE } from "./combat/manaSurge";
 export * from "./progression/stock";
 export * from "./progression/clan";
+export * from "./progression/worldEvents";
 export { fieldMissionBoard, fieldEventAt, FIELD_CHESTS, FIELD_PRICES, SUPPLY_COST, FIRST_FIELD_EVENT, type FieldCommand, type FieldOrder } from "./progression/fieldMissions";
 export { partySnapshot, replayPartyFight, runPartyDungeon } from "./replay/party";
 export {

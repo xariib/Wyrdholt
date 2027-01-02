@@ -1,18 +1,30 @@
+import { DELVE_IDS, type DelveId } from "@emberbound/game-core";
 import type { ProductionActor, ProductionClip } from "./darkwood";
 import type { ArtAsset, ArtId, Pose } from "./types";
 
-// tools/art/buried-forge.py paints a 4×4 grid. The second row lifts the
+// buried-forge.py and delve-actors.py share a 4×4 grid. The second row lifts the
 // weapon and strikes on its third cel. Recovery finishes on the next row.
 const forgePoses = {
   idle: [600, 600, 600, 600], attack: [250, 190, 110, 150, 280],
   hit: [90, 110], death: [95, 105, 115, 115], flash: [50],
 };
-const enemies = [
+const enemies: [string, number, number, number][] = [
   ["hollow_smith", 21, 64, 61],
   ["cinder_mite", 72, 61, 93],
   ["bellows_wight", 22, 65, 60],
   ["slagbound_guard", 19, 62, 70],
-] as const;
+];
+export function delveScene(id: string): id is DelveId {
+  return DELVE_IDS.includes(id as DelveId);
+}
+for (const id of DELVE_IDS) {
+  const airborne = id === "silent_kiln" || id === "drowned_lanterns" || id === "mirror_kingdom";
+  enemies.push(
+    [id + "_scout", airborne ? 57 : 78, id === "city_below" ? 52 : 61, airborne ? 78 : 95],
+    [id + "_guard", 43, 62, 70],
+    id === "city_below" ? [id + "_boss", 26, 43, 46] : [id + "_boss", 20, 61, 58],
+  );
+}
 export const buriedActors: Record<string, ProductionActor> = {};
 export const buriedAssets: ArtAsset[] = [];
 

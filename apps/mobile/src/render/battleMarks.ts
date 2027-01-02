@@ -4,6 +4,14 @@ import type { HeroAppearance } from "../art/gearSkins";
 
 // All marks are local to the animated root. No clocks, emitters or texture allocations per hit.
 const species = {
+  forgotten_watch_scout: "root", forgotten_watch_guard: "stone", forgotten_watch_boss: "root",
+  silent_kiln_scout: "coal", silent_kiln_guard: "coal", silent_kiln_boss: "bell",
+  drowned_lanterns_scout: "soul", drowned_lanterns_guard: "tide", drowned_lanterns_boss: "soul",
+  broken_crown_scout: "claw", broken_crown_guard: "coal", broken_crown_boss: "rush",
+  white_silence_scout: "claw", white_silence_guard: "ice", white_silence_boss: "ice",
+  city_below_scout: "tide", city_below_guard: "stone", city_below_boss: "tide",
+  mirror_kingdom_scout: "glass", mirror_kingdom_guard: "glass", mirror_kingdom_boss: "glass",
+  first_root_scout: "root", first_root_guard: "stone", first_root_boss: "root",
   slime: "ooze",
   boar: "rush",
   boar_elite: "rush",
@@ -57,6 +65,9 @@ const pigments: Record<Style, number> = {
   bell: 0xffdf83,
 };
 const crests: Record<string, number> = {
+  forgotten_watch_boss: 0xb5ca65, silent_kiln_boss: 0xffa838, drowned_lanterns_boss: 0x79cfab,
+  broken_crown_boss: 0xed8b41, white_silence_boss: 0x9de4ee, city_below_boss: 0x6cd4db,
+  mirror_kingdom_boss: 0xfc9bdf, first_root_boss: 0xe6ae4b,
   root_boss: 0xc2dc72,
   matron: 0xf6bdff,
   drake: 0xff9767,

@@ -53,6 +53,7 @@ export function adventureRulesVersion(
 /** Save schema version for the fresh TypeScript save format (no Godot import). */
 export const SAVE_SCHEMA_VERSION = 1;
 export const TOWN_SAVE_SCHEMA_VERSION = 24;
+export const FORGOTTEN_SAVE_SCHEMA_VERSION = 25;
 export const GENERAL_RULES_VERSION = "emberbound-rules/0.4.15-general-research";
 export const RELIC_SAVE_SCHEMA_VERSION = 23;
 export const RELIC_RULES_VERSION = "emberbound-rules/0.4.14-relics";

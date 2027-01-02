@@ -3,14 +3,15 @@
 import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Sprite, Texture, TextureSource } from "pixi.js";
 import type { CombatEvent } from "@emberbound/shared-types";
-import { encounterVariant, MANA_SURGE, VARIANTS } from "@emberbound/game-core";
+import { WorldSky } from "./worldSky";
+import { seasonalFoe, encounterVariant, MANA_SURGE, VARIANTS } from "@emberbound/game-core";
 import { guardianMaterial } from "../art/chambers";
 import { guardianLight, variantTrim, type EnemyMaterial } from "../art/monsterVariants";
 import type { CombatFrame } from "../game/session";
 import { attackDurations, fxPack, sequenceIndex } from "../art/darkwood";
 import { actorPack, productionActorId } from "../art/actors";
 import { formationArt } from "../art/regionalArt";
-import { buriedActors } from "../art/buriedForge";
+import { buriedActors, delveScene } from "../art/buriedForge";
 import { heroImpact } from "../art/heroImpacts";
 import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
@@ -115,7 +116,14 @@ function useSoftwareCanvas(): boolean {
 
 /** How far ahead the renderer looks for attacks to wind up. Longer than any approved lead. */
 const PREROLL_WINDOW_MS = 1000;
-const PROJECTILE_ACTORS = new Set(["mage", "ranger", "spider"]);
+// Native sockets at each Delve actor's release cel, relative to their planted feet.
+const DELVE_RELEASE: Readonly<Record<string, EffectPoint>> = {
+  forgotten_watch_scout: [-10,-12], silent_kiln_scout: [-7,-20], drowned_lanterns_scout: [-7,-20],
+  mirror_kingdom_scout: [-7,-20], first_root_scout: [-10,-13], broken_crown_guard: [-17,-27],
+  white_silence_boss: [-20,-32], drowned_lanterns_boss: [-17,-26], first_root_boss: [-17,-29],
+  mirror_kingdom_boss: [-18,-29], silent_kiln_boss: [-16,-26],
+};
+const PROJECTILE_ACTORS = new Set(["mage", "ranger", "spider", ...Object.keys(DELVE_RELEASE)]);
 /** Class technique hits (colour hint only). */
 const CLASS_PROCS = new Set(["combo_strike", "flowing_combo", "retaliation", "relentless_finish", "split_arrow", "venom_burst", "piercing_strike"]);
 /** Item-owned status lines are named `status:mechanic` (bleed:rend); colour by the family. */
@@ -230,6 +238,7 @@ export class CombatRenderer {
   private environment: EnvironmentArt | null = null;
   private preview: ArtPreviewScene | null = null;
   private readonly world = new Container();
+  private readonly sky = new WorldSky();
   private readonly actorLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly uiLayer = new Container();
@@ -259,6 +268,9 @@ export class CombatRenderer {
   private duel?: BellKeeperArt | AshenKingArt;
   private get caster() { return this.matron ?? this.drake ?? this.frost ?? this.tide ?? this.mirror ?? this.duel; }
   private get bossArt() { return this.roots ?? this.caster; }
+  // The Architect combines a sleeping Rootling with guard switches. The
+  // Bellmaker's knell can also continue during an eruption warning.
+  private get secondCast() { return this.matron ? this.mirror : this.drake ? this.duel : undefined; }
   private heroSprite = "monk";
   private heroAppearance?: HeroAppearance;
   private enemyCount = 1;
@@ -279,7 +291,7 @@ export class CombatRenderer {
     this.host = host;
     this.app = app;
     this.canvasEffects = app.renderer.name === "canvas";
-    this.world.addChild(this.actorLayer, this.fxLayer, this.uiLayer);
+    this.world.addChild(this.sky.ink, this.actorLayer, this.fxLayer, this.uiLayer);
     this.resizeObserver = new ResizeObserver(() => this.resize());
   }
 
@@ -416,6 +428,7 @@ export class CombatRenderer {
     if (!this.visible || this.contextLost) return;
     const now = performance.now();
     const showing = frame.fight ?? frame.lastFight;
+    if (!showing || showing.key !== this.fightKey) this.sky.set(frame.season);
     if (showing) {
       if (showing.key !== this.fightKey || (showing.events && showing.events !== this.events)) {
         const at = "surgeAtMs" in showing.record ? showing.record.surgeAtMs : undefined;
@@ -465,6 +478,7 @@ export class CombatRenderer {
     this.release?.ink.destroy();
     this.release = undefined;
     this.bossArt?.ink.destroy();
+    this.secondCast?.ink.destroy();
     this.roots = undefined;
     this.matron = undefined;
     this.drake = undefined;
@@ -504,10 +518,13 @@ export class CombatRenderer {
     // Practice replays use Adventure enemies but have no run or settled fight.
     const variants = (frame.run || !live) && record.format !== "emberbound-boss-fight-record/1"
       ? fight.setup.enemies.map(e => encounterVariant(record, e.index)) : [];
-    const finishes = fight.setup.enemies.map((e, i) => guardianMaterial(region, e.archetypeId) ?? variants[i]);
+    const season=frame.run && frame.season;
+    const visitor=season && record.format!=="emberbound-boss-fight-record/1" &&
+      seasonalFoe(season,record.seed,record.encounter.stageIndex,0) && !variants[0] ? season : undefined;
+    const finishes = fight.setup.enemies.map((e, i) => guardianMaterial(region, e.archetypeId) ?? variants[i] ?? (i===0?visitor?.id:undefined));
     const materials = names.map((name, i) => finishes[i] ? name + "#" + finishes[i] : name);
     const artScene = sceneAssets(region, this.heroSprite, materials);
-    const labels = fight.setup.enemies.map((e, i) => variants[i] ? VARIANTS[variants[i]!].name + " " + e.name : e.name);
+    const labels = fight.setup.enemies.map((e, i) => variants[i] ? VARIANTS[variants[i]!].name + " " + e.name : (i===0&&visitor?visitor.title+" ":"")+e.name);
     this.app.canvas.setAttribute("aria-label", "Battle against " + labels.join(", "));
     if (artScene !== this.artScene) {
       this.sprites.dispose();
@@ -527,9 +544,9 @@ export class CombatRenderer {
       x: hero.baseX, y: this.ground() + hero.barOffset + 5 };
     hero.statuses.clear();
     const [boss, support, egg] = fight.setup.enemies;
-    const hasEgg = boss?.archetypeId === "hollow_matron" && egg?.archetypeId === "matron_brood"
+    const hasEgg = boss?.cocoon && egg
       && this.events.some(e => e.type === "status" && e.status === "matron_egg" && e.tgt === egg.id);
-    const hasEruption = boss?.drakeEruption && !support && (boss.archetypeId === "hollow_smith"
+    const hasEruption = boss?.drakeEruption && !support && (boss.archetypeId === "hollow_smith" || boss.archetypeId === "silent_kiln_boss"
       || (boss.archetypeId === "caldera_drake" && "zoneId" in fight.record.encounter && fight.record.encounter.zoneId === "ashen_mountains"));
     const knell = boss?.behavior?.kind === "knell" ? boss.behavior : undefined;
     const encounter = fight.record.encounter;
@@ -542,11 +559,12 @@ export class CombatRenderer {
       view.spawnAt = enteredAt + i * 60;
       view.phase = i * 1.7;
     });
-    if (boss && support?.rootHeal && boss.sprite === "root_boss" && support.sprite === "sprout") {
+    if (boss && support?.rootHeal && (boss.sprite === "forgotten_watch_boss" || (boss.sprite === "root_boss" && support.sprite === "sprout"))) {
       this.roots = new ElderRootArt(this.actors.get(boss.id)!, this.actors.get(support.id)!);
     } else if (hasEgg) {
       this.matron = new HollowMatronArt(this.actors.get(boss.id)!, this.actors.get(egg.id)!);
-    } else if (boss?.mirrorGuard) {
+    }
+    if (boss?.mirrorGuard) {
       this.mirror = new MirrorGuardArt(this.actors.get(boss.id)!);
     } else if (boss?.tidalSurge) {
       this.tide = new TidalSurgeArt(this.actors.get(boss.id)!, hero);
@@ -554,12 +572,14 @@ export class CombatRenderer {
       this.frost = new FrostMantleArt(this.actors.get(boss.id)!, hero);
     } else if (hasEruption) {
       this.drake = new CalderaDrakeArt(this.actors.get(boss.id)!, hero);
-    } else if (boss && knell) {
+    }
+    if (boss && knell) {
       this.duel = new BellKeeperArt(this.actors.get(boss.id)!, hero, knell);
     } else if (boss && hasForms) {
       this.duel = new AshenKingArt(this.actors.get(boss.id)!);
     }
     if (this.bossArt) this.fxLayer.addChild(this.bossArt.ink);
+    if (this.secondCast) this.fxLayer.addChild(this.secondCast.ink);
     this.setElderArt();
     if (!quietCombat()) for (const mechanic of fight.hero.mechanics) {
       const cue = loreClip(mechanic.id);
@@ -617,9 +637,10 @@ export class CombatRenderer {
       minX = left + 2; maxX = this.W - right - 2;
       // Only transparent atlas padding may cross the canvas. All hero poses have
       // 64 native pixels left of the pivot, all brood poses fit in 26 to the right.
-      if ((this.brood || this.backgroundId === "buried_forge") && isHero) minX = 32;
+      if ((this.brood || this.backgroundId === "buried_forge" || delveScene(this.backgroundId)) && isHero) minX = 32;
       if (this.brood && !isHero && spriteName !== "matron") maxX = this.W - 14;
-      if (buriedActors[spriteName] && spriteName !== "hollow_smith") maxX = this.W - 25;
+      if (buriedActors[spriteName] && spriteName !== "hollow_smith" && !spriteName.endsWith("_boss"))
+        maxX = this.W - (delveScene(this.backgroundId) && this.backgroundId !== "broken_crown" ? 20 : 25);
     }
     x = Math.round(Math.max(minX, Math.min(maxX, x)));
     const root = new Container();
@@ -700,6 +721,7 @@ export class CombatRenderer {
     const settling = this.rebuilding || (this.lastPlayback >= 0 && t - this.lastPlayback > FAST_FORWARD_MS);
     if (settling) {
       this.bossArt?.settle();
+      this.secondCast?.settle();
       this.release?.settle();
       for (const effect of this.effects) effect.node.destroy();
       this.effects = [];
@@ -781,6 +803,7 @@ export class CombatRenderer {
 
   private apply(e: CombatEvent, now: number, fastForward: boolean): void {
     this.bossArt?.event(e, now, fastForward);
+    this.secondCast?.event(e, now, fastForward);
     this.release?.event(e, now, fastForward);
     const cue = !fastForward && loreCue(e);
     if (cue && !quietCombat()) {
@@ -981,6 +1004,7 @@ export class CombatRenderer {
     const ground = this.ground();
     const quiet = quietCombat();
     this.environment?.animate(now, quiet);
+    this.sky.draw(this.W,this.H,ground,now,quiet);
     this.roots?.draw(this.lastPlayback, now, ground, quiet);
     let vfxCount = 0;
     for (const a of this.actors.values()) {
@@ -1074,6 +1098,7 @@ export class CombatRenderer {
       }
     }
     this.caster?.draw(this.lastPlayback, now, ground, quiet);
+    this.secondCast?.draw(this.lastPlayback, now, ground, quiet);
     this.release?.draw(now, quiet);
     if (this.release?.ink.visible && this.fxLayer.children.at(-1) !== this.release.ink) {
       this.fxLayer.setChildIndex(this.release.ink, this.fxLayer.children.length - 1);
@@ -1354,6 +1379,7 @@ export class CombatRenderer {
     if (this.roots?.sprout === a && this.roots.phase === "charging") return 2;
     const caster = this.caster;
     if (caster?.boss === a && caster.reaching) return 1;
+    if (this.secondCast?.boss === a && this.secondCast.reaching) return 1;
   }
 
   private animateProduction(a: ActorView, now: number): void {
@@ -1489,6 +1515,11 @@ export class CombatRenderer {
   private attackArt(src: ActorView, target: ActorView, now: number, scheduled = false): void {
     const contact = this.actorContact(target);
     const crit = src.motion!.critical;
+    const releasePoint = DELVE_RELEASE[src.attackName];
+    if (releasePoint) {
+      if (!quietCombat()) this.attackTrail(src, target, [src.root.x + releasePoint[0], src.root.y + releasePoint[1]], contact, now);
+      return;
+    }
     const projectile = src.attackName === "mage" ? "arcane_bolt" : src.attackName === "ranger" ? "arrow" : src.attackName === "spider" ? "venom_glob" : null;
     if (projectile && quietCombat()) return;
     if (projectile) {
@@ -1739,6 +1770,12 @@ function broodLane(width: number, index: number): number {
 // Grounded formations share one baseline in combat and the DEV preview.
 function slotPositions(count: number, width: number, zone: string): number[] {
   if (zone === "brood") return [1, 2, 3].map(i => broodLane(width, i));
+  if (delveScene(zone) && count > 1) {
+    // At 320 CSS pixels fit the full guard, banner, and all three health bars.
+    const first = Math.round(width / 2) - 12;
+    const last = width - (zone === "broken_crown" ? 25 : 20);
+    return count === 2 ? [first + 13, last - 7] : [first, Math.round((first + last) / 2), last];
+  }
   if (zone === "buried_forge" && count > 1) {
     // At 320 CSS pixels the guard uses 24 units to the right of its pivot.
     const first = Math.round(width / 2) - 13;

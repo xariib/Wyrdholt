@@ -25,7 +25,7 @@ Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://git
 | 11 | Nightmare, Mythic, skjulte områder og Challenge Journal | 2, 6 og 10 | Fire hemmelige ruter, 48 mål og ni projekter testet |
 | 12 | Ancient Relics, skattekort, Runestones og Runewords | 6, 10 og 11 | Otte relikvier, kompas, 24 kort, otte runer og 12 ord testet |
 | 13 | Village Construction, markeder og Companions | 2, 3, 8 og 12 | Fem bygninger, markeder, 12 ledsagere, forsyninger og 17 nye studier testet |
-| 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Planlagt |
+| 14 | World Events og de otte øvrige Forgotten Paths | 4, 8, 9 og 13 | Ni regioner med 18 ruter og seks visuelle begivenheder testet |
 | 15 | Mythic Transformations og Elder Ascension | 5–7, 10, 12 og 14 | Planlagt |
 
 ## Spillerens mål
@@ -315,9 +315,9 @@ Første fulde økonomisynkronisering koster **440** efter oplåsning. Det svarer
 
 ## Fase 14 · World Events og de øvrige Forgotten Paths
 
-- [ ] Tilføj Blood Moon, The Great Hunt, Winter's Arrival, The Falling Stars, Festival of Lanterns og The Awakening. Variér vejr, lys, miljø, landsbyudsmykning og særlige fjender. Skeln mellem ændret udseende og eventregler. Ingen ekstra kilde til Sparks.
-- [ ] Lever de otte øvrige regioner i tabellen i fase 8, hver med samme omfang og sit eget sted i Tavern og Beacons. Kontrollér opdagelse, frivillig rejse, begge ruter, boss, samlerbelønning og landsbyændring før næste region.
-- [ ] Fordel vedvarende visuelle milepæle over hele forløbet med våbenglød, kapper, auraer, runer, portrætrammer og trofæer.
+- [x] Tilføj Blood Moon, The Great Hunt, Winter's Arrival, The Falling Stars, Festival of Lanterns og The Awakening. Variér vejr, lys, miljø, landsbyudsmykning og særlige fjender. Skeln mellem ændret udseende og eventregler. Ingen ekstra kilde til Sparks.
+- [x] Lever de otte øvrige regioner i tabellen i fase 8, hver med samme omfang og sit eget sted i Tavern og Beacons. Kontrollér opdagelse, frivillig rejse, begge ruter, boss, samlerbelønning og landsbyændring før næste region.
+- [x] Fordel vedvarende visuelle milepæle over hele forløbet med våbenglød, kapper, auraer, runer, portrætrammer og trofæer.
 
 **Accept** kræver ni hemmelige regioner med 90 kampe samlet, synlig forskel på events, stabil overgang ved eventslut og korrekt fortsættelse af en kamp, der startede under det tidligere event.
 
@@ -517,3 +517,12 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Save.** Skema 24 ved første landsbykøb eller nyt forskningsvalg. Realms v36 med townVersion 1. Prøvede forfalsket pris, gentaget betaling, tabt svar, gendannet salg og ledsager i den lokale autoritet. 400 uafhængige figurer ved weekendens grænser. Kontrollerede genindlæsning og udbygning efter køb.
 - **Visuel kontrol.** Wet Pixels i tools/art/wharf.py, companions.py og market.py. tools/visual/town-check.mjs og field-studies-check.mjs ved 320/360/390/412, samt companions-check.mjs med Frost Owl og Ember Wolf i bosskamp ved 390 og 320. Rettede prisplacering for lange navne. Testede 46, 48, 52 og 54 Scrap i forskellige ekspeditioner. Næste fase er verdensbegivenheder og de otte øvrige hemmelige regioner.
 - **Regression.** 2.585 tests i 153 filer bestod. Typekontrol, purity, grafik og webbuild til WebView 97 bestod. [0.17.132 (171)](https://github.com/xariib/Wyrdholt/actions/runs/53235947362) fra 9ce8422 er verificeret mod SHA-256 feed4356cd2fbe6210cd5bbc14699de9bae4e584b652d97fa070cfa3a6018d56. Stabil 153 er uændret. Fjernprøve af 171 kører.
+
+### 2027-01-02 · Fase 14 · The Forgotten Paths og World Events
+
+- **Historie.** Otte nye hemmelige regioner efter The Buried Forge. I alt 90 steder med to gennemløb hver. Rejs manuelt efter regional historie og en rute i forrige kapitel. Se krav, spor, souvenirs og historie i Tavern, Beacons, Paths og Village. 24 nye fjendetyper med 384 tegnede billeder, otte kampmiljøer, otte dobbelte rutekort og otte landsbyfund. Separate angrebsvarsler, auraer og projektilankre.
+- **Verden.** Seks temaer skifter hver 14. dag ved samme UTC-grænser som de eksisterende Special Events. Verden har sin egen cyklus, ingen ekstra valutakilde. I Adventure får forreste fjende en særlig titel, farver og et mærke hver femte kamp og ellers med 20 % chance på separat seed. Bestiary-varianter har forrang. Vejr og lys i kamp og landsby, tryk på det nye vævede banner i Village for detaljer. Animationerne kører højst otte opdateringer pr. sekund og står stille ved begrænset bevægelse. World Events er kosmetiske. En grænse kan ikke ændre en kamps stats, tid eller belønning.
+- **Balance.** 6.400 bosskampe på 100 seeds pr. klasse, region og rute med L40/M25 Mythic Tempo uden øvrige bonusser gav 0 sejre for Monk i finalen. Efter justering af skade pr. sekund fra 60,60 til 55,75 i The First Root vandt alle klasser alle gentagelser ved en ny prøve med samme 6.400 kampe. Slut-HP på de to ruter mod The Architect var i snit 30/28 % Warrior, 78/72 % Mage, 16/12 % Monk og 39/32 % Ranger. Slutspillet ved flere maksimerede systemer er stadig til den nemme side.
+- **Teknik.** Skema 25 ved første nye rute. Realms v37 med forgottenVersion 1. Serverprøver med gamle og nye ruter, for tidlig afslutning, genindlæsning af aktiv kamp og gentagen betaling. tools/visual/forgotten-check.mjs ved alle fire bredder, alle otte nye bosser, historier og trofæer. tools/visual/world-events-check.mjs viste alle seks årstider i kamp og i byen, højst 9.396.696 afkodede byte i det valgte Greenfields-scenarie. Fjernede en tvetydig vending om et vindue i Nessa-historien, som purity-kontrollen læste som adgang til en browserglobal. Næste fase er Elder Ascension og Mythic Transformations.
+- **Android.** [0.17.132 (171)](https://github.com/xariib/Wyrdholt/actions/runs/53235947362) og [0.17.133 (172)](https://github.com/xariib/Wyrdholt/actions/runs/53236887077) bestod installation over 153 og genindlæsning af UpdateFixture i den automatiske Android-prøve. APK 172 fra 8cf46ab svarer til udgivet SHA-256 c7c97efb352f1e6c5eb43ce272c3d278e00b458579905e5824f5c166de609b69. Ingen fysisk enhed, menneskelig spiltest eller ændring af stabil kanal.
+- **Regression.** 2.592 tests i 155 filer, typekontrol, purity, grafik og webbuild bestod. Ny mobilprøve efter de otte bossvarsler og vejr på VillageMap bestod ved alle fire bredder.

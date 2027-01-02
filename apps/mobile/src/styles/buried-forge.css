@@ -1,5 +1,26 @@
 .buried-gate img,.buried img,.buried-smith,.buried-map {image-rendering:pixelated}
 .buried-gate img {margin-inline:6px}
+.buried-gate .delve-token {margin-inline:6px}
+.delve-token {
+  display:inline-block; flex:none; width:24px; height:24px; vertical-align:middle;
+  background:url('/art/delves/souvenirs.png') no-repeat; image-rendering:pixelated;
+}
+.village-map .delve-token {
+  position:absolute; margin:-12px 0 0 -12px; pointer-events:none; filter:drop-shadow(0 1px 1px #10121e);
+}
+.four-paths.buried header select {
+  min-width:0; flex:1; min-height:44px; padding:2px; font-size:clamp(12px,3.8vw,15px); font-weight:700;
+}
+.buried-story summary span[data-glint] {position:relative; margin-right:6px}
+.buried-story summary span[data-glint=true]::after {
+  content:""; position:absolute; inset:50% auto auto 50%; width:32px; height:32px;
+  transform:translate(-50%,-50%); pointer-events:none;
+  background:url('/art/delves/heirloom.png') no-repeat; image-rendering:pixelated;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .buried-story summary span[data-glint=true]::after {animation:treasure-glint 1600ms steps(10) infinite}
+}
+@keyframes treasure-glint {to{background-position-x:-320px}}
 .four-paths .buried-gate {border-left-color:#8fdbca}
 .buried-gate:disabled img {filter:grayscale(.7); opacity:.65}
 .buried-map {
@@ -7,6 +28,7 @@
   background:#161823 url('/art/buried-forge/routes.png') center top / 384px 104px no-repeat;
   border:1px solid #6c5442; border-radius:5px; overflow:hidden;
 }
+.buried-map.forgotten-map {background-image:url('/art/delves/routes.png');background-size:384px 832px}
 .buried-map button {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
   gap:4px; padding:108px 9px 10px; text-align:left; color:#ffe9be; border:0;

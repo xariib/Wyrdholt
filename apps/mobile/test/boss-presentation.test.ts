@@ -22,6 +22,47 @@ const fight = {
 const frame = (elapsedMs: number, mode = "push", log = fight) =>
   ({ fight: log, elapsedMs, run: { mode } }) as CombatFrame;
 
+it("restores the Architect's live guard after a Rootling wakes, including after a seek", () => {
+  const encounter = {
+    setup: { enemies: [{ id: "e0", archetypeId: "first_root_boss", name: "The Architect", cocoon: {},
+      mirrorGuard: { reductionBp: 2500 } }, {}, {}] },
+    events: [
+      { type: "status", t: 4000, status: "mirror_magic", until: 8000, tgt: "e0" },
+      { type: "status", t: 4000, status: "matron_hatch", until: 6000, tgt: "e2" },
+      { type: "status_end", t: 6000, status: "matron_hatch", tgt: "e2", reason: "hatched" },
+      { type: "status_end", t: 6800, status: "mirror_magic", tgt: "e0", reason: "unbound" },
+      { type: "status", t: 6800, status: "last_root", until: 9800, tgt: "e0" },
+      { type: "death", t: 7750, actor: "e0" },
+    ],
+  } as unknown as NonNullable<CombatFrame["fight"]>;
+  const events: (BossMoment | null)[] = [];
+  const hud = bossPlayback(moment => events.push(moment));
+  const at = (ms: number) => { hud.draw(frame(ms, "push", encounter)); return events.at(-1); };
+  expect(at(5000)).toMatchObject({ text: "Rootling wakes", detail: "1.0s" });
+  expect(at(6000)).toMatchObject({ text: "Magic −25%", detail: "2.0s" });
+  expect(at(7000)).toMatchObject({ text: "Last root", detail: "2.8s" });
+  expect(at(8000)).toBeNull();
+  expect(at(6250)).toMatchObject({ text: "Magic −25%", detail: "1.8s" });
+});
+
+it("names the actual Delve boss and uses the selected route's armor and health threshold", () => {
+  const encounter = {
+    setup: { enemies: [{ id: "e0", archetypeId: "white_silence_boss", name: "The Pale Huntress",
+      frostMantle: { thresholdBp: 3500, armor: 90 } }] },
+    events: [
+      { type: "status", t: 5000, status: "frost_mantle", until: 8000, tgt: "e0" },
+      { type: "status", t: 5400, status: "gathering_charge", until: 6600, tgt: "e0" },
+      { type: "status_end", t: 6600, status: "gathering_charge", tgt: "e0" },
+    ],
+  } as unknown as NonNullable<CombatFrame["fight"]>;
+  const events: (BossMoment | null)[] = [];
+  const hud = bossPlayback(moment => events.push(moment));
+  const at = (ms: number) => { hud.draw(frame(ms, "push", encounter)); return events.at(-1); };
+  expect(at(0)).toMatchObject({ text: "The Pale Huntress", detail: "Frost at 35% HP." });
+  expect(at(5600)).toMatchObject({ text: "Charged shot", detail: "1.0s" });
+  expect(at(6700)).toMatchObject({ text: "Frost · +90 Armor", detail: "1.3s" });
+});
+
 const matron = {
   setup: { enemies: [{ archetypeId: "hollow_matron", name: "Hollow Matron", cocoon: {} }, {}, {}] },
   events: [

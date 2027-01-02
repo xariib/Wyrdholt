@@ -6,6 +6,14 @@ export type EffectPoint = readonly [number, number];
 
 export function attackStyle(sprite: string): AttackStyle {
   switch (sprite) {
+    case "white_silence_boss": return "arrow";
+    case "forgotten_watch_boss": case "broken_crown_boss":
+    case "white_silence_guard": case "drowned_lanterns_guard": case "mirror_kingdom_guard": return "slash";
+    case "silent_kiln_boss": case "silent_kiln_scout": case "silent_kiln_guard": return "fire";
+    case "city_below_boss": case "city_below_scout": case "white_silence_scout": case "broken_crown_scout": return "fang";
+    case "forgotten_watch_scout": case "first_root_scout": return "venom";
+    case "mirror_kingdom_scout": case "mirror_kingdom_boss": case "broken_crown_guard":
+    case "first_root_boss": case "drowned_lanterns_boss": case "drowned_lanterns_scout": return "arcane";
     case "unarmed": return "fist";
     case "warrior": case "warlord": case "warden": return "slash";
     case "monk": return "palm";

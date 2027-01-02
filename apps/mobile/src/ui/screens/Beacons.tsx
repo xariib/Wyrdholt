@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { activeBossAttempt, forgeLantern, type Profile } from "@emberbound/game-core";
+import { activeBossAttempt, DELVE_IDS, DELVES, forgeLantern, forgottenProgress, type Profile } from "@emberbound/game-core";
 import { zoneScenery } from "../../art/scenery";
 import { brush } from "../../art/village/ink";
 import { beacon } from "../../art/village/beacon";
@@ -65,6 +65,8 @@ export function Beacons({ profile, initial, selectZone, onClose, onAdventure, on
   const place = nextBeacon(trail, zoneId);
   const index = trail.indexOf(place);
   const { zone, state, pieces, lights, count, half } = place;
+  const hidden = DELVE_IDS.find(id=>DELVES[id].zoneId===zone.id);
+  const path = hidden && forgottenProgress(profile,content,hidden);
   const lit = trail.filter(b => b.lights > 0).length;
   const cls = content.classDef(profile.character.activeClassId).name;
   const boss = content.enemy(zone.stages.at(-1)!.enemies[0]!);
@@ -143,6 +145,8 @@ export function Beacons({ profile, initial, selectZone, onClose, onAdventure, on
           <p>{letters[zone.id]?.slice(0,lights).join(" ")}</p>
           {zone.id === "greenfields" && <p>{forgeLantern(profile) ? "Her hart now shines above Brann’s forge."
             : "Brann heard a second knock under the roots. Ask at the Tavern in Chapter I."}</p>}
+          {hidden && path && <p>{path.collected ? DELVES[hidden].keeper+" brought the "+DELVES[hidden].token+" home."
+            : path.clue || DELVES[hidden].keeper+" marked "+DELVES[hidden].name+" in Challenges → Paths."}</p>}
           {lights === 3 && trail.some(b => b.state?.unlocked && b.lights < 3) &&
             <button className="btn block" onClick={() => move(nextBeacon(trail).zone.id)}>Next unfinished beacon</button>}
         </article> : state?.unlocked && <>

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONTENT } from '@emberbound/game-content';
+import { DELVE_IDS } from '@emberbound/game-core';
 import { productionAssets } from '../../apps/mobile/src/art/manifest.ts';
 import { zoneScenery } from '../../apps/mobile/src/art/scenery.ts';
 import { gearSkin, HERO_CLASSES, isHeroClass } from '../../apps/mobile/src/art/gearSkins.ts';
@@ -34,6 +35,8 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (file.startsWith('art/delves/')) return 'tools/art/forgotten.py';
+  if (DELVE_IDS.some(id => file.startsWith('art/refined-pixel/enemies/' + id + '_'))) return 'tools/art/delve-actors.py';
   if (/^art\/buried-forge\/(legendary|encounters)\.png$/.test(file)) return 'tools/art/legendary.py';
   if (file.startsWith('art/buried-forge/') || /\/enemies\/(hollow_smith|cinder_mite|bellows_wight|slagbound_guard)-v1\.png$/.test(file))
     return 'tools/art/buried-forge.py';
@@ -44,6 +47,7 @@ function provenance(file) {
   if (file === 'art/refined-pixel/vfx/hero-impacts.png') return 'tools/art/hero-impacts.mjs';
   if (file === 'art/four-paths/ancient.png') return 'tools/art/ancient-gear.py';
   if (file === 'art/four-paths/lore.png') return 'tools/art/lore.py';
+  if (file === 'art/village/sky-signs.png') return 'tools/art/sky-signs.py';
   if (file === 'art/village/familiars.png') return 'tools/art/companions.py';
   if (file === 'art/library/general-studies.png' || /^art\/village\/(market|traders)\.png$/.test(file))
     return 'tools/art/market.py';
@@ -151,11 +155,12 @@ const sections = [
     regionalAudio: 'apps/mobile/src/ui/components/regionAudio.ts',
     releaseAudio: 'apps/mobile/src/ui/components/finisherSounds.ts',
     atmosphere: ['apps/mobile/src/render/trailLight.ts', 'apps/mobile/src/render/environmentArt.ts', 'apps/mobile/src/render/sky.ts',
+      'apps/mobile/src/render/worldSky.ts',
       'apps/mobile/src/art/pathBackground.ts', 'apps/mobile/src/art/chambers.ts'],
     village: ['apps/mobile/src/art/village/residents.ts', 'apps/mobile/src/art/village/ink.ts', 'apps/mobile/src/art/village/forest.ts',
       'apps/mobile/src/art/village/houses.ts', 'apps/mobile/src/art/village/scene.ts',
       'apps/mobile/src/art/village/beacon.ts', 'apps/mobile/src/ui/screens/Beacons.tsx',
-      'apps/mobile/src/ui/village/TavernArt.tsx', 'apps/mobile/src/ui/village/lanternArt.ts',
+      'apps/mobile/src/ui/village/TavernArt.tsx', 'apps/mobile/src/ui/village/lanternArt.ts', 'apps/mobile/src/ui/village/VillageTavern.tsx',
       'apps/mobile/src/ui/village/ShopScene.tsx', 'apps/mobile/src/ui/village/VillageMap.tsx',
       'apps/mobile/src/ui/village/VillageCompanion.tsx', 'apps/mobile/src/ui/village/Town.tsx'],
     combatAudio: 'apps/mobile/src/ui/components/AdventureAudio.tsx',

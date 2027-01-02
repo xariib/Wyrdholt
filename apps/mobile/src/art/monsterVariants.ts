@@ -1,12 +1,18 @@
-import type { MonsterVariant } from "@emberbound/game-core";
+import type { WorldEvent, MonsterVariant } from "@emberbound/game-core";
 import type { Graphics } from "pixi.js";
 import type { ChamberId } from "./chambers";
 
-export type EnemyMaterial = MonsterVariant | ChamberId;
+export type EnemyMaterial = MonsterVariant | ChamberId | WorldEvent["id"];
 
 // Eight material steps follow the original bevels and shadows. Warm eye,
 // horn and crystal accents get a second pigment instead of a uniform tint.
 const pigments = {
+  bloodMoon: [0x1c1323, 0x3c1429, 0x6e2737, 0x943444, 0xc8484d, 0xe76655, 0xfba470, 0xffe5aa],
+  greatHunt: [0x111b22, 0x243731, 0x48553d, 0x797241, 0xb57845, 0xd99d58, 0xf0cc7f, 0xfff0cd],
+  winterArrival: [0x172635, 0x1d435a, 0x316585, 0x568fa9, 0x76bdd3, 0xa5e8ed, 0xd6f4f4, 0xf6ffff],
+  fallingStars: [0x171630, 0x27264b, 0x4a4178, 0x635da9, 0x9482d7, 0xcda1fb, 0xf7cdf6, 0xfef2ff],
+  festival: [0x1a1b29, 0x383032, 0x754134, 0xa85333, 0xdc7d39, 0xffaa48, 0xfde67d, 0xfff7ce],
+  awakening: [0x142433, 0x1c413d, 0x26614b, 0x3f885e, 0x70b573, 0xa7d77f, 0xe5e894, 0xfbfabb],
   secret_path:  [0x23233e, 0x383e66, 0x5c5b88, 0x8176ac, 0xa595d9, 0xcbbded, 0xf2e5fc, 0xffffff],
   secret_stand: [0x142232, 0x243b53, 0x2a5a72, 0x518493, 0xb88555, 0xffb348, 0xffd883, 0xffedbf],
   secret_forge: [0x1d192c, 0x3c2a43, 0x42355e, 0xa94445, 0xe26937, 0xff973e, 0xffc859, 0xffeda2],
@@ -18,6 +24,12 @@ const pigments = {
   albino:    [0x34263f, 0x736886, 0x9c92b4, 0xd1c4cf, 0xede0de, 0xf4eae7, 0xfff3e7, 0xfffff8],
 } as const;
 const accents = {
+  bloodMoon: [0x450e1d, 0xa21a3a, 0xff5145, 0xffd17d],
+  greatHunt: [0x713516, 0xdd752e, 0xf8b834, 0xfff5a9],
+  winterArrival: [0x225697, 0x4e99c7, 0x73edff, 0xfcffff],
+  fallingStars: [0x5d478a, 0xac6cc6, 0xf895df, 0xfff785],
+  festival: [0x770d25, 0xc22339, 0xff4e41, 0xffd338],
+  awakening: [0x7b284c, 0xb85159, 0xf5888d, 0xfdddc6],
   secret_path:  [0x358598, 0x60cece, 0x9ffbe9, 0xe5ffef],
   secret_stand: [0x781f32, 0xee5035, 0xff7b38, 0xffdf8f],
   secret_forge: [0xf87534, 0xffac38, 0xffec6c, 0xffffce],
@@ -50,6 +62,12 @@ export function variantPose(variant: EnemyMaterial, image: ImageData, origin: nu
 }
 
 const marks = {
+  bloodMoon: [".xxx.","xxx..","xx...","xxx..",".xxx.","...oo"],
+  greatHunt: ["x...x","xo.ox","xx.xx",".xxx.","..x..","..o.."],
+  winterArrival: ["..x..","x.x.x",".xox.","x.x.x","..x..","....."],
+  fallingStars: ["..o..","..x..","xxoxx",".xxx.","x...x","....."],
+  festival: [".xxx.","xooox","xooox","xooox",".xxx.","..o.."],
+  awakening: ["..o..","oo.oo",".oxo.","..x.x",".xxx.","..x.."],
   secret_path:  ["x...x", ".xxx.", "xooox", ".xxx.", "x.x.x", "x...x"],
   secret_stand: [".xxx.", "x.o.x", ".xxx.", "..x..", "..xx.", "..x.."],
   secret_forge: ["..x..", "..xx.", "x.xxx", "xx.ox", "x.oox", ".xxx."],

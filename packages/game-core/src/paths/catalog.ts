@@ -1,5 +1,6 @@
 import { PATH_CURSES, type PathBattleInput, type PathCurse } from "./battle";
 import { SHRINE, type ShrineId } from "./shrine";
+import { isDelve } from "./forgotten";
 export { SHRINE, type ShrineId };
 export { previewShrineMastery } from "./shrine";
 
@@ -55,7 +56,7 @@ export function isPathCommand(value: unknown): value is PathCommand {
       && counter(c.room,c.id==="forge"?2:0) && validCurses(c.curses)
       && (c.id==="vault" ? !c.hidden || c.curses.length>=4 : !c.curses.length);
     case "claimJournal": return n===3 && PATH_IDS.includes(c.id);
-    case "delve": return n===3 && counter(c.route,1);
+    case "delve": return (c.id===undefined ? n===3 : n===4 && isDelve(c.id)) && counter(c.route,1);
     case "leaveDelve": case "resolveDelve": return n===2;
     case "choose": return n===3 && typeof c.choice==="string" && /^[a-z]{2,12}$/.test(c.choice);
     case "invest": return n===3 && typeof c.upgrade==="string" && Object.hasOwn(SHRINE,c.upgrade);

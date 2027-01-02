@@ -2,6 +2,7 @@ import type { ContentIndex } from "@emberbound/game-core";
 import type { CombatFrame } from "../../game/session";
 import { AbilityIcon } from "./AbilityIcon";
 import { bellSignals } from "../../game/bellSignals";
+import { delveScene } from "../../art/buriedForge";
 
 type Phase = "intro" | "casting" | "heal" | "cut" | "fallen" | "ward" | "hatch" | "warning" | "power" | "exposed" | "heat";
 type Icon = "last_root" | "root_pulse" | "matron_cocoon" | "drake_eruption" | "crown" | "death_knell" | "frost_mantle" | "tidal_surge" | "mirror_magic" | "mirror_physical" | "hammer_blow";
@@ -12,6 +13,34 @@ export interface BossMoment {
   detail: string;
   progress?: number;
   meter?: string;
+  receiver?: string;
+}
+
+type Lead = NonNullable<CombatFrame["fight"]>["setup"]["enemies"][number];
+// Announce the route's actual rule, never the main campaign boss that first
+// used it. Deadlines are read independently for simultaneous boss moves.
+function delveIntro(lead: Lead, ally?: Lead) {
+  if (ally?.rootHeal) return ally.name + " heals the Warden.";
+  if (lead.drakeEruption) return "Eruption at " + lead.drakeEruption.thresholdBp / 100 + "% HP.";
+  if (lead.frostMantle) return "Frost at " + lead.frostMantle.thresholdBp / 100 + "% HP.";
+  if (lead.tidalSurge) return "Wave at " + lead.tidalSurge.thresholdBp / 100 + "% HP.";
+  return "Alternating guards.";
+}
+function delveCast(lead: Lead, key: string): { icon: Icon; text: string } | undefined {
+  switch (key) {
+    case "gathering_charge": return { icon: "hammer_blow", text: lead.frostMantle ? "Charged shot" : "Charged strike" };
+    case "frost_mantle": return { icon: key, text: "Frost · +" + lead.frostMantle?.armor + " Armor" };
+    case "tidal_surge": return { icon: key, text: "Tidal surge" };
+    case "drake_eruption": return { icon: key, text: "Eruption" };
+    case "last_root": return { icon: key, text: "Last root" };
+    case "root_pulse": return { icon: key, text: "Warden · Heal" };
+    case "matron_hatch": return { icon: "matron_cocoon", text: "Rootling wakes" };
+    case "matron_weave": return { icon: "matron_cocoon", text: "Binding shield" };
+    case "mirror_magic": case "mirror_physical": {
+      const kind = key === "mirror_magic" ? "Magic" : "Physical";
+      if (lead.mirrorGuard) return { icon: key, text: kind + " −" + lead.mirrorGuard.reductionBp / 100 + "%" };
+    }
+  }
 }
 
 // Consume only the played part of the log, including cancellations on the same
@@ -23,7 +52,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
   let bell: ReturnType<typeof bellSignals>;
   let erupted = false;
   let icon: Icon = "root_pulse";
-  const smithCasts = new Map<string, { icon: Icon; text: string; start: number; end: number }>();
+  const casts = new Map<string, { icon: Icon; text: string; start: number; end: number }>();
   function set(moment: Omit<BossMoment, "icon"> | null, end: number) {
     until = end;
     current = moment && { ...moment, icon };
@@ -49,6 +78,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
       const rule = next?.setup.enemies[1]?.rootHeal;
       const lead = next?.setup.enemies[0];
       const smith = lead?.archetypeId === "hollow_smith";
+      const delve = lead?.archetypeId?.endsWith("_boss") && delveScene(lead.archetypeId.slice(0, -5));
       if (!next || !lead || (!rule && !lead.cocoon && !lead.kingForms && !lead.drakeEruption && !lead.frostMantle && !lead.tidalSurge && !lead.mirrorGuard && lead.behavior?.kind !== "knell")) return reset();
       const time = frame.elapsedMs;
       if (next !== fight || time < elapsed) {
@@ -58,7 +88,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         capacity = 0;
         bell = bellSignals(lead.behavior);
         erupted = false;
-        smithCasts.clear();
+        casts.clear();
         icon = rule ? "root_pulse" : bell ? "death_knell" : lead.kingForms ? "crown" : lead.tidalSurge ? "tidal_surge" : lead.frostMantle ? "frost_mantle" : lead.drakeEruption ? "drake_eruption" : "matron_cocoon";
         const intro = !lead.mirrorGuard && !skipped && (bell || lead.kingForms || frame.run?.mode !== "farm") && time < 3600;
         const description = {
@@ -71,8 +101,9 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           crown: "Three forms. Watch the crown.",
           death_knell: "Every third blow burns.",
         };
-        const detail = smith ? (lead.frostMantle ? "Quench at half HP." : "Flash fire at half HP.") : description[icon];
-        set(intro ? { phase: "intro", text: lead.tidalSurge ? "Vaelora" : lead.name, detail } : null, 3600);
+        const detail = delve ? delveIntro(lead, next.setup.enemies[1])
+          : smith ? (lead.frostMantle ? "Quench at half HP." : "Flash fire at half HP.") : description[icon];
+        set(intro ? { phase: "intro", text: lead.tidalSurge && !delve ? "Vaelora" : lead.name, detail } : null, 3600);
       }
       elapsed = time;
       const events = next.events;
@@ -81,17 +112,42 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
         if (e.type === "end") {
           // A practice replay holds its final frame. Never invite the player to
           // finish a surviving add after the actual fight has already ended.
-          smithCasts.clear();
+          casts.clear();
           set(null, 0);
+        } else if (delve) {
+          if (e.type === "status") {
+            const cast = delveCast(lead, String(e.status));
+            if (cast) casts.set(String(e.status), { ...cast, start: e.t, end: Number(e.until) });
+          } else if (e.type === "status_end" && casts.delete(String(e.status))) {
+            if (current?.phase === "casting") set(null, 0);
+          } else if (e.type === "death" && e.actor === lead.id) {
+            casts.clear();
+            set(null, 0);
+          } else if (e.type === "heal" && (e.via === "root_pulse" || e.via === "rekindle")) {
+            icon = "root_pulse";
+            set({ phase: "heal", text: lead.name, detail: "+" + Number(e.eff) / 100 + " HP" }, e.t + 1400);
+          } else if (e.type === "hit" && e.src === lead.id) {
+            const cast = delveCast(lead, e.via === "harvest_charge" ? "gathering_charge" : String(e.via));
+            if (cast) {
+              icon = cast.icon;
+              set({ phase: "power", text: cast.text, detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t + 1200);
+            }
+          }
+          const signal = bell?.(e);
+          if (signal?.kind === "warning" || signal?.kind === "knell") {
+            icon = "death_knell";
+            set({ phase: "warning", text: signal.kind === "warning" ? "Next hit burns" : "Burning knell",
+              detail: signal.kind === "warning" ? signal.blows + "/" + signal.every : signal.remaining + " pulses" }, e.t + 1100);
+          }
         } else if (smith) {
           // A delayed third swing may overlap the half-HP cast. Preserve both
           // deadlines, including when seeking into an already recorded fight.
           if (e.type === "status" && e.status === "gathering_charge") {
-            smithCasts.set(e.status, { icon: "hammer_blow", text: "Hammer blow", start: e.t, end: Number(e.until) });
+            casts.set(e.status, { icon: "hammer_blow", text: "Hammer blow", start: e.t, end: Number(e.until) });
           } else if (e.type === "status" && (e.status === "frost_mantle" || e.status === "drake_eruption")) {
-            smithCasts.set(e.status, { icon: e.status, text: lead.frostMantle ? "Quench · +" + lead.frostMantle.armor + " Armor" : "Flash fire",
+            casts.set(e.status, { icon: e.status, text: lead.frostMantle ? "Quench · +" + lead.frostMantle.armor + " Armor" : "Flash fire",
               start: e.t, end: Number(e.until) });
-          } else if (e.type === "status_end" && smithCasts.delete(String(e.status))) {
+          } else if (e.type === "status_end" && casts.delete(String(e.status))) {
             if (current?.phase === "casting") set(null, 0);
           } else if (e.type === "hit" && e.src === lead.id && ["frost_mantle", "drake_eruption", "harvest_charge"].includes(String(e.via))) {
             const hammer = e.via === "harvest_charge";
@@ -99,7 +155,7 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
             set({ phase: "power", text: hammer ? "Hammer blow" : lead.frostMantle ? "Quench" : "Flash fire",
               detail: Number(e.eff) ? "−" + Number(e.eff) / 100 + " HP" : "Ward absorbed" }, e.t + 1400);
           } else if (e.type === "death" && e.actor === lead.id) {
-            smithCasts.clear();
+            casts.clear();
             set(null, 0);
           }
         } else if (lead.mirrorGuard) {
@@ -206,15 +262,22 @@ export function bossPlayback(show: (moment: BossMoment | null) => void) {
           set({ phase: "cut", text: "Roots severed", detail: "Healing stopped" }, e.t + 1600);
         }
       }
-      if (smith && smithCasts.size) {
+      if (casts.size) {
         let nextCast;
-        for (const cast of smithCasts.values()) {
-          if (cast.end > time && (!nextCast || cast.end < nextCast.end)) nextCast = cast;
+        // Guard is also visible on the actor. A pending attack or summon
+        // takes precedence, then we restore the current guard's countdown.
+        let guard;
+        for (const [status, cast] of casts) {
+          if (cast.end <= time) continue;
+          if (status.startsWith("mirror_")) guard = cast;
+          else if (!nextCast || cast.end < nextCast.end) nextCast = cast;
         }
+        nextCast ??= guard;
         if (nextCast && (current?.phase !== "casting" || icon !== nextCast.icon || until !== nextCast.end)) {
           icon = nextCast.icon;
           castAt = nextCast.start;
-          set({ phase: "casting", text: nextCast.text, detail: "", meter: "Time to " + nextCast.text, progress: 0 }, nextCast.end);
+          set({ phase: "casting", text: nextCast.text, detail: "", meter: "Time to " + nextCast.text, progress: 0,
+            ...(icon === "root_pulse" && { receiver: lead.name }) }, nextCast.end);
         }
       }
       if (!current) return;
@@ -233,7 +296,7 @@ export function BossTell({ moment, skip }: { moment: BossMoment; skip: () => voi
   return <div className={icon === "root_pulse" ? "boss-tell root-pulse" : "boss-tell"} data-phase={phase} data-icon={icon}>
     <AbilityIcon id={icon} />
     <div className="boss-tell-title">
-      <strong role="status">{text}{phase === "casting" && icon === "root_pulse" && <span className="sr-only"> on Elder Root</span>}</strong>
+      <strong role="status">{text}{phase === "casting" && icon === "root_pulse" && <span className="sr-only"> on {moment.receiver ?? "Elder Root"}</span>}</strong>
       {progress === undefined ? <span>{detail}</span> :
         <progress value={progress} max="100" aria-label={meter} aria-valuetext={detail + (phase === "casting" || phase === "ward" ? " remaining" : "")} />}
     </div>
