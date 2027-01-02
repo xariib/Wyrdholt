@@ -12,7 +12,7 @@ import { slotSpending } from "../library/profile";
 import { buriedContentValid, buriedProblem } from "./forge";
 import { validShrine } from "./shrine";
 import { COMPANION_COST } from "../village/town";
-import { relicSpending } from "../items/relics";
+import { RELIC_PRICES, relicSpending } from "../items/relics";
 
 const object = (v:unknown): v is Record<string,unknown> => !!v && typeof v==="object" && !Array.isArray(v);
 
@@ -59,9 +59,15 @@ export function pathsStateProblem(profile:Profile, buildProblem:(r:Record<string
     stones+=p.tiers*5+((id==="path" || id==="vault")?10*p.dailies:0);
   }
   const spent=Object.values(state.shrine).reduce((sum,n) => sum+SHRINE_PRICES.slice(0,n).reduce((a,b)=>a+b,0),0);
+  // Only subtract a gift already present in the owned collection. A free map
+  // waiting behind an active paid map grants no credit until it actually opens.
+  const gift = profile.firstDays;
+  const paidMaps = (profile.relics?.finds.length ?? 0) + Number(!!profile.relics?.map);
+  const awarded = (gift?.companion ? COMPANION_COST : 0) + (gift?.relic ? RELIC_PRICES.relic : 0)
+    + (gift?.mapIndex !== undefined && gift.mapIndex < paidMaps ? RELIC_PRICES.map : 0);
   if (wins>state.revision || state.misses>wins || state.wyrdsteel+(profile.ancient?.spent??0)>steel
     || state.waystones+spent+slotSpending(profile)+relicSpending(profile.relics)
-      +(profile.town?.companions.length??0)*COMPANION_COST>stones+(profile.special?.chestStones??0)) return true;
+      +(profile.town?.companions.length??0)*COMPANION_COST>stones+(profile.special?.chestStones??0)+awarded) return true;
   const receipt=state.receipt;
   if (receipt!==undefined && (!object(receipt) || !PATH_IDS.includes(receipt.id) || !state.progress[receipt.id] ||
     (receipt.dust!==undefined && receipt.dust!==2) || !counter(receipt.stones,receipt.hidden?20:15) || !counter(receipt.steel,2) || !counter(receipt.wave,50) || !counter(receipt.mastery,300)

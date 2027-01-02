@@ -41,7 +41,8 @@ function useLore(profile: Profile) {
       if (!result.ok) { fail(result.error); return false; }
       if (input.action === "claim") {
         const found = session.profile?.relics?.finds.at(-1);
-        if (found) report("Found " + RUNES[found].name + " · Ready to socket");
+        if (found) report("Found " + RUNES[found].name + (session.profile?.relics?.map
+          ? " · Your First 14 Days map is now open." : " · Ready to socket"));
       } else if (input.action === "equip") {
         report((input.id ? RELICS[input.id].name + " active" : "Relic removed") + " · Applies next battle");
       } else if (input.action === "buy") {
@@ -195,6 +196,8 @@ function MapPage({ profile, actions, review }: StoreProps) {
         "You have all three copies of every stone."}</p>
     </div></div>
     {quest ? <>
+      {profile.firstDays?.mapIndex === (profile.relics?.finds.length ?? 0) + 1 &&
+        <small>Your First 14 Days map opens after this cache.</small>}
       <p className="lore-description"><strong>{PATHS[quest.id].name}</strong> · {quest.target ? RUNES[quest.target].name : "Unknown Runestone"}</p>
       {quest.ready ? <button className="btn gold" disabled={!quote.ok || actions.busy} onClick={() => void actions.submit(claim)}>Collect Runestone</button>
         : <p>Open Challenges → Paths. The map stays with you until victory.</p>}

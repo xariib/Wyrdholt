@@ -183,7 +183,7 @@ function item(s: GearSkin): PixelRaster {
             paint(index, ridge < 17 ? 0x53797a : 0xa5eedf);
         }
     }
-    if (s.aurora) {
+    if (s.aurora || s.firstlight) {
         // Trace the weapon's actual edge once, before mounting any poses.
         // Alpha and dimensions stay intact, including bowstring and both wraps.
         for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -192,6 +192,21 @@ function item(s: GearSkin): PixelRaster {
             const lip = !x || !y || !rgba[i - 1] || !rgba[i + 3 - stride];
             const rim = x + 1 === width || y + 1 === height || !rgba[i + 7] || !rgba[i + 3 + stride];
             const band = (x + 2 * y) % 17;
+            // Firstlight runs warm flecks along the upper edge. Keep Aurora's
+            // cool lower rim and moving sparks if both finishes are enabled.
+            // Wraps are reduced to 8–10 px per fist. Let the sunlit edge
+            // cover a second row so it survives nearest-neighbour sampling.
+            const wrapEdge = s.firstlight && s.classId === "monk" && s.weaponForm !== "quarterstaff" &&
+                (x < 3 || y < 3 || !rgba[i - 9] || !rgba[i + 3 - 3 * stride]);
+            if (s.firstlight && (lip || wrapEdge)) {
+                paint(i, band < 3 ? 0xfffee1 : band < 10 ? 0xffbd49 : 0xfa704b);
+                continue;
+            }
+            if (!s.aurora) {
+                if (rim) paint(i, 0x962d39);
+                else if (band === 0 || band === 1) paint(i, band ? 0xffda73 : 0xeb7436);
+                continue;
+            }
             if (lip) paint(i, band < 4 ? 0xffe399 : band < 10 ? 0x9fffe6 : 0x37edc6);
             else if (rim) paint(i, 0x1386ac);
             else if (band < 3) paint(i, band === 0 ? 0x1b8c98 : 0x63efd0);
@@ -225,8 +240,8 @@ function illustration(s: GearSkin): PixelRaster {
     if (!result)
         throw new Error(`Missing refined item artwork: ${s.id}`);
     if (!s.dyed) return result;
-    // Aurora is applied after dyeing. Do not retain duplicate dye sources.
-    const dyeKey = s.aurora ? s.id.slice(0, -"/aurora".length) : s.id;
+    // Both finishes are applied after dyeing. Do not retain duplicate dye sources.
+    const dyeKey = s.id.replace(/(?:\/aurora)?(?:\/firstlight)?$/, "");
     let tinted = refinedItems.get(dyeKey);
     if (!tinted) {
         tinted = dyedIllustration(result, ["#171820", s.shade, s.base, s.light, s.trim]);

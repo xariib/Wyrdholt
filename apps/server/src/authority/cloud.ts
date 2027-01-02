@@ -4,7 +4,7 @@ import {
   ASCENSION_SAVE_SCHEMA_VERSION, FORGOTTEN_SAVE_SCHEMA_VERSION, TOWN_SAVE_SCHEMA_VERSION, generalProject, RELIC_SAVE_SCHEMA_VERSION, relicContentValid, CHALLENGE_SAVE_SCHEMA_VERSION, challengeProject, ANCIENT_SAVE_SCHEMA_VERSION, ancientContentValid, classProject, monsterProject, BESTIARY_SAVE_SCHEMA_VERSION, bestiaryContentValid,
   LEGEND_SAVE_SCHEMA_VERSION, BURIED_SAVE_SCHEMA_VERSION, ELDER_RESEARCH_SAVE_SCHEMA_VERSION, elderProject, crucibleWeekAt, verifiedCompetition, settleLibrary, pathsContentValid, selectedTalents, grantDelivery, riftUnlocked, huntWeekAt, type AdventureEvent, type BossResult, type ClanWork, RULES_VERSION, advanceGame, applyCommand, bossProgress, characterLevelFromXp, cloneProfile, fieldMissionBoard,
   feasibleLibraryHistory, findInstance, forgeBatch, grantPartyGold, parseSave, serializeSave, settleOffline, sha256Hex, uniqueEncounterContentValid,
-  startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
+  PATH_DAY, startGearHistory, upgradeClassGearIfSafe, validateNewCharacter, type ContentIndex, type Profile,
 } from "@emberbound/game-core";
 import { LEGACY_CATALOG_MARKERS, SLOT_ORDER } from "@emberbound/shared-types";
 import { isPlayerCommand } from "./commands";
@@ -41,6 +41,7 @@ function readInitialSave(text: unknown, content: ContentIndex, now: number): Pro
     const parsed = parseSave(text);
     if (!parsed.ok || parsed.profile.rulesVersion !== RULES_VERSION) return null;
     const p = parsed.profile;
+    if (p.firstDays && p.firstDays.days.at(-1)! > Math.floor(now / PATH_DAY)) return null;
     if (p.library && !feasibleLibraryHistory(p.library, p.createdAtWallMs)) return null;
     if (!verifiedCompetition(p,content,now) || !pathsContentValid(p,content,now) || !bestiaryContentValid(p,content) || !ancientContentValid(p,content) || !relicContentValid(p,content)) return null;
     const { name, activeClassId, alternateClassId, level, xp, masteryXp } = p.character;
@@ -121,6 +122,7 @@ export class CloudSaves {
     if (state.profile.gearHistory && input.historyVersion !== 1) return invalid("Update the game first.");
     if (state.profile.special && input.crucibleVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=ASCENSION_SAVE_SCHEMA_VERSION && input.ascensionVersion!==1) return invalid("Update the game first.");
+    if (state.profile.firstDays && input.firstDaysVersion !== 1) return invalid("Update the game first.");
     if (state.profile.schema>=FORGOTTEN_SAVE_SCHEMA_VERSION && input.forgottenVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=TOWN_SAVE_SCHEMA_VERSION && input.townVersion!==1) return invalid("Update the game first.");
     if (state.profile.schema>=RELIC_SAVE_SCHEMA_VERSION && input.relicVersion!==1) return invalid("Update the game first.");
@@ -205,6 +207,10 @@ export class CloudSaves {
         } else if (step.kind === "batch" && id(step.tier) && ["step", "target"].includes(step.mode) && id(step.key)) {
           if (!forgeBatch(profile, rules, FORGE_V1, { mode: step.mode, tier: step.tier }, step.key).ok) return invalid("Forge state changed.");
         } else if (step.kind === "command" && isPlayerCommand(step.command, true)) {
+          if (step.command.type === "firstDays") {
+            if (input.firstDaysVersion !== 1) return invalid("Update the game first.");
+            if (Math.floor(at / PATH_DAY) > Math.floor(now / PATH_DAY)) return invalid("Check the event day.");
+          }
           if ((step.command.type==="submitCrucible" || step.command.type==="openDailyChest" ||
             ("specials" in step.command && step.command.specials===1)) && input.crucibleVersion!==1) return invalid("Update the game first.");
           if (step.command.type==="submitCrucible" && step.command.input.week>crucibleWeekAt(now)) return invalid("Check the Crucible week.");

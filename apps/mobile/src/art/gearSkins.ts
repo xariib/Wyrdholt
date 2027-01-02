@@ -21,6 +21,7 @@ export interface GearSkin {
   roadTile?: number;
   classWeapon?: true;
   aurora?: true;
+  firstlight?: true;
   nativeOverride?: string;
   weaponForm?: WeaponForm;
   dyed?: true;
@@ -112,6 +113,10 @@ export function equippedAppearance(profile: Profile, content: ContentIndex,
     if (slot === "weapon" && profile.ancient?.aurora) {
       slots.weapon!.aurora = true;
       slots.weapon!.id += "/aurora";
+    }
+    if (slot === "weapon" && profile.firstDays?.firstlight) {
+      slots.weapon!.firstlight = true;
+      slots.weapon!.id += "/firstlight";
     }
   }
   const look = { classId: hero, slots, key: `${hero}:${GEAR_SLOTS.map(s => slots[s]?.id ?? "-").join("|")}` };

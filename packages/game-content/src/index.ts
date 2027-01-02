@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.37.0-ironroot";
+export const CONTENT_VERSION = "emberbound-content/0.38.0-first-days";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -223,4 +223,11 @@ const road: ContentSnapshot = {
   }),
 };
 
-export const CONTENT = ironroot(moonveil(road, "emberbound-content/0.36.0-moonveil"), CONTENT_VERSION);
+const pass = ironroot(moonveil(road, "emberbound-content/0.36.0-moonveil"), "emberbound-content/0.37.0-ironroot");
+
+// Pin the command boundary for older cloud journals. No encounter values change.
+export const CONTENT: ContentSnapshot = {
+  ...pass, contentVersion: CONTENT_VERSION,
+  previousEnemyCatalog: { contentVersion:pass.contentVersion, enemies:pass.enemies, zones:pass.zones,
+    previousEnemyCatalog:pass.previousEnemyCatalog },
+};

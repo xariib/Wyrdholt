@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { dailyChestPlan, fieldMissionBoard, FIRST_FIELD_EVENT, type Profile } from "@emberbound/game-core";
+import { firstDaysReady, dailyChestPlan, fieldMissionBoard, FIRST_FIELD_EVENT, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { dailyOrders, deviceKey, personalGoals, readLocal, writeLocal, type Goal } from "../dailyModel";
 import { compactNumber, number } from "../format";
@@ -41,7 +41,7 @@ export function DailyEntry({ profile, ...routes }: DailyRoutes & { profile: Prof
   const pinned = goals.filter(g => g.pinned);
   const goal = pinned[0];
   const plan = useMemo(() => dailyChestPlan(profile, at, board ?? undefined), [board, minute, profile.special]);
-  const ready = (orders?.available ?? 0) + (plan.ready ? 1 : 0);
+  const ready = (orders?.available ?? 0) + (plan.ready ? 1 : 0) + Number(firstDaysReady(profile,at));
   useEffect(() => {
     const update = () => refresh(Date.now());
     const clock = setTimeout(update, Math.max(1, 60000 - Date.now() % 60000));

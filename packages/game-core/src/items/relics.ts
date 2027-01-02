@@ -82,6 +82,13 @@ export function mapQuest(p:Profile) {
     : "Win " + PATHS[m.id].name + " on any difficulty." };
 }
 
+/** Free and purchased maps use exactly the same draw and victory baseline. */
+export function prepareTreasureMap(p:Profile, s:RelicState, target?:RuneId) {
+  const open = PATH_IDS.filter(id => pathUnlocked(p,id));
+  const id = draw(p,"route",s.finds.length,open);
+  s.map = {id,open,wins:p.paths!.progress[id]?.wins??0,...(target && {target})};
+}
+
 export function relicQuote(p:Profile, content:ContentIndex, order:RelicOrder) {
   if (!isRelicOrder(order)) return fail("Invalid relic order.");
   if (!p.paths || !p.gearHistory) return fail("Earn Waystones in the Four Paths first.");
@@ -152,9 +159,7 @@ export function playRelic(p:Profile, content:ContentIndex, order:RelicOrder, at:
       break;
     case "compass": s.compass=true; break;
     case "map": {
-      const open=PATH_IDS.filter(id=>pathUnlocked(p,id));
-      const id=draw(p,"route",s.finds.length,open);
-      s.map={id,open,wins:wallet.progress[id]?.wins??0,...(order.target && {target:order.target})};
+      prepareTreasureMap(p,s,order.target);
       break;
     }
     case "claim": {
@@ -162,6 +167,7 @@ export function playRelic(p:Profile, content:ContentIndex, order:RelicOrder, at:
       s.finds.push(m.target ?? draw(p,"rune",s.finds.length,mapTargets(p)));
       s.history.push(m);
       delete s.map;
+      if (p.firstDays?.mapIndex === s.history.length) prepareTreasureMap(p,s);
       break;
     }
     case "socket":

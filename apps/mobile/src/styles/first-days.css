@@ -1,0 +1,38 @@
+.daily-sheet .daily-heading .daily-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.daily-sheet .daily-heading .daily-tabs button { font-size: 14px; padding: 2px; }
+.daily-sheet .first-days { display: grid; min-width: 0; gap: 7px; }
+.first-days header { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: #ffde98; }
+.first-days h2 { margin: 0; font-size: 18px; }
+.daily-sheet .first-days p { margin: 0; color: #cadad4; font-size: 13px; }
+.first-days .first-days-track { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+.first-days-track button {
+  min-width: 44px; min-height: 52px; display: grid; align-content: center; justify-items: center;
+  border: 1px solid #465654; border-radius: 4px; background: #192b32; color: #dae6da; font-size: 12px; padding: 2px;
+}
+.first-days-track button[data-earned=true] { border-color: #6a917e; color: #c2f7b7; background: #203d35; }
+.first-days-track button[data-ready=true] { color: #ffd285; border-color: #bd9157; }
+.first-days-track button[aria-pressed=true] { background: #493328; border-color: #ffd285; box-shadow: inset 0 0 0 1px #e4ba6855; }
+.first-days-coin { width: 16px; height: 16px; background: url("/art/library/initials.png") no-repeat -240px 0; image-rendering: pixelated; }
+.first-days-coin[data-kind=dust] { background-position: -272px 0; }
+.first-days-coin[data-kind=scrap] { background: url("/art/rewards/scrap.png") no-repeat; }
+.first-days-coin[data-kind=sparks] { background: url("/art/rewards/elder-spark.png") no-repeat; }
+.first-days-track .first-days-coin { margin: 4px; }
+.first-days .firstlight-icon { display: grid; filter: drop-shadow(1px 1px #f69748) drop-shadow(-1px -1px #ffe188); }
+.first-days .first-days-task { display: grid; gap: 6px; background: #192b32; padding: 9px; border-left: 3px solid #c9955a; }
+.first-days-task progress { width: 100%; height: 6px; accent-color: #a4da9a; }
+.first-days-task select {
+  width: 100%; min-width: 0; min-height: 44px; font-size: 14px; padding: 4px;
+  background: #102127; color: #ffde98; border: 1px solid #ba965b; border-radius: 4px;
+}
+.first-days .first-days-prize { display: grid; align-items: center; grid-template-columns: 48px minmax(0,1fr); gap: 7px; }
+.first-days-prize > :first-child { justify-self: center; }
+.first-days-prize .first-days-coin { transform: scale(2); }
+.first-days .first-days-prize strong { font-size: 14px; color: #fff1cd; }
+.first-days .first-days-prize p { font-size: 12px; }
+.daily-sheet .first-days [role=status] { color: #b6ecab; }
+@media (max-width: 359px) {
+  .first-days .first-days-track { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .daily-sheet .first-days { gap: 5px; }
+  .first-days .first-days-task { padding: 6px; gap: 4px; }
+  .daily-sheet .daily-heading .daily-tabs button { font-size: 13px; }
+}

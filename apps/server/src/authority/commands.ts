@@ -1,6 +1,7 @@
 import { FORGE_V1 } from "@emberbound/game-content";
 import { applyCommand, canonicalJson, cloneProfile, deriveSeed, FIRST_FIELD_EVENT, FORGE_RULES_VERSION, MAX_TALENT_POINTS, settleOffline, sha256Hex, upgradeClassGearIfSafe, validLoadoutName, validLoadoutSlot, type Command, type CommandResult, type ContentIndex, type Profile } from "@emberbound/game-core";
 import { SLOT_ORDER } from "@emberbound/shared-types";
+import { isFirstDaysOrder } from "@emberbound/game-core";
 import { validTempering, validSubmission, isTownOrder, isRelicOrder, isAncientOrder, isLegendChoice, isElderCommand, isResearchCommand, isPathCommand, isLabCommand } from "@emberbound/game-core";
 
 export type PlayerCommand = Exclude<Command, { type: `dev${string}` | "advance" }>;
@@ -21,6 +22,7 @@ export function isPlayerCommand(value: unknown, cloud = false): value is PlayerC
     case "submitCrucible": return Object.keys(value).length===2 && validSubmission(input);
     case "openDailyChest": return Object.keys(value).length===2 && count(value.day);
     case "town": return Object.keys(value).length===2 && isTownOrder(input);
+    case "firstDays": return Object.keys(value).length===2 && isFirstDaysOrder(input);
     case "relic": return Object.keys(value).length===2 && isRelicOrder(input);
     case "ancient": return Object.keys(value).length===2 && isAncientOrder(input);
     case "legend": return Object.keys(value).length===2 && isLegendChoice(input);

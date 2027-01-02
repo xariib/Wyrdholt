@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type dailyChestPlan, type FieldCommand, type Profile } from "@emberbound/game-core";
+import { firstDaysReady, FIELD_CHESTS, prepareSparringFight, SUPPLY_COST, type dailyChestPlan, type FieldCommand, type Profile } from "@emberbound/game-core";
 import { session } from "../../game/session";
 import { zoneScenery } from "../../art/scenery";
 import { dailyDuel, deviceKey, MAX_GOAL_PINS, readLocal, updateGoalPins, writeLocal, type Board, type dailyOrders, type Goal } from "../dailyModel";
@@ -10,6 +10,7 @@ import {
   ANCIENT_SETS, CRUCIBLE_WAVES, legendView, PATH_DAY, PATH_IDS, pathUnlocked, RESEARCH, researchProgress, crucibleWeekAt,
 } from "@emberbound/game-core";
 import { EventRewards } from "./EventRewards";
+import { FirstDays } from "./FirstDays";
 import { todayCollection } from "../todayCollection";
 import { compactNumber, number } from "../format";
 import { Sheet } from "./Common";
@@ -126,7 +127,7 @@ type Practice = { fight: ReturnType<typeof prepareSparringFight>; scene: ReturnT
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
 export function DailySheet({ profile, board, orders, plan, at, goals, choose, close, onGear, onBook, onLibrary, onLegends, onTrain, onDailyReplay, onChallenges }: Props) {
-  const [tab, switchTab] = useState<"Today" | "Goals">("Today");
+  const [tab, switchTab] = useState<"Today" | "Goals" | "14 Days">("Today");
   const [practice, watch] = useState<Practice>();
   const [finished, finish] = useState(false);
   useEffect(() => {
@@ -154,7 +155,8 @@ export function DailySheet({ profile, board, orders, plan, at, goals, choose, cl
   const [local, remember] = useState(() => readLocal(recordKey));
   const duel = dailyDuel(profile, content, at, local);
   const chest = orders?.chest;
-  const back = () => practice ? watch(undefined) : tab === "Goals" ? switchTab("Today") : close();
+  const chapterReady = firstDaysReady(profile,at);
+  const back = () => practice ? watch(undefined) : tab !== "Today" ? switchTab("Today") : close();
   const go = (route?: () => void) => { close(); route?.(); };
   const unsaved = "Local storage unavailable. Changes last until you leave.";
   useEffect(() => {
@@ -197,8 +199,10 @@ export function DailySheet({ profile, board, orders, plan, at, goals, choose, cl
   return <Sheet label="Daily adventures" className="daily-sheet" onClose={close} onBack={back} scrollKey={practice ? "practice" : tab}>
     <div className="daily-heading">
       {practice ? <><SheetBack label="Back to Today" onBack={back}/><h2>{practice.name}</h2></> :
-        <div className="daily-tabs">{(["Today", "Goals"] as const).map(t =>
-          <button key={t} aria-pressed={t === tab} onClick={() => switchTab(t)}>{t}</button>)}</div>}
+        <div className="daily-tabs">{(["Today", "Goals", "14 Days"] as const).map(t =>
+          <button key={t} aria-pressed={t === tab} aria-label={t === "14 Days" ? "The First 14 Days" : undefined}
+            aria-description={t === "14 Days" && chapterReady ? "Reward ready" : undefined}
+            onClick={() => switchTab(t)}>{t}{t === "14 Days" && chapterReady && <b className="gold"> !</b>}</button>)}</div>}
       <button className="sheet-close" aria-label="Close daily adventures" onClick={close}>×</button>
     </div>
     {notice && <span role="alert">{notice}</span>}
@@ -217,7 +221,9 @@ export function DailySheet({ profile, board, orders, plan, at, goals, choose, cl
         <button className="btn primary" onClick={back}>Done</button>
       </div>
     </> : <>
-      {tab === "Goals" ? <Goals goals={goals} select={goal => {
+      {tab === "14 Days" ? <FirstDays profile={profile} at={at} remaining={remaining}
+        go={route => go(route === "library" ? onLibrary : route === "paths" ? () => onChallenges("paths") : undefined)}/>
+      : tab === "Goals" ? <Goals goals={goals} select={goal => {
         pin(goal, goal.pinned ? null : goal.next!);
         if (!goal.pinned) switchTab("Today");
       }}/> : <>

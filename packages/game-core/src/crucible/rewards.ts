@@ -152,7 +152,8 @@ export function specialProblem(p:Profile) {
     || !counter(s.chestStones,s.opened*2) || !counter(s.chestSparks,s.opened*2)
     || !counter(s.eventSparks,24*(s.event+1)) || !counter(s.crucibleSparks)
     || !counter(s.fullClears,Math.floor(s.crucibleSparks/8))
-    || !counter(p.elderSparks) || p.elderSparks+elderSpending(p)!==s.chestSparks+s.crucibleSparks+s.eventSparks) return true;
+    || !counter(p.elderSparks) || p.elderSparks+elderSpending(p)!==s.chestSparks+s.crucibleSparks+s.eventSparks
+      + ((p.firstDays?.days?.length ?? 0) >= 7 ? 10 : 0)) return true;
   const days=s.day-Math.floor(p.createdAtWallMs/PATH_DAY)+1;
   if (!Array.isArray(s.chestDays) || s.chestDays.length!==s.opened || s.opened>days
     || s.chestDays.some((d,i)=>!counter(d,s.day) || d<Math.floor(p.createdAtWallMs/PATH_DAY) || (i>0 && d<=s.chestDays[i-1]!))

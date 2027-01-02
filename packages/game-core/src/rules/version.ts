@@ -55,6 +55,7 @@ export const SAVE_SCHEMA_VERSION = 1;
 export const TOWN_SAVE_SCHEMA_VERSION = 24;
 export const FORGOTTEN_SAVE_SCHEMA_VERSION = 25;
 export const ASCENSION_SAVE_SCHEMA_VERSION = 26;
+export const FIRST_DAYS_SAVE_SCHEMA_VERSION = 27;
 export const ASCENSION_RULES_VERSION = "emberbound-rules/0.4.17-ascension";
 export const GENERAL_RULES_VERSION = "emberbound-rules/0.4.15-general-research";
 export const RELIC_SAVE_SCHEMA_VERSION = 23;

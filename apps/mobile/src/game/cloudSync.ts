@@ -14,7 +14,7 @@ export type Step = { at: number; worldRules?:1|2; catalog26?: true; catalog27?: 
 );
 interface Receipt { profileId: string; cursor: string; revision: number; pendingGold: number; deliveries?: import("@emberbound/game-core").WorldDelivery[] }
 export interface CloudPreview extends Receipt { account: OnlineAccount; save: string; profile: Profile }
-interface Batch { requestId: string; end: number; checksum: string }
+interface Batch { requestId: string; end: number; checksum: string; firstDaysVersion?: 1 }
 interface Journal {
   owner: string; login: string; receipt: Receipt; lastSync: number;
   start: number; end: number; steps: Step[]; checksum: string; pending?: Batch;
@@ -216,11 +216,14 @@ export class CloudSync {
     const account = this.status.account;
     const target = j.end;
     do {
-      const pending = j.pending ??= { requestId: crypto.randomUUID(), end: j.end, checksum: j.checksum };
+      // The first request after upgrading can still be an older client's retry.
+      // Only stamp the introduction capability on a newly prepared batch.
+      const pending = j.pending ??= { requestId: crypto.randomUUID(), end: j.end, checksum: j.checksum, firstDaysVersion: 1 };
       this.persist(j);
       const steps = j.steps.slice(0, pending.end - j.start);
       const receipt = await request<Receipt>(account, "cloud/sync", {
         cursor: j.receipt.cursor, requestId: pending.requestId, checksum: pending.checksum, steps, historyVersion: 1, workshopVersion: 1, pathsVersion: 1, libraryVersion: 1, crucibleVersion: 1, elderVersion: 1, labVersion: 1, studyVersion: 1, delveVersion: 1, worldVersion: 2, ancientVersion: 1, challengeVersion: 1, relicVersion: 1, townVersion: 1, forgottenVersion: 1, ascensionVersion: 1, temperVersion: 1,
+        ...(pending.firstDaysVersion && { firstDaysVersion: pending.firstDaysVersion }),
       });
       if (j !== this.journal || receipt.profileId !== j.receipt.profileId || receipt.cursor !== pending.requestId) {
         throw new Error("Save changed during sync.");

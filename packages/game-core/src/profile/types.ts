@@ -193,6 +193,7 @@ export interface BossProgress {
  * the previous state must clone it first (cloneProfile or a save round-trip).
  */
 export interface Profile {
+  firstDays?: import("../progression/firstDays").FirstDaysState;
   ancient?: import("../items/ancient").AncientState;
   bestiary?: import("../bestiary/knowledge").BestiaryState;
   legends?: import("../adventure/legends").LegendLedger;

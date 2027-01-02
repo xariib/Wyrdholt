@@ -975,6 +975,12 @@ export class GameSession {
     });
   }
 
+  firstDays(input:import("@emberbound/game-core").FirstDaysOrder):Promise<CommandResult> {
+    return this.saveProfileAction({name:"The First 14 Days",preserveLiveTime:true,
+      apply:candidate=>this.playCommand(candidate,{type:"firstDays",input},
+        {contentTimeMs:Math.max(Date.now(),candidate.clock.lastSettledWallMs)}) });
+  }
+
   town(input:import("@emberbound/game-core").TownOrder):Promise<CommandResult> {
     return this.saveProfileAction({name:"Village",preserveLiveTime:true,
       apply:candidate=>this.playCommand(candidate,{type:"town",input},
@@ -1147,7 +1153,7 @@ export class GameSession {
     if (!DEV_TOOLS && (command.type.startsWith("dev") || command.type === "advance")) {
       return { ok: false, error: "Developer commands are disabled." };
     }
-    if (command.type==="openDailyChest" || command.type==="submitCrucible") return {ok:false,error:"Save the event first."};
+    if (command.type==="openDailyChest" || command.type==="submitCrucible" || command.type==="firstDays") return {ok:false,error:"Save the event first."};
     if (command.type==="legend") return {ok:false,error:"Save the encounter first."};
     if (command.type==="lab") return {ok:false,error:"Save the build first."};
     if (command.type==="elder") return {ok:false,error:"Save the Elder Arm first."};

@@ -56,7 +56,7 @@ export function Wallet({profile, onClose}: {profile: Profile; onClose: () => voi
     ["stones", "Waystones", profile.paths?.waystones, "Shrine, Library slots, maps & relics", "Clear the Wandering Path or Cursed Vault for 5–10 each per day. New difficulty clears also pay 5."],
     ["steel", "Wyrdsteel", profile.paths?.wyrdsteel, "Craft & awaken Ancient Forge gear", "Win the Forgotten Forge daily for 1. All full Path clears also roll for a drop. Guaranteed within " + untilSteel + (untilSteel === 1 ? " more clear." : " more clears.")],
     ["dust", "Aether Dust", profile.aetherDust, "Speed up active Library research", "Open the Daily Chest for a chance. With a Library slot, earn Dust from daily Paths, Hunts, Rifts, unique encounters and weekly chests."],
-    ["sparks", "Elder Sparks", sparks, "Unlock, upgrade & ascend Elder Arms", "Reach event and weekly Crucible milestones or find 2 in a Daily Chest (10% chance)." +
+    ["sparks", "Elder Sparks", sparks, "Unlock, upgrade & ascend Elder Arms", "Reach event and weekly Crucible milestones or find 2 in a Daily Chest (10% chance). Day 7 of The First 14 Days awards 10 once." +
       (credit ? " Includes " + credit.toLocaleString("en-US") + " from the Elder Arms price adjustment." : "")],
   ] as const;
   return <Sheet label="Wallet" className="challenge-wallet" onClose={onClose}>

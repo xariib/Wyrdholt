@@ -41,10 +41,12 @@ import { playResearch } from "../library/profile";
 import { pathCommand } from "../paths/paths";
 import { playAncient, type AncientOrder } from "../items/ancient";
 import { playTown, type TownOrder } from "../village/town";
+import { playFirstDays, type FirstDaysOrder } from "../progression/firstDays";
 import { playRelic, type RelicOrder } from "../items/relics";
 export type Command =
   | { type: "ancient"; input: AncientOrder }
   | { type: "town"; input: TownOrder }
+  | { type: "firstDays"; input: FirstDaysOrder }
   | { type: "relic"; input: RelicOrder }
   | {type:"legend";input:LegendChoice}
   | LabCommand
@@ -101,6 +103,7 @@ export function applyCommand(
   switch (command.type) {
     case "ancient": return playAncient(profile, content, command.input, options.contentTimeMs);
     case "town": return playTown(profile, content, command.input, options.contentTimeMs);
+    case "firstDays": return playFirstDays(profile, content, command.input, options.contentTimeMs);
     case "relic": return playRelic(profile, content, command.input, options.contentTimeMs);
     case "lab": return playLabCommand(profile, content, command);
     case "legend": {

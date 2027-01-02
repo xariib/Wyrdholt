@@ -1,5 +1,25 @@
 # Gameplay systems
 
+## The road to Ashen and the first fortnight
+
+Adventure still waits for a manual Push at each new gate. After Darkwood the route goes through Moonveil Marsh and Ironroot Pass before Ashen Mountains. Cleared exits are reconciled at a safe fight boundary. Saves with Ashen already open retain it. The leaderboard respects the old entrance without awarding missing clears. Region order no longer determines the original campaign's milestone tier. The nine Tavern chapters keep their original sequence.
+
+Both crossings have 20 stages. First victories at stages 5, 10, 15 and 20 grant a class weapon, chest, ring and boots respectively. The two regional Hunts alternate daily between gloves and headgear. Each Adventure boss win in that region adds one independent 10% roll across the six pieces, including repeat Farm wins. The Moon Heron and Brass Ram encounters each draw from ten separate items per class. These sources stay out of ordinary gear and random Forge pools.
+
+Through level 24, Darkwood through Wisp Fen pay 1.5× Mastery. XP pays 1.5× below level 18, then 3×. The table shows training values before multipliers. Flat milestone awards are separate from XP multipliers. At 25, regular base rewards and the existing late-game XP rate resume. A fight keeps its original catalog and starting level when it crosses a boundary.
+
+| Region | Stage base XP | Cache XP | First elite XP each | First boss XP |
+|---|---:|---:|---:|---:|
+| Darkwood | 8 | 150 | 20,000 | 120,000 |
+| Moonveil Marsh | 65 | 650 | 35,000 | 180,000 |
+| Ironroot Pass | 140 | 1,400 | 68,000 | 235,000 |
+| Ashen Mountains | 220 | 2,200 | 100,000 | 300,000 |
+| Wisp Fen | 255 | 3,000 | 0 | 0 |
+
+Adventure → Today → 14 Days is available to existing and new heroes. Claim day one after three Adventure wins. Each following chapter opens at midnight UTC relative to that first claim. Tasks use permanent achievements and can be completed in advance. Missed dates accumulate, rewards never expire and claims stay in order. Day 5 requires a weapon choice. Day 7 is the one-time Seven Fires special event with 10 Elder Sparks. Day 12 unlocks the Firstlight weapon effect and day 14 grants Legendary class armor. Full companion, map or relic collections pay 2,500 Gold instead of a duplicate. An active purchased map finishes first.
+
+The first claim opts the profile into save schema 27. Previous saves remain unchanged until participation. Server validation records each paid day, checks its objective, guards UTC and source totals, and uses the existing Paths revision and cloud request receipt. Older pending cloud batches retain their original request format. Firstlight changes appearance only. See the [release record](../project/WYRDOHLT_MASTER_ROADMAP.md) for measurements and test scope.
+
 ## Master roadmap implementation
 
 The [development record](../project/WYRDOHLT_MASTER_ROADMAP.md) tracks implementations and release candidates separately. The sections below on older features describe the rules at the time they were introduced. Use the record and the current game-core code for later interactions.
