@@ -63,6 +63,14 @@ try {
         if(!index){
           await photo("result");
           await menu();
+          const places=page.getByRole("group",{name:"Places",exact:true});
+          await expect(places.getByRole("button")).toHaveCount(4);
+          await expect(places.getByRole("button",{name:"Legendary Encounters · 7 waiting"})).toBeVisible();
+          const motion=await places.locator(".place-view").evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el,"::after").animationName));
+          assert.equal(motion.filter(name=>name!=="none").length,width===320?0:3);
+          await expect(page.getByRole("button",{name:"Encyclopedia",exact:true})).toBeInViewport({ratio:1});
+          assert(await places.locator("b").evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1)));
+          await photo("places");
           await tap(/^Legendary Encounters/);
         }else await tap(index===7?"Done":"Next encounter");
         previous=current;

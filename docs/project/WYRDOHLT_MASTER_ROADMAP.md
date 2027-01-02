@@ -2,6 +2,14 @@
 
 Planen for de næste 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com/xariib/Wyrdholt), `main` ved `bca3bea` den 1. januar 2027. [Tidligere milepæle](../ROADMAP.md) og [udviklingsloggen](DEVELOPMENT.md) dokumenterer forhistorien.
 
+## Seneste leverance · 2. januar 2027
+
+Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.136 (175)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.136-175) fra `7c18638` er en samlet signeret prøvekandidat. Den stabile kanal er fortsat **0.17.114 (153)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se den sidste arbejdsnote for de faktiske kontroller.
+
+1. **Fysisk kontrol før distribution.** Brug en disponibel figur på en fysisk Android-telefon med 153 og Play Protect aktivt. Installér den nøjagtige 175-APK ovenpå. Bekræft versionsnummer, sikkerhedsprompt og bevaret figur efter genstart. Følg [den manuelle promovering](../technical/BUILD_AND_DEPLOY.md) med den testede checksum. Genkontrollér derefter stabilt feed, fil, checksum og opdatering fra spillet.
+2. **Menneskelig vurdering.** Indhent ejerens valg om Greenfields og gennemgå de resterende åbne punkter i fase 1. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
+3. **Balance.** Efterprøv især om den første økonomisynkronisering motiverer i omtrent fem måneder, og om 34,7 år til absolut alle våbenkøb er for lang tid. Mål spilleres faktiske deltagelse, før priser ændres. Før log over hurtige sejre på Worldtree og prøveforløb hvor de ti våben rammer samtidig.
+
 ## Genoptag arbejdet
 
 1. Kontrollér `git remote -v`, `git status --short --branch`, `git log -5 --oneline` og `git log --oneline origin/main..HEAD`. Hent nyeste `origin/main`, kontrollér forskellen og bevar lokalt arbejde. Arbejd på `main` efter ejerens instruktion. Hold andre worktrees og forsøg adskilt.
@@ -552,3 +560,45 @@ Efterfølgende [Today-ændringer](../reports/DAILY_ADVENTURES.md) genbruger den 
 - **Udstyr.** gear-skins-check.mjs afslørede at Thornbound Ring havde samme gråtoneikon på alle fire klasser. Den nye håndtegnede fatning har perler til Monk, stjerner til Mage, nittede økseblade til Warrior og torne til Ranger. Ved gentagelse bestod testen af fire forskellige silhuetter, 101 dragter, 1.919 billeder og 26.856 kontroller af udstyrets placering. Blandt 1.492 kombinationer af klasse og genstand fandt den ingen dubletter, afskårne dele, løse dele eller dækkede øjne. Både de nye ringe og 36 dragter fordelt på tre specialiseringer er inspiceret visuelt.
 - **Afgrænsning.** Bevar den eksisterende grundstil indtil ejerens vurdering af Greenfields. En senere samlet vurdering af hver ældre skærm, genstand, fjende, miljøanimation og overgang på telefon er fortsat åben. Der er leveret spilbare dele i fase 0–15. Det erstatter hverken fysiske kontroller eller menneskelig spiltest af balance og læsbarhed. Næste tekniske kontrol er den samlede kandidats signatur, opdateringssti, afkodede grafik og billedtider.
 - **Omklædning.** Alle fire klasser bestod udstyrsskift midt i Farm. Portræt, hovedfelt og kampfigur fulgtes ad efter kampen og ved genindlæsning. Genopbygning af de otte portræt- og tomgangsbilleder gav identiske filer. Grafikregisteret blev kontrolleret igen.
+
+### 2027-01-02 · Samlet kontrol efter 7c18638
+
+- **Animationer og udstyr.** Den lange kørsel af attack-readability-check.mjs på dette commit bestod alle 432 våben, 4.008 greb med og uden handsker, kontaktdybde i kampe mod én og tre fjender samt PixiJS-afspilning. Ingen afklipning, gentagne angrebsbilleder eller overlap ved ansigt. Gennemgå motionen sammen med de otte nøglebilleder. Det lokale galleri under `artifacts/Wyrdholt.html` samler 42 visninger, bevægelseseksempler og en sammenligning af tre opsparingsstrategier. Det er lokalt testmateriale og ligger uden for Git.
+
+#### Hvad kan en aktiv spiller have råd til?
+
+Isoleret prøve med 100 seeds, seks ordrer og én kiste hver dag, Crucible til og med kamp 25 ugentligt. De tre strategier bruger de samme indtægter. Målepunkterne viser medianen for optjente Sparks, gennemsnittet af antal våben og medianen af det fælles tidsinterval for strategien økonomi først.
+
+| Dag | Sparks i alt | Våben ved økonomi først | Våben ved bredde først | Våben ved Stormcaller først | Fælles interval ved økonomi først |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 10 | 1 | 1 | 1 | Trio mangler |
+| 7 | 19 | 1 | 1 | 1 | Trio mangler |
+| 30 | 96 | 2,19 | 2,19 | 1,74 | Trio mangler |
+| 90 | 275 | 3,91 | 4 | 2,41 | Trio mangler |
+| 180 | 544 | 4,57 | 5 | 2,58 | 900 s |
+| 365 | 1.122 | 6,07 | 7 | 2,68 | 60 s |
+| 730 | 2.234 | 8 | 9 | 4,79 | 60 s |
+| 1.825 | 5.577 | 10 | 10 | 10 | 35 s |
+
+Efter seks måneder er der typisk nok til den første gruppe af tre økonomivåben. Den næste opsparing til 440 Sparks er stadig i gang. Den store forskel efter to år ligger i fordelingen af investeringerne. Følg senere op med faktiske spilleres aktivitetsniveau og resultater i Crucible. Prøven antager et fast resultat hver uge og kan derfor overvurdere de første ugers indtjening.
+
+#### Browserens billedtider
+
+tools/perf/combat-profile.mjs på lokal QA-build, samme seed 17 i Greenfields, 360 × 640, enhedsskala 2, softwaregrafik, seks gange CPU-begrænsning, 12 s pr. klasse efter opvarmning. 95-percentilen angiver hvilken grænse 95 % af målingerne lå under.
+
+| Klasse | Tegnetid p95 | Afstand mellem billedkald p95 | Pauser over 50 ms | Højeste afkodede grafik | Tegninger bag Gear |
+|---|---:|---:|---:|---:|---:|
+| Monk | 20,8 ms | 55,3 ms | 19 | 8.437.904 byte | 0 |
+| Mage | 21,8 ms | 49,9 ms | 18 | 8.713.040 byte | 0 |
+| Warrior | 15,5 ms | 37,8 ms | 6 | 7.411.880 byte | 0 |
+| Ranger | 17,6 ms | 41,8 ms | 11 | 8.321.424 byte | 0 |
+
+De tungere effektprøver ovenfor har også plads under 32 MiB. Undersøg især Monk og Mage på en fysisk telefon. Denne korte prøve med kunstig CPU-begrænsning giver hverken et løfte om 60 billeder i sekundet eller en måling af varme og batteriforbrug.
+
+#### Kandidat 175 og menuens plads på en telefon
+
+[0.17.136 (175)](https://github.com/xariib/Wyrdholt/actions/runs/53241571367) fra 7c18638 bestod 2.614 tests lokalt og i GitHub Actions, webkontrol af opdateringsforløbet, signatur, pakkenavn og versionskontrol. Den hentede fil på 34.278.169 byte matchede SHA-256 c0673dada7e5573de689982394a2a0fbd006154411cd1f6d708127ea425573f8. Den fjernbaserede Android-prøve installerede kandidaten via spillet med på forhånd indlæste versionsdata over 153 og genindlæste UpdateFixture. Seneste stabile APK var stadig 153 med SHA-256 f7c43186b377edcf8918fd650ca092da79d9c157fc1b2f49558002f79f0b4299. Ingen fysisk Android-prøve eller menneskelig spiltest.
+
+- **Opdagelse.** mobile-review.mjs gennemgik 105 skærmbilleder i syv formater inklusive 320 × 568, 412 × 915 og liggende 640 × 360. Den disponible figur har 2.574 kopier af udstyr. Vi udelod særskilte køb med regnskab, som ikke kan tilføjes i dubletter. De automatiske mål bestod. Ved visuel kontrol af den korte telefon viste menuen de samme to billeder to gange, og Encyclopedia krævede rulning.
+- **Rettelse i fase 1.** Menuen har nu fire tydeligt forskellige steder i to rækker med egne udsnit af Wyrdholts bibliotek, Elder-sal, mølledam og Village. Flammen, portalen og ildfluerne bruger de eksisterende pixelanimationer og følger valget om reduceret bevægelse. Et ventende event har sit eget mærke og antal med tilgængeligt navn. Ingen påvirkning af simulation, køb eller lagring.
+- **Efterprøve.** legends-check.mjs klarede otte hændelser og deres belønninger med alle fire klasser. Både hovedindgange og Encyclopedia kan nu ses uden rulning på 320 × 568 med en figur uden fastgjort genstand. Inspicerede også 360, 390 og 412 px. Den nye prøve kontrollerer animationernes antal, om hele knappen er inde i visningen, og om teksten kan være der. Fjernede en CSS-egenskab, som var for ny til understøttede Android WebViews. Galleriet har nu også før- og efterbilleder af menuen.

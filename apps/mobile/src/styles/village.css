@@ -15,7 +15,6 @@
 }
 .immersive .village-brand img { max-height: 31px; object-fit: contain; }
 .immersive .village-brand:active { background: #394131; }
-.immersive .village-entry .menu-backdrop { object-position: center 62%; }
 .app.immersive .screen.village-outside {
   padding: 0 0 calc(var(--nav-height) + var(--sab));
   gap: 0;

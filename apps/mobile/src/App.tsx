@@ -2,8 +2,8 @@ import { activeBossAttempt } from "@emberbound/game-core";
 import { BeaconDestination } from "./ui/components/BeaconLink";
 import { Beacons } from "./ui/screens/Beacons";
 import type { LabBuild } from "@emberbound/game-core";
-import { Legends, LegendSeal } from "./ui/screens/Legends";
-import { legendView } from "@emberbound/game-core";
+import { Legends } from "./ui/screens/Legends";
+import { MenuDestinations } from "./ui/components/MenuDestinations";
 import { BuildLab } from "./ui/screens/BuildLab";
 import { ElderArms } from "./ui/screens/ElderArms";
 import { Library } from "./ui/screens/Library";
@@ -307,21 +307,7 @@ export function App() {
       <main className="screen menu-screen" aria-labelledby="menu-title" hidden={tab !== "menu"}>
         <section className="panel stack">
           <h2 id="menu-title">Menu</h2><TrackedItem profile={profile}/>
-          <button className="btn block menu-encyclopedia" onClick={()=>setTab("library")}>
-            <MenuBackdrop scene="archive" /><NavIcon name="book" /><b>The Grand Library</b>
-          </button>
-          <button className="btn block menu-encyclopedia" onClick={()=>setTab("elder")}>
-            <MenuBackdrop scene="archive" /><NavIcon name="skills" /><b>Elder Arms</b>
-          </button>
-          <button className="btn block menu-encyclopedia" onClick={()=>setTab("legends")}>
-            <MenuBackdrop scene="greenfields"/><LegendSeal id={legendView(profile).id??0}/>
-            <b>Legendary Encounters{legendView(profile).pending>0?" · "+legendView(profile).pending:""}</b>
-          </button>
-          <button className="btn block menu-encyclopedia village-entry" onClick={() => setTab("village")}>
-            <MenuBackdrop scene="greenfields" />
-            <NavIcon name="clan" />
-            <b>Village</b>
-          </button>
+          <MenuDestinations profile={profile} open={setTab} />
           {ONLINE_PLAY_ENABLED && <SocialLinks onOpen={setOnlineOpen} />}
           <button className="btn block menu-encyclopedia" onClick={() => openBook(false)}>
             <MenuBackdrop scene="archive" />

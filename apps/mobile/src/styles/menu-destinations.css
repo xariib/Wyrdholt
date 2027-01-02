@@ -1,0 +1,92 @@
+.destinations {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.immersive .destinations .menu-encyclopedia {
+  min-width:0;
+  min-height:94px;
+  padding:45px 5px 7px;
+  align-items:end;
+  justify-content:center;
+  text-align:center;
+}
+.destinations .menu-encyclopedia b {
+  font:700 clamp(15px,4.4vw,19px)/1.07 var(--font-display);
+  text-shadow:0 2px #12101c,0 0 5px #12101c;
+  max-width:100%;
+}
+.destinations .menu-encyclopedia::before {
+  background:linear-gradient(0deg,#10171aff 0%,#10171aec 22%,#10171a60 53%,transparent 72%);
+}
+.place-view,.place-view::after {
+  position:absolute;
+  pointer-events:none;
+  image-rendering:pixelated;
+}
+.place-view { top:0; z-index:-2; }
+.place-view::after { content:""; }
+[data-place="library"] .place-view {
+  top:-5px;
+  left:calc(50% - 288px);
+  width:448px;
+  height:88px;
+  background:url("/art/library/archive.png") center / 100% 100%;
+}
+[data-place="library"] .place-view::after {
+  left:326px;
+  top:0;
+  width:40px;
+  height:32px;
+  background:url("/art/library/candle.png") no-repeat 0 0 / 400px 32px;
+}
+[data-place="elder"] .place-view {
+  left:calc(50% - 296px);
+  width:448px;
+  height:72px;
+  background:url("/art/elder/hall.png") center / 100% 100%;
+}
+[data-place="elder"] .place-view::after {
+  left:264px;
+  top:0;
+  width:64px;
+  height:52px;
+  background:url("/art/elder/beacon.png") no-repeat 0 0 / 640px 52px;
+}
+[data-place="legends"] .place-view {
+  inset:0;
+  background:url("/art/field-guide/millpond.png") center 35% / cover;
+}
+[data-place="village"] .place-view {
+  inset:0;
+  background:url("/art/village/district.png") center 35% / cover;
+}
+[data-place="village"] .place-view::after {
+  left:0;
+  top:4px;
+  width:64px;
+  height:64px;
+  background:url("/art/village/fireflies.png") no-repeat 0 0 / 1024px 64px;
+}
+.place-count {
+  position:absolute;
+  top:5px;
+  right:6px;
+  display:flex;
+  align-items:center;
+  background:#10191be6;
+  padding:0 5px 0 1px;
+  color:#ffe19b;
+  font:700 14px/1 system-ui;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .destinations[data-quiet=false] [data-place="library"] .place-view::after {
+    animation:library-flame 1.2s steps(10) infinite;
+  }
+  .destinations[data-quiet=false] [data-place="elder"] .place-view::after {
+    animation:elder-beacon 1.3s steps(10) infinite;
+  }
+  .destinations[data-quiet=false] [data-place="village"] .place-view::after {
+    animation:town-light 1920ms steps(16) infinite;
+  }
+}

@@ -6,25 +6,30 @@ import {resolve,join} from 'node:path';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {CONTENT} from '@emberbound/game-content';
-import {ContentIndex,createProfile,createInstance,applyCommand,serializeSave} from '@emberbound/game-core';
+import {ContentIndex,createProfile,createInstance,applyCommand,serializeSave,parseSave} from '@emberbound/game-core';
+import {openFixtureSave} from '../fixtures/browser-save.mjs';
 const out=resolve(process.argv[2]??'tools/smoke/out/visual');mkdirSync(out,{recursive:true});
 const content=new ContentIndex(CONTENT);
 const p=createProfile(content,{name:'WWWWWWWWWWWWWWWW',activeClassId:'mage',alternateClassId:'monk',masterSeed:1042,nowWallMs:Date.now()});
 p.character.level=14;p.character.xp=content.levelTotals[13];p.gold=123456789012345;
-for(const item of CONTENT.items)for(let i=0;i<2;i++)createInstance(p,item.id,{isNew:true});
-applyCommand(p,content,{type:'devUnlockZones'},{contentTimeMs:Date.now()});
+// Paid Ancient Forge designs require one unique purchase and a matching ledger.
+for(const item of CONTENT.items)if(!item.ancient)for(let i=0;i<2;i++)createInstance(p,item.id,{isNew:true});
+assert(applyCommand(p,content,{type:'devUnlockZones'},{contentTimeMs:Date.now()}).ok);
 Object.assign(p.adventure.zones.ashen_mountains,{unlocked:true,cleared:true,bestStage:10,completions:1});
-applyCommand(p,content,{type:'startPush',zoneId:'darkwood'},{contentTimeMs:Date.now()});
+assert(applyCommand(p,content,{type:'startPush',zoneId:'darkwood'},{contentTimeMs:Date.now()}).ok);
+const checked=parseSave(serializeSave(p,Date.now()));
+assert(checked.ok,checked.reason);
 const web=await preview({root:resolve('apps/mobile'),configFile:false,build:{outDir:resolve(process.argv[3]??'apps/mobile/dist')},preview:{host:'127.0.0.1',port:0}});
 const url=`http://127.0.0.1:${web.httpServer.address().port}`;
 const report=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const [width,height] of [[320,568],[360,640],[390,844],[480,854],[768,1024],[640,360]]){
+ for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[480,854],[768,1024],[640,360]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
   try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
+   await page.route(/^https?:/,r=>new URL(r.request().url()).origin===url?r.continue():r.abort());
    const shot=async name=>{
     await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
     if(name==='adventure'||name==='safe-area'){
@@ -45,9 +50,10 @@ try{
    };
    await page.goto(url);await page.locator('.class-option').first().waitFor();await shot('create');
    // Seed a disposable IndexedDB origin, then reload through the real save gate.
-   p.clock.lastSettledWallMs=Date.now();const raw=serializeSave(p,Date.now());
-   await page.evaluate(async raw=>{const db=await new Promise((ok,fail)=>{const r=indexedDB.open('Disc',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('FileStorage',{keyPath:'path'});s.createIndex('by_folder','folder');};r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});await new Promise((ok,fail)=>{const tx=db.transaction('FileStorage','readwrite');tx.objectStore('FileStorage').put({path:'/DATA/saves/profile.json',folder:'/DATA/saves',type:'file',content:raw,size:raw.length,ctime:1,mtime:1});tx.oncomplete=ok;tx.onerror=()=>fail(tx.error);});db.close();},raw);
-   await page.reload();await page.locator('.combat-canvas').waitFor();await page.waitForTimeout(1500);
+   const now=Date.now();
+   p.clock.lastSettledWallMs=now;
+   await openFixtureSave(page,url,p,now);
+   await page.locator('.adventure-screen .combat-canvas').waitFor();await page.waitForTimeout(1500);
    await shot('adventure');
    const logo=await page.locator('.header-brand img').boundingBox();
    for(const selector of ['.header-name','.header-sub']){
@@ -56,25 +62,42 @@ try{
    }
    const nav=name=>page.getByRole('navigation',{name:'Game navigation'}).getByRole('button',{name,exact:true}).click();
    for(const tab of ['Character','Gear','Challenges','Menu']){await nav(tab);await shot(tab.toLowerCase());}
-   await page.getByRole('button',{name:/Encyclopedia/}).click();await shot('encyclopedia');
-   await nav('Gear');await page.locator('[data-slot="head"]').click();await shot('slot');
-   await page.locator('.slot-inventory .list-item:not(.equipped)').first().click();await shot('comparison');
-   await page.getByRole('button',{name:'Close equipment'}).click();
-   await page.getByRole('button',{name:/^Inventory ·/}).click();await shot('inventory');
-   await page.locator('.loot-rules > summary').click();await shot('loot-rules');
-   await page.locator('.inventory-filters-disclosure > summary').click();await shot('filters');
-   await page.getByRole('button',{name:'Close inventory'}).click();
-   await page.getByRole('button',{name:'Forge',exact:true}).click();await shot('forge');
-   await page.getByRole('button',{name:'Close Forge',exact:true}).click();
+   const dialog=name=>page.getByRole('dialog',{name,exact:true});
+   const button=(root,name)=>root.getByRole('button',{name,exact:typeof name==='string'});
+   await button(page,'Encyclopedia').click();
+   await page.getByRole('group',{name:'Encyclopedia categories'}).waitFor();await shot('encyclopedia');
+   await nav('Gear');
+   const loadout=page.getByRole('region',{name:'Loadout',exact:true});
+   await loadout.locator('[data-slot="head"]').click();
+   const equipment=dialog('Equipment');
+   const candidate=equipment.locator('.slot-inventory .list-item:not(.equipped)').first();
+   await candidate.waitFor();await shot('slot');
+   await candidate.click();await equipment.locator('.comparison-title').waitFor();await shot('comparison');
+   await button(equipment,'Close equipment').click();
+   await button(loadout,/^Inventory ·/).click();
+   const inventory=dialog('Gear inventory');
+   const loot=inventory.locator('.loot-rules > summary');
+   await loot.waitFor();await shot('inventory');
+   await loot.click();await inventory.getByLabel('Common loot rule',{exact:true}).waitFor();await shot('loot-rules');
+   await loot.click();
+   await inventory.locator('.inventory-filters-disclosure > summary').click();
+   await inventory.getByLabel('Salvage eligibility',{exact:true}).waitFor();await shot('filters');
+   await button(inventory,'Close inventory').click();
+   await button(loadout,'Forge').click();
+   const forge=dialog('Forge');
+   await forge.locator('.forge-hearth').waitFor();await shot('forge');
+   await button(forge,'Close Forge').click();
    await nav('Adventure');
    await page.evaluate(()=>{document.documentElement.style.setProperty('--safe-area-inset-top','24px');document.documentElement.style.setProperty('--safe-area-inset-bottom','24px');});
    await shot('safe-area');
    await nav('Challenges');
-   await page.getByRole('button',{name:'Challenge Tier 1',exact:true}).click();
+   const categories=page.getByRole('group',{name:'Challenge categories'});
+   await button(categories,'Solo boss').click();
+   await button(page.getByRole('region',{name:'Start Ashen King attempt'}),'Challenge Tier 1').click();
    await page.locator('.boss-combat .combat-canvas').waitFor();await page.waitForTimeout(1000);
    await shot('boss');
    const banner = await page.locator('.boss-combat .combat-banner').boundingBox();
-   const tabs = await page.locator('.menu-sections:visible').boundingBox();
+   const tabs = await categories.boundingBox();
    assert(banner && tabs && banner.y >= tabs.y + tabs.height - 1, `${width}×${height}: challenge tabs obscure the boss banner`);
    console.log(`Captured ${width}x${height}`);
   }finally{await context.close();}
