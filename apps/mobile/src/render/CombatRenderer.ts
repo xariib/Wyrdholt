@@ -19,7 +19,7 @@ import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
 import { RealmGesture } from "./realmGesture";
 import { WorldTrophy } from "./worldTrophy";
-import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
+import { characterOffset, roadAttackStep, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
 import { auroraSocket, refinedBodySocket, refinedReleasePoint } from "../art/refinedPixelArt";
@@ -1433,6 +1433,9 @@ export class CombatRenderer {
     const target = this.actors.get(a.targetId);
     if (sample.pose === "attack") {
       [step, lift] = smoothAttackOffset(a.spriteName, a.attackName, sample.index, now - motion.start, motion.attackTiming);
+      if (!a.realm && this.enemyCount === 1 && target?.isHero) {
+        step = roadAttackStep(a.spriteName, step, a.baseX - target.root.x, now - motion.start, motion.attackTiming);
+      }
       if (a.realm && this.enemyCount === 1 && target?.isHero) {
         const reach = a.realm.approach(a.baseX - target.root.x, now - motion.start, motion.attackTiming);
         if (reach > 0) step = Math.max(step, reach);

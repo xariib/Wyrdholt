@@ -2,6 +2,7 @@ import { Graphics, Sprite, Texture } from "pixi.js";
 
 // One native-pixel painting per layout. Keep the hero lane, nameplates and feet clear.
 const places = {
+  ironroot_pass: ["#1a1424", "#332739", "#623843", "#d78b5e", "#ffa75b"],
   moonveil_marsh: ["#131b30", "#243746", "#438173", "#d0b38b", "#97e9ba"],
   greenfields: ["#172d33", "#33503c", "#69974e", "#fac864", "#ffd894"],
   darkwood: ["#111a27", "#243435", "#447069", "#74c3aa", "#ffd276"],

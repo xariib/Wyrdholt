@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { advanceAdventure, applyCommand, cloneProfile, createProfile, dailyHuntsAt, milestoneGear,
-  simulateOffline, upgradeClassGearIfSafe } from "../src";
+  simulateOffline, stageReward, upgradeClassGearIfSafe } from "../src";
 import { content, newProfile, setLevel, withLegendaryLadderGear } from "./helpers";
 
 const old = content.forFightVersion("emberbound-content/0.35.0-ashen-road");
@@ -19,7 +19,7 @@ it("keeps historical access, rewards and the former Hunt calendar",()=>{
     expect(milestoneGear(content,current.order,5,"mage")?.id).toBe(milestoneGear(old,z.order,5,"mage")?.id);
   }
 });
-it.each(["moonveil_marsh"])("settles %s equally online and offline and keeps the next entry manual",id=>{
+it.each(["moonveil_marsh","ironroot_pass"])("settles %s equally online and offline and keeps the next entry manual",id=>{
   const p=withLegendaryLadderGear(newProfile(922,"warrior","mage"));
   setLevel(p,24);
   const zone=content.zone(id);
@@ -38,4 +38,26 @@ it.each(["moonveil_marsh"])("settles %s equally online and offline and keeps the
   expect(p.character).toEqual(copy.character);
   expect(p.inventory.instances.map(i=>i.baseId)).toEqual(copy.inventory.instances.map(i=>i.baseId));
   expect(p.gold).toBe(copy.gold);
+});
+
+it("keeps the previous Marsh payout through lock-in and retires training at 25",()=>{
+  const old=content.forFightVersion("emberbound-content/0.36.0-moonveil");
+  const z=old.zone("moonveil_marsh");
+  const marsh=content.zone(z.id);
+  const p=createProfile(old,{name:"Elk",masterSeed:1,activeClassId:"monk",alternateClassId:"ranger",nowWallMs:0});
+  p.adventure.zones[z.id]!.cleared=true;
+  p.adventure.zones.ashen_mountains!.unlocked=true;
+  upgradeClassGearIfSafe(p,content);
+  expect(p.adventure.zones.ironroot_pass).toMatchObject({unlocked:true,cleared:false});
+  expect(p.adventure.zones.ashen_mountains!.unlocked).toBe(true);
+  expect(old.zones.has("ironroot_pass")).toBe(false);
+  for(const s of z.stages) {
+    expect(stageReward(old,z,s,24)).toEqual(stageReward(content,marsh,s,24));
+    expect(stageReward(old,z,s,25).xp).toBeGreaterThan(stageReward(content,marsh,s,25).xp);
+  }
+  const ash=content.zone("ashen_mountains");
+  for(const s of ash.stages) {
+    expect(stageReward(content,ash,s,25)).toEqual(stageReward(old,old.zone(ash.id),s,25));
+    expect(stageReward(content,ash,s,24).xp).toBeGreaterThan(stageReward(content,ash,s,25).xp);
+  }
 });

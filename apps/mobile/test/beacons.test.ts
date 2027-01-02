@@ -10,10 +10,10 @@ const hero = (activeClassId = "ranger") => createProfile(content, {
 });
 
 describe("Beacons", () => {
-  it.each(["monk","mage","warrior","ranger"])("reads all ten routes and their three letters for %s", cls => {
+  it.each(["monk","mage","warrior","ranger"])("reads all eleven routes and their three letters for %s", cls => {
     const p = hero(cls);
     const all = beaconTrail(p,content);
-    expect(all).toHaveLength(10);
+    expect(all).toHaveLength(11);
     for (const { zone, pieces, lights } of all) {
       expect(letters[zone.id]).toHaveLength(3);
       expect(pieces).toHaveLength(10);

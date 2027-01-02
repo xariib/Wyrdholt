@@ -1,6 +1,7 @@
 import type { ArtAsset, ArtId } from "./types";
 
 export const REGIONAL_ENEMY_CUTS: Readonly<Record<string, readonly string[]>> = {
+  ironroot_pass_rank: ["slag_beetle", "coal_hound", "rivet_guard"],
   moonveil_marsh_rank: ["reed_toad", "veil_moth", "fen_lancer"],
   greenfields: ["boar", "boar_elite", "root_boss"],
   wandering_path: ["wolf", "boar_elite"],
@@ -16,6 +17,7 @@ export const REGIONAL_ENEMY_CUTS: Readonly<Record<string, readonly string[]>> = 
 
 // The Matron's small attendants need their own silhouettes even when the egg has hatched.
 export function formationArt(region: string, enemies: readonly string[]): string {
+  if (region === "ironroot_pass" && enemies.length === 3) return "ironroot_pass_rank";
   if (region === "moonveil_marsh" && enemies.length === 3) return "moonveil_marsh_rank";
   const attendant = region === "darkwood" ? "spider" : region === "wisp_fen" ? "wisp" : undefined;
   return attendant && enemies.length === 3 && enemies[0] === "matron" &&

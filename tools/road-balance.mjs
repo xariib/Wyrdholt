@@ -54,7 +54,7 @@ function approach({ cls, branch, level, hp = level - 14 }, seed) {
 
 
 const target = control.zone(zone).stages.at(-1).levelPressure.level;
-for(const level of [target-2,target]) for(const cls of ["warrior","mage","monk","ranger"]){
+for(const level of (process.argv[3] ? process.argv.slice(3).map(Number) : [target-2,target])) for(const cls of ["warrior","mage","monk","ranger"]){
   const pace=[];
   const stages={}; let reached=0,wins=0,actualLevel=0;
   for(let seed=1;seed<=100;seed++){

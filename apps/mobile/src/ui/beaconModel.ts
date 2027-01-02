@@ -36,6 +36,8 @@ export const letters: Record<string, readonly [string, string, string]> = {
     "The wheels were dry beneath the rain.", "Someone had pitched a silk tent over the flour."],
   moonveil_marsh: ["The flour ran out where the road sank beneath the reeds.",
     "We followed a white heron across the water.", "At dawn its tracks turned into a child’s bare footprints."],
+  ironroot_pass: ["Six brass bells rang under the mountain.",
+    "We followed the sound to a ram caught in a snare.", "When we cut it loose, the gates swung open."],
   ashen_mountains: ["Boot prints led from the pass to a kiln.",
     "Each step was smaller than the last.", "He had given his boots to a child on the road."],
   wisp_fen: ["A ferryman took our names instead of coin.",

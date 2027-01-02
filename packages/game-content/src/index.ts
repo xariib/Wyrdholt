@@ -1,4 +1,4 @@
-import { moonveil } from "./mountainRoad";
+import { moonveil, ironroot } from "./mountainRoad";
 import { FORGE_V1 } from "./forge";
 import { worldtree } from "./worldtree";
 import { withThornbound } from "./thornbound";
@@ -50,7 +50,7 @@ import { specialize } from "./specializations";
 import { vaultEquipment } from "./social";
 import { withBossPhases } from "./bossPhases";
 import { withPathIdentity } from "./pathIdentity";
-export const CONTENT_VERSION = "emberbound-content/0.36.0-moonveil";
+export const CONTENT_VERSION = "emberbound-content/0.37.0-ironroot";
 
 const config: ContentConfig = {
   recoveryBp: 1_800, // 18% of max HP after non-final victories (ADVENTURE_MILESTONE)
@@ -223,4 +223,4 @@ const road: ContentSnapshot = {
   }),
 };
 
-export const CONTENT = moonveil(road, CONTENT_VERSION);
+export const CONTENT = ironroot(moonveil(road, "emberbound-content/0.36.0-moonveil"), CONTENT_VERSION);

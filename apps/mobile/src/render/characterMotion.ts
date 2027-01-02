@@ -15,6 +15,12 @@ export const UNARMED_ATTACK: ProductionClip = {
 const heavy=[-3,4,6,0], pounce=[-4,10,6,0], channel=[-1,1,1,0];
 const strike=[-1,-3,6,5,0], leap=[-2,-4,9,6,0], focus=[0,-1,1,1,0];
 const strides:Record<string,number[]> = {
+  slag_beetle:heavy,
+  coal_hound:pounce,
+  rivet_guard:heavy,
+  anvil_warden:heavy,
+  iron_colossus:heavy,
+  brass_ram:pounce,
   reed_toad:pounce,
   veil_moth:channel,
   fen_lancer:pounce,
@@ -80,4 +86,23 @@ export function unarmedApproach(distance: number, elapsed: number, durations: re
   const recovery = Math.min(1, Math.max(0, (elapsed - windupMs - contactMs) / Math.max(1, followThroughMs + returnMs)));
   // Interpolate across both recovery poses instead of teleporting at frame boundaries.
   return reach * (1 - recovery * recovery * (3 - 2 * recovery));
+}
+
+// Leftmost solid texel of the solo contact cel measured from the 64px foot pin.
+// These two-texel units include the spear tip, beak, mandibles and gauntlet.
+// Casters stay planted. Only solo attacks close the distance.
+const roadReach: Partial<Record<string, number>> = {
+  reed_toad: 31, fen_lancer: 31.5, mire_knight: 31.5, moon_heron: 30,
+  slag_beetle: 30.5, coal_hound: 29, rivet_guard: 28.5, anvil_warden: 30, iron_colossus: 31.5, brass_ram: 29,
+};
+
+export function roadAttackStep(name: string, stride: number, distance: number, elapsed: number, timing: readonly number[]) {
+  const edge = roadReach[name];
+  if (edge === undefined) return stride;
+  const [wind = 1, hit = 1, follow = 1, recover = 1] = timing;
+  const remaining = Math.max(0, distance - edge - 6);
+  const approach = elapsed < wind ? (elapsed / wind - .4) / .6 : 1 - (elapsed - wind - hit) / (follow + recover);
+  const t = Math.max(0, Math.min(1, approach));
+  // Blend from the ordinary recoil, then give ground if the hero also steps in.
+  return stride + (remaining - stride) * t * t * (3 - 2 * t);
 }

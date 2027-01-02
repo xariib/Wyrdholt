@@ -64,14 +64,14 @@ describe("class-exclusive encounter progression", () => {
     const all = zones.flatMap(zone => classes.flatMap(classId => {
       const current = content.zone(zone).uniqueEncounter!;
       const archive = shared.zones.get(zone)?.uniqueEncounter;
-      if (!archive) expect(["moonveil_marsh","frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"]).toContain(zone);
+      if (!archive) expect(["ironroot_pass","moonveil_marsh","frostveil_peaks","sunken_kingdom","hollow_realm","worldtree"]).toContain(zone);
       else expect({ ...current, lootPool: archive.lootPool, classLootPools: undefined }).toEqual(archive);
       const pool = content.uniqueRewardPool(zone, classId).map(id => content.item(id));
       expect(pool).toHaveLength(10);
       expect(SLOT_ORDER.map(slot => pool.filter(item => item.slot === slot).length)).toEqual([2, 1, 2, 2, 1, 2]);
       for (const item of pool) {
         expect(item).toMatchObject({ classId, uniqueEncounterId: current.id, uniqueZoneId: zone,
-          rarity: archive ? content.item(archive.lootPool[0]!).rarity : zone==="moonveil_marsh" ? "epic" : "mythic" });
+          rarity: archive ? content.item(archive.lootPool[0]!).rarity : ["moonveil_marsh","ironroot_pass"].includes(zone) ? "epic" : "mythic" });
         expect(item.effect?.description).toBeTruthy();
         expect(item.buildRole).toBeTruthy();
         expect(item.artworkBase).toBeTruthy();
@@ -81,11 +81,11 @@ describe("class-exclusive encounter progression", () => {
       }
       return pool;
     }));
-    expect(all.length).toBe(400);
-    expect(new Set(all.map(item => item.id)).size).toBe(400);
-    expect(new Set(all.map(item => item.name)).size).toBe(400);
-    expect(new Set(all.map(item => item.effect?.name)).size).toBe(400);
-    expect(CONTENT.items.filter(item => item.uniqueZoneId)).toHaveLength(400);
+    expect(all.length).toBe(440);
+    expect(new Set(all.map(item => item.id)).size).toBe(440);
+    expect(new Set(all.map(item => item.name)).size).toBe(440);
+    expect(new Set(all.map(item => item.effect?.name)).size).toBe(440);
+    expect(CONTENT.items.filter(item => item.uniqueZoneId)).toHaveLength(440);
   });
 
   it.each(zones.flatMap(zone => classes.map(cls => [zone, cls] as const)))("delivers the same reserved reward foreground and offline in %s as %s", (zoneId, classId) => {

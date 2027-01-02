@@ -59,7 +59,7 @@ it("offers chapter VI after Spire and keeps a claimed chapter V goal pinned", ()
   const p = hero();
   for (const [id,zone] of Object.entries(p.adventure.zones)) {
     zone.unlocked = true;
-    zone.cleared = id !== "moonveil_marsh" && id !== "frostveil_peaks" && id !== "sunken_kingdom" && id !== "hollow_realm" && id !== "worldtree";
+    zone.cleared = id !== "ironroot_pass" && id !== "moonveil_marsh" && id !== "frostveil_peaks" && id !== "sunken_kingdom" && id !== "hollow_realm" && id !== "worldtree";
   }
   const track = (pin: string) => personalGoals(p,content,pin).find(g=>g.id==="zones");
   expect(track("zones/5")).toMatchObject({value:5,target:5,pinned:true,next:6});

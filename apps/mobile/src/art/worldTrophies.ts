@@ -12,6 +12,12 @@ const emblems = {
  * The short shaft enters the back 23 px left and 28 px below this point.
  * Leave the front of the silhouette free for melee, projectiles and tells. */
 export const crestSockets = {
+  slag_beetle: [36,-84],
+  coal_hound: [38,-82],
+  rivet_guard: [32,-90],
+  anvil_warden: [36,-90],
+  iron_colossus: [36,-112],
+  brass_ram: [36,-90],
   reed_toad: [36,-84],
   veil_moth: [30,-102],
   fen_lancer: [34,-90],

@@ -23,13 +23,14 @@ export function roadRates(zone: ZoneDef, level: number) {
   return { xp: level < 18 ? 15000 : 30000, mastery: 15000 };
 }
 
-export function stageReward(content: ContentIndex, zone: ZoneDef, stage: StageDef): StageReward {
+export function stageReward(content: ContentIndex, zone: ZoneDef, stage: StageDef, level?: number): StageReward {
   const cfg = content.snapshot.config;
   const r = zone.stageRewards;
   const base10 = r.masteryBase10 ?? cfg.masteryStageBase10;
   const perLevel10 = r.masteryPerLevel10 ?? cfg.masteryStagePerLevel10;
   let mastery = mulDivRound(base10 + perLevel10 * stage.level, 1, 10);
-  let xp = r.xpBase + r.xpPerLevel * stage.level;
+  const training = level !== undefined && roadRates(zone, level) ? zone.road?.training : undefined;
+  let xp = (training?.xpBase ?? r.xpBase) + r.xpPerLevel * stage.level;
   let gold = r.goldBase + r.goldPerLevel * stage.level;
   if (stage.role === "boss") {
     const m = r.bossMultiplier ?? 1;

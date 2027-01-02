@@ -24,7 +24,7 @@ try {
     for (const i of content.items.values()) if (i.roadZoneId===zone && i.classId===cls) {
       p.equipment[i.slot]=createInstance(p,i.id,{isNew:false}).id;
     }
-    for (const id of ["greenfields","darkwood"]) Object.assign(p.adventure.zones[id],{cleared:true,unlocked:true,bestStage:20,completions:1});
+    for (const {id} of content.snapshot.zones.filter(z=>!z.hidden && z.order<content.zone(zone).order)) Object.assign(p.adventure.zones[id],{cleared:true,unlocked:true,bestStage:20,completions:1});
     p.adventure.zones[zone].unlocked=true;
     const run=startRun(p,content,zone,"push",0);
     run.stageIndex=19;

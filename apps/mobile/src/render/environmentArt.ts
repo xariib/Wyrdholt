@@ -8,6 +8,7 @@ import { ArtScope } from "../art/load";
 import { ART_BUDGET } from "../art/types";
 
 const weather = {
+  ironroot_pass: { count: 9, tint: 0xffa75b, dx: -9, dy: -42, period: 4300 },
   moonveil_marsh: { count: 7, tint: 0x97e9ba, dx: 19, dy: -9, period: 6500 },
   greenfields: { count: 5, tint: 0xd7cf9f, dx: 26, dy: 8, period: 6800 },
   darkwood: { count: 5, tint: 0xb58a55, dx: 22, dy: 35, period: 5300 },

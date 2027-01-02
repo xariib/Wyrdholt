@@ -4,6 +4,12 @@ import type { HeroAppearance } from "../art/gearSkins";
 
 // All marks are local to the animated root. No clocks, emitters or texture allocations per hit.
 const species = {
+  slag_beetle: "coal",
+  coal_hound: "claw",
+  rivet_guard: "stone",
+  anvil_warden: "bell",
+  iron_colossus: "coal",
+  brass_ram: "rush",
   reed_toad: "ooze",
   veil_moth: "silk",
   fen_lancer: "root",
@@ -71,6 +77,7 @@ const pigments: Record<Style, number> = {
   bell: 0xffdf83,
 };
 const crests: Record<string, number> = {
+  iron_colossus: 0xff9a41, brass_ram: 0xffdc83,
   mire_queen: 0x99fbe2, moon_heron: 0xffe6a4,
   forgotten_watch_boss: 0xb5ca65, silent_kiln_boss: 0xffa838, drowned_lanterns_boss: 0x79cfab,
   broken_crown_boss: 0xed8b41, white_silence_boss: 0x9de4ee, city_below_boss: 0x6cd4db,

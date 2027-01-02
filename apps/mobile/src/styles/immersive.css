@@ -339,6 +339,10 @@
 .vitals-values{display:contents}
 .adventure-screen .vitals-values{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(12px,1fr);column-gap:6px;align-items:center}
 .adventure-screen .vitals-ward{grid-column:1 / -1}
+@media (max-width:359px){
+  .adventure-screen .vitals-values{grid-template-columns:1fr;font-size:11px;row-gap:2px}
+  .adventure-screen .vitals-values .vitals-track{height:3px}
+}
 .vitals-track{
   height:7px;
   flex:1 0 32px;

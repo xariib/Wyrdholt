@@ -12,6 +12,13 @@ export const ENEMY_SOURCES = {
 } as const;
 export const ENEMY_DESIGNS = [
   // Native frames from tools/art/road-art.py.
+  { name: "slag_beetle", zone: "ironroot_pass", cell: [0, 0], height: 64 },
+  { name: "coal_hound", zone: "ironroot_pass", cell: [1, 0], height: 77 },
+  { name: "rivet_guard", zone: "ironroot_pass", cell: [2, 0], height: 84 },
+  { name: "anvil_warden", zone: "ironroot_pass", cell: [0, 1], height: 109 },
+  { name: "iron_colossus", zone: "ironroot_pass", cell: [1, 1], height: 107 },
+  { name: "brass_ram", zone: "ironroot_pass", cell: [2, 1], height: 102 },
+  // Native frames from tools/art/road-art.py.
   { name: "reed_toad", zone: "moonveil_marsh", cell: [0, 0], height: 67 },
   { name: "veil_moth", zone: "moonveil_marsh", cell: [1, 0], height: 85 },
   { name: "fen_lancer", zone: "moonveil_marsh", cell: [2, 0], height: 93 },
@@ -77,6 +84,12 @@ const defaults: Record<Pose, number[]> = { idle: [200, 200, 200, 200], attack: [
 // Native frame coordinates for silhouettes that leave the frame centre exposed.
 // One solid patch per creature keeps the impact steady through attack, recoil and the lethal hit.
 const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
+  slag_beetle: { x: 64, y: 88 },
+  coal_hound: { x: 64, y: 80 },
+  rivet_guard: { x: 64, y: 82 },
+  anvil_warden: { x: 64, y: 64 },
+  iron_colossus: { x: 64, y: 66 },
+  brass_ram: { x: 64, y: 68 },
   reed_toad: { x: 64, y: 86 },
   veil_moth: { x: 66, y: 78 },
   fen_lancer: { x: 64, y: 74 },
@@ -95,6 +108,12 @@ const chestSockets: Partial<Record<RefinedEnemy, Point>> = {
 };
 // Long pauses let heavy silhouettes settle. Scouts sniff in short double beats.
 const restCadence: Partial<Record<RefinedEnemy, number[]>> = {
+  slag_beetle: [170,120,92,155],
+  coal_hound: [168,90,90,141],
+  rivet_guard: [212,107,130,211],
+  anvil_warden: [267,159,187,226],
+  iron_colossus: [345,195,170,270],
+  brass_ram: [230,155,100,172],
   reed_toad: [210,120,110,180],
   veil_moth: [155,120,138,150],
   fen_lancer: [188,101,129,160],

@@ -1,7 +1,7 @@
 import type { ContentSnapshot, EnemyArchetypeDef, ZoneDef } from "@emberbound/shared-types";
 import { makeItem } from "./uniqueClassGear";
 import { classUniqueRecipes } from "./uniqueClassRecipes";
-import { withMoonveilRegalia } from "./roadGear";
+import { withMoonveilRegalia, withIronrootBastion } from "./roadGear";
 
 type Crossing = {
   id:string; after:string; name:string; description:string;
@@ -87,4 +87,33 @@ export function moonveil(prior:ContentSnapshot,version:string) {
     school:"darkwood",relics:["Reed Fang","Tidecaller","Moon Crown","Silt Coat","Mist Mantle","Hook","Plumes","Waders","Dewdrop","Silver Loop"],
     hunt:{hp:6700,damage:2100,xp:5600,mastery:610,gold:320},
   });
+}
+
+export function ironroot(prior:ContentSnapshot, version:string) {
+  const pass = crossing(prior,version,{
+    id:"ironroot_pass",after:"moonveil_marsh",name:"Ironroot Pass",dress:withIronrootBastion,
+    description:"Climb the old ore road. The Iron Colossus fights alone. Pierce its armor or strike with magic.",
+    enemies:[foe("slag_beetle","Slag Beetle",10,8,12,910),foe("coal_hound","Coal Hound",9,13,5,1310),
+      foe("rivet_guard","Rivet Guard",14,12,14,840),foe("anvil_warden","Anvil Warden",24,15,16,750),
+      foe("iron_colossus","The Iron Colossus",38,28,21,690)],
+    packs:["b","ab","ca","bc","d", "aab","cc","bab","cab","da", "cb","bca","acc","bba","dbb", "bbc","cca","abc","bcc","e"],
+    hp:205,damage:133,level:23,eliteXp:68000,bossXp:235000,baseXp:140,
+    encounter:{id:"brass_ram",name:"Brass Ram",sprite:"brass_ram",hpBp:15200,damageBp:9400,
+      description:"The ram lowers its horns for one second before every third attack. The charge hits for 145% power.",
+      behavior:{kind:"charge",every:3,windupMs:1000,hitBp:14500}},
+    school:"ashen_mountains",relics:["Kiln Tooth","Bronze Horn","Visor","Hearth Plate","Iron Fleece","Clasp","Grips","Hobnails","Fireglass","Ram Seal"],
+    hunt:{hp:9400,damage:2420,xp:7600,mastery:800,gold:450},
+  });
+  // Training ends at 25. Keep the endgame value of early farms below the mountain.
+  const training: Record<string,[number,number]> = {
+    moonveil_marsh:[65,650], ironroot_pass:[140,1400], ashen_mountains:[220,2200], wisp_fen:[255,3000],
+  };
+  return {...pass,zones:pass.zones.map(zone=>{
+    const values=training[zone.id];
+    if (!values) return zone;
+    const [xpBase,cacheXp]=values;
+    const low=zone.id==="moonveil_marsh" ? [8,150] : zone.id==="ironroot_pass" ? [10,250] : undefined;
+    return {...zone,road:{...zone.road??{eliteXp:0,bossXp:0},training:{xpBase,cacheXp}},
+      ...(low && {stageRewards:{...zone.stageRewards,xpBase:low[0]!},cache:{...zone.cache,xp:low[1]!}})};
+  })};
 }

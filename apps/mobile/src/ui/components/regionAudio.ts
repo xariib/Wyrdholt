@@ -115,6 +115,15 @@ const scores = new Map<string, Score>([
       [[.5,12,2],[3,5,1.5],[5,0,3]]
     ], air: [640,1290,1.2,.032],
   }],
+  ["ironroot_pass", {
+    tonic: 130.81, pulse: .57, voice: "bronze", bass: [0,0,7,5,3,7,2,0],
+    phrases: [
+      [[0,7,1],[1.5,5,1],[3,12,2],[6,7,1]],
+      [[0,3,2],[3,10,1],[5,7,2]],
+      [[0,12,1],[1.5,14,1],[3,15,2],[5.5,10,1.5]],
+      [[0,7,2],[3,2,1.5],[5,0,3]]
+    ], air: [160,540,.7,.047],
+  }],
   ["ashen_mountains", {
     // Stonewake. Long, open horn intervals and gusts through a pass.
     tonic: 146.83, pulse: .68, voice: "horn", bass: [0,0,10,5,0,3,10,0],

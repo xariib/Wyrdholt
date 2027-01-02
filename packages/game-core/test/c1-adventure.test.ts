@@ -253,7 +253,7 @@ describe("C1 zone chain", () => {
   });
 
   it("clearing Ashen unlocks Wisp Fen and continues farming Ashen", () => {
-    const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood", "moonveil_marsh"]);
+    const p = hero(content, 71, 26, 16, EPIC_SET, ["greenfields", "darkwood", "moonveil_marsh", "ironroot_pass"]);
     const skills = content.talentTrees.get("monk")!.branches[1]!.nodes.slice(0, 3).map(node => node.id);
     expect(applyCommand(p, content, { type: "setTalents", classId: "monk", talentIds: skills }, { contentTimeMs: 0 }).ok).toBe(true);
     applyCommand(p, content, { type: "startPush", zoneId: "ashen_mountains" }, { contentTimeMs: 0 });

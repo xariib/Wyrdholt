@@ -17,6 +17,7 @@ mark("Crafted", "moonpiercer", "Ancient Forge", "#8bf6ff", "M0 0h5l4 3 3 4v5l-3-
 mark("Crafted", "hands_of_eternity", "Ancient Forge", "#ffe191", "M0 4l3-2 3 2 3-2 3 2v4l-3 2-3-2-3 2-3-2zM2 5v2l2-1zM10 5 8 6l2 1z");
 mark("Crafted", "dawncoil", "Ancient Forge", "#ffc270", "M1 2l4-2 4 2v5L5 9 1 7zM3 3v3l2 1 2-1V3L5 2zM10 4l2 1v5l-4 2-3-1 3-1 2-1z");
 mark("Unique", "harvest_hart", "Harvest Hart", "#ffcb68", "M0 1h2v3h1V0h2v5l1 2 1-2V0h2v4h1V1h2v5H9l-2 3v3H5V9L3 6H0z");
+mark("Unique", "brass_ram", "Brass Ram", "#ffd28c", "M0 0h4l2 4 2-4h4v6l-2 2-2-2V3L6 7 4 3v3L2 8 0 6zM4 8h4l-2 4z");
 mark("Unique", "moon_heron", "Moon Heron", "#8ff9ed", "M0 4h4l2-4h3l3 2H8L7 5l3 3-5 2v2H3v-2L0 8l5-2 1-3z");
 mark("Unique", "shuttlewidow", "Shuttlewidow", "#d4bcff", "M4 3l2-2 2 2v1l3-4v3L9 5h3v2H9l3 2v3L8 9l-2 3-2-3-4 3V9l3-2H0V5h3L0 3V0l4 4z");
 mark("Unique", "kilnback", "Kilnback", "#ff9267", "M0 9V5l3-4h6l3 4v4H8V6L6 4 4 6v3zM6 7l2 5H4z");

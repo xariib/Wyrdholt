@@ -494,7 +494,7 @@ function settleFight(
     const level = fight.record.build.characterLevel;
     const rates = roadRates(zone, level);
     const xpRate = lateXp && level >= lateXp.fromLevel ? lateXp.rateBp : rates?.xp ?? BP;
-    const reward = stageReward(fightContent, zone, stage);
+    const reward = stageReward(fightContent, zone, stage, level);
     reward.xp = applyBp(reward.xp, xpRate);
     if (rates) reward.mastery = applyBp(reward.mastery, rates.mastery);
     applyFieldReward(profile, reward);
@@ -596,7 +596,7 @@ function settleFight(
     const clearedEvents: AdventureEvent[] = [];
     if (isFinal && !isTrail) {
       const cache = zone.cache;
-      const cacheXp = shrineAdventureXp(profile, applyBp(cache.xp, xpRate), shrine?.scholar, research?.adventure);
+      const cacheXp = shrineAdventureXp(profile, applyBp(rates ? zone.road?.training?.cacheXp ?? cache.xp : cache.xp, xpRate), shrine?.scholar, research?.adventure);
       const cacheMastery = shrineMastery(profile, fightClassId, rates ? applyBp(cache.mastery, rates.mastery) : cache.mastery, shrine?.wisdom, research?.mastery);
       const cacheGold = research?.cacheAppraisal ? applyBp(cache.gold,BP + research.cacheAppraisal*400) : cache.gold;
       const beforeGold = profile.gold, beforeXp = profile.character.xp;

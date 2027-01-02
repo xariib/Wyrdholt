@@ -13,11 +13,11 @@ const player = () => createProfile(content, {
 });
 const find = (name: string, region = "") => bestiaryMatches(creatures, region, name)[0]!;
 
-it("lists every playable archetype once and keeps all ten unique encounters", () => {
-  expect(regions).toHaveLength(10);
-  expect(creatures).toHaveLength(52);
+it("lists every playable archetype once and keeps all eleven unique encounters", () => {
+  expect(regions).toHaveLength(11);
+  expect(creatures).toHaveLength(58);
   expect(new Set(creatures.map(c => c.id)).size).toBe(creatures.length);
-  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(10);
+  expect(bestiaryMatches(creatures, "", "unique encounter")).toHaveLength(11);
   expect(bestiaryMatches(creatures, "test_grounds", "")).toEqual([]);
   for (const zone of regions) {
     const matches = bestiaryMatches(creatures, zone.id, "");

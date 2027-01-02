@@ -7,10 +7,10 @@ import { content, newProfile, setLevel } from "./helpers";
 
 const chance = (value: ItemChance) => value.numerator / value.denominator;
 const monk = { classId: "monk", characterLevel: 1 };
-const regions = ["greenfields", "darkwood", "moonveil_marsh", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks", "sunken_kingdom", "hollow_realm", "worldtree"];
-const first: Record<string, number> = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 3, mythic: 5 };
+const regions = ["greenfields", "darkwood", "moonveil_marsh", "ironroot_pass", "ashen_mountains", "wisp_fen", "cinder_spire", "frostveil_peaks", "sunken_kingdom", "hollow_realm", "worldtree"];
+const first: Record<string, number> = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 4, mythic: 6 };
 
-it("indexes all 1388 active items without confusing base sources, retired variants and promotions", () => {
+it("indexes all 1452 active items without confusing base sources, retired variants and promotions", () => {
   const found: Record<string, number> = {};
   const p = newProfile();
   setLevel(p, 40);
@@ -45,7 +45,7 @@ it("indexes all 1388 active items without confusing base sources, retired varian
     }
     expect(collectionRegions(content, item, cls === "mage" ? "monk" : "mage", 40)).toEqual([]);
   }
-  expect(found).toEqual({ ordinary: 488, unique: 400, hunt: 120, signature: 264, vault: 8, path: 4, ancient: 104 });
+  expect(found).toEqual({ ordinary: 512, unique: 440, hunt: 120, signature: 264, vault: 8, path: 4, ancient: 104 });
   expect(serializeSave(p, 0)).toEqual(before);
 });
 
@@ -87,7 +87,7 @@ it("retires first elite bonuses individually and applies only the repeat cache g
   }
   for (const id of regions) p.adventure.zones[id]!.cleared = true;
   const repeated = ordinarySources(content, content.item("reedweave_wraps"), p);
-  expect(repeated.map(r => r.chances.find(c => c.kind === "cache")?.gateBp)).toEqual([320, 320, 320, 320, 1200, undefined, undefined, undefined, undefined, undefined]);
+  expect(repeated.map(r => r.chances.find(c => c.kind === "cache")?.gateBp)).toEqual([320, 320, 320, 320, 320, 1200, undefined, undefined, undefined, undefined, undefined]);
 });
 
 it("projects class gear only at the actual find threshold and leaves cached indices untouched", () => {
