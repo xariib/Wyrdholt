@@ -104,7 +104,7 @@ export function FourPaths({profile,active}:{profile:Profile;active:boolean}) {
   const id=detail && detail!=="shrine" && detail!=="buried" ? detail : null;
   const progress=id ? state?.progress[id] : undefined;
   const destination=run?.hidden ? hiddenTrails(profile,run.id) : undefined;
-  const background=run ? pathBackground(run.id,run.hidden) : "greenfields";
+  const background=run ? pathBackground(run.id,run.hidden,run.room) : "greenfields";
   const returnToPaths=<button className="btn small" onClick={()=>{setDetail(null);setConfirm(null);}}>All paths</button>;
   const daily=(path:PathId)=>(state?.progress[path]?.paidDay??-1)>=day?"Daily claimed":PATHS[path].daily;
   const rows=run?.id==="path" ? pathRows(run).map((row,i)=>i===4 && !run.visited.some(k=>k==="briar" || k==="thicket")

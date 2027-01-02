@@ -16,6 +16,7 @@ import { heroImpact } from "../art/heroImpacts";
 import type { PulseCut } from "../art/combatPulses";
 import { loreClip, loreCue } from "../art/loreFx";
 import { ProductionMotion } from "./productionMotion";
+import { RealmGesture } from "./realmGesture";
 import { characterOffset, smoothAttackOffset, unarmedApproach, UNARMED_ATTACK } from "./characterMotion";
 import { heroAttackName, type HeroAppearance } from "../art/gearSkins";
 import { HERO_ATTACK_PADDING, heroAttackFrame } from "../art/heroAnimation";
@@ -172,6 +173,7 @@ interface ActorView {
   flashAbsorbed: boolean;
   bodySockets?: { head: EffectPoint; chest: EffectPoint; aurora?: EffectPoint };
   strikeTip?: EffectPoint;
+  realm?: RealmGesture;
   bladeFrame?: number;
   gestureFrame?: number;
   dustSerial?: number;
@@ -710,6 +712,8 @@ export class CombatRenderer {
       spriteName,
       variant,
       attackName,
+      realm: !isHero && (!this.brood || spriteName === "matron")
+        ? RealmGesture.forActor(this.backgroundId, spriteName, this.sprites, root, aura) : undefined,
       motion: production ? new ProductionMotion({ ...production, animations: { ...production.animations,
         attack: attackName === "unarmed" ? UNARMED_ATTACK : actorPack[attackName]!.animations.attack } }, isHero || !!buriedActors[spriteName]) : undefined,
       targetId: "", emittedAttack: -1, lastAttack: -10000,
@@ -1418,6 +1422,10 @@ export class CombatRenderer {
     const target = this.actors.get(a.targetId);
     if (sample.pose === "attack") {
       [step, lift] = smoothAttackOffset(a.spriteName, a.attackName, sample.index, now - motion.start, motion.attackTiming);
+      if (a.realm && this.enemyCount === 1 && target?.isHero) {
+        const reach = a.realm.approach(a.baseX - target.root.x, now - motion.start, motion.attackTiming);
+        if (reach > 0) step = Math.max(step, reach);
+      }
       if (["unarmed", "warrior", "monk"].includes(a.attackName) && target && a.isHero) {
         const weaponReach = a.attackName === "warrior" ? 13 : a.attackName === "monk" ? 5 : 0;
         step = unarmedApproach(target.baseX - a.baseX - weaponReach, now - motion.start, motion.attackTiming, a.spriteName);
@@ -1432,6 +1440,7 @@ export class CombatRenderer {
     const id = productionActorId(a.spriteName);
     const held = this.heldAttackFrame(a);
     const pose = held === undefined ? sample.pose : "attack";
+    a.strikeTip = undefined;
     const tex = pose === "idle" ? this.sprites.get(a.spriteName, a.variant) : this.sprites.optional(`${id}/${pose}`, a.variant);
     if (tex?.asset) {
       a.tex = tex;
@@ -1443,6 +1452,12 @@ export class CombatRenderer {
       a.body.anchor.set(tex.anchorX / tex.width, tex.anchorY / tex.height);
       a.body.scale.set(1); a.displayScale = 1;
       a.body.position.set(0, 0);
+      if (a.realm) {
+        const hit = target && sample.pose === "attack" && sample.index > 0 && sample.index < 3
+          ? this.actorContact(target) : undefined;
+        a.strikeTip = a.realm.sample(pose, frame, now - motion.start, motion.attackTiming, quietCombat(),
+          held !== undefined, hit && [hit[0] - a.root.x, hit[1] - a.root.y]);
+      }
       const look = a.isHero ? this.heroAppearance : undefined;
       if (look && tex.normal.source.resolution === 2) {
         a.bodySockets = { head: refinedBodySocket(look, pose, frame, "head"), chest: refinedBodySocket(look, pose, frame, "chest"),
@@ -1470,7 +1485,6 @@ export class CombatRenderer {
         a.flash.alpha = quietCombat() ? .16 : .58 - .36 * Math.min(1,(now - motion.start) / 50);
       }
     }
-    a.strikeTip = undefined;
     const swinging = a.isHero && sample.pose === "attack" && !quietCombat();
     if (swinging && sample.index < 3 && this.heroAppearance &&
       (a.attackName === "mage" || a.attackName === "ranger" || a.attackName === "monk")) {

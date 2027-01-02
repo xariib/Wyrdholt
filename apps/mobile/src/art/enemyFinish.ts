@@ -349,7 +349,10 @@ export function finishEnemyPixels(asset: ArtAsset, image: ImageData, variant?: E
   const design = ENEMY_DESIGNS.find(d => d.name === parts[1] || d.name === parts[2]);
   if (!design) return;
   const ramps = schools[design.zone];
-  const dyes = asset.id.startsWith("enemies/wisp_fen/") ? fen
+  // Both of the Matron’s small attendants use silk pigments. The full-size
+  // Darkwood spider has a separate illustrated palette.
+  const dyes = asset.id.startsWith("enemies/brood/") ? silk
+    : asset.id.startsWith("enemies/wisp_fen/") ? fen
     : asset.id.startsWith("enemies/cinder_spire/") ? furnace : illustrated[design.name];
   const { data, width } = image;
   const stride = width * 4;

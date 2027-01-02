@@ -100,7 +100,7 @@ export function BuildLab({ profile, active, initialBuild }: { profile:Profile; a
   const zone = content.zone(zoneId);
   const single = mode === "fight" || mode === "hundred";
   const challenge=single?trial:undefined;
-  const scenery=challenge?pathBackground(challenge.id,challenge.hidden):zoneScenery(zone);
+  const scenery=challenge?pathBackground(challenge.id,challenge.hidden,challenge.room):zoneScenery(zone);
   const targetName=challenge?PATHS[challenge.id].name+" · "+PATH_DIFFICULTIES[challenge.difficulty]:zone.name;
   const selection = pair?.[1].selection;
   const key = loadoutKey(cls,slot);

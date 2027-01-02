@@ -4,11 +4,11 @@ Planen for de 16 faser tager udgangspunkt i [xariib/Wyrdholt](https://github.com
 
 ## Seneste leverance · 2. januar 2027
 
-Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.143 (182)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.143-182) fra `b0e584a` er udgivet på den stabile Android-kanal og afløser **0.17.138 (177)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se de sidste arbejdsnoter for de faktiske kontroller.
+Der er spilbare funktioner fra alle 16 faser på `main`. [0.17.144 (183)](https://github.com/xariib/Wyrdholt/releases/tag/android-v0.17.144-183) fra `c0814e6` er udgivet på den stabile Android-kanal og afløser **0.17.143 (182)**. [Realms](https://wyrdholt-realms.xarib.chatgpt.site) kører version 39. Se de sidste arbejdsnoter for de faktiske kontroller.
 
-[APK](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.143-182/Wyrdholt-Idle.apk) · [Checksumfil](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.143-182/Wyrdholt-Idle.apk.sha256) · [Prøveplan til fysisk Android og menneskelig spiltest](../playtests/MASTER_ROADMAP_DA.md)
+[APK](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.144-183/Wyrdholt-Idle.apk) · [Checksumfil](https://github.com/xariib/Wyrdholt/releases/download/android-v0.17.144-183/Wyrdholt-Idle.apk.sha256) · [Prøveplan til fysisk Android og menneskelig spiltest](../playtests/MASTER_ROADMAP_DA.md)
 
-SHA-256 for den signerede APK 182 er `fde8f8273c0e53546d13a578da1ac69fa02e6ad20d01404a3353cc4a672de77b`.
+SHA-256 for den signerede APK 183 er `ea57f10053cf423bd2eedd6104a77156491db0cefef13d301419d1451883d918`.
 
 1. **Android.** Ejeren godkendte udgivelse efter bestået fjernprøve og verifikation for de ti arbejdspakker nedenfor. Kontrollér stadig Play Protect, versionsnummer og figur efter genstart, når en fysisk telefon bliver tilgængelig. Bevar den normale [udgivelsesprocedure](../technical/BUILD_AND_DEPLOY.md) for øvrige udgivelser.
 2. **Menneskelig vurdering.** Brug den godkendte Greenfields-stil og gennemgå de resterende åbne punkter i fase 1. Afprøv også på en lille telefon med langsom grafik. Brug en frisk figur til de første fire aktiviteter og en særskilt testfigur til samspillet mellem fuldt udstyr, forskning og Elder Arms.
@@ -22,10 +22,10 @@ SHA-256 for den signerede APK 182 er `fde8f8273c0e53546d13a578da1ac69fa02e6ad20d
 |---|---|---|---|
 | 1 | 3–6 | Ret klasseskift og Mastery i Build Lab. Vis aktiveringer, valgfri synkroniseringsperiode og resultatforskelle. Gør Daily Chest tilgængelig efter tre færdige ordrer. Kontrollér køb, gentagelse, midnat, lagring og cloud | Udgivet i 182 |
 | 2 | 0 | Godkendt Greenfields som reference. Genafprøv udstyr, elite, boss, kontakt, kritisk, loot, Elder-forhåndsvisning og lav bevægelse ved mobilstørrelse | Godkendt, genafprøvet og brugt i 182 |
-| 3 | 1, 10, 15 | Gennemgå fire helte, udstyrsmaterialer, dragter, særskilte klassevåben og greb. Afprøv tomme hænder, blandinger, alle angrebsnøgler og kølagt skift | Samlet prøve bestået, klar til Android |
-| 4 | 1, 8, 9, 14 | Gennemgå ni hovedregioner, monstre og bosser. Tegn bedre silhuetter, varsler, reaktioner, miljø og bevægelse. Efterprøv jordkontakt og budget | Tegning og afprøvning i gang |
-| 5 | 2, 11 | Giv de fire almindelige Paths egne kampmiljøer og vogtere. Anvend samme steder i Build Lab og afprøv skjulte ruter | Planlagt efter 4 |
-| 6 | 1, 6, 7 | Gennemgå de resterende effekter og skærme i rækkefølge efter tekstmængde. Kontrollér trykflader, resultater, én hånd, ikoner, læsbarhed og reduceret visning | Planlagt efter 5 |
+| 3 | 1, 10, 15 | Gennemgå fire helte, udstyrsmaterialer, dragter, særskilte klassevåben og greb. Afprøv tomme hænder, blandinger, alle angrebsnøgler og kølagt skift | Udgivet i 183 |
+| 4 | 1, 8, 9, 14 | Gennemgå ni hovedregioner, monstre og bosser. Tegn bedre silhuetter, varsler, reaktioner, miljø og bevægelse. Efterprøv jordkontakt og budget | Integreret og testet, klar til Android |
+| 5 | 2, 11 | Giv de fire almindelige Paths egne kampmiljøer og vogtere. Anvend samme steder i Build Lab og afprøv skjulte ruter | Integreret og testet, klar til Android |
+| 6 | 1, 6, 7 | Gennemgå de resterende effekter og skærme i rækkefølge efter tekstmængde. Kontrollér trykflader, resultater, én hånd, ikoner, læsbarhed og reduceret visning | 51 telefonvisninger målt, tilpasning i gang |
 | 7 | 9, 11, 14 | Udvid Bestiary med fund i hemmelige områder, skab varierede journalmål uden tab af tidligere præmier og giv eventfjender egen identitet | Planlagt efter 6 |
 | 8 | 2–15 | Isolér klasser, blandede sæt, forskning, relikvier, Crucible, ugeøkonomi, første synkronisering, Ascension og sværhedsgrad ved maksimal styrke. Dokumentér før/efter og konsekvens for bestående saves | Planlagt efter 7 |
 | 9 | 0–15 | Mobilkontrol, ydelse, intensiv kamp, offlineparitet, migration og serverfejl. Kør morgen- og aftenforløb med testprofiler. Angiv hvilke resultater der er automatiserede | Planlagt efter 8 |
@@ -93,9 +93,9 @@ Alle nye priser, chancer og tider er **udgangspunkter til afprøvning**. Dokumen
 
 - [x] Tegn alle fire helte med særskilt kropsbygning og vægtoverførsel. Warrior lægger skulderen i hugget, Monk driver slaget fra hoften, Mage leder med hånden og fokusset, Ranger trækker til kinden. Tegn hænder, led og støttefødder i bevægelse. Bevægelse af en stiv hel figur kan ikke stå alene.
 - [x] Indarbejd bevægelige våben og handsker i de fire klassers angrebsnøgler og giv Mythic-dragterne særskilte silhuetter. Afprøv kølagt skift og sammenlign ikon med figur.
-- [ ] Giv hvert våben, rustning, hjelm og kappe individuel form, materiale og pasform. Synkronisér våben, hoved, bryst, handsker, støvler og ring med portræt, ikon, kamp og valg af udseende. Kontrollér også tomme hænder, blandedragter og kølagt skift.
+- [x] Giv hvert våben, rustning, hjelm og kappe individuel form, materiale og pasform. Synkronisér våben, hoved, bryst, handsker, støvler og ring med portræt, ikon, kamp og valg af udseende. Kontrollér også tomme hænder, blandedragter og kølagt skift.
 - [x] Indfør regionsbestemt vejr og lys, animerede bosser med varsler, varianter, ny vegetation i Greenfields og eventudsmykning i Village.
-- [ ] Differentier monstre, eliter og markant større bosser gennem silhuet, bevægelse og varsler. Opgradér vegetation, træer, vand, refleksioner, regn, tåge, sne, lys, skygger og baggrundslag. Fasthold lokal identitet i hver region og i Village.
+- [x] Differentier monstre, eliter og markant større bosser gennem silhuet, bevægelse og varsler. Opgradér vegetation, træer, vand, refleksioner, regn, tåge, sne, lys, skygger og baggrundslag. Fasthold lokal identitet i hver region og i Village.
 - [ ] Integrér PixelFX for sværd, hammer, næver, projektiler, pile, kritiske træffere, skjold, blokering, heling, livsdræn, gift, ild, frost, lyn, magiske eksplosioner, støv, gnister, bossangreb, reaktion, død, sjældent loot og level-up. Genbrug de afprøvede ankre til UI, forskning og Elder Arms i deres egne faser.
 - [x] Gennemgå Forge, Today, Challenges og de nye skærme med disponible figurer. Saml daglige handlinger, belønninger og forskningsstatus i Today.
 - [ ] Gennemgå hele UI, først skærmen der viser mest tekst ad gangen. Erstat lange forklaringer med originale pixelikoner, illustrationer, belønningsvisning, animerede fremskridtsmålere og visuelle forskelle mellem udstyrsvalg. Vis præcise tal og regler med ét tryk. Korte engelske labels, tilgængelige navne, tydeligt næste mål, stor trykflade og én hånd.
@@ -677,3 +677,15 @@ De tungere effektprøver ovenfor har også plads under 32 MiB. Undersøg især M
 - Markeder og samling bruger 52 ikoner fra de syv kollektioner. Spillefiguren kan bære syv forskellige portrætrammer. Den første udgave slog rammerne op i den forkerte mappe. Efter rettelse består en skærmbilledkontrol af alle hjørnemotiver ved alle fire bredder, både afmontering, genmontering og genindlæsning. Sejrsgnister og ånd følger nu også spillets valg af reduceret bevægelse.
 - 9 nye tests i to filer, typekontrol, kontrol af grafikken og genskabelse af Wet Pixels-tegninger bestod. 432 våben, 4.008 greb samt ekstra afspilning med de fire klassevåben og 48 greb. Den første kontrol af samtlige holdninger genbrugte almindelige armstillinger til tre særlige greb. Med særskilt mellemlagring af de korrekte kropsstillinger er 26.856 udstyrskontakter og 1.492 kombinationer uden fejl. Se [visuel QA](../art/VISUAL_AUDIT.md). Ingen nye simulationstider, belønninger, ændring af gemte data eller krav om ny server.
 - Den samlede browserprøve bestod med 101 dragter og 1.919 billeder. Tomme hænder, en kølagt krone, korrekt skift efter afsluttet kamp og genindlæsning blev afprøvet i alle fire klasser. Næste pakke omfatter ni områder med egne miljøbevægelser, monstre og bosser.
+
+### 2027-01-02 · Arbejdspakke 4–5 · Regioner og aktiviteter
+
+- **Kampagne.** Ni områder fik hver sin animerede plante, lyskilde eller vanddetalje, mere naturlig tåge og vejrkontakt. 27 regionale udgaver har udvidede silhuetter og egen optakt, kontakt, reaktion og fald. Det er én almindelig fjende, én elite og én boss fra hvert område. De øvrige almindelige fjender beholder deres eksisterende grundtegninger. Mølle, horisont og kampbane fra den godkendte Greenfields-reference er bevaret.
+- **The Four Paths.** En bro, en borg, en ambolt, en ovn, et støberi og et runehvælv er aktive i spillet og i Build Lab. Syv originale udstyrsvarianter til vogterne. De fire skjulte kamre bevarer deres egne vogtere og materialer. Ingen ændrede kampregler, frø, priser, belønninger eller gemte kampe.
+- **Kontrol.** Se [metoder, afvigelser og målinger](../art/VISUAL_AUDIT.md). 144 scener før og efter, 36 miljøprøver, 108 angrebsprøver, 560 størrelsesprøver, 1.620 kampopstillinger og 22 ruteprøver. Den højeste registrerede værdi i de målrettede angrebsprøver var 23,65 MiB af 32 MiB i Chromium Canvas. Testen af Matrons følge førte til en rettelse af farverne på de små edderkopper. Genskabelse af tegninger, validering af 627 aktiver, grafikregister, otte nye enhedstests, TypeScript, de fire klasser i Paths og Build Lab bestod. Ved pres på computerens hukommelse fik en side timeout under indlæsning. Den genkørte prøve bestod uden længere frist. Kør de tunge browserprøver enkeltvis.
+- **Næste pakke.** Kortlægningen af tekst og trykflader ved 320 × 568 peger især på opslagsværket, markedet, Synergy Codex og startskærmene i Paths. Afprøv også manglende effekter på særlige træffere, dødsfald og reduceret visning.
+
+### 2027-01-02 · Android 183 · Første installation og kontrol af stabile filer
+
+- 2.636 tests i 162 filer bestod i [den signerede arbejdsgang](https://github.com/xariib/Wyrdholt/actions/runs/53292157104). Første fjernprøve stoppede i Pixel Launcher før oprettelse af figuren. Ved anden kørsel installerede Android 183 oven på 182 og genåbnede UpdateFixture. Først derefter blev den samme kandidat udgivet. SHA-256 og den signerede APK fra begge offentlige downloadadresser stemmer overens.
+- [Efterkontrollen](https://github.com/xariib/Wyrdholt/actions/runs/53293865584) stoppede første gang ved opstart af det eksterne Android-miljø. Genkørsel i gang. Angiv resultatet i næste arbejdsnote. Ingen fysisk eller menneskelig prøve.

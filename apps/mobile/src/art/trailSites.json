@@ -1,0 +1,11 @@
+{
+  "greenfields": { "x": 166, "y": 272, "root": 13 },
+  "darkwood": { "x": 252, "y": 263, "root": 14 },
+  "ashen": { "x": 116, "y": 257, "root": 15 },
+  "wisp_fen": { "x": 149, "y": 262, "root": 12 },
+  "cinder_spire": { "x": 246, "y": 232, "root": 11 },
+  "frostveil_peaks": { "x": 206, "y": 221, "root": 13 },
+  "sunken_kingdom": { "x": 199, "y": 218, "root": 16 },
+  "hollow_realm": { "x": 192, "y": 208, "root": 16 },
+  "worldtree": { "x": 192, "y": 190, "root": 17 }
+}

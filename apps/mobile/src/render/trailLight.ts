@@ -232,7 +232,7 @@ function paintBanks(
     rect(x - 7, y + 1, 14, 1, ink + "58");
     if (sea) {
       // A branching fan and an oyster on the ruins of the lower stair.
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < (left ? 1 : 4); i++) {
         const height = 13 + next(17);
         for (let j = 0; j < height; j++) {
           const u = x + i * 4 - 7 + Math.round(2 * Math.sin((j + i * 3) / 5));
@@ -240,7 +240,7 @@ function paintBanks(
           rect(u, y - j - 3, 1, 1, j > height - 6 ? "#49b8a5" : base);
         }
       }
-      coral(x + 1, y - 5, left ? 24 : 15);
+      coral(left ? x - 5 : x + 1, y - 5, left ? 24 : 15);
       if (left) {
         stroke(x - 4, y - 32, x + 1, y - 27, base, 5);
         rect(x + 4, y - 27, 4, 4, "#ddffee");
@@ -282,14 +282,15 @@ function paintBanks(
           rect(post - 2, top - 1, 1, 1, ink);
         }
       }
-      if (marsh) {
+      // The left bank has moving reeds or poppies on top of the oak post.
+      if (marsh && !left) {
         for (let i = 0; i < 3; i++) {
           const u = x - 6 + i * 5, v = y - 14 - next(13);
           stroke(x, y, u, v, "#619077");
           rect(u - 1, v - 5, 3, 7, "#824635");
           rect(u - 1, v - 5, 1, 5, "#c5844f");
         }
-      } else {
+      } else if (!marsh && !left) {
         grain(x, y, 9, -1);
         grain(x + 3, y, 15, 1);
       }
@@ -310,8 +311,10 @@ function paintBanks(
         lamp(x + 10, top + 22);
       }
       shelf(x - 8, top + 5, 10);
-      shelf(x + 1, y - 20, 11);
-      shelf(x + 3, y - 14, 7);
+      if (!left) {
+        shelf(x + 1, y - 20, 11);
+        shelf(x + 3, y - 14, 7);
+      }
       shelf(x - 7, y - 10, 9);
     } else if (snow) {
       if (left) {
@@ -327,9 +330,11 @@ function paintBanks(
         }
         rect(x, y - 15, 3, 12, ink);
       }
-      crystal(x + 1, y - 6, left ? 13 : 25, -5);
-      crystal(x + 3, y - 5, 16, 5);
-      light(x + 1, y - 15, 14);
+      if (!left) {
+        crystal(x + 1, y - 6, 25, -5);
+        crystal(x + 3, y - 5, 16, 5);
+        light(x + 1, y - 15, 14);
+      }
     } else if (zone === "worldtree") {
       const top = y - (left ? 29 : 19);
       root(x - 8, y - 8, 1, 19);
@@ -342,8 +347,10 @@ function paintBanks(
       flame(x, top - 3);
     } else if (zone === "hollow_realm") {
       crystal(x, y - 6, left ? 43 : 24, left ? -4 : 4);
-      crystal(x + 2, y - 8, 20, 6);
-      crystal(x - 2, y - 5, 16, -6);
+      if (!left) {
+        crystal(x + 2, y - 8, 20, 6);
+        crystal(x - 2, y - 5, 16, -6);
+      }
       light(x, y - 16, 10);
     } else {
       const top = y - (left ? 51 : 26);
@@ -373,7 +380,7 @@ function paintBanks(
     }
     stone(x - 9, y - 6, 12, 6, snow ? rim : base);
     stone(x + 2, y - 4, 9, 5, snow ? rim : base);
-    if (marsh || zone === "greenfields" || zone === "darkwood") grass(x + (left ? 7 : -6), y, 13, base);
+    if (!left && (marsh || zone === "greenfields" || zone === "darkwood")) grass(x - 6, y, 13, base);
   }
 
   // Group silhouettes in the corners. The open centre shows the painted trail

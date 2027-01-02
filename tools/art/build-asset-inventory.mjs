@@ -35,6 +35,13 @@ function status(file, registered) {
   return 'active';
 }
 function provenance(file) {
+  if (/^art\/four-paths\/(wandering_path|last_stand|forge_(anvil|furnace|foundry)|cursed_vault)(-motion)?\.png$/.test(file))
+    return 'tools/art/path-scenes.py';
+  if (/^art\/refined-pixel\/enemies\/(wandering_path|last_stand|forge_(anvil|furnace|foundry)|cursed_vault)-/.test(file))
+    return 'tools/art/path-guardians.py';
+  if (file.startsWith('art/trails/')) return 'tools/art/trail-wind.py';
+  if (file === 'art/realm-gestures/charges.png') return 'tools/art/realm-charges.mjs';
+  if (file.startsWith('art/realm-gestures/')) return 'tools/art/realm-gestures.py';
   if (file === 'art/refined-pixel/vfx/combat-pulses.png') return 'tools/art/combat-pulses.mjs';
   if (file === 'art/refined-pixel/vfx/elder-ascended.png') return 'tools/art/elder-arms.mjs';
   if (/^art\/elder\/(bough|crowns|gleam)\.png$/.test(file)) return 'tools/art/ascension.py';

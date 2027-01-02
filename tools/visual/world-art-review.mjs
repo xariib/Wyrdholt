@@ -105,7 +105,7 @@ try {
       look.key += ':' + GEAR_SLOTS.map(slot => look.slots[slot].id).join('|');
 
       const background = zoneScenery(zone);
-      const hasMill = !compareBaseline && background === 'greenfields';
+      const hasMill = background === 'greenfields';
       for (const [encounter, enemies] of encounters(zone, background)) {
         const scene = { hero: cls, enemies, pose: 'idle', timeMs: 200, effect: cls === 'mage' ? 'ward' : 'none' };
         await page.evaluate(({ background, scene, look }) => {
@@ -115,13 +115,16 @@ try {
           renderer.setHeroAppearance(look);
           renderer.renderPreview(scene);
         }, { background, scene, look });
-        await page.waitForFunction(count => {
+        await page.waitForFunction(({ count, baseline }) => {
           const renderer = window.__emberRenderer;
-          return renderer.environment?.back.children[0]?.children.length === count &&
+          const env = renderer.environment;
+          const layers = env?.back.children[0]?.children;
+          return !!layers?.length && (baseline || (layers.length === count &&
+            env.trail?.lamp.texture.width === 48 && env.trail.plant.texture.width === 48)) &&
             [...renderer.actors.values()].every(actor => actor.tex.asset &&
               ['attack', 'hit', 'death', 'flash'].every(pose => renderer.sprites.optional(
                 (actor.isHero ? 'characters/' : 'enemies/') + actor.spriteName + '/' + pose)?.asset));
-        }, hasMill ? 2 : 1);
+        }, { count:hasMill ? 2 : 1, baseline:compareBaseline });
         const observed = await page.evaluate(scene => {
           const renderer = window.__emberRenderer;
           renderer.renderPreview(scene);
@@ -134,16 +137,21 @@ try {
               plate.y + plate.height >= bounds.height - 0.5,
             artwork: [...renderer.actors.values()].filter(actor => !actor.isHero).map(actor => actor.tex.asset.file),
             layers: layers.length,
+            wind: renderer.environment.trail && [renderer.environment.trail.lamp,renderer.environment.trail.plant].every(s =>
+              s.parent === renderer.environment.back && s.texture.source.scaleMode === 'nearest' &&
+              Number.isInteger(s.x) && Number.isInteger(s.y)),
             mill: sails && { attached: sails === renderer.environment.sails, frames: renderer.environment.sailFrames.length,
               nearest: sails.texture.source.scaleMode === 'nearest', scale: sails.scale.x },
             memory: renderer.info().artDecodedBytes,
           };
         }, scene);
         assert(observed.nearest && observed.covers);
-        assert.equal(observed.layers, hasMill ? 2 : 1);
-        if (hasMill) assert.deepEqual(observed.mill, { attached: true, frames: windmill.frames.length, nearest: true, scale: observed.scale });
+
         assert(observed.memory < 32 * 1024 * 1024);
         if (!compareBaseline) {
+          assert.equal(observed.layers, hasMill ? 2 : 1);
+          assert(observed.wind, 'Wind and light must share the native pixel grid');
+          if (hasMill) assert.deepEqual(observed.mill, { attached: true, frames: windmill.frames.length, nearest: true, scale: observed.scale });
           assert.equal(observed.scale, 1, 'phone terrain should display at the actor grid');
           const brood = encounter === 'boss' && ['darkwood', 'wisp_fen'].includes(background);
           if (brood) observed.gaps = await page.evaluate(checkBrood);

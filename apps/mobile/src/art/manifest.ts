@@ -2,6 +2,7 @@ import { darkwoodAssets } from "./darkwood";
 import approved from "./approved.json";
 import { refinedEnemyAssets } from "./refinedEnemies";
 import { sceneryAssets, sceneryIds, combatSceneryAssets, windmill } from "./scenery";
+import { trailAssets } from "./trailWind";
 import { greenfieldsEffects } from "./greenfieldsEffects";
 import { heroImpacts } from "./heroImpacts";
 import { ascendedClips, elderClips, elderSigils } from "./elderFx";
@@ -10,6 +11,7 @@ import { chamberAssets, indoorScenes } from "./chambers";
 import { loreClips } from "./loreFx";
 import { combatPulses } from "./combatPulses";
 import { regionalEnemyAssets } from "./regionalArt";
+import { realmCharges, realmGestures } from "./realmGestures";
 import { SPRITES } from "../render/pixelArt";
 import { validateArt, type ArtAsset, type ArtId, type EnvironmentLayer } from "./types";
 
@@ -21,6 +23,8 @@ export const ENEMIES = Object.keys(SPRITES).filter(name => !(HEROES as readonly 
 export const productionAssets = [...(approved as ArtAsset[]), ...darkwoodAssets.filter(a => !a.id.startsWith("enemies/")), ...refinedEnemyAssets, ...regionalEnemyAssets(refinedEnemyAssets), ...sceneryAssets, ...combatSceneryAssets];
 productionAssets.push(windmill, ...greenfieldsEffects, ...heroImpacts, elderSigils, ...elderClips, ...ascendedClips, ...buriedAssets, ...chamberAssets, ...loreClips);
 productionAssets.push(...combatPulses);
+productionAssets.push(...realmGestures, ...realmCharges);
+productionAssets.push(...trailAssets);
 const errors = validateArt(productionAssets);
 if (errors.length) throw new Error(`Invalid art manifest: ${errors.join("; ")}`);
 const byId = new Map(productionAssets.map(a => [a.id, a]));

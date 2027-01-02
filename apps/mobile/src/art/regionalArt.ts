@@ -2,6 +2,12 @@ import type { ArtAsset, ArtId } from "./types";
 
 export const REGIONAL_ENEMY_CUTS: Readonly<Record<string, readonly string[]>> = {
   greenfields: ["boar", "boar_elite", "root_boss"],
+  wandering_path: ["wolf", "boar_elite"],
+  last_stand: ["root_boss"],
+  forge_anvil: ["wolf"],
+  forge_furnace: ["boar_elite"],
+  forge_foundry: ["root_boss"],
+  cursed_vault: ["root_boss"],
   brood: ["spider", "wisp"],
   wisp_fen: ["hound", "imp", "warden"],
   cinder_spire: ["hound", "golem", "warlord"],

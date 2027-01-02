@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 const out=resolve('tools/smoke/out/combat-layout');mkdirSync(out,{recursive:true});
-const web=await preview({root:resolve('apps/mobile'),configFile:false,preview:{host:'127.0.0.1',port:0}});
+const web=await preview({root:resolve('apps/mobile'),configFile:false,build:{outDir:process.env.EMBERBOUND_QA_DIST ?? 'dist'},preview:{host:'127.0.0.1',port:0}});
 let browser;const cases=[];
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

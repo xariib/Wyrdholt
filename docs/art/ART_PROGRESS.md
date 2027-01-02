@@ -1,5 +1,11 @@
 # Art progress
 
+## 2027-01-02 — Nine regions and the Four Paths
+
+- Each campaign map has a 16-frame rooted plant and a 16-frame local light or water effect, authored with Wet Pixels and PixelFX. Use `python -B tools/art/trail-wind.py --check` to rebuild and compare both rows. A 768 × 96 atlas costs 288 KiB while the zone is active. The plant is tied to the trail, the light to the landmark. Rain terminates on the ground, fog uses two depths, snow drifts. Changing the motion preference freezes both rows.
+- The 27 named cuts in `realmCuts.ts` add moving anatomy to one regular, one elite and one boss in each region. `python -B tools/art/realm-gestures.py` compares 27 × 18 cels against the installed atlases. Rebuild with `--ship`. `node --import tsx tools/art/realm-charges.mjs --check` compares the nine ten-cel PixelFX charges. The Matron's small spider and wisp use matching silk material ramps. All timings follow the existing attack, hold, hit and death clips.
+- `python -B tools/art/path-scenes.py --check` and `python -B tools/art/path-guardians.py --check` verify six 256 × 232 plates, six 8-frame strips and seven equipped enemy atlases. Add `--ship` instead of `--check` to republish either set. Center the 48 px strip at (128,120) on each plate. The room replaces the ordinary background and monster slots. Guardian cuts retain their base actor's clock, feet and chest. They carry live wood, cut steel, banners, forge tools or the sealed eye from the door. Hidden chambers keep their own art and material overrides.
+
 ## 2027-01-02 — Mantles, class weapons and the seven collections
 
 - Wet Pixels source drawings live in `tools/art/enamel.py`, `forge-strikes.py` and `regalia.py`. Use Python with `-B` and add `--ship` to replace the approved exports. Running the first two without flags compares the generated TypeScript cels. For the third, use `--proof <fresh-directory> --check` to compare each decoded pixel and generate the contact and grayscale proofs.
